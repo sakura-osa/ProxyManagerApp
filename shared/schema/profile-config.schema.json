@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/sakura-osa/ProxyManagerApp/shared/schema/profile-config.schema.json",
+  "title": "ProxyManagerApp Config",
+  "description": "Canonical cross-platform config shape. Platform apps may store additional fields; unknown fields must be preserved on save.",
+  "type": "object",
+  "required": ["SchemaVersion", "App", "Profiles"],
+  "properties": {
+    "SchemaVersion": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Bump when shape changes; each platform keeps a migrator."
+    },
+    "App": {
+      "type": "object",
+      "properties": {
+        "Language": { "type": "string", "enum": ["en", "zh-Hans", "zh-Hant"], "default": "en" },
+        "AutoStartup": { "type": "boolean", "default": true },
+        "DefaultProfileId": { "type": ["string", "null"] },
+        "ShowFloatingForm": { "type": "boolean", "default": false, "description": "Windows-only optional floating bar" },
+        "AlwaysOnTop": { "type": "boolean", "default": true },
+        "LogLevel": { "type": "string", "default": "Info" },
+        "LogDir": { "type": "string", "default": "" }
+      }
+    },
+    "Updater": {
+      "type": "object",
+      "properties": {
+        "AutoCheck": { "type": "boolean", "default": true },
+        "AutoUpdate": { "type": "boolean", "default": false },
+        "SkipVersion": { "type": "string", "default": "" },
+        "GitHubRepo": { "type": "string", "default": "sakura-osa/ProxyManagerApp" },
+        "GitHubToken": { "type": "string", "description": "Stored encrypted (DPAPI / Keychain), never plaintext on disk long-term" }
+      }
+    },
+    "BypassDomains": {
+      "type": "array",
+      "items": { "type": "string" },
+      "default": [
+        "localhost", "127.0.0.1", "::1",
+        "*.local", "*.lan", "*.home.arpa", "*.internal",
+        "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16",
+        "169.254.0.0/16", "100.64.0.0/10"
+      ]
+    },
+    "Profiles": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/Profile" },
+      "description": "Map of profile id -> profile. User-owned after first run."
+    },
+    "SeededProfileIds": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Ids offered once from built-in seeds; deleted by user stay deleted."
+    }
+  },
+  "$defs": {
+    "Profile": {
+      "type": "object",
+      "required": ["Name", "Kind"],
+      "properties": {
+        "Name": { "type": "string" },
+        "Kind": {
+          "type": "string",
+          "enum": ["pac", "manual"],
+          "description": "Which stored value is applied; both PacUrl and ManualProxy may be kept"
+        },
+        "PacUrl": {
+          "type": "string",
+          "description": "PAC http(s) URL; retained when Kind is manual"
+        },
+        "ManualProxy": {
+          "type": "string",
+          "description": "host:port system proxy; retained when Kind is pac"
+        },
+        "Endpoint": {
+          "type": "string",
+          "description": "Active value mirror (PacUrl or ManualProxy depending on Kind)"
+        },
+        "Dns": { "type": "string" },
+        "WinHttpProxy": { "type": "string" },
+        "Icon": { "type": "string" }
+      }
+    }
+  }
+}

@@ -1,0 +1,227 @@
+name: Release
+
+# Tag push (vX.Y.Z or vX.Y.Z-pre) builds every platform and publishes one GitHub Release.
+# Manual run (workflow_dispatch) builds the same artifacts from the current ref but never publishes.
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+# Release asset names. They must match shared/release-contract.json and both updaters;
+# shared/scripts/check_release.py verifies that on every CI run and before every release.
+env:
+  PRODUCT: ProxyManagerApp
+  ASSET_WIN_X64: ProxyManagerApp-win-x64.zip
+  ASSET_WIN_ARM64: ProxyManagerApp-win-arm64.zip
+  ASSET_MACOS_UNIVERSAL: ProxyManagerApp-macos-universal.app.zip
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      prerelease: ${{ steps.meta.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Verify VERSION, CHANGELOG and asset contract
+        id: meta
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            python3 shared/scripts/check_release.py --tag "$GITHUB_REF_NAME"
+          else
+            python3 shared/scripts/check_release.py
+          fi
+          VERSION="$(tr -d '[:space:]' < VERSION)"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if [[ "$VERSION" == *-* ]]; then echo "prerelease=true" >> "$GITHUB_OUTPUT"; else echo "prerelease=false" >> "$GITHUB_OUTPUT"; fi
+
+  windows:
+    needs: prepare
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        runtime: [win-x64, win-arm64]
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: platforms/windows
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Test
+        run: |
+          dotnet run --project Shared.Tests -c Release
+          if ($LASTEXITCODE -ne 0) { throw "Shared.Tests failed" }
+
+      - name: Publish app and updater
+        run: |
+          $rid = '${{ matrix.runtime }}'
+          $stage = Join-Path $env:GITHUB_WORKSPACE "dist/stage-$rid"
+          $tmp = Join-Path $env:GITHUB_WORKSPACE "dist/tmp-$rid"
+          New-Item -ItemType Directory -Force -Path $stage, $tmp | Out-Null
+
+          # Version, FileVersion and AssemblyVersion all derive from Directory.Build.props
+          # (numeric core for the file versions, full text incl. pre-release for InformationalVersion).
+          $common = @('-c', 'Release', '-f', 'net10.0-windows', '-r', $rid, '--self-contained', 'true',
+                      '/p:PublishSingleFile=true', '/p:PublishTrimmed=false',
+                      '/p:IncludeNativeLibrariesForSelfExtract=true', "/p:Version=$env:VERSION")
+
+          dotnet publish ProxyPacStatusApp/ProxyPacStatusApp.csproj @common -o $stage
+          if ($LASTEXITCODE -ne 0) { throw "App publish failed" }
+          dotnet publish ProxyPacUpdater/ProxyPacUpdater.csproj @common -o "$tmp/updater"
+          if ($LASTEXITCODE -ne 0) { throw "Updater publish failed" }
+
+          # Flat package layout: only the updater exe is taken (no duplicate updater/ folder).
+          Copy-Item "$tmp/updater/ProxyPacUpdater.exe" $stage -Force
+          Copy-Item ProxyPacStatusApp/config.default.json $stage -Force
+          Copy-Item ../../CHANGELOG.md $stage -Force
+          Get-ChildItem $stage -Filter *.pdb | Remove-Item -Force
+
+          foreach ($f in 'ProxyPacStatusApp.exe', 'ProxyPacUpdater.exe', 'config.default.json') {
+            if (-not (Test-Path (Join-Path $stage $f))) { throw "Package is missing $f" }
+          }
+
+          # The shipped exe must carry exactly the release version.
+          $core = ($env:VERSION -split '-')[0]
+          $fileVersion = (Get-Item (Join-Path $stage 'ProxyPacStatusApp.exe')).VersionInfo.FileVersion
+          if ($fileVersion -ne "$core.0") { throw "FileVersion $fileVersion does not match expected $core.0" }
+
+          $zip = Join-Path $env:GITHUB_WORKSPACE "dist/$env:PRODUCT-$rid.zip"
+          Compress-Archive -Path "$stage/*" -DestinationPath $zip -Force
+          Get-Item $zip | Select-Object Name, Length
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: win-${{ matrix.runtime }}
+          path: dist/${{ env.PRODUCT }}-${{ matrix.runtime }}.zip
+          if-no-files-found: error
+
+  macos:
+    needs: prepare
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Select full Xcode toolchain
+        run: |
+          if [ ! -d /Applications/Xcode.app/Contents/Developer ]; then
+            echo "::error::Full Xcode.app is not installed on this runner."
+            ls -ld /Applications/Xcode*.app 2>/dev/null || true
+            exit 1
+          fi
+          sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+          sudo xcodebuild -license accept
+          echo "Selected developer directory: $(xcode-select -p)"
+          xcodebuild -version
+          swift --version
+      - name: Build universal app
+        working-directory: platforms/macos
+        env:
+          APP_VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          chmod +x build_app.sh
+          ./build_app.sh
+
+          APP_DIR="$PRODUCT.app"
+          PLIST="$APP_DIR/Contents/Info.plist"
+          test -d "$APP_DIR"
+
+          # The bundle must carry exactly the release version and the contract bundle id.
+          got_version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$PLIST")"
+          got_id="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$PLIST")"
+          [ "$got_version" = "$APP_VERSION" ] || { echo "::error::bundle version $got_version != $APP_VERSION"; exit 1; }
+          [ "$got_id" = "com.sakura-osa.ProxyManagerApp" ] || { echo "::error::unexpected bundle id $got_id"; exit 1; }
+
+          BIN="$(find "$APP_DIR/Contents/MacOS" -type f -perm -111 | head -1)"
+          ARCHS="$(lipo -archs "$BIN")"
+          echo "Architectures: $ARCHS"
+          echo "$ARCHS" | grep -q arm64
+          echo "$ARCHS" | grep -q x86_64
+
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          ditto -c -k --sequesterRsrc --keepParent "$APP_DIR" "$GITHUB_WORKSPACE/dist/$ASSET_MACOS_UNIVERSAL"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-universal
+          path: dist/${{ env.ASSET_MACOS_UNIVERSAL }}
+          if-no-files-found: error
+
+  publish:
+    # Tag pushes only; manual runs stop after building artifacts.
+    if: github.ref_type == 'tag'
+    needs: [prepare, windows, macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Collect assets and checksums
+        run: |
+          set -euo pipefail
+          mkdir -p release-assets
+          find artifacts -type f -name "$PRODUCT-*.zip" -exec cp -v {} release-assets/ \;
+          cd release-assets
+
+          # Every contract asset must exist; never publish a partial release.
+          for name in "$ASSET_WIN_X64" "$ASSET_WIN_ARM64" "$ASSET_MACOS_UNIVERSAL"; do
+            [ -f "$name" ] || { echo "::error::missing release asset $name"; exit 1; }
+          done
+
+          # Both updaters download "<zip>.sha256" and refuse to install without a matching hash.
+          for file in "$PRODUCT"-*.zip; do
+            sha256sum "$file" | awk '{print $1}' > "$file.sha256"
+          done
+          sha256sum "$PRODUCT"-*.zip > checksums.txt
+          ls -la
+      - name: Release notes from CHANGELOG
+        id: notes
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME}"
+          BODY="$(awk -v tag="$TAG" '
+            index($0, "## [" tag "]") == 1 { flag=1; next }
+            flag && /^## \[/ { exit }
+            flag { print }
+          ' CHANGELOG.md)"
+          if [ -z "${BODY//[[:space:]]/}" ]; then
+            echo "::error::CHANGELOG.md has no notes for $TAG"
+            exit 1
+          fi
+          DELIM="NOTES_$(date +%s%N)"
+          {
+            echo "body<<$DELIM"
+            echo "$BODY"
+            echo ""
+            echo "### Checksums (SHA-256)"
+            echo '```'
+            cat release-assets/checksums.txt
+            echo '```'
+            echo "$DELIM"
+          } >> "$GITHUB_OUTPUT"
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: release-assets/*
+          body: ${{ steps.notes.outputs.body }}
+          prerelease: ${{ needs.prepare.outputs.prerelease == 'true' }}
+          fail_on_unmatched_files: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

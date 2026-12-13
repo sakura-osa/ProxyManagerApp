@@ -1,0 +1,138 @@
+using Shared.Logging;
+using Shared.Settings;
+using Shared.Utils;
+using static Shared.Logging.Logger;
+
+namespace Shared.Update;
+
+
+public static class UpdaterSettings
+{
+    private static UpdaterSection U => ConfigManager.Current.Updater;
+
+    public static string GitHubRepository
+    {
+        get => string.IsNullOrWhiteSpace(U.GitHubRepository)
+            ? "sakura-osa/ProxyManagerApp"
+            : U.GitHubRepository.Trim();
+        set
+        {
+            var v = (value ?? string.Empty).Trim().Trim('/');
+            if (v.Length == 0)
+                v = "sakura-osa/ProxyManagerApp";
+            if (!System.Text.RegularExpressions.Regex.IsMatch(v, @"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"))
+                throw new ArgumentException("GitHub repository must use owner/name format.", nameof(value));
+            if (string.Equals(U.GitHubRepository, v, StringComparison.Ordinal))
+                return;
+            U.GitHubRepository = v;
+            ConfigManager.Save();
+        }
+    }
+
+    public static bool IsTimeToCheck() =>
+        DateTime.Now - U.LastCheck >= TimeSpan.FromDays(1);
+
+    public static void MarkCheckedNow()
+    {
+        U.LastCheck = DateTime.Now;
+        ConfigManager.Save();
+    }
+    public static bool AutoCheckEnabled
+    {
+        get => U.AutoCheck;
+        set
+        {
+            U.AutoCheck = value;
+            ConfigManager.Save();  // 确保持久化
+        }
+    }
+    public static string? SkipVersion
+    {
+        get => string.IsNullOrWhiteSpace(U.SkipVersion) ? "" : U.SkipVersion;
+        set
+        {
+            var v = value ?? "";
+            if (U.SkipVersion == v)
+                return;
+            U.SkipVersion = v;
+            ConfigManager.Save();
+        }
+    }
+
+    /// <summary>
+    /// Stored DPAPI-protected (see ConfigManager.Protector). Assigning an empty value clears the token.
+    /// </summary>
+    public static string GitHubToken
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(U.GitHubToken))
+                return "";
+
+            return ConfigManager.Protector.Unprotect(U.GitHubToken) ?? "";
+        }
+        set
+        {
+            var v = (value ?? "").Trim();
+            if (v == GitHubToken)
+                return; // unchanged: do not rewrite the file (DPAPI output differs on every call)
+
+            U.GitHubToken = v.Length == 0 ? "" : ConfigManager.Protector.Protect(v);
+            ConfigManager.Save();
+        }
+    }
+
+    public static DateTime LastCheck
+    {
+        get => U.LastCheck;
+        set
+        {
+            U.LastCheck = value;
+            ConfigManager.Save();
+        }
+    }
+
+    public static bool IsVersionSkipped(string version) =>
+        string.Equals(SkipVersion, version, StringComparison.OrdinalIgnoreCase);
+
+    public static LogLevel LogLevel
+    {
+        get
+        {
+            if (Enum.TryParse<LogLevel>(U.LogLevel, true, out var level))
+                return level;
+            return LogLevel.Info;
+        }
+        set
+        {
+            U.LogLevel = value.ToString();
+            ConfigManager.Save();
+
+            // 热切换
+            Logger.SetLogLevel(value);
+        }
+    }
+
+    public static string? LogDir
+    {
+        get => string.IsNullOrWhiteSpace(U.LogDir) ? null : U.LogDir;
+        set
+        {
+            U.LogDir = value ?? string.Empty;
+            ConfigManager.Save();
+
+            // 🔥 热切换目录（不重启）
+            Logger.SetLogDirectory(value);
+        }
+    }
+        public static bool AutoUpdate
+    {
+        get => U.AutoUpdate;
+        set
+        {
+            U.AutoUpdate = value;
+            ConfigManager.Save();
+        }
+    }
+
+}

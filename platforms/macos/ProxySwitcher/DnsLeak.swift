@@ -1,0 +1,405 @@
+import SwiftUI
+import AppKit
+import WebKit
+
+// MARK: - Settings tab (in-app WebKit scrape of browserleaks)
+
+struct DNSLeakTab: View {
+    @EnvironmentObject var manager: ProxyManager
+    @ObservedObject private var settings = AppSettings.shared
+    @State private var isRunning = false
+    @State private var resultMessage = ""
+    @State private var isLeak: Bool? = nil
+    @State private var matchedTerms: [String] = []
+    @State private var reloadID = UUID()
+    @State private var shouldLoad = false
+    @State private var didAutoRun = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(L10n.t("dns_test_description")).font(.caption)
+                Text(settings.dnsLeakTestURL)
+                    .font(.caption.monospaced())
+                    .textSelection(.enabled)
+                Text(L10n.t("dns_test_explanation"))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            TextField(L10n.t("dns_test_url"), text: $settings.dnsLeakTestURL)
+                .textFieldStyle(.roundedBorder)
+
+            HStack {
+                Text(L10n.t("dns_blacklist"))
+                TextField(L10n.t("dns_blacklist_placeholder"), text: $settings.dnsLeakBlacklist)
+                    .textFieldStyle(.roundedBorder)
+            }
+
+            HStack {
+                Button(L10n.t("run_dns_test")) {
+                    startTest()
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(isRunning)
+
+                if isRunning {
+                    ProgressView().controlSize(.small)
+                }
+
+                Button(L10n.t("open_in_browser")) {
+                    if let u = URL(string: settings.dnsLeakTestURL) {
+                        NSWorkspace.shared.open(u)
+                    }
+                }
+
+                Spacer()
+            }
+
+            if !resultMessage.isEmpty {
+                HStack(alignment: .top, spacing: 12) {
+                    Image(systemName: resultSymbol)
+                        .font(.title2.weight(.bold))
+                        .foregroundStyle(resultColor)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(resultTitle)
+                            .font(.headline)
+                            .foregroundStyle(resultColor)
+                        Text(resultMessage)
+                            .font(.callout)
+                            .textSelection(.enabled)
+                        if !matchedTerms.isEmpty {
+                            Text(L10n.t("dns_matched_terms") + matchedTerms.joined(separator: ", "))
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.red)
+                        }
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(resultColor.opacity(0.1))
+                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .overlay(RoundedRectangle(cornerRadius: 8).stroke(resultColor.opacity(0.45), lineWidth: 1.5))
+                .accessibilityElement(children: .combine)
+            }
+
+            DNSLeakWebView(
+                urlString: settings.dnsLeakTestURL,
+                reloadID: reloadID,
+                shouldLoad: shouldLoad,
+                blacklist: settings.dnsLeakBlacklist,
+                onFinished: { leak, matched, message in
+                    isRunning = false
+                    isLeak = leak
+                    matchedTerms = matched
+                    resultMessage = message
+                }
+            )
+            .frame(maxWidth: .infinity, minHeight: 280)
+            .background(Color(nsColor: .controlBackgroundColor))
+            .clipShape(RoundedRectangle(cornerRadius: 6))
+            .overlay(
+                RoundedRectangle(cornerRadius: 6)
+                    .stroke(Color.secondary.opacity(0.25), lineWidth: 1)
+            )
+
+            Spacer(minLength: 0)
+        }
+        .padding()
+        .onAppear {
+            // Auto-run once when switching to this tab (original behavior).
+            guard !didAutoRun else { return }
+            didAutoRun = true
+            startTest()
+        }
+    }
+
+    private var resultColor: Color {
+        switch isLeak {
+        case true: .red
+        case false: .green
+        case nil: .orange
+        }
+    }
+
+    private var resultSymbol: String {
+        switch isLeak {
+        case true: "exclamationmark.triangle.fill"
+        case false: "checkmark.shield.fill"
+        case nil: "info.circle.fill"
+        }
+    }
+
+    private var resultTitle: String {
+        switch isLeak {
+        case true: L10n.t("dns_result_leak_title")
+        case false: L10n.t("dns_result_clear_title")
+        case nil: L10n.t("dns_result_unknown_title")
+        }
+    }
+
+    private func startTest() {
+        guard manager.activePreset != "none" else {
+            resultMessage = L10n.t("dns_need_proxy")
+            isLeak = nil
+            matchedTerms = []
+            shouldLoad = false
+            isRunning = false
+            return
+        }
+        isRunning = true
+        resultMessage = L10n.t("dns_test_running")
+        isLeak = nil
+        matchedTerms = []
+        shouldLoad = true
+        reloadID = UUID()
+    }
+}
+
+// MARK: - WKWebView bridge
+
+struct DNSLeakWebView: NSViewRepresentable {
+    let urlString: String
+    let reloadID: UUID
+    let shouldLoad: Bool
+    let blacklist: String
+    let onFinished: (_ possibleLeak: Bool?, _ matched: [String], _ message: String) -> Void
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(parent: self)
+    }
+
+    func makeNSView(context: Context) -> WKWebView {
+        let config = WKWebViewConfiguration()
+        let web = WKWebView(frame: .zero, configuration: config)
+        web.navigationDelegate = context.coordinator
+        return web
+    }
+
+    func updateNSView(_ webView: WKWebView, context: Context) {
+        context.coordinator.parent = self
+        guard shouldLoad else { return }
+        if context.coordinator.lastReloadID != reloadID {
+            context.coordinator.lastReloadID = reloadID
+            guard let url = URL(string: urlString) else {
+                onFinished(nil, [], L10n.t("dns_invalid_url"))
+                return
+            }
+            webView.load(URLRequest(url: url))
+        }
+    }
+
+    final class Coordinator: NSObject, WKNavigationDelegate {
+        var parent: DNSLeakWebView
+        var lastReloadID: UUID?
+
+        init(parent: DNSLeakWebView) {
+            self.parent = parent
+        }
+
+        func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+            parent.onFinished(nil, [], L10n.t("dns_load_failed") + error.localizedDescription)
+        }
+
+        func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+            parent.onFinished(nil, [], L10n.t("dns_load_failed") + error.localizedDescription)
+        }
+
+        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak webView] in
+                guard let webView else { return }
+                webView.evaluateJavaScript("document.body ? document.body.innerText : ''") { result, error in
+                    let text = (result as? String) ?? ""
+                    if let error {
+                        self.parent.onFinished(nil, [], L10n.t("dns_scrape_failed") + error.localizedDescription)
+                        return
+                    }
+                    let (leak, matched) = DnsLeakAnalyzer.match(pageText: text, blacklist: self.parent.blacklist)
+                    let message: String
+                    if leak {
+                        message = L10n.t("dns_leak_detected")
+                    } else {
+                        message = L10n.t("dns_no_leak")
+                    }
+                    self.parent.onFinished(leak, matched, message)
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Shared analyzer + API check (Windows tray parity)
+
+enum DnsLeakAnalyzer {
+    static func parseBlacklist(_ raw: String) -> [String] {
+        raw
+            .split(whereSeparator: { $0 == "," || $0 == ";" || $0.isWhitespace })
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+            .filter { !$0.isEmpty }
+    }
+
+    static func match(pageText: String, blacklist: String) -> (Bool, [String]) {
+        let lower = pageText.lowercased()
+        let terms = parseBlacklist(blacklist)
+        let matched = terms.filter { lower.contains($0) }
+        return (!matched.isEmpty, matched)
+    }
+}
+
+enum DnsLeakChecker {
+    struct Result {
+        var completed: Bool
+        var possibleLeak: Bool
+        var summary: String
+        var detail: String
+        var blacklistUsed: String
+    }
+
+    static func run() async -> Result {
+        let blacklist = await MainActor.run { AppSettings.shared.dnsLeakBlacklist }
+        let terms = DnsLeakAnalyzer.parseBlacklist(blacklist)
+
+        guard let url = URL(string: "https://ipleak.net/json/") else {
+            return Result(completed: false, possibleLeak: false, summary: L10n.t("dns_api_invalid_url"), detail: "", blacklistUsed: blacklist)
+        }
+
+        do {
+            var req = URLRequest(url: url)
+            req.setValue(AppBrand.name, forHTTPHeaderField: "User-Agent")
+            req.timeoutInterval = 20
+            let (data, response) = try await URLSession.shared.data(for: req)
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            guard status == 200 else {
+                return Result(
+                    completed: false,
+                    possibleLeak: false,
+                    summary: L10n.t("dns_http_error") + "\(status)",
+                    detail: L10n.t("dns_http_error") + "\(status)",
+                    blacklistUsed: blacklist
+                )
+            }
+
+            let text = String(data: data, encoding: .utf8) ?? ""
+            var haystack = text.lowercased()
+            if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+                let keys = ["country_code", "country_name", "country", "region", "city", "isp"]
+                let parts = keys.compactMap { json[$0].map { "\($0)" } }
+                if !parts.isEmpty {
+                    haystack = parts.joined(separator: " ").lowercased()
+                }
+            }
+
+            let matched = terms.filter { haystack.contains($0) }
+            let leak = !matched.isEmpty
+            let summary = leak ? L10n.t("dns_result_leak_detail") : L10n.t("dns_result_clear_detail")
+            let detail: String
+            if matched.isEmpty {
+                detail = haystack.count > 400 ? String(haystack.prefix(400)) + "…" : haystack
+            } else {
+                detail = L10n.t("dns_matched_terms") + matched.joined(separator: ", ")
+            }
+            return Result(completed: true, possibleLeak: leak, summary: summary, detail: detail, blacklistUsed: blacklist)
+        } catch {
+            return Result(
+                completed: false,
+                possibleLeak: false,
+                summary: error.localizedDescription,
+                detail: "",
+                blacklistUsed: blacklist
+            )
+        }
+    }
+
+    static func openInteractiveTest() {
+        Task { @MainActor in
+            let s = AppSettings.shared.dnsLeakTestURL
+            if let u = URL(string: s) {
+                NSWorkspace.shared.open(u)
+            }
+        }
+    }
+
+    @MainActor
+    static func runFromTray(proxyActive: Bool) {
+        if !proxyActive {
+            let alert = NSAlert()
+            alert.messageText = L10n.t("dns_alert_title")
+            alert.informativeText = L10n.t("dns_need_proxy") + "\n\n" + L10n.t("dns_open_interactive_prompt")
+            alert.alertStyle = .informational
+            alert.addButton(withTitle: L10n.t("yes"))
+            alert.addButton(withTitle: L10n.t("no"))
+            if alert.runModal() == .alertFirstButtonReturn {
+                openInteractiveTest()
+            }
+            return
+        }
+
+        Task {
+            let result = await run()
+            await MainActor.run {
+                let resultTitle = result.possibleLeak
+                    ? L10n.t("dns_possible_leak")
+                    : (result.completed ? L10n.t("dns_result_clear_title") : L10n.t("dns_result_unknown_title"))
+                let resultColor: NSColor = !result.completed
+                    ? .systemOrange
+                    : (result.possibleLeak ? .systemRed : .systemGreen)
+                let resultSymbol = !result.completed
+                    ? "info.circle.fill"
+                    : (result.possibleLeak ? "exclamationmark.triangle.fill" : "checkmark.shield.fill")
+                let alert = NSAlert()
+                alert.messageText = L10n.t("dns_alert_title")
+                alert.informativeText =
+                    L10n.t("dns_blacklist_label") + result.blacklistUsed + "\n\n" +
+                    result.detail + "\n\n" +
+                    L10n.t("dns_open_interactive_prompt")
+                alert.accessoryView = resultBanner(
+                    title: resultTitle,
+                    summary: result.summary,
+                    color: resultColor,
+                    symbol: resultSymbol
+                )
+                alert.alertStyle = result.possibleLeak || !result.completed ? .warning : .informational
+                alert.addButton(withTitle: L10n.t("yes"))
+                alert.addButton(withTitle: L10n.t("no"))
+                if alert.runModal() == .alertFirstButtonReturn {
+                    openInteractiveTest()
+                }
+            }
+        }
+    }
+
+    @MainActor
+    private static func resultBanner(title: String, summary: String, color: NSColor, symbol: String) -> NSView {
+        let banner = NSView(frame: NSRect(x: 0, y: 0, width: 440, height: 82))
+        banner.wantsLayer = true
+        banner.layer?.backgroundColor = color.withAlphaComponent(0.1).cgColor
+        banner.layer?.borderColor = color.withAlphaComponent(0.45).cgColor
+        banner.layer?.borderWidth = 1.5
+        banner.layer?.cornerRadius = 8
+
+        let icon = NSImageView(frame: NSRect(x: 16, y: 27, width: 28, height: 28))
+        icon.image = NSImage(systemSymbolName: symbol, accessibilityDescription: title)?
+            .withSymbolConfiguration(.init(pointSize: 24, weight: .bold))
+        icon.contentTintColor = color
+        banner.addSubview(icon)
+
+        let titleLabel = NSTextField(labelWithString: title)
+        titleLabel.frame = NSRect(x: 56, y: 47, width: 368, height: 24)
+        titleLabel.font = .systemFont(ofSize: 16, weight: .bold)
+        titleLabel.textColor = color
+        titleLabel.lineBreakMode = .byTruncatingTail
+        banner.addSubview(titleLabel)
+
+        let summaryLabel = NSTextField(labelWithString: summary)
+        summaryLabel.frame = NSRect(x: 56, y: 15, width: 368, height: 30)
+        summaryLabel.font = .systemFont(ofSize: 13)
+        summaryLabel.cell?.wraps = true
+        summaryLabel.maximumNumberOfLines = 2
+        summaryLabel.lineBreakMode = .byWordWrapping
+        banner.addSubview(summaryLabel)
+
+        return banner
+    }
+}

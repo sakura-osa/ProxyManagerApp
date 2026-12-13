@@ -1,0 +1,40 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace Shared.Settings;
+
+public sealed class AppSection
+{
+    public bool AlwaysOnTop { get; set; } = true;
+    public bool ShowFloatingForm { get; set; } = true;
+
+    public string DefaultProfileId { get; set; } = "";
+
+    // Log configuration
+    public string LogLevel { get; set; } = "Info";
+
+    // Log directory (empty = app base directory)
+    public string LogDir { get; set; } = "";
+
+    public bool AutoStartup { get; set; } = true;
+
+    /// <summary>
+    /// Comma-separated country/region terms that make the DNS leak check report a leak
+    /// (same setting as on macOS). Empty = built-in default.
+    /// </summary>
+    public string DnsLeakBlacklist { get; set; } = DefaultDnsLeakBlacklist;
+
+    public const string DefaultDnsLeakBlacklist = "cn, jp, china, japan";
+
+    /// <summary>Page opened by "interactive test" (same setting as the macOS DNS Leak tab). Empty = default.</summary>
+    public string DnsLeakTestUrl { get; set; } = DefaultDnsLeakTestUrl;
+
+    public const string DefaultDnsLeakTestUrl = "https://browserleaks.com/dns";
+
+    /// <summary>UI language (BCP-47 name, e.g. "en-US", "zh-CN").</summary>
+    public string Lang { get; set; } = "en-US";
+
+    /// <summary>Unknown fields written by a newer version; preserved so a save never strips them.</summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? Extra { get; set; }
+}

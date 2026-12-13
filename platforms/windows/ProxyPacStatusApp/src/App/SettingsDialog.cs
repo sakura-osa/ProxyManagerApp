@@ -1,0 +1,630 @@
+using Shared.Lang;
+using System.Diagnostics;
+using Shared.Settings;
+using Shared.Update;
+using Shared.Utils;
+using static Shared.Logging.Logger;
+
+public partial class SettingsDialog : Form, ILanguageAware
+{
+    private readonly Action<SettingsResult>? onSaved;
+
+    private const string AutoStartupTaskName = "ProxyPacStatusApp_AutoStart";
+
+    private readonly string _langOnOpen;
+    private bool _langPreviewed;
+    private bool _suppressLangEvent;
+    private readonly bool _autoStartOnOpen;
+
+    private readonly TabPage _tabProfiles = new();
+    private readonly ProfilesEditor _profilesEditor = new();
+    private readonly Label labelDefaultProfile = new();
+    private readonly Label labelLanguage = new();
+    private readonly Label labelBypass = new();
+    private readonly Button btnResetBypass = new();
+    private readonly Label labelDnsHint = new();
+    private readonly Label labelDnsBlacklist = new();
+    private readonly Label labelDnsTestUrl = new();
+    private readonly TextBox txtDnsBlacklist = new();
+    private readonly TextBox txtDnsTestUrl = new();
+    private readonly ComboBox cmbLanguage = new();
+    private readonly TextBox txtBypass = new()
+    {
+        Multiline = true,
+        ScrollBars = ScrollBars.Vertical,
+        AcceptsReturn = true,
+        WordWrap = false,
+    };
+    private GroupBox? proxySection;
+    private GroupBox? windowSection;
+    private GroupBox? systemSection;
+    private GroupBox? bypassSection;
+    private GroupBox? dnsLeakSection;
+    private GroupBox? checksSection;
+    private GroupBox? versionSection;
+    private GroupBox? githubSection;
+
+    private const int LabelColW = 120;
+
+    public SettingsDialog(Action<SettingsResult>? onSaved)
+    {
+        this.onSaved = onSaved;
+        _langOnOpen = AppSettings.Lang ?? "en-US";
+        _autoStartOnOpen = AppSettings.AutoStartup;
+
+        InitializeComponent();
+        UiFont.ApplyTo(this);
+
+        BuildRelaxedLayout();
+
+        txtGitHubToken.UseSystemPasswordChar = true;
+
+        LanguageManager.Register(this);
+
+        LoadSettings();
+        WireEvents();
+    }
+
+    private int Dp(int logical) => LogicalToDeviceUnits(logical);
+
+    private void BuildRelaxedLayout()
+    {
+        SuspendLayout();
+
+        AutoScaleMode = AutoScaleMode.Dpi;
+        FormBorderStyle = FormBorderStyle.Sizable;
+        MaximizeBox = false;
+        MinimizeBox = false;
+        StartPosition = FormStartPosition.CenterParent;
+        ClientSize = new Size(Dp(640), Dp(560));
+        MinimumSize = new Size(Dp(560), Dp(500));
+
+        var footer = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            AutoSize = true,
+            FlowDirection = FlowDirection.RightToLeft,
+            WrapContents = false,
+            Padding = new Padding(0, Dp(8), 0, 0),
+            Margin = Padding.Empty,
+        };
+        foreach (var b in new[] { btnCancel, btnSave })
+        {
+            b.AutoSize = false;
+            b.Size = new Size(Dp(96), Dp(30));
+            b.Margin = new Padding(Dp(8), 0, 0, 0);
+            footer.Controls.Add(b);
+        }
+        AcceptButton = btnSave;
+        CancelButton = btnCancel;
+
+        tabControl.Dock = DockStyle.Fill;
+        tabControl.Margin = Padding.Empty;
+        tabControl.Padding = new Point(Dp(12), Dp(4));
+        tabControl.Appearance = TabAppearance.Normal;
+
+        BuildGeneralTab();
+        BuildProfilesTab();
+        BuildUpdaterTab();
+
+        tabControl.TabPages.Clear();
+        tabControl.TabPages.Add(tabGeneral);
+        tabControl.TabPages.Add(_tabProfiles);
+        tabControl.TabPages.Add(tabUpdater);
+
+        var root = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 2,
+            Padding = new Padding(Dp(12), Dp(10), Dp(12), Dp(10)),
+        };
+        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        root.Controls.Add(tabControl, 0, 0);
+        root.Controls.Add(footer, 0, 1);
+
+        Controls.Clear();
+        Controls.Add(root);
+
+        ResumeLayout(performLayout: true);
+        UiFont.ApplyTo(this);
+    }
+
+    private void PrepareTab(TabPage tab, Control content, int pad = 12, bool fill = false)
+    {
+        tab.Controls.Clear();
+        tab.BorderStyle = BorderStyle.None;
+        tab.Padding = new Padding(Dp(pad));
+        tab.AutoScroll = !fill;
+        tab.UseVisualStyleBackColor = true;
+
+        content.Dock = fill ? DockStyle.Fill : DockStyle.Top;
+        if (!fill)
+            content.AutoSize = true;
+        tab.Controls.Add(content);
+    }
+
+    private GroupBox Section(string title)
+    {
+        return new GroupBox
+        {
+            Text = title,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Dock = DockStyle.Fill,
+            Padding = new Padding(Dp(10), Dp(14), Dp(10), Dp(8)),
+            Margin = new Padding(0, 0, Dp(6), Dp(8)),
+        };
+    }
+
+    private TableLayoutPanel InnerGrid()
+    {
+        var t = new TableLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            ColumnCount = 2,
+            Padding = Padding.Empty,
+            Margin = Padding.Empty,
+        };
+        t.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Dp(LabelColW)));
+        t.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        return t;
+    }
+
+    private void AddCheck(TableLayoutPanel grid, CheckBox cb)
+    {
+        cb.AutoSize = true;
+        cb.Margin = new Padding(0, Dp(4), 0, Dp(4));
+        cb.Padding = Padding.Empty;
+        grid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        int row = grid.RowCount++;
+        grid.Controls.Add(cb, 0, row);
+        grid.SetColumnSpan(cb, 2);
+    }
+
+    private void AddLabeled(TableLayoutPanel grid, Label label, Control input)
+    {
+        grid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        int row = grid.RowCount++;
+
+        label.AutoSize = false;
+        label.TextAlign = ContentAlignment.MiddleLeft;
+        label.Dock = DockStyle.Fill;
+        label.Margin = new Padding(0, Dp(4), Dp(8), Dp(4));
+        label.Height = Dp(24);
+        grid.Controls.Add(label, 0, row);
+
+        input.Dock = DockStyle.Fill;
+        input.Margin = new Padding(0, Dp(4), 0, Dp(4));
+        grid.Controls.Add(input, 1, row);
+    }
+
+    private void BuildGeneralTab()
+    {
+        cmbDefaultProfile.DropDownStyle = ComboBoxStyle.DropDownList;
+        cmbLanguage.DropDownStyle = ComboBoxStyle.DropDownList;
+
+        // Row 1: Proxy | Window  (50:50)
+        var proxyBox = proxySection = Section(Localization.Get("Settings_Section_Proxy"));
+        var proxyGrid = InnerGrid();
+        AddCheck(proxyGrid, chkEnablePac);
+        AddLabeled(proxyGrid, labelDefaultProfile, cmbDefaultProfile);
+        proxyBox.Controls.Add(proxyGrid);
+
+        var uiBox = windowSection = Section(Localization.Get("Settings_Section_Window"));
+        var uiGrid = InnerGrid();
+        AddCheck(uiGrid, chkShowFloatingForm);
+        AddCheck(uiGrid, chkAlwaysOnTop);
+        uiBox.Controls.Add(uiGrid);
+
+        var topRow = new TableLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            ColumnCount = 2,
+            RowCount = 1,
+            Margin = Padding.Empty,
+            Padding = Padding.Empty,
+        };
+        topRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+        topRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+        topRow.Controls.Add(proxyBox, 0, 0);
+        topRow.Controls.Add(uiBox, 1, 0);
+        uiBox.Margin = new Padding(Dp(6), 0, 0, Dp(8));
+
+        // Row 2: System full width
+        var systemBox = systemSection = Section(Localization.Get("Settings_Section_System"));
+        systemBox.Dock = DockStyle.Top;
+        systemBox.Margin = new Padding(0, 0, 0, Dp(8));
+        var systemGrid = InnerGrid();
+        AddCheck(systemGrid, chkAutoStartup);
+        AddLabeled(systemGrid, labelLanguage, cmbLanguage);
+        systemBox.Controls.Add(systemGrid);
+
+        // Row 3: Bypass full width — textarea fills the group
+        var bypassBox = bypassSection = Section(Localization.Get("Settings_Section_Bypass"));
+        bypassBox.Dock = DockStyle.Top;
+        bypassBox.Margin = Padding.Empty;
+        bypassBox.AutoSize = true;
+
+        var bypassInner = new TableLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            ColumnCount = 1,
+            Padding = Padding.Empty,
+            Margin = Padding.Empty,
+        };
+        labelBypass.AutoSize = true;
+        labelBypass.Margin = new Padding(0, 0, 0, Dp(4));
+        labelBypass.Text = Localization.Get("Settings_BypassHint");
+        bypassInner.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        bypassInner.Controls.Add(labelBypass, 0, 0);
+
+        txtBypass.Dock = DockStyle.Top;
+        txtBypass.Height = Dp(140);
+        txtBypass.MinimumSize = new Size(Dp(200), Dp(120));
+        txtBypass.Font = new Font(FontFamily.GenericMonospace, 9f);
+        txtBypass.Margin = new Padding(0);
+        txtBypass.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top;
+        bypassInner.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        bypassInner.Controls.Add(txtBypass, 0, 1);
+
+        // Same "Reset to Defaults" as the macOS Bypass tab.
+        btnResetBypass.AutoSize = true;
+        btnResetBypass.Margin = new Padding(0, Dp(6), 0, 0);
+        btnResetBypass.Text = Strings.Settings_BypassReset;
+        btnResetBypass.Click += (_, _) => txtBypass.Text = string.Join(Environment.NewLine, BypassDefaults.List);
+        bypassInner.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        bypassInner.Controls.Add(btnResetBypass, 0, 2);
+        bypassBox.Controls.Add(bypassInner);
+
+        // DNS leak check: the same settings as the macOS "DNS Leak" tab.
+        var dnsBox = dnsLeakSection = Section(Strings.Settings_Section_DnsLeak);
+        dnsBox.Dock = DockStyle.Top;
+        dnsBox.Margin = new Padding(0, 0, 0, Dp(8));
+        var dnsGrid = InnerGrid();
+        labelDnsHint.AutoSize = true;
+        labelDnsHint.MaximumSize = new Size(Dp(560), 0);   // wrap long (translated) text instead of clipping it
+        labelDnsHint.Margin = new Padding(0, 0, 0, Dp(4));
+        labelDnsHint.Text = Strings.Settings_DnsLeakHint;
+        dnsGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        int dnsHintRow = dnsGrid.RowCount++;
+        dnsGrid.Controls.Add(labelDnsHint, 0, dnsHintRow);
+        dnsGrid.SetColumnSpan(labelDnsHint, 2);
+        labelDnsBlacklist.Text = Strings.Settings_DnsLeakBlacklist;
+        labelDnsTestUrl.Text = Strings.Settings_DnsLeakTestUrl;
+        AddLabeled(dnsGrid, labelDnsBlacklist, txtDnsBlacklist);
+        AddLabeled(dnsGrid, labelDnsTestUrl, txtDnsTestUrl);
+        dnsBox.Controls.Add(dnsGrid);
+
+        var host = new TableLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            ColumnCount = 1,
+            Padding = Padding.Empty,
+            Margin = Padding.Empty,
+        };
+        host.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        host.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        host.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        host.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        host.Controls.Add(topRow, 0, 0);
+        host.Controls.Add(systemBox, 0, 1);
+        host.Controls.Add(dnsBox, 0, 2);
+        host.Controls.Add(bypassBox, 0, 3);
+
+        PrepareTab(tabGeneral, host);
+
+        // Ensure bypass textbox stretches to tab width after layout.
+        tabGeneral.Layout += (_, _) =>
+        {
+            int avail = Math.Max(Dp(200), tabGeneral.ClientSize.Width - Dp(40));
+            txtBypass.Width = avail;
+        };
+    }
+
+    private void BuildProfilesTab()
+    {
+        // Profiles editor must fill the tab so the list + form fields are visible.
+        _tabProfiles.Name = "tabProfiles";
+        PrepareTab(_tabProfiles, _profilesEditor, pad: 10, fill: true);
+        _profilesEditor.ProfilesChanged += RefreshDefaultProfileCombo;
+    }
+
+    private void BuildUpdaterTab()
+    {
+        var checkBox = checksSection = Section(Localization.Get("Settings_Section_Checks"));
+        checkBox.Dock = DockStyle.Top;
+        var checkGrid = InnerGrid();
+        AddCheck(checkGrid, chkAutoCheck);
+        AddCheck(checkGrid, chkAutoUpdate);
+        checkBox.Controls.Add(checkGrid);
+
+        var versionBox = versionSection = Section(Localization.Get("Settings_Section_Version"));
+        versionBox.Dock = DockStyle.Top;
+        var versionGrid = InnerGrid();
+        AddLabeled(versionGrid, label1, txtSkipVersion);
+        AddCheck(versionGrid, chkUndoSkip);
+        AddLabeled(versionGrid, label2, txtLastCheck);
+        versionBox.Controls.Add(versionGrid);
+
+        var authBox = githubSection = Section(Localization.Get("Settings_Section_GitHub"));
+        authBox.Dock = DockStyle.Top;
+        var authGrid = InnerGrid();
+        AddLabeled(authGrid, label4, txtGitHubRepo);
+        AddLabeled(authGrid, label3, txtGitHubToken);
+        authBox.Controls.Add(authGrid);
+
+        txtLastCheck.ReadOnly = true;
+        txtSkipVersion.ReadOnly = true;
+
+        var host = new TableLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            ColumnCount = 1,
+        };
+        host.Controls.Add(checkBox, 0, 0);
+        host.Controls.Add(versionBox, 0, 1);
+        host.Controls.Add(authBox, 0, 2);
+
+        PrepareTab(tabUpdater, host);
+    }
+
+    private void WireEvents()
+    {
+        cmbLanguage.SelectedIndexChanged += (s, e) =>
+        {
+            if (_suppressLangEvent)
+                return;
+
+            var selected = (cmbLanguage.SelectedItem as ComboboxItem)?.Value;
+            if (string.IsNullOrEmpty(selected))
+                return;
+
+            _langPreviewed = true;
+            LanguageManager.ChangeLanguage(selected);
+        };
+    }
+
+    public void ApplyLanguage()
+    {
+        this.Text = Strings.Settings_Title;
+        tabGeneral.Text = Strings.Tab_General;
+        _tabProfiles.Text = Strings.Tab_Profiles;
+        tabUpdater.Text = Strings.Tab_Updater;
+        chkAutoUpdate.Text = Strings.Settings_AutomaticallyUpdate;
+        chkAutoStartup.Text = Strings.Settings_AutoStartup;
+        chkShowFloatingForm.Text = Strings.Settings_ShowFloating;
+        chkAlwaysOnTop.Text = Strings.Settings_AlwaysOnTop;
+        chkEnablePac.Text = Strings.Settings_EnablePac;
+        chkAutoCheck.Text = Strings.Update_EnableAutoCheck;
+        chkUndoSkip.Text = Strings.Update_UndoSkip;
+        btnSave.Text = Strings.Button_Save;
+        btnCancel.Text = Strings.Button_Cancel;
+        label4.Text = Localization.Get("Settings_RepositoryLabel");
+        label3.Text = Strings.Label_GithubToken;
+        label2.Text = Strings.Label_LastChecked;
+        label1.Text = Strings.Label_SkippedVersion;
+        labelDefaultProfile.Text = Strings.Menu_DefaultProfile;
+        labelLanguage.Text = Strings.Label_Language;
+        labelBypass.Text = Localization.Get("Settings_BypassHint");
+        proxySection!.Text = Localization.Get("Settings_Section_Proxy");
+        windowSection!.Text = Localization.Get("Settings_Section_Window");
+        systemSection!.Text = Localization.Get("Settings_Section_System");
+        bypassSection!.Text = Localization.Get("Settings_Section_Bypass");
+        btnResetBypass.Text = Strings.Settings_BypassReset;
+        dnsLeakSection!.Text = Strings.Settings_Section_DnsLeak;
+        labelDnsHint.Text = Strings.Settings_DnsLeakHint;
+        labelDnsBlacklist.Text = Strings.Settings_DnsLeakBlacklist;
+        labelDnsTestUrl.Text = Strings.Settings_DnsLeakTestUrl;
+        checksSection!.Text = Localization.Get("Settings_Section_Checks");
+        versionSection!.Text = Localization.Get("Settings_Section_Version");
+        githubSection!.Text = Localization.Get("Settings_Section_GitHub");
+        _profilesEditor.ApplyLanguage();
+
+        _suppressLangEvent = true;
+        try
+        {
+            string? selectedValue = (cmbLanguage.SelectedItem as ComboboxItem)?.Value;
+
+            foreach (var item in cmbLanguage.Items.Cast<ComboboxItem>())
+            {
+                if (item.Value == "en-US")
+                    item.Text = Strings.Lang_English_Display;
+                else if (item.Value == "zh-CN")
+                    item.Text = Strings.Lang_ZhCN_Display;
+            }
+
+            cmbLanguage.DisplayMember = "";
+            cmbLanguage.DisplayMember = "Text";
+
+            if (!string.IsNullOrEmpty(selectedValue))
+            {
+                int idx = cmbLanguage.Items.Cast<ComboboxItem>().ToList().FindIndex(x => x.Value == selectedValue);
+                if (idx >= 0)
+                    cmbLanguage.SelectedIndex = idx;
+            }
+        }
+        finally
+        {
+            _suppressLangEvent = false;
+        }
+    }
+
+    private void LoadSettings()
+    {
+        _suppressLangEvent = true;
+        try
+        {
+            chkEnablePac!.Checked = AppSettings.EnablePac;
+            chkAlwaysOnTop!.Checked = AppSettings.AlwaysOnTop;
+            chkShowFloatingForm!.Checked = AppSettings.ShowFloatingForm;
+            chkAutoCheck!.Checked = UpdaterSettings.AutoCheckEnabled;
+            chkAutoStartup!.Checked = AppSettings.AutoStartup;
+            chkAutoUpdate!.Checked = UpdaterSettings.AutoUpdate;
+
+            RefreshDefaultProfileCombo(AppSettings.DefaultProfileId);
+
+            cmbLanguage.Items.Clear();
+            cmbLanguage.Items.Add(new ComboboxItem { Text = Strings.Lang_English_Display, Value = "en-US" });
+            cmbLanguage.Items.Add(new ComboboxItem { Text = Strings.Lang_ZhCN_Display, Value = "zh-CN" });
+            var curLang = AppSettings.Lang ?? "en-US";
+            var langIndex = cmbLanguage.Items.Cast<ComboboxItem>().ToList().FindIndex(x => x.Value == curLang);
+            if (langIndex >= 0)
+                cmbLanguage.SelectedIndex = langIndex;
+
+            txtSkipVersion.Text = UpdaterSettings.SkipVersion;
+            txtLastCheck!.Text = UpdaterSettings.LastCheck != DateTime.MinValue
+                ? UpdaterSettings.LastCheck.ToString("yyyy-MM-dd HH:mm:ss")
+                : DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+            txtGitHubRepo!.Text = UpdaterSettings.GitHubRepository;
+            txtGitHubToken!.Text = UpdaterSettings.GitHubToken ?? "";
+
+            var bypass = ConfigManager.Current.BypassDomains;
+            if (bypass == null || bypass.Count == 0)
+                bypass = new List<string>(BypassDefaults.List);
+            txtBypass.Text = string.Join(Environment.NewLine, bypass);
+
+            txtDnsBlacklist.Text = AppSettings.DnsLeakBlacklist;
+            txtDnsTestUrl.Text = AppSettings.DnsLeakTestUrl;
+        }
+        finally
+        {
+            _suppressLangEvent = false;
+        }
+    }
+
+    private void RefreshDefaultProfileCombo() =>
+        RefreshDefaultProfileCombo((cmbDefaultProfile.SelectedItem as ComboboxItem)?.Value);
+
+    private void RefreshDefaultProfileCombo(string? selectId)
+    {
+        cmbDefaultProfile.Items.Clear();
+        foreach (var (id, name) in _profilesEditor.Snapshot())
+            cmbDefaultProfile.Items.Add(new ComboboxItem { Text = name, Value = id });
+
+        if (!string.IsNullOrEmpty(selectId))
+        {
+            int index = cmbDefaultProfile.Items.Cast<ComboboxItem>().ToList().FindIndex(x => x.Value == selectId);
+            if (index >= 0)
+                cmbDefaultProfile.SelectedIndex = index;
+        }
+    }
+
+    private static void EnableAutoStart()
+    {
+        string exePath = Process.GetCurrentProcess().MainModule!.FileName!;
+        string cmd = $"schtasks /create /f /rl highest /sc onlogon /tn \"{AutoStartupTaskName}\" /tr \"\\\"{exePath}\\\"\"";
+
+        try { ProcessRunner.Run(cmd, out _); }
+        catch (Exception ex) { Debug($"Failed to enable auto start: {ex}"); }
+    }
+
+    private static void DisableAutoStart()
+    {
+        try
+        {
+            ProcessRunner.Run($"schtasks /delete /f /tn \"{AutoStartupTaskName}\"", out _);
+        }
+        catch (Exception ex) { Debug($"Failed to disable auto start: {ex}"); }
+    }
+
+    private void btnSave_Click(object sender, EventArgs e)
+    {
+        if (!_profilesEditor.TryCommit(out var profiles, out var error))
+        {
+            tabControl.SelectedTab = _tabProfiles;
+            MessageBox.Show(this, error, Strings.Title_Error, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+
+        var repository = txtGitHubRepo!.Text.Trim().Trim('/');
+        if (repository.Length > 0 &&
+            !System.Text.RegularExpressions.Regex.IsMatch(repository, @"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"))
+        {
+            tabControl.SelectedTab = tabUpdater;
+            MessageBox.Show(this, Localization.Get("Msg_RepositoryFormat"), Strings.Title_Error, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            txtGitHubRepo.Focus();
+            return;
+        }
+
+        var dnsTestUrl = txtDnsTestUrl.Text.Trim();
+        if (dnsTestUrl.Length > 0 &&
+            !(Uri.TryCreate(dnsTestUrl, UriKind.Absolute, out var dnsUri) &&
+              (dnsUri.Scheme == Uri.UriSchemeHttp || dnsUri.Scheme == Uri.UriSchemeHttps)))
+        {
+            tabControl.SelectedTab = tabGeneral;
+            MessageBox.Show(this, Strings.Msg_DnsLeakUrlFormat, Strings.Title_Error, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            txtDnsTestUrl.Focus();
+            return;
+        }
+
+        var selectedLang = (cmbLanguage?.SelectedItem as ComboboxItem)?.Value;
+
+        var result = new SettingsResult
+        {
+            EnablePac = chkEnablePac!.Checked,
+            AlwaysOnTop = chkAlwaysOnTop!.Checked,
+            ShowFloating = chkShowFloatingForm!.Checked,
+            DefaultProfileId = (cmbDefaultProfile!.SelectedItem as ComboboxItem)?.Value,
+            AutoCheck = chkAutoCheck!.Checked,
+            GitHubRepository = repository,
+            GitHubToken = txtGitHubToken!.Text.Trim(),
+            AutoStartup = chkAutoStartup!.Checked,
+            AutoUpdate = chkAutoUpdate!.Checked,
+            Lang = selectedLang ?? _langOnOpen,
+            Profiles = profiles,
+            BypassDomains = BypassDefaults.ParseOverrideString(txtBypass.Text),
+            DnsLeakBlacklist = txtDnsBlacklist.Text.Trim(),
+            DnsLeakTestUrl = dnsTestUrl,
+        };
+
+        if (chkUndoSkip.Checked)
+            UpdaterSettings.SkipVersion = "";
+
+        if (result.AutoStartup != _autoStartOnOpen)
+        {
+            Debug(result.AutoStartup ? "Enabling auto start" : "Disabling auto start");
+            _ = Task.Run(result.AutoStartup ? EnableAutoStart : DisableAutoStart);
+        }
+
+        _langPreviewed = false;
+        onSaved?.Invoke(result);
+        Close();
+    }
+
+    private void btnCancel_Click(object sender, EventArgs e) => Close();
+
+    protected override void OnFormClosing(FormClosingEventArgs e)
+    {
+        if (_langPreviewed)
+        {
+            LanguageManager.ChangeLanguage(_langOnOpen);
+            _langPreviewed = false;
+        }
+        base.OnFormClosing(e);
+    }
+
+    [Obsolete]
+    protected override void OnClosed(EventArgs e)
+    {
+        LanguageManager.Unregister(this);
+        base.OnClosed(e);
+    }
+}
+
+public class ComboboxItem
+{
+    public string Text { get; set; } = "";
+    public string Value { get; set; } = "";
+    public override string ToString() => Text;
+}

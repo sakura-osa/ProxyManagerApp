@@ -1,0 +1,257 @@
+import SwiftUI
+import AppKit
+import Combine
+
+// Floating status pill: the macOS counterpart of the Windows FloatingForm.
+// [status icon] [profile name] on a capsule coloured by state. Drag it anywhere (the position is
+// remembered), right-click for the menu, double-click to turn the proxy off / back on.
+// Settings and details stay in the menu-bar popover, so this window never needs SwiftUI's openWindow.
+
+enum FloatingMetrics {
+    static let height: CGFloat = 28
+    static let iconSize: CGFloat = 16
+    static let minWidth: CGFloat = 84
+    static let maxWidth: CGFloat = 260
+    static let padLeft: CGFloat = 11
+    static let gap: CGFloat = 7
+    static let padRight: CGFloat = 13
+
+    /// Width follows the text, measured with the same font that draws it, so the name is never clipped.
+    static func width(for text: String) -> CGFloat {
+        let font = NSFont.systemFont(ofSize: 12)
+        let textWidth = ceil((text as NSString).size(withAttributes: [.font: font]).width) + 2
+        return min(max(padLeft + iconSize + gap + textWidth + padRight, minWidth), maxWidth)
+    }
+}
+
+extension ProxyManager {
+    /// Profile name on the pill: the active profile, else the one applied last
+    /// (Windows always shows the default profile, even while the proxy is off).
+    var floatingTitle: String {
+        if iconState == .unknown { return L10n.t("floating_unknown") }
+        if let profile = profiles.first(where: { $0.id == activePreset }) { return localizedName(for: profile) }
+        if activePreset != "none" { return activeSummary }   // a PAC / proxy set outside this app
+        if let last = lastAppliedProfile { return localizedName(for: last) }
+        return AppBrand.name
+    }
+
+    /// Same colours as the Windows bar (chosen so white text keeps WCAG AA contrast).
+    var floatingColor: Color {
+        switch iconState {
+        case .enabled, .manual: return Color(red: 0, green: 100.0 / 255, blue: 0)
+        case .mixed: return Color(red: 153.0 / 255, green: 102.0 / 255, blue: 0)
+        case .disabled: return Color(red: 139.0 / 255, green: 0, blue: 0)
+        case .unknown: return Color(red: 105.0 / 255, green: 105.0 / 255, blue: 105.0 / 255)
+        }
+    }
+
+    var floatingStateText: String {
+        switch iconState {
+        case .enabled: return L10n.t("status_enabled")
+        case .manual: return L10n.t("state_manual")
+        case .mixed: return L10n.t("state_mixed")
+        case .disabled: return L10n.t("status_disabled")
+        case .unknown: return L10n.t("floating_unknown")
+        }
+    }
+
+    /// Windows "double-click the tray icon": proxy off, or back on with the profile applied last.
+    func toggleProxy() {
+        if activePreset != "none" {
+            unsetAll()
+        } else if let last = lastAppliedProfile {
+            applyProfile(id: last.id)
+        }
+    }
+}
+
+struct FloatingStatusView: View {
+    @ObservedObject var manager: ProxyManager
+    @ObservedObject private var settings = AppSettings.shared   // re-render when the language changes
+
+    var body: some View {
+        let title = manager.floatingTitle
+        HStack(spacing: FloatingMetrics.gap) {
+            Image(nsImage: IconStore.trayIcon(profileIconFolder: manager.activeIconFolder, state: manager.iconState))
+                .resizable()
+                .interpolation(.high)
+                .frame(width: FloatingMetrics.iconSize, height: FloatingMetrics.iconSize)
+            Text(title)
+                .font(.system(size: 12))
+                .foregroundColor(.white)
+                .lineLimit(1)
+                .truncationMode(.tail)
+        }
+        .padding(.leading, FloatingMetrics.padLeft)
+        .padding(.trailing, FloatingMetrics.padRight)
+        .frame(width: FloatingMetrics.width(for: title), height: FloatingMetrics.height, alignment: .leading)
+        .background(Capsule().fill(manager.floatingColor))
+        .help("\(title): \(manager.floatingStateText)")
+        .contextMenu {
+            ForEach(manager.profiles) { profile in
+                Button(profileTitle(profile)) {
+                    manager.applyProfile(id: profile.id)
+                }
+            }
+            Divider()
+            Button(L10n.t("unset_all_proxies")) {
+                manager.unsetAll()
+            }
+            Button(L10n.t("run_dns_test")) {
+                DnsLeakChecker.runFromTray(proxyActive: manager.activePreset != "none")
+            }
+            Divider()
+            Button(L10n.t("floating_hide")) {
+                AppSettings.shared.showFloatingWindow = false
+            }
+        }
+    }
+
+    private func profileTitle(_ profile: ProxyProfile) -> String {
+        let name = manager.localizedName(for: profile)
+        return profile.kind == .manual ? "\(name) (\(L10n.t("type_manual")))" : name
+    }
+}
+
+/// Starts a window drag on mouse down (so the pill moves from anywhere) and reports double clicks.
+private final class PillHostingView<Content: View>: NSHostingView<Content> {
+    var onDoubleClick: (() -> Void)?
+
+    override var mouseDownCanMoveWindow: Bool { true }
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    override func mouseDown(with event: NSEvent) {
+        if event.clickCount == 2 {
+            onDoubleClick?()
+            return
+        }
+        window?.performDrag(with: event)
+    }
+}
+
+@MainActor
+final class FloatingStatusController {
+    static let shared = FloatingStatusController()
+
+    private var panel: NSPanel?
+    private weak var manager: ProxyManager?
+    private var cancellables = Set<AnyCancellable>()
+    private var observers: [NSObjectProtocol] = []
+    private let originKey = "floatingWindowOrigin"
+
+    /// Called once by ProxyManager; keeps the pill in sync with the settings and the proxy state.
+    func attach(manager: ProxyManager) {
+        guard self.manager == nil else { return }
+        self.manager = manager
+        let settings = AppSettings.shared
+
+        // @Published fires before the value changes; hopping to the next run-loop turn reads the new value.
+        settings.$showFloatingWindow
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in self?.sync() }
+            .store(in: &cancellables)
+        settings.$floatingAlwaysOnTop
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in self?.sync() }
+            .store(in: &cancellables)
+        // The pill's width depends on the name, which changes with the state and the language.
+        manager.objectWillChange
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in self?.resizeToFit() }
+            .store(in: &cancellables)
+        settings.objectWillChange
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in self?.resizeToFit() }
+            .store(in: &cancellables)
+        sync()   // apply the saved "show" setting at launch
+    }
+
+    private func sync() {
+        let settings = AppSettings.shared
+        guard settings.showFloatingWindow, let manager else {
+            panel?.orderOut(nil)
+            return
+        }
+        let panel = self.panel ?? makePanel(manager: manager)
+        self.panel = panel
+        panel.level = settings.floatingAlwaysOnTop ? .floating : .normal
+        resizeToFit()
+        panel.orderFrontRegardless()
+    }
+
+    private func makePanel(manager: ProxyManager) -> NSPanel {
+        let size = NSSize(width: FloatingMetrics.width(for: manager.floatingTitle), height: FloatingMetrics.height)
+        let panel = NSPanel(contentRect: NSRect(origin: .zero, size: size),
+                            styleMask: [.borderless, .nonactivatingPanel],
+                            backing: .buffered,
+                            defer: false)
+        let content = PillHostingView(rootView: FloatingStatusView(manager: manager))
+        content.onDoubleClick = { [weak manager] in manager?.toggleProxy() }
+        panel.contentView = content
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = true
+        panel.alphaValue = 0.85
+        panel.hidesOnDeactivate = false
+        panel.isReleasedWhenClosed = false
+        panel.becomesKeyOnlyIfNeeded = true
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]   // visible on every Space
+
+        panel.setFrameOrigin(savedOrigin() ?? defaultOrigin(for: size))
+        ensureOnScreen(panel)
+
+        observers.append(NotificationCenter.default.addObserver(
+            forName: NSWindow.didMoveNotification, object: panel, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in self?.saveOrigin() }
+        })
+        observers.append(NotificationCenter.default.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in
+                if let panel = self?.panel { self?.ensureOnScreen(panel) }
+            }
+        })
+        return panel
+    }
+
+    private func resizeToFit() {
+        guard let panel, let manager else { return }
+        let size = NSSize(width: FloatingMetrics.width(for: manager.floatingTitle), height: FloatingMetrics.height)
+        guard panel.frame.size != size else { return }
+        var frame = panel.frame
+        frame.origin.y += frame.height - size.height   // keep the top edge where it is
+        frame.size = size
+        panel.setFrame(frame, display: true)
+        panel.invalidateShadow()
+    }
+
+    // MARK: Position
+
+    private func savedOrigin() -> NSPoint? {
+        guard let text = UserDefaults.standard.string(forKey: originKey) else { return nil }
+        let point = NSPointFromString(text)
+        return (point.x != 0 || point.y != 0) ? point : nil
+    }
+
+    private func saveOrigin() {
+        guard let panel else { return }
+        UserDefaults.standard.set(NSStringFromPoint(panel.frame.origin), forKey: originKey)
+    }
+
+    private func defaultOrigin(for size: NSSize) -> NSPoint {
+        let area = (NSScreen.main ?? NSScreen.screens.first)?.visibleFrame ?? NSRect(x: 0, y: 0, width: 800, height: 600)
+        return NSPoint(x: max(area.minX, area.maxX - size.width - 10), y: area.minY + 10)
+    }
+
+    /// A saved position may now be off-screen (monitor removed, resolution change).
+    private func ensureOnScreen(_ panel: NSPanel) {
+        let visible = NSScreen.screens.contains { screen in
+            let overlap = screen.visibleFrame.intersection(panel.frame)
+            return overlap.width >= 40 && overlap.height >= 20
+        }
+        if !visible {
+            panel.setFrameOrigin(defaultOrigin(for: panel.frame.size))
+        }
+    }
+}

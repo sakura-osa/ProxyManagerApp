@@ -1,0 +1,201 @@
+#!/bin/bash
+set -euo pipefail
+
+# Build a universal macOS .app bundle for Apple Silicon and Intel.
+# REQUIRES full Xcode.app (not just Command Line Tools).
+
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+# shellcheck disable=SC1091
+source "$ROOT/version.env.sh"
+
+# APP_NAME is the SwiftPM product / executable; BUNDLE_NAME is what users see in Finder and in release zips.
+APP_NAME="ProxySwitcher"
+BUNDLE_NAME="ProxyManagerApp"
+BUNDLE_ID="com.sakura-osa.ProxyManagerApp"   # must match ReleaseContract.bundleId (checked by shared/scripts/check_release.py)
+DISPLAY_NAME="ProxyManagerApp"
+APP_VERSION="${APP_VERSION:-0.0.0}"
+BUILD_DIR="$ROOT/.build"
+APP_DIR="$ROOT/$BUNDLE_NAME.app"
+CONTENTS="$APP_DIR/Contents"
+MACOS="$CONTENTS/MacOS"
+MACOS_TARGET="apple-macosx13.0"
+
+if [[ ! "$APP_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+    echo "ERROR: APP_VERSION must look like MAJOR.MINOR.PATCH[-prerelease], got: '$APP_VERSION'" >&2
+    exit 1
+fi
+# CFBundleVersion must be numeric; the full semver (with any pre-release) stays in CFBundleShortVersionString,
+# which is what the in-app updater compares.
+BUNDLE_BUILD="${APP_VERSION%%-*}"
+
+if ! xcode-select -p 2>/dev/null | grep -q "Xcode.app"; then
+    echo "ERROR: Full Xcode.app is required (SwiftUI macros are not shipped with Command Line Tools)."
+    echo ""
+    echo "  1. Install Xcode from the Mac App Store."
+    echo "  2. Open it once and accept the license."
+    echo "  3. sudo xcode-select -s /Applications/Xcode.app/Contents/Developer"
+    echo "  4. Re-run this script."
+    exit 1
+fi
+
+if ! command -v lipo >/dev/null 2>&1; then
+    echo "ERROR: lipo is required to create the universal binary (install/select full Xcode)."
+    exit 1
+fi
+
+echo "==> Using toolchain: $(xcode-select -p)"
+echo "==> Swift: $(swift --version 2>/dev/null | head -1)"
+echo "==> Building release binaries for arm64 and x86_64…"
+cd "$ROOT"
+
+build_arch() {
+    local arch="$1"
+    local triple="${arch}-${MACOS_TARGET}"
+    local scratch_path="$BUILD_DIR/$arch"
+    local bin_path
+
+    echo "==> Building $arch ($triple)…" >&2
+    bin_path=$(swift build -c release --product "$APP_NAME" --triple "$triple" --scratch-path "$scratch_path" --show-bin-path)
+
+    # Do not rely on set -e inside command substitution: Bash suppresses errexit
+    # when this function is invoked through $(...), so propagate build failures explicitly.
+    if ! swift build -c release --product "$APP_NAME" --triple "$triple" --scratch-path "$scratch_path" >&2; then
+        echo "ERROR: $arch build failed; refusing to package stale or incomplete binaries." >&2
+        return 1
+    fi
+
+    if [[ ! -x "$bin_path/$APP_NAME" ]]; then
+        echo "ERROR: expected $arch binary not found: $bin_path/$APP_NAME" >&2
+        return 1
+    fi
+
+    printf '%s\n' "$bin_path/$APP_NAME"
+}
+
+ARM64_BINARY=$(build_arch arm64)
+X86_64_BINARY=$(build_arch x86_64)
+
+echo "==> Creating universal binary…"
+# Start from a clean bundle so stale files (and the pre-rename ProxySwitcher.app) never leak into a release.
+rm -rf "$APP_DIR" "$ROOT/$APP_NAME.app"
+mkdir -p "$MACOS"
+lipo -create "$ARM64_BINARY" "$X86_64_BINARY" -output "$MACOS/$APP_NAME"
+chmod +x "$MACOS/$APP_NAME"
+
+ARCHS=$(lipo -archs "$MACOS/$APP_NAME")
+echo "    architectures: $ARCHS"
+if [[ "$ARCHS" != *arm64* || "$ARCHS" != *x86_64* ]]; then
+    echo "ERROR: universal binary is missing a required architecture: $ARCHS" >&2
+    exit 1
+fi
+
+echo "==> Writing app bundle metadata…"
+cat > "$CONTENTS/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>en</string>
+    <key>CFBundleExecutable</key>
+    <string>$APP_NAME</string>
+    <key>CFBundleIdentifier</key>
+    <string>$BUNDLE_ID</string>
+    <key>CFBundleInfoDictionaryVersion</key>
+    <string>6.0</string>
+    <key>CFBundleName</key>
+    <string>$DISPLAY_NAME</string>
+    <key>CFBundleDisplayName</key>
+    <string>$DISPLAY_NAME</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>$APP_VERSION</string>
+    <key>CFBundleVersion</key>
+    <string>$BUNDLE_BUILD</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>13.0</string>
+    <key>LSUIElement</key>
+    <true/>
+    <key>NSHighResolutionCapable</key>
+    <true/>
+    <key>NSPrincipalClass</key>
+    <string>NSApplication</string>
+    <key>NSSupportsAutomaticTermination</key>
+    <false/>
+    <key>NSSupportsSuddenTermination</key>
+    <false/>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
+</dict>
+</plist>
+PLIST
+
+echo -n "APPL????" > "$CONTENTS/PkgInfo"
+
+# --- Icons -------------------------------------------------------------------------------------
+# Status icons (icons/...) and AppIcon.icns are plain files in Contents/Resources, read through
+# Bundle.main (see IconStore.swift). They must NOT be SwiftPM resources: that generates Bundle.module,
+# which calls fatalError() at launch because the resource bundle is never part of this .app.
+RESOURCES_SRC="$ROOT/$APP_NAME/Resources"
+RESOURCES_DST="$CONTENTS/Resources"
+
+verify_bundle_icons() {
+    local missing=0 stem folder suffix file
+    for stem in pac_on pac_off pac_warn pac_unknown; do
+        for folder in "" auto_hosted auto_paid auto_mixed; do      # "" = shared defaults
+            for suffix in "" "_18"; do
+                file="$RESOURCES_DST/icons/${folder:+$folder/}${stem}${suffix}.png"
+                if [[ ! -s "$file" ]]; then
+                    echo "ERROR: missing icon in bundle: ${file#"$APP_DIR"/}" >&2
+                    missing=1
+                fi
+            done
+        done
+    done
+    for file in "$RESOURCES_DST/icons/app.png" "$RESOURCES_DST/AppIcon.icns"; do
+        if [[ ! -s "$file" ]]; then
+            echo "ERROR: missing icon in bundle: ${file#"$APP_DIR"/}" >&2
+            missing=1
+        fi
+    done
+    local plist_icon
+    plist_icon="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIconFile' "$CONTENTS/Info.plist" 2>/dev/null || true)"
+    if [[ "$plist_icon" != "AppIcon" ]]; then
+        echo "ERROR: Info.plist CFBundleIconFile is '$plist_icon', expected 'AppIcon'" >&2
+        missing=1
+    fi
+    # Regression guard for the launch crash caused by SwiftPM resources.
+    if strings "$MACOS/$APP_NAME" | grep -q "could not load resource bundle"; then
+        echo "ERROR: the binary uses SwiftPM resources (Bundle.module), which crash at launch inside this .app." >&2
+        echo "       Remove 'resources:' from Package.swift and any Bundle.module use." >&2
+        missing=1
+    fi
+    return "$missing"
+}
+
+echo "==> Copying icon resources…"
+if [[ ! -d "$RESOURCES_SRC/icons" || ! -f "$RESOURCES_SRC/AppIcon.icns" ]]; then
+    echo "ERROR: icon sources not found under $RESOURCES_SRC (expected icons/ and AppIcon.icns)" >&2
+    exit 1
+fi
+mkdir -p "$RESOURCES_DST"
+cp -R "$RESOURCES_SRC/." "$RESOURCES_DST/"
+if ! verify_bundle_icons; then
+    echo "ERROR: icon verification failed; refusing to produce an app that would show no icons." >&2
+    exit 1
+fi
+echo "    icons verified"
+
+echo "==> Ad-hoc codesign…"
+codesign --force --deep --sign - "$APP_DIR" 2>/dev/null || true
+
+echo ""
+echo "Done."
+echo "  App bundle : $APP_DIR"
+echo "  Version    : $APP_VERSION"
+echo "  Architectures: $(lipo -archs "$MACOS/$APP_NAME")"
+echo "  Launch with: open \"$APP_DIR\""
+echo ""
+echo "If Gatekeeper blocks it:"
+echo "  xattr -cr \"$APP_DIR\" && open \"$APP_DIR\""

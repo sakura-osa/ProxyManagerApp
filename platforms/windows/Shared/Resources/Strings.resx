@@ -1,0 +1,663 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+
+  <data name="Form_About_Title" xml:space="preserve">
+    <value>About</value>
+  </data>
+  <data name="Form_Details_Title" xml:space="preserve">
+    <value>About Proxy and Networks</value>
+  </data>
+  <data name="About_ProductName" xml:space="preserve">
+    <value>Product Name</value>
+  </data>
+  <data name="About_Version" xml:space="preserve">
+    <value>Version</value>
+  </data>
+  <data name="About_Details" xml:space="preserve">
+    <value>details</value>
+  </data>
+
+  <data name="About_Description" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="About_Company" xml:space="preserve">
+    <value>Company</value>
+  </data>
+  <data name="About_Product" xml:space="preserve">
+    <value>Product</value>
+  </data>
+    <data name="About_TargetFramework" xml:space="preserve">
+    <value>TargetFramework</value>
+  </data>
+    <data name="About_Copyright" xml:space="preserve">
+    <value>Copyright</value>
+  </data>
+
+
+
+
+  <data name="Button_OK" xml:space="preserve">
+    <value>&amp;OK</value>
+  </data>
+  <data name="Button_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+
+  <data name="Tab_General" xml:space="preserve">
+    <value>General</value>
+  </data>
+  <data name="Settings_AutomaticallyUpdate" xml:space="preserve">
+    <value>Automatically Update</value>
+  </data>
+  <data name="Settings_AutoStartup" xml:space="preserve">
+    <value>Startup with Windows</value>
+  </data>
+  <data name="Settings_ShowFloating" xml:space="preserve">
+    <value>Show Floating Bar</value>
+  </data>
+  <data name="Settings_AlwaysOnTop" xml:space="preserve">
+    <value>Always On Top</value>
+  </data>
+
+
+  <data name="Update_UndoSkip" xml:space="preserve">
+    <value>Clean Skipped Version</value>
+  </data>
+  <data name="Update_Updating" xml:space="preserve">
+    <value>Updating...</value>
+  </data>
+  <data name="Update_Starting" xml:space="preserve">
+    <value>Starting...</value>
+  </data>
+  <data name="Update_Initializing" xml:space="preserve">
+    <value>Initializing...</value>
+  </data>
+  <data name="Update_SkipThisVersion" xml:space="preserve">
+    <value>Skip this version</value>
+  </data>
+  <data name="Update_EnableAutoCheck" xml:space="preserve">
+    <value>Auto check updates</value>
+  </data>
+  <data name="Update_UpdateNow" xml:space="preserve">
+    <value>Update Now</value>
+  </data>
+  <data name="Update_DialogTitle" xml:space="preserve">
+    <value>Update ProxyManagerApp</value>
+  </data>
+
+  <data name="Details_ProxyRaw" xml:space="preserve">
+    <value>Proxy Raw</value>
+  </data>
+  <data name="Details_AutoProxyURL" xml:space="preserve">
+    <value>Auto Proxy URL</value>
+  </data>
+  <data name="Details_ProxyStatus" xml:space="preserve">
+    <value>Proxy Status</value>
+  </data>
+
+  <data name="AppName" xml:space="preserve">
+    <value>ProxyManagerApp</value>
+  </data>
+
+  <!-- Menu / Tray -->
+  <data name="Menu_About" xml:space="preserve">
+    <value>About</value>
+  </data>
+  <data name="Menu_ProxyDetails" xml:space="preserve">
+    <value>Proxy Details</value>
+  </data>
+  <data name="Menu_ProxyOff" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="Tab_Profiles" xml:space="preserve">
+    <value>Profiles</value>
+  </data>
+  <data name="Menu_EnableProxy" xml:space="preserve">
+    <value>Enable Proxy</value>
+  </data>
+  <data name="Menu_AlwaysOnTop" xml:space="preserve">
+    <value>Always On Top</value>
+  </data>
+  <data name="Menu_ShowFloatingWindow" xml:space="preserve">
+    <value>Show Floating Window</value>
+  </data>
+  <data name="Menu_DefaultProfile" xml:space="preserve">
+    <value>Default Profile</value>
+  </data>
+  <data name="Menu_CheckForUpdates" xml:space="preserve">
+    <value>Check for Updates</value>
+  </data>
+  <data name="Menu_AutoCheckUpdates" xml:space="preserve">
+    <value>Auto Check Updates</value>
+  </data>
+  <data name="Menu_Settings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="Menu_Exit" xml:space="preserve">
+    <value>Exit</value>
+  </data>
+  <data name="Notification_PacUrlChanged" xml:space="preserve">
+    <value>PAC URL Changed</value>
+  </data>
+
+  <!-- Settings labels -->
+  <data name="Settings_Title" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="Tab_Updater" xml:space="preserve">
+    <value>Updater</value>
+  </data>
+  <data name="Settings_EnablePac" xml:space="preserve">
+    <value>Enable Proxy</value>
+  </data>
+  <data name="Label_GithubToken" xml:space="preserve">
+    <value>GitHub Token:</value>
+  </data>
+  <data name="Label_LastChecked" xml:space="preserve">
+    <value>Last Checked:</value>
+  </data>
+  <data name="Label_SkippedVersion" xml:space="preserve">
+    <value>Skipped Version:</value>
+  </data>
+
+  <!-- Buttons -->
+  <data name="Button_Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+
+  <!-- Language -->
+  <data name="Label_Language" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="Lang_English_Display" xml:space="preserve">
+    <value>English (US)</value>
+  </data>
+  <data name="Lang_ZhCN_Display" xml:space="preserve">
+    <value>简体中文</value>
+  </data>
+
+  <!-- MessageBox / Dialog -->
+  <data name="Msg_WebView2_Dependency" xml:space="preserve">
+    <value>Dependencies not detected. Click OK to install.</value>
+  </data>
+  <data name="Title_WebView2" xml:space="preserve">
+    <value>WebView2 Runtime Required</value>
+  </data>
+  <data name="Msg_WebView2_DownloadFailed_Format" xml:space="preserve">
+    <value>Failed to download MicrosoftEdgeWebview2Setup.exe: {0}</value>
+  </data>
+  <data name="Msg_WebView2_LaunchFailed_Format" xml:space="preserve">
+    <value>Failed to launch MicrosoftEdgeWebview2Setup.exe: {0}</value>
+  </data>
+
+  <data name="Msg_Update_Completed_AskRestart" xml:space="preserve">
+    <value>Update completed successfully. Restart application now?</value>
+  </data>
+  <data name="Title_Update" xml:space="preserve">
+    <value>Update</value>
+  </data>
+  <data name="Msg_Update_Canceled" xml:space="preserve">
+    <value>Update canceled.</value>
+  </data>
+  <data name="Msg_Update_Failed_Format" xml:space="preserve">
+    <value>Update failed: {0}</value>
+  </data>
+  <data name="Msg_Update_RestartFailed_Format" xml:space="preserve">
+    <value>Failed to restart application: {0}</value>
+  </data>
+
+  <data name="Msg_NeedAdmin" xml:space="preserve">
+    <value>Administrator privileges required to run this application.</value>
+  </data>
+  <data name="Title_PermissionDenied" xml:space="preserve">
+    <value>Permission Denied</value>
+  </data>
+  <data name="Title_Error" xml:space="preserve">
+    <value>Error</value>
+  </data>
+
+
+  <data name="Msg_Updater_NotFound" xml:space="preserve">
+    <value>Updater not found.</value>
+  </data>
+  <data name="Msg_AlreadyUpToDate" xml:space="preserve">
+    <value>Already up to date.</value>
+  </data>
+  <data name="Msg_UpdateCheckFailed_Format" xml:space="preserve">
+    <value>Update check failed: {0}</value>
+  </data>
+  <data name="Msg_ThisVersionSkipped" xml:space="preserve">
+    <value>Version [{0}] is skipped.</value>
+  </data>
+
+  <data name="Msg_ReleaseNotes_NotFound" xml:space="preserve">
+    <value>Release notes not found.</value>
+  </data>
+
+  <data name="Msg_Updater_Usage" xml:space="preserve">
+    <value>Usage: ProxyPacUpdater.exe --target &lt;MainExePath&gt; --version &lt;Version&gt; [--force]</value>
+  </data>
+
+  <!-- Update stages -->
+  <data name="Update_Downloading" xml:space="preserve">
+    <value>Downloading...</value>
+  </data>
+  <data name="Update_Extracting" xml:space="preserve">
+    <value>Extracting files...</value>
+  </data>
+  <data name="Update_Installing" xml:space="preserve">
+    <value>Installing...</value>
+  </data>
+  <data name="Update_Completed" xml:space="preserve">
+    <value>Completed</value>
+  </data>
+  <data name="Update_Failed" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="Update_Processing" xml:space="preserve">
+    <value>Processing...</value>
+  </data>
+
+
+  <data name="Proxy_Status_ENABLED" xml:space="preserve">
+    <value>ENABLED</value>
+  </data>
+  <data name="Proxy_Status_DISABLED" xml:space="preserve">
+    <value>DISABLED</value>
+  </data>
+  <data name="Proxy_Status_MIXED" xml:space="preserve">
+    <value>PAC + MANUAL</value>
+  </data>
+  <data name="Proxy_Status_UNKNOWN" xml:space="preserve">
+    <value>UNKNOWN</value>
+  </data>
+  <data name="Proxy_Status_MANUAL" xml:space="preserve">
+    <value>MANUAL</value>
+  </data>
+  <data name="Menu_Section_Pac" xml:space="preserve">
+    <value>Automatic (PAC)</value>
+  </data>
+  <data name="Menu_Section_Manual" xml:space="preserve">
+    <value>Manual</value>
+  </data>
+  <data name="Settings_Section_DnsLeak" xml:space="preserve">
+    <value>DNS leak check</value>
+  </data>
+  <data name="Settings_DnsLeakHint" xml:space="preserve">
+    <value>Countries or regions (comma-separated) that make the check report a leak.</value>
+  </data>
+  <data name="Settings_DnsLeakBlacklist" xml:space="preserve">
+    <value>Blacklist</value>
+  </data>
+  <data name="Settings_BypassReset" xml:space="preserve">
+    <value>Reset to Defaults</value>
+  </data>
+  <data name="Settings_DnsLeakTestUrl" xml:space="preserve">
+    <value>Test URL</value>
+  </data>
+  <data name="Msg_DnsLeakUrlFormat" xml:space="preserve">
+    <value>The test URL must be an absolute http(s) address.</value>
+  </data>
+  <data name="Global_NA" xml:space="preserve">
+    <value>Not Available</value>
+  </data>  
+
+  <data name="Profile_Add" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="Profile_Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Profile_TestPac" xml:space="preserve">
+    <value>Test PAC URL</value>
+  </data>
+  <data name="Profile_Field_Id" xml:space="preserve">
+    <value>Id</value>
+  </data>
+  <data name="Profile_Field_Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Profile_Field_PacUrl" xml:space="preserve">
+    <value>PAC URL</value>
+  </data>
+  <data name="Profile_Field_WinHttp" xml:space="preserve">
+    <value>WinHTTP proxy</value>
+  </data>
+  <data name="Profile_Field_Dns" xml:space="preserve">
+    <value>DNS</value>
+  </data>
+  <data name="Profile_Hint_Id" xml:space="preserve">
+    <value>Fixed after saving.</value>
+  </data>
+  <data name="Profile_Hint_WinHttp" xml:space="preserve">
+    <value>Optional host:port. Empty = use the Windows (IE) proxy.</value>
+  </data>
+  <data name="Profile_Hint_Dns" xml:space="preserve">
+    <value>Optional IP address. Empty = DNS is not changed.</value>
+  </data>
+  <data name="Profile_DeleteConfirm" xml:space="preserve">
+    <value>Delete profile "{0}"?</value>
+  </data>
+  <data name="Profile_DeleteTitle" xml:space="preserve">
+    <value>Delete profile</value>
+  </data>
+  <data name="Profile_NewName" xml:space="preserve">
+    <value>New profile</value>
+  </data>
+  <data name="Profile_Test_Testing" xml:space="preserve">
+    <value>Testing...</value>
+  </data>
+  <data name="Profile_Test_NeedUrl" xml:space="preserve">
+    <value>Enter an absolute http(s) URL first.</value>
+  </data>
+  <data name="Profile_Test_Http" xml:space="preserve">
+    <value>Server answered {0} {1}.</value>
+  </data>
+  <data name="Profile_Test_Ok" xml:space="preserve">
+    <value>OK: reachable and looks like a PAC file.</value>
+  </data>
+  <data name="Profile_Test_NotPac" xml:space="preserve">
+    <value>Reachable, but the content does not look like a PAC file.</value>
+  </data>
+  <data name="Profile_Test_Failed" xml:space="preserve">
+    <value>Failed: {0}</value>
+  </data>
+  <data name="Profile_Test_Timeout" xml:space="preserve">
+    <value>timed out</value>
+  </data>
+  <!-- Keep the translated keys in Strings.zh-CN.resx in sync. -->
+  <data name="Settings_Section_Proxy" xml:space="preserve">
+    <value>Proxy</value>
+  </data>
+  <data name="Settings_Section_Window" xml:space="preserve">
+    <value>Window</value>
+  </data>
+  <data name="Settings_Section_System" xml:space="preserve">
+    <value>System</value>
+  </data>
+  <data name="Settings_Section_Bypass" xml:space="preserve">
+    <value>Bypass (no proxy)</value>
+  </data>
+  <data name="Settings_Section_Checks" xml:space="preserve">
+    <value>Checks</value>
+  </data>
+  <data name="Settings_Section_Version" xml:space="preserve">
+    <value>Version</value>
+  </data>
+  <data name="Settings_Section_GitHub" xml:space="preserve">
+    <value>GitHub</value>
+  </data>
+  <data name="Settings_BypassHint" xml:space="preserve">
+    <value>One host or CIDR per line:</value>
+  </data>
+  <data name="Settings_RepositoryLabel" xml:space="preserve">
+    <value>Repository (owner/name):</value>
+  </data>
+  <data name="Msg_RepositoryFormat" xml:space="preserve">
+    <value>Enter a GitHub repository in owner/name format.</value>
+  </data>
+  <data name="Profile_Field_PacUrlFull" xml:space="preserve">
+    <value>PAC URL (auto proxy)</value>
+  </data>
+  <data name="Profile_Field_ManualProxy" xml:space="preserve">
+    <value>Manual proxy</value>
+  </data>
+  <data name="Profile_Hint_Pac" xml:space="preserve">
+    <value>Optional absolute http(s) PAC URL. When set, this profile applies as PAC.</value>
+  </data>
+  <data name="Profile_Hint_Manual" xml:space="preserve">
+    <value>Optional host:port. Used when the PAC URL is empty.</value>
+  </data>
+  <data name="Profile_Validation_Missing" xml:space="preserve">
+    <value>Profile is missing.</value>
+  </data>
+  <data name="Profile_Validation_NameRequired" xml:space="preserve">
+    <value>Name is required.</value>
+  </data>
+  <data name="Profile_Validation_EndpointRequired" xml:space="preserve">
+    <value>Set a PAC URL and/or a manual proxy (host:port).</value>
+  </data>
+  <data name="Profile_Validation_PacInvalid" xml:space="preserve">
+    <value>PAC URL must be an absolute http(s) URL.</value>
+  </data>
+  <data name="Profile_Validation_ManualInvalid" xml:space="preserve">
+    <value>Manual proxy must look like host:port.</value>
+  </data>
+  <data name="Profile_Validation_WinHttpInvalid" xml:space="preserve">
+    <value>WinHTTP proxy must look like host:port.</value>
+  </data>
+  <data name="Profile_Validation_DnsInvalid" xml:space="preserve">
+    <value>DNS must be a valid IP address.</value>
+  </data>
+  <data name="Profile_Validation_IdRequired" xml:space="preserve">
+    <value>Id is required.</value>
+  </data>
+  <data name="Profile_Validation_IdChars" xml:space="preserve">
+    <value>Id may only contain letters, digits, '_' and '-'.</value>
+  </data>
+  <data name="Profile_Validation_DuplicateId" xml:space="preserve">
+    <value>Id "{0}" is used more than once.</value>
+  </data>
+  <data name="DnsLeak_Menu" xml:space="preserve">
+    <value>DNS Leak Check…</value>
+  </data>
+  <data name="DnsLeak_Title" xml:space="preserve">
+    <value>DNS Leak Check</value>
+  </data>
+  <data name="DnsLeak_NoProxyPrompt" xml:space="preserve">
+    <value>No proxy is active. Set a proxy before running the DNS leak check.</value>
+  </data>
+  <data name="DnsLeak_Running" xml:space="preserve">
+    <value>Checking DNS for leaks…</value>
+  </data>
+  <data name="DnsLeak_LeakTitle" xml:space="preserve">
+    <value>Possible DNS leak detected</value>
+  </data>
+  <data name="DnsLeak_ClearTitle" xml:space="preserve">
+    <value>No DNS leak detected</value>
+  </data>
+  <data name="DnsLeak_FailedTitle" xml:space="preserve">
+    <value>DNS leak check failed</value>
+  </data>
+  <data name="DnsLeak_Blacklist" xml:space="preserve">
+    <value>Blacklist</value>
+  </data>
+  <data name="DnsLeak_OpenInteractive" xml:space="preserve">
+    <value>Open interactive browser test</value>
+  </data>
+  <data name="DnsLeak_Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="DnsLeak_Matched_Format" xml:space="preserve">
+    <value>Matched terms: {0}</value>
+  </data>
+  <data name="DnsLeak_Summary_Leak_Format" xml:space="preserve">
+    <value>A blacklisted region was detected: {0}</value>
+  </data>
+  <data name="DnsLeak_Summary_Clear" xml:space="preserve">
+    <value>No blacklisted region was found in the results.</value>
+  </data>
+  <data name="DnsLeak_Summary_Failed_Format" xml:space="preserve">
+    <value>The check could not complete: {0}</value>
+  </data>
+  <data name="DnsLeak_Detail_OpenBrowser" xml:space="preserve">
+    <value>You can still open the interactive browser test for more detail.</value>
+  </data>
+  <data name="Network_Description" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="Network_MacAddress" xml:space="preserve">
+    <value>MAC Address</value>
+  </data>
+  <data name="Network_DhcpEnabled" xml:space="preserve">
+    <value>DHCP Enabled</value>
+  </data>
+  <data name="Network_DhcpYes" xml:space="preserve">
+    <value>Yes</value>
+  </data>
+  <data name="Network_DhcpNo" xml:space="preserve">
+    <value>No</value>
+  </data>
+  <data name="Network_IpAddress" xml:space="preserve">
+    <value>IP Address</value>
+  </data>
+  <data name="Network_Ipv4Addresses" xml:space="preserve">
+    <value>IPv4 Addresses</value>
+  </data>
+  <data name="DnsLeak_Detail_Ip" xml:space="preserve">
+    <value>IP</value>
+  </data>
+  <data name="DnsLeak_Detail_Country" xml:space="preserve">
+    <value>Country</value>
+  </data>
+  <data name="DnsLeak_Detail_CountryName" xml:space="preserve">
+    <value>Country name</value>
+  </data>
+  <data name="DnsLeak_Detail_DnsServers" xml:space="preserve">
+    <value>DNS servers</value>
+  </data>
+  <data name="Network_Gateway" xml:space="preserve">
+    <value>Gateway</value>
+  </data>
+  <data name="Network_Gateways" xml:space="preserve">
+    <value>Gateways</value>
+  </data>
+  <data name="Network_DnsServers" xml:space="preserve">
+    <value>DNS Servers</value>
+  </data>
+  <data name="Notification_UpdateAvailable" xml:space="preserve">
+    <value>Update available</value>
+  </data>
+  <data name="Notification_NewUpdate" xml:space="preserve">
+    <value>A new update is available.</value>
+  </data>
+  <data name="Notification_Update" xml:space="preserve">
+    <value>Update</value>
+  </data>
+  <data name="Notification_AlreadyCurrent" xml:space="preserve">
+    <value>Already up to date.</value>
+  </data>
+  <data name="Notification_Settings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="Notification_SettingsReloaded" xml:space="preserve">
+    <value>Settings reloaded</value>
+  </data>
+  <data name="Notification_ConfigReloaded" xml:space="preserve">
+    <value>config.json was changed and has been reloaded.</value>
+  </data>
+  <data name="Msg_Switch_EnableFailed" xml:space="preserve">
+    <value>Failed to enable proxy. System status was reverted.</value>
+  </data>
+  <data name="Msg_Switch_DisableFailed" xml:space="preserve">
+    <value>Failed to disable proxy. System status was reverted.</value>
+  </data>
+  <data name="Msg_NoProfileAvailable" xml:space="preserve">
+    <value>No profile available.</value>
+  </data>
+  <data name="Msg_ApplyProxyFailed_Format" xml:space="preserve">
+    <value>Apply proxy failed: {0}</value>
+  </data>
+  <data name="Msg_EnableProxyFailed_Format" xml:space="preserve">
+    <value>Enable proxy failed: {0}</value>
+  </data>
+  <data name="Msg_DisableProxyFailed_Format" xml:space="preserve">
+    <value>Disable proxy failed: {0}</value>
+  </data>
+  <data name="Msg_Switch_StillDisabled" xml:space="preserve">
+    <value>Proxy switch failed: system proxy is still disabled after apply.</value>
+  </data>
+  <data name="Msg_Switch_StillEnabled" xml:space="preserve">
+    <value>Proxy switch failed: system proxy is still enabled after disable.</value>
+  </data>
+  <data name="Update_NewReleaseFormat" xml:space="preserve">
+    <value>New Release: v{0}</value>
+  </data>
+  <data name="Update_NewReleaseNoticeFormat" xml:space="preserve">
+    <value>New Release [v{0}] Is Available!</value>
+  </data>
+  <data name="Update_EarlierReleases" xml:space="preserve">
+    <value>Earlier Releases</value>
+  </data>
+  <data name="Notice_SafeMode" xml:space="preserve">
+    <value>The app failed to start several times, so default settings were loaded.</value>
+  </data>
+  <data name="Notice_SafeMode_KeptFileFormat" xml:space="preserve">
+    <value>Your previous settings were kept as {0}.</value>
+  </data>
+  <data name="Notice_NewerSchema_Format" xml:space="preserve">
+    <value>config.json was written by a newer version (schema {0}); settings are read-only in this version.</value>
+  </data>
+  <data name="Notice_ConfigRestoredBackup" xml:space="preserve">
+    <value>config.json could not be read; settings were restored from a backup.</value>
+  </data>
+  <data name="Notice_ConfigRestoredBackup_KeptFileFormat" xml:space="preserve">
+    <value>config.json could not be read (kept as {0}); settings were restored from a backup.</value>
+  </data>
+  <data name="Notice_ConfigNoBackup" xml:space="preserve">
+    <value>config.json could not be read and no backup was usable; default settings were loaded.</value>
+  </data>
+  <data name="Notice_ConfigNoBackup_KeptFileFormat" xml:space="preserve">
+    <value>config.json could not be read and no backup was usable; default settings were loaded. The broken file was kept as {0}.</value>
+  </data>
+  <data name="Notice_DefaultsMissing" xml:space="preserve">
+    <value>config.default.json is missing or unreadable; starting with an empty profile list.</value>
+  </data>
+  <data name="Notice_ProfilesAddedFormat" xml:space="preserve">
+    <value>New profile(s) added: {0}.</value>
+  </data>
+  <data name="Notification_ConfigReloadFailedFormat" xml:space="preserve">
+    <value>config.json has errors and was ignored: {0}</value>
+  </data>
+  <data name="Msg_ProfileInvalidFormat" xml:space="preserve">
+    <value>Profile '{0}' is invalid: {1}</value>
+  </data>
+  <data name="Msg_PacRegistryMismatch" xml:space="preserve">
+    <value>Windows did not accept the PAC URL (registry read-back mismatch).</value>
+  </data>
+  <data name="Msg_ManualProxyRegistryMismatch" xml:space="preserve">
+    <value>Windows did not accept the manual proxy (registry read-back mismatch).</value>
+  </data>
+  <data name="Msg_PacRegistryNotCleared" xml:space="preserve">
+    <value>Windows did not clear the PAC URL (registry read-back mismatch).</value>
+  </data>
+  <data name="Msg_ProxyEnableRegistryNotCleared" xml:space="preserve">
+    <value>Windows did not clear ProxyEnable (registry read-back mismatch).</value>
+  </data>
+  <data name="Msg_InternetSettingsRegistryUnavailable" xml:space="preserve">
+    <value>Cannot open the Internet Settings registry key.</value>
+  </data>
+  <data name="Update_Error_InvalidRepositoryFormat" xml:space="preserve">
+    <value>GitHub repository '{0}' must use owner/name format.</value>
+  </data>
+  <data name="Update_Error_UnsupportedArchitectureFormat" xml:space="preserve">
+    <value>No update package is published for {0}.</value>
+  </data>
+  <data name="Update_Error_ApiUnreachable" xml:space="preserve">
+    <value>Could not reach the GitHub release API. Check network or access token.</value>
+  </data>
+  <data name="Update_Error_ReleaseNotFoundFormat" xml:space="preserve">
+    <value>No release found for {0} (HTTP 404). Publish a GitHub Release with assets, and ensure the token has Contents: Read (fine-grained) or the repo scope (classic).</value>
+  </data>
+  <data name="Update_Error_AuthenticationFormat" xml:space="preserve">
+    <value>GitHub auth failed (HTTP {0}). Use a fine-grained token with Contents: Read on {1}, or a classic PAT with repo scope.</value>
+  </data>
+  <data name="Update_Error_StatusFormat" xml:space="preserve">
+    <value>GitHub release API returned HTTP {0}. Check network or access token.</value>
+  </data>
+  <data name="Notification_ConfigNewerSchemaRejectedFormat" xml:space="preserve">
+    <value>config.json uses unsupported schema {0}; the external change was rejected.</value>
+  </data>
+</root>

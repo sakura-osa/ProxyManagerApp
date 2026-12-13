@@ -1,0 +1,464 @@
+using Shared.Lang;
+using System.Diagnostics;
+using System.Reflection;
+using Shared.IPC;
+using Shared.Settings;
+using Shared.Update;
+using Shared.Utils;
+using static Shared.Logging.Logger;
+
+public partial class TrayAppContext : ApplicationContext
+{
+    private readonly AppCommandRouter _router;
+    private readonly IAppViewAdapter view;
+    private string? lastPacUrl;
+
+    private readonly Control _ui = new();
+    private readonly RegistryWatcher _registryWatcher = new();
+    private readonly System.Windows.Forms.Timer _registryDebounce = new() { Interval = 250 };
+    private readonly System.Windows.Forms.Timer _stableTimer = new() { Interval = 10_000 };
+
+    private int _toggleBusy;
+
+    private void UiPost(Action action)
+    {
+        try
+        {
+            if (_ui.IsHandleCreated && !_ui.IsDisposed)
+                _ui.BeginInvoke(action);
+        }
+        catch (Exception ex) { Exception("UiPost", ex); }
+    }
+
+    public TrayAppContext()
+    {
+        _ = _ui.Handle;
+        view = new TrayAndFloatingAdapter();
+
+        view.ShowAboutRequested += ShowAboutDialog;
+        view.ToggleEnablePacRequested += ToggleEnablePac;
+        view.ToggleAlwaysOnTopRequested += ToggleAlwaysOnTop;
+        view.ToggleFloatingRequested += ToggleFloating;
+        view.ToggleAutoCheckRequested += ToggleAutoCheck;
+        view.DefaultProfileSelected += SelectProfileAsync;
+        view.DisablePacRequested += () => SwitchAsync(false);
+        view.SettingsRequested += ShowSettingsDialog;
+        view.ExitRequested += ExitThread;
+        view.ShowDetailsRequested += ShowDetails;
+        view.CheckUpdateRequested += CheckUpdate;
+        view.DnsLeakCheckRequested += RunDnsLeakCheck;
+
+        view.RebuildProfiles(ProxyProfileManager.Profiles);
+
+        if (UpdaterSettings.AutoUpdate)
+            LaunchUpdater(forceShow: false);
+
+        if (UpdaterSettings.AutoCheckEnabled)
+            UpdateUtils.TryAutoCheckOnStartup();
+
+        AlignRegAndConf();
+        ApplyAllOptionsFromSettings();
+        RefreshStatusFromSystem();
+        StartBackgroundWatchers();
+        ShowStartupNotices();
+
+        _router = new AppCommandRouter(
+            this,
+            checkUpdate: () => UiPost(CheckUpdate),
+            autoUpdate: () => LaunchUpdater(forceShow: false),
+            updateAvailable: () => UiPost(() => view.ShowNotification(
+                Localization.Get("Notification_UpdateAvailable"), Localization.Get("Notification_NewUpdate"))),
+            updateNotAvailable: () => UiPost(() => view.ShowNotification(
+                Localization.Get("Notification_Update"), Localization.Get("Notification_AlreadyCurrent"))),
+            exit: () => UiPost(() => { view.Dispose(); ExitThread(); })
+        );
+    }
+
+    private async void RunDnsLeakCheck()
+    {
+        if (!AppSettings.EnablePac && !RegistryUtils.IsProxyConfigured(out _, out _, out _))
+        {
+            var open = MessageBox.Show(
+                Localization.Get("DnsLeak_NoProxyPrompt") + "\n\n" + Localization.Get("DnsLeak_OpenInteractive"),
+                Localization.Get("DnsLeak_Title"),
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Information);
+            if (open == DialogResult.Yes)
+                DnsLeakChecker.OpenInteractiveTest();
+            return;
+        }
+
+        view.ShowNotification(Localization.Get("DnsLeak_Title"), Localization.Get("DnsLeak_Running"));
+
+        DnsLeakChecker.Result result;
+        try
+        {
+            result = await Task.Run(() => DnsLeakChecker.RunAsync(AppSettings.DnsLeakBlacklist));
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, Localization.Get("DnsLeak_Title"), MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return;
+        }
+
+        using var dialog = new DnsLeakResultDialog(result);
+        dialog.ShowDialog();
+    }
+
+    private void LaunchUpdater(bool forceShow)
+    {
+        string updaterPath = Path.Combine(AppContext.BaseDirectory, "ProxyPacUpdater.exe");
+        if (!File.Exists(updaterPath))
+        {
+            Debug("Updater not found: " + updaterPath);
+            return;
+        }
+
+        string mainExe = Path.Combine(AppContext.BaseDirectory, "ProxyPacStatusApp.exe");
+        string version =
+            Assembly.GetExecutingAssembly()
+                .GetCustomAttribute<AssemblyInformationalVersionAttribute>()
+                ?.InformationalVersion
+            ?? "0.0.0";
+
+        var args = $"--target \"{mainExe}\" --version {version}" + (forceShow ? " --force" : "");
+
+        string updaterProcessName = Path.GetFileNameWithoutExtension(updaterPath);
+        if (Process.GetProcessesByName(updaterProcessName).Any())
+            return;
+
+        var psi = new ProcessStartInfo
+        {
+            FileName = updaterPath,
+            Arguments = args,
+            UseShellExecute = true,
+            WorkingDirectory = AppContext.BaseDirectory,
+        };
+
+        ConfigManager.SnapshotForUpgrade(version);
+        Process.Start(psi);
+    }
+
+    private void StartBackgroundWatchers()
+    {
+        ConfigManager.Changed += () => UiPost(OnConfigReloaded);
+        ConfigManager.ReloadFailed += msg => UiPost(() => view.ShowNotification(Localization.Get("Notification_Settings"), msg));
+        ConfigManager.StartWatching();
+
+        _registryDebounce.Tick += (_, _) =>
+        {
+            _registryDebounce.Stop();
+            if (Volatile.Read(ref _toggleBusy) == 0)
+                RefreshStatusFromSystem();
+        };
+        _registryWatcher.Changed += () => UiPost(() => { _registryDebounce.Stop(); _registryDebounce.Start(); });
+        _registryWatcher.Start();
+
+        _stableTimer.Tick += (_, _) =>
+        {
+            _stableTimer.Stop();
+            ConfigManager.MarkStartedCleanly();
+            DeleteOldBinary();
+        };
+        _stableTimer.Start();
+    }
+
+    private void OnConfigReloaded()
+    {
+        Info("config.json reloaded after an external change");
+        view.RebuildProfiles(ProxyProfileManager.Profiles);
+        ApplyAllOptionsFromSettings();
+        RefreshStatusFromSystem();
+        view.ShowNotification(
+            Localization.Get("Notification_SettingsReloaded"),
+            Localization.Get("Notification_ConfigReloaded"));
+    }
+
+    private void ShowStartupNotices()
+    {
+        var notices = ConfigManager.TakeNotices();
+        if (notices.Count == 0) return;
+        string text = string.Join("\n", notices);
+        if (text.Length > 250) text = text[..247] + "...";
+        view.ShowNotification(Localization.Get("Notification_Settings"), text);
+    }
+
+    private static void DeleteOldBinary()
+    {
+        try
+        {
+            string old = Path.Combine(AppContext.BaseDirectory, "ProxyPacStatusApp.old.exe");
+            if (File.Exists(old)) File.Delete(old);
+        }
+        catch (Exception ex) { Warn($"Could not delete previous binary: {ex.Message}"); }
+    }
+
+    protected override void ExitThreadCore()
+    {
+        _registryWatcher.Dispose();
+        _registryDebounce.Dispose();
+        _stableTimer.Dispose();
+        _router.Dispose();
+        view.Dispose();
+        ConfigManager.MarkStartedCleanly();
+        ConfigManager.Flush();
+        _ui.Dispose();
+        base.ExitThreadCore();
+    }
+
+    private void AlignRegAndConf()
+    {
+        bool regEnabled = RegistryUtils.IsProxyConfigured(out var pacUrl, out var proxyServer, out _);
+        bool confEnabled = AppSettings.EnablePac;
+
+        if (string.IsNullOrWhiteSpace(pacUrl))
+            pacUrl = WinInetProxyUtils.GetSystemPacUrl();
+
+        string matchKey = !string.IsNullOrWhiteSpace(pacUrl) ? pacUrl! : (proxyServer ?? "");
+
+        if (regEnabled && !confEnabled)
+        {
+            string profileId = AppSettings.DefaultProfileId;
+            if (!string.IsNullOrWhiteSpace(matchKey))
+            {
+                var matchedId = GetProfileIdByEndpoint(matchKey);
+                if (!string.IsNullOrEmpty(matchedId)) profileId = matchedId;
+            }
+            AppSettings.DefaultProfileId = profileId;
+            AppSettings.EnablePac = true;
+            view.ApplyEnablePac(true);
+            return;
+        }
+
+        if (!regEnabled && confEnabled)
+        {
+            string profileId = AppSettings.DefaultProfileId;
+            if (!string.IsNullOrWhiteSpace(matchKey))
+            {
+                var matchedId = GetProfileIdByEndpoint(matchKey);
+                if (!string.IsNullOrEmpty(matchedId)) profileId = matchedId;
+            }
+            AppSettings.DefaultProfileId = profileId;
+            AppSettings.EnablePac = false;
+            view.ApplyEnablePac(false);
+            return;
+        }
+
+        if (!string.IsNullOrWhiteSpace(matchKey))
+        {
+            var profileId = GetProfileIdByEndpoint(matchKey);
+            if (!string.IsNullOrEmpty(profileId) &&
+                !string.Equals(profileId, AppSettings.DefaultProfileId, StringComparison.Ordinal))
+                AppSettings.DefaultProfileId = profileId;
+        }
+    }
+
+    private string GetProfileIdByEndpoint(string endpoint) =>
+        ProxyProfileManager.FindIdByEndpoint(endpoint) ?? string.Empty;
+
+    private string GetProfileIdByPacURL(string pacUrl) => GetProfileIdByEndpoint(pacUrl);
+
+    private void ApplyAllOptionsFromSettings()
+    {
+        view.ApplyEnablePac(AppSettings.EnablePac);
+        view.ApplyAlwaysOnTop(AppSettings.AlwaysOnTop);
+        view.ApplyFloatingVisible(AppSettings.ShowFloatingForm);
+        view.ApplyAutoCheck(UpdaterSettings.AutoCheckEnabled);
+        var profileId = AppSettings.DefaultProfileId;
+        if (profileId != null) view.ApplyDefaultProfile(profileId);
+    }
+
+    private void RefreshStatusFromSystem()
+    {
+        var snap = ProxyInfo.Read();
+        bool regEnabled = snap.State is PacState.Enabled or PacState.Manual or PacState.Mixed;
+        string? pacUrl = snap.PacUrl;
+        if (string.IsNullOrWhiteSpace(pacUrl))
+            pacUrl = WinInetProxyUtils.GetSystemPacUrl();
+
+        if (AppSettings.EnablePac != regEnabled)
+            AppSettings.EnablePac = regEnabled;
+
+        string? matchKey = !string.IsNullOrWhiteSpace(pacUrl) ? pacUrl : snap.ProxyServer;
+        if (regEnabled && !string.IsNullOrWhiteSpace(matchKey))
+        {
+            var matched = GetProfileIdByEndpoint(matchKey);
+            if (!string.IsNullOrEmpty(matched))
+                AppSettings.DefaultProfileId = matched;
+        }
+
+        var profile = ProxyProfileManager.DefaultProfile;
+        string? display = null;
+        if (regEnabled)
+        {
+            display = !string.IsNullOrWhiteSpace(pacUrl)
+                ? pacUrl
+                : (snap.ProxyServer ?? profile?.ResolvedEndpoint());
+        }
+
+        var status = new ProxyStatus { PacUrl = display, State = snap.State };
+
+        if (lastPacUrl != null && lastPacUrl != status.PacUrl)
+            view.ShowPacChanged(lastPacUrl, status.PacUrl);
+
+        lastPacUrl = status.PacUrl;
+        view.UpdateProxyStatus(status);
+        view.ApplyEnablePac(regEnabled);
+    }
+
+    private void RefreshStatus() => RefreshStatusFromSystem();
+
+    private void ShowDetails()
+    {
+        var dlg = new DetailsDialog();
+        dlg.ShowDialog();
+    }
+
+    private void ToggleAutoCheck()
+    {
+        bool newValue = !UpdaterSettings.AutoCheckEnabled;
+        UpdaterSettings.AutoCheckEnabled = newValue;
+        DelayRefresh();
+        view.ApplyAutoCheck(newValue);
+        ApplyAllOptionsFromSettings();
+    }
+
+    private void ToggleEnablePac() => SwitchAsync(!AppSettings.EnablePac);
+
+    private void SelectProfileAsync(string id)
+    {
+        AppSettings.DefaultProfileId = id;
+        SwitchAsync(true);
+    }
+
+    private async void SwitchAsync(bool desired)
+    {
+        if (Interlocked.CompareExchange(ref _toggleBusy, 1, 0) != 0)
+            return;
+
+        view.ApplyEnablePac(desired);
+        view.UpdateProxyStatus(new ProxyStatus
+        {
+            PacUrl = desired ? ProxyProfileManager.DefaultProfile?.ResolvedEndpoint() : null,
+            State = desired
+                ? (ProxyProfileManager.DefaultProfile is { IsPac: false } ? PacState.Manual : PacState.Enabled)
+                : PacState.Disabled
+        });
+
+        string? error = null;
+        try
+        {
+            error = await Task.Run(() => desired ? EnablePacCore() : DisablePacCore());
+        }
+        catch (Exception ex)
+        {
+            Exception("ToggleEnablePac", ex);
+            error = ex.Message;
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _toggleBusy, 0);
+        }
+
+        RefreshStatusFromSystem();
+
+        if (error != null)
+        {
+            MessageBox.Show(error, Strings.Title_Error, MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+        else
+        {
+            bool regEnabled = RegistryUtils.IsProxyConfigured(out _, out _, out _);
+            if (regEnabled != desired)
+            {
+                MessageBox.Show(
+                    desired
+                        ? Localization.Get("Msg_Switch_EnableFailed")
+                        : Localization.Get("Msg_Switch_DisableFailed"),
+                    Strings.Title_Error,
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+                RefreshStatusFromSystem();
+            }
+        }
+
+        ApplyAllOptionsFromSettings();
+    }
+
+    private void EnablePac()
+    {
+        var err = EnablePacCore();
+        if (err != null)
+            MessageBox.Show(err, Strings.Title_Error, MessageBoxButtons.OK, MessageBoxIcon.Error);
+        RefreshStatusFromSystem();
+        ApplyAllOptionsFromSettings();
+    }
+
+    private string? EnablePacCore()
+    {
+        try
+        {
+            var profile = ProxyProfileManager.DefaultProfile;
+            if (profile == null)
+                return Localization.Get("Msg_NoProfileAvailable");
+
+            try { ProxyManager.ApplyProfile(profile); }
+            catch (Exception ex)
+            {
+                Exception("Apply proxy failed", ex);
+                return string.Format(Localization.Get("Msg_ApplyProxyFailed_Format"), ex.Message);
+            }
+
+            if (!RegistryUtils.IsProxyConfigured(out _, out _, out _))
+            {
+                AppSettings.EnablePac = false;
+                return Localization.Get("Msg_Switch_StillDisabled");
+            }
+
+            AppSettings.EnablePac = true;
+            return null;
+        }
+        catch (Exception ex)
+        {
+            Exception("EnablePac failed", ex);
+            AppSettings.EnablePac = false;
+            return string.Format(Localization.Get("Msg_EnableProxyFailed_Format"), ex.Message);
+        }
+    }
+
+    private void DisablePac()
+    {
+        var err = DisablePacCore();
+        if (err != null)
+            MessageBox.Show(err, Strings.Title_Error, MessageBoxButtons.OK, MessageBoxIcon.Error);
+        RefreshStatusFromSystem();
+        ApplyAllOptionsFromSettings();
+    }
+
+    private string? DisablePacCore()
+    {
+        try
+        {
+            try { ProxyManager.Disable(); }
+            catch (Exception ex)
+            {
+                Exception("Apply proxy failed", ex);
+                return string.Format(Localization.Get("Msg_DisableProxyFailed_Format"), ex.Message);
+            }
+
+            if (RegistryUtils.IsProxyConfigured(out _, out _, out _))
+            {
+                AppSettings.EnablePac = true;
+                return Localization.Get("Msg_Switch_StillEnabled");
+            }
+
+            AppSettings.EnablePac = false;
+            return null;
+        }
+        catch (Exception ex)
+        {
+            Exception("DisablePac failed", ex);
+            return string.Format(Localization.Get("Msg_DisableProxyFailed_Format"), ex.Message);
+        }
+    }
+}

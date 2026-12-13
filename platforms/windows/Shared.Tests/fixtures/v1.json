@@ -1,0 +1,61 @@
+{
+  "App": {
+    "EnablePac": true,
+    "AutoStartup": true,
+    "AlwaysOnTop": true,
+    "ShowFloatingForm": true,
+    "WindowX": 462,
+    "WindowY": 263,
+    "DefaultProfileId": "auto_hosted",
+    "LogLevel": "Info",
+    "LogDir": "",
+    "Lang": "zh-CN"
+  },
+  "Updater": {
+    "AutoUpdate": false,
+    "AutoCheck": true,
+    "SkipVersion": "",
+    "LastCheck": "2026-01-27T11:48:42.4531083+08:00",
+    "GitHubToken": "AO6nDJpDMgVZwv1in5rIWQ==",
+    "LogLevel": "Info",
+    "LogDir": ""
+  },
+  "Proxies": {
+    "auto_hosted": {
+      "Description": "Hosted Proxy",
+      "Url": "http://192.168.79.10/h.pac",
+      "Port": 80,
+      "IconEnabled": "pac_on.ico",
+      "IconDisabled": "pac_off.ico",
+      "IconMixed": "pac_warn.ico",
+      "IconUnknown": "pac_unknown.ico"
+    },
+    "auto_paid": {
+      "Description": "Paid Proxy",
+      "Url": "http://192.168.79.10/p.pac",
+      "Port": 80,
+      "IconEnabled": "pac_on.ico",
+      "IconDisabled": "pac_off.ico",
+      "IconMixed": "pac_warn.ico",
+      "IconUnknown": "pac_unknown.ico"
+    },
+    "auto_mixed": {
+      "Description": "Mixed Proxy",
+      "Url": "http://192.168.79.10/x.pac",
+      "Port": 80,
+      "IconEnabled": "pac_on.ico",
+      "IconDisabled": "pac_off.ico",
+      "IconMixed": "pac_warn.ico",
+      "IconUnknown": "pac_unknown.ico"
+    },
+    "auto_hostedx": {
+      "Description": "Hosted-CF Proxy",
+      "Url": "http://192.168.79.10/m.pac",
+      "Port": 80,
+      "IconEnabled": "pac_on.ico",
+      "IconDisabled": "pac_off.ico",
+      "IconMixed": "pac_warn.ico",
+      "IconUnknown": "pac_unknown.ico"
+    }
+  }
+}

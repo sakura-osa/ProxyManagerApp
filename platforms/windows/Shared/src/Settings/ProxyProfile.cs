@@ -1,0 +1,83 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace Shared.Settings;
+
+/// <summary>
+/// One switchable proxy profile.
+/// Both <see cref="PacUrl"/> and <see cref="ManualProxy"/> are stored independently.
+/// Active mode is derived: PAC if PacUrl is set, otherwise Manual.
+/// </summary>
+public sealed class ProxyProfile
+{
+    public const string KindPac = "pac";
+    public const string KindManual = "manual";
+
+    public string Name { get; set; } = "";
+
+    /// <summary>
+    /// Derived for apply/compat: <c>pac</c> when PacUrl is non-empty, else <c>manual</c>.
+    /// Prefer setting PacUrl / ManualProxy; Normalize keeps this in sync.
+    /// </summary>
+    public string Kind { get; set; } = KindPac;
+
+    /// <summary>PAC http(s) URL. Independent of ManualProxy.</summary>
+    public string PacUrl { get; set; } = "";
+
+    /// <summary>Manual system proxy host:port. Independent of PacUrl.</summary>
+    public string ManualProxy { get; set; } = "";
+
+    /// <summary>Mirror of the active value (PacUrl or ManualProxy). Maintained by Normalize.</summary>
+    public string Endpoint { get; set; } = "";
+
+    public string? WinHttpProxy { get; set; }
+    public string? Dns { get; set; }
+    public string? Icon { get; set; }
+
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? Extra { get; set; }
+
+    /// <summary>True when PacUrl is set (PAC takes precedence over Manual when both are filled).</summary>
+    [JsonIgnore]
+    public bool IsPac => !string.IsNullOrWhiteSpace(PacUrl);
+
+    public string ResolvedEndpoint()
+    {
+        if (IsPac)
+            return PacUrl.Trim();
+        return (ManualProxy ?? "").Trim();
+    }
+
+    /// <summary>
+    /// Recover older shapes; derive Kind/Endpoint from PacUrl + ManualProxy.
+    /// Rule: non-empty PacUrl → apply as PAC; else ManualProxy → apply as manual.
+    /// </summary>
+    public void Normalize()
+    {
+        PacUrl = (PacUrl ?? "").Trim();
+        ManualProxy = (ManualProxy ?? "").Trim();
+        Endpoint = (Endpoint ?? "").Trim();
+
+        // Older configs: only Endpoint or only PacUrl
+        if (PacUrl.Length == 0 && Endpoint.Length > 0 && LooksLikeUrl(Endpoint))
+            PacUrl = Endpoint;
+
+        if (ManualProxy.Length == 0 && Endpoint.Length > 0 && !LooksLikeUrl(Endpoint))
+            ManualProxy = Endpoint;
+
+        // Also recover when Kind was manual and Endpoint held host:port but ManualProxy empty
+        if (ManualProxy.Length == 0
+            && string.Equals(Kind, KindManual, StringComparison.OrdinalIgnoreCase)
+            && Endpoint.Length > 0
+            && !LooksLikeUrl(Endpoint))
+        {
+            ManualProxy = Endpoint;
+        }
+
+        Kind = PacUrl.Length > 0 ? KindPac : KindManual;
+        Endpoint = ResolvedEndpoint();
+    }
+
+    private static bool LooksLikeUrl(string s) =>
+        s.Contains("://", StringComparison.Ordinal);
+}

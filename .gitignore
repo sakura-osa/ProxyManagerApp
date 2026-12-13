@@ -1,0 +1,33 @@
+# OS
+.DS_Store
+Thumbs.db
+
+# Windows / .NET
+**/bin/
+**/obj/
+**/publish/
+*.user
+*.suo
+.vs/
+*.nupkg
+
+# macOS / Swift
+**/.build/
+**/ProxySwitcher.app/
+**/ProxyManagerApp.app/
+**/*.xcuserstate
+**/xcuserdata/
+.swiftpm/xcode/package.xcworkspace/xcuserdata/
+
+# Local secrets
+**/.env
+**/secrets.*
+**/github.token
+
+# Archives
+*.zip
+!releases/*.zip
+
+# Python bytecode
+__pycache__/
+*.pyc

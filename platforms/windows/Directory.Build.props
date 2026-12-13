@@ -1,0 +1,22 @@
+<Project>
+  <!--
+    Single product version for all Windows projects under platforms/windows.
+    Priority: MSBuild -p:Version=... (CI / tag) > repo root VERSION file.
+
+    Version may carry a pre-release suffix (0.2.0-rc.1). Assembly/file versions must be numeric,
+    so they are derived from the MAJOR.MINOR.PATCH core only; InformationalVersion keeps the full text.
+  -->
+  <PropertyGroup>
+    <_RepoVersionFile>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..\VERSION'))</_RepoVersionFile>
+    <Version Condition="'$(Version)' == '' and Exists('$(_RepoVersionFile)')">$([System.IO.File]::ReadAllText('$(_RepoVersionFile)').Trim())</Version>
+    <Version Condition="'$(Version)' == ''">0.0.0</Version>
+    <_VersionCore>$([System.Text.RegularExpressions.Regex]::Match('$(Version)', '^[0-9]+[.][0-9]+[.][0-9]+').Value)</_VersionCore>
+    <_VersionCore Condition="'$(_VersionCore)' == ''">0.0.0</_VersionCore>
+    <InformationalVersion Condition="'$(InformationalVersion)' == ''">$(Version)</InformationalVersion>
+    <FileVersion Condition="'$(FileVersion)' == ''">$(_VersionCore).0</FileVersion>
+    <AssemblyVersion Condition="'$(AssemblyVersion)' == ''">$(_VersionCore).0</AssemblyVersion>
+    <Product Condition="'$(Product)' == ''">ProxyManagerApp</Product>
+    <Company Condition="'$(Company)' == ''">Greatever Corp</Company>
+    <Copyright Condition="'$(Copyright)' == ''">© 2026 Greatever Corp</Copyright>
+  </PropertyGroup>
+</Project>

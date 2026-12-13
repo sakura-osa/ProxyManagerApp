@@ -1,0 +1,273 @@
+using Shared.Lang;
+using Shared.Settings;
+using Shared.Utils;
+using static Shared.Logging.Logger;
+
+public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
+{
+    private Padding MENU_ITEM_PADDING = new(0, 5, 5, 5);
+    private const int MaxTrayTextLength = 127;
+    private string? lastPacUrl;
+
+    private readonly NotifyIcon trayIcon;
+    private readonly FloatingForm floatingForm;
+
+    private ToolStripMenuItem offItem = null!;
+    private ToolStripMenuItem aboutItem = null!;
+    private ToolStripMenuItem alwaysOnTopItem = null!;
+    private ToolStripMenuItem floatingItem = null!;
+    private ToolStripMenuItem autoCheckItem = null!;
+    private ToolStripMenuItem showDetailsItem = null!;
+    private ToolStripMenuItem dnsLeakItem = null!;
+    private ToolStripMenuItem checkUpdatesItem = null!;
+    private ToolStripMenuItem exitItem = null!;
+    private ToolStripMenuItem? settingsItem;
+    private ToolStripSeparator profilesEndSeparator = null!;
+    private readonly List<ToolStripMenuItem> profileItems = new();
+    private readonly List<ToolStripLabel> captionItems = new();
+
+    private bool pacEnabled;
+    private string currentProfileId = "";
+
+    public event Action? ShowAboutRequested;
+    public event Action? ShowDetailsRequested;
+    public event Action? ToggleEnablePacRequested;
+    public event Action? ToggleAlwaysOnTopRequested;
+    public event Action? ToggleFloatingRequested;
+    public event Action? ToggleAutoCheckRequested;
+    public event Action<string>? DefaultProfileSelected;
+    public event Action? DisablePacRequested;
+    public event Action? CheckUpdateRequested;
+    public event Action? DnsLeakCheckRequested;
+    public event Action? SettingsRequested;
+    public event Action? ExitRequested;
+
+    public TrayAndFloatingAdapter()
+    {
+        trayIcon = new NotifyIcon { Visible = true };
+
+        try
+        {
+            var info = ProxyInfo.Read();
+            lastPacUrl = info.PacUrl;
+            trayIcon.Text = TrayText(info.PacUrl ?? Strings.Proxy_Status_DISABLED);
+            trayIcon.Icon = IconStore.GetTrayIcon(ProxyProfileManager.DefaultProfile, info.State);
+        }
+        catch (Exception ex)
+        {
+            Exception("RefreshStatus", ex);
+        }
+
+        trayIcon.ContextMenuStrip = BuildMenu();
+        LanguageManager.Register(this);
+        trayIcon.DoubleClick += (_, _) => ToggleEnablePacRequested?.Invoke();
+
+        floatingForm = new FloatingForm();
+        floatingForm.MenuRequested += p => trayIcon.ContextMenuStrip?.Show(p);
+        floatingForm.ShowDetailsRequested += () => ShowDetailsRequested?.Invoke();
+        floatingForm.Show();
+    }
+
+    private static string TrayText(string text) =>
+        text.Length <= MaxTrayTextLength ? text : text[..(MaxTrayTextLength - 3)] + "...";
+
+    public void ApplyLanguage()
+    {
+        if (offItem != null) offItem.Text = Strings.Menu_ProxyOff;
+        if (aboutItem != null) aboutItem.Text = Strings.Menu_About;
+        if (showDetailsItem != null) showDetailsItem.Text = Strings.Menu_ProxyDetails;
+        if (dnsLeakItem != null) dnsLeakItem.Text = Localization.Get("DnsLeak_Menu");
+        if (alwaysOnTopItem != null) alwaysOnTopItem.Text = Strings.Menu_AlwaysOnTop;
+        if (floatingItem != null) floatingItem.Text = Strings.Menu_ShowFloatingWindow;
+        if (autoCheckItem != null) autoCheckItem.Text = Strings.Menu_AutoCheckUpdates;
+        if (checkUpdatesItem != null) checkUpdatesItem.Text = Strings.Menu_CheckForUpdates;
+        if (exitItem != null) exitItem.Text = Strings.Menu_Exit;
+        if (settingsItem != null) settingsItem.Text = Strings.Menu_Settings;
+    }
+
+    private ContextMenuStrip BuildMenu()
+    {
+        var menu = new ContextMenuStrip();
+        menu.ShowCheckMargin = true;
+        menu.Margin = MENU_ITEM_PADDING;
+
+        offItem = CreateMenuItem(Strings.Menu_ProxyOff, () => DisablePacRequested?.Invoke());
+        aboutItem = CreateMenuItem(Strings.Menu_About, () => ShowAboutRequested?.Invoke());
+        showDetailsItem = CreateMenuItem(Strings.Menu_ProxyDetails, () => ShowDetailsRequested?.Invoke());
+        dnsLeakItem = CreateMenuItem(Localization.Get("DnsLeak_Menu"), () => DnsLeakCheckRequested?.Invoke());
+        alwaysOnTopItem = CreateMenuItem(Strings.Menu_AlwaysOnTop, () => ToggleAlwaysOnTopRequested?.Invoke());
+        floatingItem = CreateMenuItem(Strings.Menu_ShowFloatingWindow, () => ToggleFloatingRequested?.Invoke());
+        autoCheckItem = CreateMenuItem(Strings.Menu_AutoCheckUpdates, () => ToggleAutoCheckRequested?.Invoke());
+        settingsItem = CreateMenuItem(Strings.Menu_Settings, () => SettingsRequested?.Invoke());
+        checkUpdatesItem = CreateMenuItem(Strings.Menu_CheckForUpdates, () => CheckUpdateRequested?.Invoke());
+        exitItem = CreateMenuItem(Strings.Menu_Exit, () => ExitRequested?.Invoke());
+        profilesEndSeparator = new ToolStripSeparator();
+
+        menu.Items.Add(aboutItem);
+        menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add(offItem);
+        menu.Items.Add(profilesEndSeparator);
+        menu.Items.Add(showDetailsItem);
+        menu.Items.Add(dnsLeakItem);
+        menu.Items.Add(alwaysOnTopItem);
+        menu.Items.Add(floatingItem);
+        menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add(checkUpdatesItem);
+        menu.Items.Add(autoCheckItem);
+        menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add(settingsItem);
+        menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add(exitItem);
+
+        menu.Opening += (_, _) => RebuildProfiles(ProxyProfileManager.Profiles);
+        UiFont.ApplyTo(menu, size: 9.5f);
+        return menu;
+    }
+
+    private ToolStripMenuItem CreateMenuItem(string text, Action? onClick = null)
+    {
+        var item = new ToolStripMenuItem(text);
+        item.Margin = MENU_ITEM_PADDING;
+        if (onClick != null)
+            item.Click += (_, _) => onClick();
+        return item;
+    }
+
+    private void RefreshChecks()
+    {
+        foreach (var item in profileItems)
+            item.Checked = pacEnabled && (item.Tag as string)?.Equals(currentProfileId) == true;
+        offItem.Checked = !pacEnabled;
+    }
+
+    public void ApplyEnablePac(bool enabled)
+    {
+        pacEnabled = enabled;
+        RefreshChecks();
+    }
+
+    public void ApplyAlwaysOnTop(bool onTop)
+    {
+        alwaysOnTopItem.Checked = onTop;
+        floatingForm.SetAlwaysOnTop(onTop);
+    }
+
+    public void ApplyFloatingVisible(bool visible)
+    {
+        floatingItem.Checked = visible;
+        floatingForm.Visible = visible;
+    }
+
+    public void ApplyDefaultProfile(string profileId)
+    {
+        currentProfileId = profileId;
+        RefreshChecks();
+        floatingForm.SetCurrentProfile(profileId);
+    }
+
+    public void ApplyAutoCheck(bool enabled) => autoCheckItem.Checked = enabled;
+
+    public void UpdateProxyStatus(ProxyStatus status)
+    {
+        try
+        {
+            string name = ProxyProfileManager.DefaultProfile?.Name ?? "PAC";
+            string text = $"{name}: {StateText(status.State)}" + (status.PacUrl != null ? $"\n{status.PacUrl}" : "");
+            trayIcon.Text = TrayText(text);
+            floatingForm.UpdateStatus(status.State, status.PacUrl);
+            trayIcon.Icon = IconStore.GetTrayIcon(ProxyProfileManager.DefaultProfile, status.State);
+        }
+        catch (Exception ex)
+        {
+            Exception("RefreshStatus", ex);
+        }
+    }
+
+    private static string StateText(PacState s) => s switch
+    {
+        PacState.Enabled => Strings.Proxy_Status_ENABLED,
+        PacState.Manual => Strings.Proxy_Status_MANUAL,
+        PacState.Mixed => Strings.Proxy_Status_MIXED,
+        PacState.Disabled => Strings.Proxy_Status_DISABLED,
+        _ => Strings.Proxy_Status_UNKNOWN,
+    };
+
+    public void ShowPacChanged(string? oldUrl, string? newUrl)
+    {
+        trayIcon.ShowBalloonTip(2000, Strings.Notification_PacUrlChanged, $"{oldUrl}\n->\n{newUrl}", ToolTipIcon.Info);
+    }
+
+    public void ShowNotification(string title, string message)
+    {
+        try { trayIcon.ShowBalloonTip(3000, title, message, ToolTipIcon.Info); }
+        catch (Exception ex) { Exception("ShowNotification", ex); }
+    }
+
+    public void RebuildProfiles(IReadOnlyDictionary<string, ProxyProfile> profiles)
+    {
+        var menu = trayIcon.ContextMenuStrip;
+        if (menu == null) return;
+
+        foreach (var old in profileItems)
+        {
+            menu.Items.Remove(old);
+            old.Dispose();
+        }
+        profileItems.Clear();
+        foreach (var old in captionItems)
+        {
+            menu.Items.Remove(old);
+            old.Dispose();
+        }
+        captionItems.Clear();
+
+        // PAC profiles first, then manual ones, like the macOS menu. Captions only when both kinds exist.
+        var pacProfiles = profiles.Where(kv => kv.Value.IsPac).ToList();
+        var manualProfiles = profiles.Where(kv => !kv.Value.IsPac).ToList();
+        bool showCaptions = pacProfiles.Count > 0 && manualProfiles.Count > 0;
+
+        int insertAt = menu.Items.IndexOf(offItem);
+        foreach (var (caption, group) in new[]
+                 {
+                     (Strings.Menu_Section_Pac, pacProfiles),
+                     (Strings.Menu_Section_Manual, manualProfiles),
+                 })
+        {
+            if (group.Count == 0) continue;
+
+            if (showCaptions)
+            {
+                var label = new ToolStripLabel(caption) { Enabled = false, Margin = MENU_ITEM_PADDING };
+                menu.Items.Insert(insertAt++, label);
+                captionItems.Add(label);
+            }
+
+            foreach (var kv in group)
+            {
+                var profileId = kv.Key;
+                var invalid = ProfileValidator.Validate(kv.Value);
+
+                var item = CreateMenuItem(kv.Value.Name.Length > 0 ? kv.Value.Name : profileId);
+                item.Tag = profileId;
+                item.Enabled = invalid == null;
+                item.ToolTipText = invalid ?? kv.Value.ResolvedEndpoint();
+                item.Click += (_, _) => DefaultProfileSelected?.Invoke(profileId);
+
+                menu.Items.Insert(insertAt++, item);
+                profileItems.Add(item);
+            }
+        }
+
+        RefreshChecks();
+        UiFont.ApplyTo(menu, size: 9.5f);
+    }
+
+    public void Dispose()
+    {
+        LanguageManager.Unregister(this);
+        trayIcon.Visible = false;
+        trayIcon.Dispose();
+        floatingForm.Visible = false;
+        floatingForm.Dispose();
+    }
+}

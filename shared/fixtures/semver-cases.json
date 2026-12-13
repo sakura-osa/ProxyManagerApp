@@ -1,0 +1,23 @@
+{
+  "$comment": "Version comparison vectors. expect: -1 (a older than b), 0 (equal), 1 (a newer than b). Consumed by the Windows test harness; the macOS SemVer in ReleaseSupport.swift implements the same rules.",
+  "cases": [
+    { "a": "0.1.3",        "b": "0.1.4",        "expect": -1 },
+    { "a": "0.1.4",        "b": "0.1.4",        "expect": 0 },
+    { "a": "v0.1.4",       "b": "0.1.4",        "expect": 0 },
+    { "a": "0.1.10",       "b": "0.1.9",        "expect": 1 },
+    { "a": "1.0.0",        "b": "0.9.99",       "expect": 1 },
+    { "a": "0.1",          "b": "0.1.0",        "expect": 0 },
+    { "a": "0.1.4.0",      "b": "0.1.4",        "expect": 0 },
+    { "a": "0.1.4.1",      "b": "0.1.4",        "expect": 1 },
+    { "a": "0.1.4-rc.1",   "b": "0.1.4",        "expect": -1 },
+    { "a": "0.1.4",        "b": "0.1.4-rc.1",   "expect": 1 },
+    { "a": "0.1.4-rc.1",   "b": "0.1.4-rc.2",   "expect": -1 },
+    { "a": "0.1.4-rc.10",  "b": "0.1.4-rc.9",   "expect": 1 },
+    { "a": "0.1.4-alpha",  "b": "0.1.4-beta",   "expect": -1 },
+    { "a": "0.1.4-1",      "b": "0.1.4-alpha",  "expect": -1 },
+    { "a": "0.1.4-rc",     "b": "0.1.4-rc.1",   "expect": -1 },
+    { "a": "0.1.4+build5", "b": "0.1.4",        "expect": 0 },
+    { "a": "0.1.3",        "b": "0.1.4-rc.1",   "expect": -1 },
+    { "a": "garbage",      "b": "0.0.0",        "expect": 0 }
+  ]
+}

@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Plain console harness (no test framework / NuGet needed). Compiles the pure config code directly,
+       so it runs on any OS:  run: dotnet run, from this folder -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <NoWarn>CA1416</NoWarn>
+    <RootNamespace>Shared.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\Shared\src\Settings\*.cs" Exclude="..\Shared\src\Settings\DpapiSecretProtector.cs" />
+    <Compile Include="..\Shared\src\Logging\*.cs" />
+    <Compile Include="..\Shared\src\Lang\Localization.cs" />
+    <Compile Include="..\Shared\src\Lang\Strings.cs" />
+    <Compile Include="..\Shared\Resources\Strings.Designer.cs" />
+    <Compile Include="..\Shared\src\Utils\Crypter.cs" />
+    <Compile Include="..\Shared\src\Utils\TextHelper.cs" />
+    <Compile Include="..\Shared\src\Update\UpdateChecksum.cs" />
+    <Compile Include="..\Shared\src\Update\SemVer.cs" />
+    <Compile Include="..\Shared\src\Update\ReleaseAssets.cs" />
+    <Compile Include="..\Shared\src\Update\ReleaseParser.cs" />
+    <Compile Include="..\Shared\src\Update\UpdateCheckResult.cs" />
+    <EmbeddedResource Include="..\Shared\Resources\Strings.resx">
+      <LogicalName>Shared.Resources.Strings.resources</LogicalName>
+    </EmbeddedResource>
+    <!-- App core logic that has no UI dependency: compile-checked (and partly unit-tested) here. -->
+    <Compile Include="..\ProxyPacStatusApp\src\Core\AppSettings.cs" />
+    <Compile Include="..\ProxyPacStatusApp\src\Core\ProxyProfileManager.cs" />
+    <Compile Include="..\ProxyPacStatusApp\src\Core\ProxyManager.cs" />
+    <Compile Include="..\ProxyPacStatusApp\src\Core\DnsManager.cs" />
+    <Compile Include="..\ProxyPacStatusApp\src\Core\NetshRunner.cs" />
+    <Compile Include="..\ProxyPacStatusApp\src\Core\RegistryWatcher.cs" />
+    <Compile Include="..\ProxyPacStatusApp\src\Core\ProxyInfo.cs" />
+    <Compile Include="..\Shared\src\Update\UpdaterSettings.cs" />
+    <None Include="fixtures\**" CopyToOutputDirectory="PreserveNewest" LinkBase="fixtures" />
+    <None Include="..\..\..\shared\release-contract.json" CopyToOutputDirectory="PreserveNewest" LinkBase="fixtures" />
+    <None Include="..\..\..\shared\fixtures\*.json" CopyToOutputDirectory="PreserveNewest" LinkBase="fixtures" />
+    <None Include="..\ProxyPacStatusApp\config.default.json" CopyToOutputDirectory="PreserveNewest" LinkBase="fixtures" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,15 @@
+{
+  "$comment": "Single source of truth for release naming. Checked by shared/scripts/check_release.py against the Windows updater, the macOS updater and release.yml.",
+  "repository": "sakura-osa/ProxyManagerApp",
+  "productName": "ProxyManagerApp",
+  "macosBundleId": "com.sakura-osa.ProxyManagerApp",
+  "checksumSuffix": ".sha256",
+  "assets": {
+    "win-x64": "ProxyManagerApp-win-x64.zip",
+    "win-arm64": "ProxyManagerApp-win-arm64.zip",
+    "macos-universal": "ProxyManagerApp-macos-universal.app.zip"
+  },
+  "legacyAssets": {
+    "macos": "ProxySwitcher.app.zip"
+  }
+}

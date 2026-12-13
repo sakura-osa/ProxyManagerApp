@@ -1,0 +1,19 @@
+public class SettingsResult
+{
+    public bool EnablePac = false;
+    public bool AlwaysOnTop = true;
+    public bool ShowFloating = true;
+    public string? DefaultProfileId = "auto_hosted";
+    public bool AutoCheck = true;
+    public string GitHubToken = "";
+    public string GitHubRepository = "sakura-osa/ProxyManagerApp";
+    public bool AutoStartup = true;
+    public bool AutoUpdate = false;
+    public string Lang = "en-US";
+    public string? DnsLeakBlacklist;
+    public string? DnsLeakTestUrl;
+    public Dictionary<string, Shared.Settings.ProxyProfile>? Profiles;
+
+    /// <summary>Proxy bypass list (one host pattern per line or semicolon-separated).</summary>
+    public List<string>? BypassDomains;
+}
