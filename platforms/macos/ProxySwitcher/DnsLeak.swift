@@ -323,7 +323,7 @@ enum DnsLeakChecker {
 
     @MainActor
     static func runFromTray(proxyActive: Bool) {
-        if !proxyActive {
+        guard proxyActive else {
             let alert = NSAlert()
             alert.messageText = L10n.t("dns_alert_title")
             alert.informativeText = L10n.t("dns_need_proxy") + "\n\n" + L10n.t("dns_open_interactive_prompt")
@@ -335,39 +335,7 @@ enum DnsLeakChecker {
             }
             return
         }
-
-        Task {
-            let result = await run()
-            await MainActor.run {
-                let resultTitle = result.possibleLeak
-                    ? L10n.t("dns_possible_leak")
-                    : (result.completed ? L10n.t("dns_result_clear_title") : L10n.t("dns_result_unknown_title"))
-                let resultColor: NSColor = !result.completed
-                    ? .systemOrange
-                    : (result.possibleLeak ? .systemRed : .systemGreen)
-                let resultSymbol = !result.completed
-                    ? "info.circle.fill"
-                    : (result.possibleLeak ? "exclamationmark.triangle.fill" : "checkmark.shield.fill")
-                let alert = NSAlert()
-                alert.messageText = L10n.t("dns_alert_title")
-                alert.informativeText =
-                    L10n.t("dns_blacklist_label") + result.blacklistUsed + "\n\n" +
-                    result.detail + "\n\n" +
-                    L10n.t("dns_open_interactive_prompt")
-                alert.accessoryView = resultBanner(
-                    title: resultTitle,
-                    summary: result.summary,
-                    color: resultColor,
-                    symbol: resultSymbol
-                )
-                alert.alertStyle = result.possibleLeak || !result.completed ? .warning : .informational
-                alert.addButton(withTitle: L10n.t("yes"))
-                alert.addButton(withTitle: L10n.t("no"))
-                if alert.runModal() == .alertFirstButtonReturn {
-                    openInteractiveTest()
-                }
-            }
-        }
+        DNSLeakCheckWindow.show()
     }
 
     @MainActor
@@ -401,5 +369,134 @@ enum DnsLeakChecker {
         banner.addSubview(summaryLabel)
 
         return banner
+    }
+}
+
+
+// MARK: - Menu actions shared by the tray and floating-window menus
+
+@MainActor
+enum MenuActions {
+    static func checkForUpdates() {
+        Task { @MainActor in
+            let settings = AppSettings.shared
+            await settings.checkForUpdates(silent: false)
+            let alert = NSAlert()
+            alert.messageText = L10n.t("check_update")
+            alert.informativeText = settings.updateMessage.isEmpty
+                ? "No update information was returned."
+                : settings.updateMessage
+            alert.alertStyle = settings.isUpdateAvailable ? .informational : .warning
+            alert.addButton(withTitle: L10n.t("ok"))
+            alert.runModal()
+        }
+    }
+}
+
+// MARK: - Modeless DNS check window
+
+@MainActor
+private enum DNSLeakCheckWindow {
+    private static weak var window: NSWindow?
+
+    static func show() {
+        if let existing = window, existing.isVisible {
+            existing.makeKeyAndOrderFront(nil)
+            NSApp.activate(ignoringOtherApps: true)
+            return
+        }
+        let newWindow = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 500, height: 340),
+            styleMask: [.titled, .closable],
+            backing: .buffered,
+            defer: false
+        )
+        newWindow.title = L10n.t("dns_alert_title")
+        newWindow.contentView = NSHostingView(rootView: DNSLeakCheckDialogView())
+        newWindow.center()
+        newWindow.isReleasedWhenClosed = false
+        window = newWindow
+        newWindow.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+}
+
+private struct DNSLeakCheckDialogView: View {
+    @State private var result: DnsLeakChecker.Result?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(L10n.t("dns_alert_title"))
+                .font(.title3.weight(.semibold))
+                if let result {
+                    let resultColor: Color = !result.completed
+                        ? .orange
+                        : (result.possibleLeak ? .red : .green)
+
+                    HStack(alignment: .top, spacing: 12) {
+                        Image(systemName: result.completed
+                              ? (result.possibleLeak ? "exclamationmark.triangle.fill" : "checkmark.shield.fill")
+                              : "info.circle.fill")
+                            .font(.title2.weight(.bold))
+                            .foregroundStyle(resultColor)
+
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(result.completed
+                                 ? (result.possibleLeak ? L10n.t("dns_possible_leak") : L10n.t("dns_result_clear_title"))
+                                 : L10n.t("dns_result_unknown_title"))
+                                .font(.headline)
+                                .foregroundStyle(resultColor)
+
+                            Text(result.summary)
+                                .font(.callout)
+
+                            Text(L10n.t("dns_blacklist_label") + result.blacklistUsed)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+
+                            if !result.detail.isEmpty {
+                                ScrollView {
+                                    Text(result.detail)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        .textSelection(.enabled)
+                                }
+                                .frame(maxHeight: 110)
+                            }
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .padding(12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(resultColor.opacity(0.1))
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 8)
+                            .stroke(resultColor.opacity(0.45), lineWidth: 1.5)
+                    )
+                } else {
+                ProgressView(L10n.t("dns_test_running"))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Text(L10n.t("dns_test_explanation"))
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+            HStack {
+                Button(L10n.t("open_in_browser")) {
+                    DnsLeakChecker.openInteractiveTest()
+                }
+                Spacer()
+                Button(L10n.t("ok")) {
+                    NSApp.keyWindow?.close()
+                }
+                .keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(20)
+        .frame(minWidth: 460, minHeight: 300)
+        .task {
+            guard result == nil else { return }
+            result = await DnsLeakChecker.run()
+        }
     }
 }

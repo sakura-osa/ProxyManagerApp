@@ -183,8 +183,7 @@ struct MenuBarView: View {
             Divider().padding(.vertical, 4)
 
             Button {
-                openMain(tab: "general")
-                Task { await settings.checkForUpdates(silent: false) }
+                MenuActions.checkForUpdates()
             } label: {
                 menuRow(title: L10n.t("check_update"), systemImage: "arrow.triangle.2.circlepath", checked: false)
             }

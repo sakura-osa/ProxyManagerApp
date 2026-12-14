@@ -68,6 +68,7 @@ extension ProxyManager {
 struct FloatingStatusView: View {
     @ObservedObject var manager: ProxyManager
     @ObservedObject private var settings = AppSettings.shared   // re-render when the language changes
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         let title = manager.floatingTitle
@@ -88,18 +89,15 @@ struct FloatingStatusView: View {
         .background(Capsule().fill(manager.floatingColor))
         .help("\(title): \(manager.floatingStateText)")
         .contextMenu {
-            ForEach(manager.profiles) { profile in
-                Toggle(isOn: Binding(
-                    get: { manager.activePreset == profile.id },
-                    set: { isSelected in
-                        // Selecting a profile applies it; deselecting the current
-                        // profile must not silently change the proxy state.
-                        guard isSelected else { return }
-                        manager.applyProfile(id: profile.id)
-                    }
-                )) {
-                    Text(profileTitle(profile))
-                }
+            ForEach(manager.profiles.filter { $0.kind == .pac }) { profile in
+                profileToggle(profile)
+            }
+            if manager.profiles.contains(where: { $0.kind == .pac }) &&
+                manager.profiles.contains(where: { $0.kind == .manual }) {
+                Divider()
+            }
+            ForEach(manager.profiles.filter { $0.kind == .manual }) { profile in
+                profileToggle(profile)
             }
             Divider()
             Button(L10n.t("unset_all_proxies")) {
@@ -109,9 +107,31 @@ struct FloatingStatusView: View {
                 DnsLeakChecker.runFromTray(proxyActive: manager.activePreset != "none")
             }
             Divider()
+            Button(L10n.t("check_update")) {
+                MenuActions.checkForUpdates()
+            }
+            Button(L10n.t("settings")) {
+                NSApp.activate(ignoringOtherApps: true)
+                openWindow(id: "main")
+            }
+            Divider()
             Button(L10n.t("floating_hide")) {
                 AppSettings.shared.showFloatingWindow = false
             }
+        }
+    }
+
+    private func profileToggle(_ profile: ProxyProfile) -> some View {
+        Toggle(isOn: Binding(
+            get: { manager.activePreset == profile.id },
+            set: { isSelected in
+                // Selecting a profile applies it; deselecting the current
+                // profile must not silently change the proxy state.
+                guard isSelected else { return }
+                manager.applyProfile(id: profile.id)
+            }
+        )) {
+            Text(profileTitle(profile))
         }
     }
 
