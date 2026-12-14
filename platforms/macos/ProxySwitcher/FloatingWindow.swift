@@ -89,8 +89,16 @@ struct FloatingStatusView: View {
         .help("\(title): \(manager.floatingStateText)")
         .contextMenu {
             ForEach(manager.profiles) { profile in
-                Button(profileTitle(profile)) {
-                    manager.applyProfile(id: profile.id)
+                Toggle(isOn: Binding(
+                    get: { manager.activePreset == profile.id },
+                    set: { isSelected in
+                        // Selecting a profile applies it; deselecting the current
+                        // profile must not silently change the proxy state.
+                        guard isSelected else { return }
+                        manager.applyProfile(id: profile.id)
+                    }
+                )) {
+                    Text(profileTitle(profile))
                 }
             }
             Divider()
