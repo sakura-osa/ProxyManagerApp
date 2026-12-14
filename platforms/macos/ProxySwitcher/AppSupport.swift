@@ -56,10 +56,15 @@ enum L10n {
             .simplifiedChinese: "启用“%@”",
             .traditionalChinese: "啟用「%@」"
         ],
-        "elevation_failed": [
-            .english: "The change was not applied: administrator authorization was cancelled or a command failed.",
-            .simplifiedChinese: "更改未应用：管理员授权已取消，或命令执行失败。",
-            .traditionalChinese: "變更未套用：管理員授權已取消，或指令執行失敗。"
+        "proxy_error_apply_failed": [
+            .english: "Could not apply proxy settings.",
+            .simplifiedChinese: "无法应用代理设置。",
+            .traditionalChinese: "無法套用代理設定。"
+        ],
+        "proxy_error_cancelled": [
+            .english: "Administrator authorization was cancelled. Nothing was changed.",
+            .simplifiedChinese: "已取消管理员授权，未做任何更改。",
+            .traditionalChinese: "已取消管理員授權，未做任何變更。"
         ],
         "status_dns_automatic": [
             .english: "(automatic)",

@@ -28,7 +28,6 @@ final class ProxyManager: ObservableObject {
     @Published var statusLines: [String] = [L10n.t("status_loading")]
     @Published var isBusy = false
     @Published var lastMessage = ""
-    private var lastElevatedSucceeded = false
     private var statusGeneration = 0
     @Published var bypassDomains: [String] = ProxyManager.defaultBypassDomains {
         didSet { saveBypass() }
@@ -230,10 +229,16 @@ final class ProxyManager: ObservableObject {
             notify(L10n.t("error"), "\(localizedName(for: profile)): \(problem)")
             return
         }
-        UserDefaults.standard.set(profile.id, forKey: "lastAppliedProfileId")
+        let applied: Bool
         switch profile.kind {
-        case .manual: setHTTPProxy(profile.endpoint, dnsIP: profile.dnsServer.isEmpty ? nil : profile.dnsServer)
-        case .pac: setAutoProxy(profile.endpoint, dnsIP: profile.dnsServer.isEmpty ? nil : profile.dnsServer)
+        case .manual:
+            applied = setHTTPProxy(profile.endpoint, dnsIP: profile.dnsServer.isEmpty ? nil : profile.dnsServer)
+        case .pac:
+            applied = setAutoProxy(profile.endpoint, dnsIP: profile.dnsServer.isEmpty ? nil : profile.dnsServer)
+        }
+        // A cancelled or failed apply must not become the "last profile" (Turn On row, floating pill, icon folder).
+        if applied {
+            UserDefaults.standard.set(profile.id, forKey: "lastAppliedProfileId")
         }
     }
 
@@ -253,8 +258,9 @@ final class ProxyManager: ObservableObject {
             .replacingOccurrences(of: "`", with: "\\`")
     }
 
-    @discardableResult
-    private func runElevatedScript(_ script: String) -> String {
+    /// Runs a shell script with administrator rights. Returns nil on success, otherwise the error text
+    /// (osascript reports "User canceled. (-128)" when the authorization prompt is dismissed).
+    private func runElevatedScript(_ script: String) -> String? {
         let process = Process()
         let pipe = Pipe()
         process.standardOutput = pipe
@@ -268,26 +274,36 @@ final class ProxyManager: ObservableObject {
             try process.run()
             process.waitUntilExit()
         } catch {
-            lastElevatedSucceeded = false
-            return "ERROR: \(error.localizedDescription)"
+            return error.localizedDescription
         }
-        lastElevatedSucceeded = process.terminationStatus == 0
         let data = pipe.fileHandleForReading.readDataToEndOfFile()
         WindowFocus.retainSettingsWindow()
-        return String(data: data, encoding: .utf8) ?? ""
+        guard process.terminationStatus == 0 else {
+            let output = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            return output.isEmpty ? "osascript exited with status \(process.terminationStatus)." : output
+        }
+        return nil
     }
 
-    /// Runs the batched commands with administrator rights. When they did not run (the user cancelled the
-    /// authorization prompt, or a command failed) this tells the user and returns false, so callers do not
-    /// announce a switch that never happened.
-    private func runPrivileged(_ cmds: [String]) -> Bool {
-        runElevatedScript(cmds.joined(separator: " ; "))
-        guard lastElevatedSucceeded else {
-            notify(L10n.t("error"), L10n.t("elevation_failed"))
-            Task { await refreshStatus() }
-            return false
+    /// Runs the commands as one `&&` chain: the first failing command stops the rest and is reported, so an
+    /// early failure can no longer hide behind a later command that succeeded. On failure the user is told
+    /// (cancelling the prompt gets its own short message) and the status is re-read, because part of the
+    /// change may have been applied. Returns false so callers never announce a switch that did not happen.
+    private func runElevatedCommands(_ commands: [String]) -> Bool {
+        guard let error = runElevatedScript(commands.joined(separator: " && ")) else {
+            return true
         }
-        return true
+        let detail = error.trimmingCharacters(in: .whitespacesAndNewlines)
+        if detail.contains("(-128)") {   // errAEUserCanceled: the authorization prompt was dismissed
+            notify(L10n.t("error"), L10n.t("proxy_error_cancelled"))
+        } else {
+            notify(
+                L10n.t("error"),
+                detail.isEmpty ? L10n.t("proxy_error_apply_failed") : "\(L10n.t("proxy_error_apply_failed"))\n\(detail)"
+            )
+        }
+        Task { await refreshStatus() }
+        return false
     }
 
     // MARK: DNS backup / restore (same contract as the Windows DnsManager)
@@ -382,10 +398,11 @@ final class ProxyManager: ObservableObject {
     }
 
     /// `dnsIP` is the profile's DNS server; when nil the proxy host doubles as DNS (legacy macOS behavior).
-    func setHTTPProxy(_ hostPort: String, dnsIP: String? = nil) {
+    @discardableResult
+    func setHTTPProxy(_ hostPort: String, dnsIP: String? = nil) -> Bool {
         guard ProfileValidator.isHostPort(hostPort), let colon = hostPort.lastIndex(of: ":") else {
             notify(L10n.t("error"), L10n.t("proxy_error_invalid_address"))
-            return
+            return false
         }
         let host = String(hostPort[..<colon]).trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
         let port = String(hostPort[hostPort.index(after: colon)...])
@@ -394,7 +411,7 @@ final class ProxyManager: ObservableObject {
         let services = activeServices()
         guard !services.isEmpty else {
             notify(L10n.t("error"), L10n.t("proxy_error_no_services"))
-            return
+            return false
         }
         let hostEsc = shellEscape(host)
         let portEsc = shellEscape(port)
@@ -414,7 +431,7 @@ final class ProxyManager: ObservableObject {
         }
         backupDNSIfNeeded(for: services)
         cmds += setDNSCommands(for: services, ip: dnsIP ?? host)
-        guard runPrivileged(cmds) else { return }
+        guard runElevatedCommands(cmds) else { return false }
         let hp = "\(host):\(port)"
         if let profile = profiles.first(where: { $0.kind == .manual && $0.endpoint == hp }) {
             activePreset = profile.id
@@ -425,19 +442,21 @@ final class ProxyManager: ObservableObject {
         }
         notify(L10n.t("proxy_switched"), "HTTP/HTTPS/SOCKS → \(host):\(port)")
         Task { await refreshStatus() }
+        return true
     }
 
-    func setAutoProxy(_ pacURL: String, dnsIP: String? = nil) {
+    @discardableResult
+    func setAutoProxy(_ pacURL: String, dnsIP: String? = nil) -> Bool {
         guard !pacURL.isEmpty else {
             notify(L10n.t("error"), L10n.t("proxy_error_empty_pac"))
-            return
+            return false
         }
         isBusy = true
         defer { isBusy = false }
         let services = activeServices()
         guard !services.isEmpty else {
             notify(L10n.t("error"), L10n.t("proxy_error_no_services"))
-            return
+            return false
         }
         let pacEsc = shellEscape(pacURL)
         var cmds: [String] = []
@@ -454,7 +473,7 @@ final class ProxyManager: ObservableObject {
             backupDNSIfNeeded(for: services)
             cmds += setDNSCommands(for: services, ip: dns)
         }
-        guard runPrivileged(cmds) else { return }
+        guard runElevatedCommands(cmds) else { return false }
         if let profile = profiles.first(where: { $0.kind == .pac && $0.endpoint == pacURL }) {
             activePreset = profile.id
             activeSummary = "\(localizedName(for: profile)) (\(L10n.t("type_pac")))"
@@ -464,6 +483,7 @@ final class ProxyManager: ObservableObject {
         }
         notify(L10n.t("proxy_switched"), "PAC → \(pacURL)")
         Task { await refreshStatus() }
+        return true
     }
 
     func unsetHTTPProxy(resetDNS: Bool = true) {
@@ -472,7 +492,7 @@ final class ProxyManager: ObservableObject {
         let services = activeServices()
         var cmds = unsetManualCommands(for: services)
         if resetDNS { cmds += restoreDNSCommands(for: services) }
-        guard !cmds.isEmpty, runPrivileged(cmds) else { return }
+        guard !cmds.isEmpty, runElevatedCommands(cmds) else { return }
         if resetDNS { clearDNSBackup(for: services) }
         Task { await refreshStatus() }
     }
@@ -483,7 +503,7 @@ final class ProxyManager: ObservableObject {
         let services = activeServices()
         var cmds = unsetAutoCommands(for: services)
         if resetDNS { cmds += restoreDNSCommands(for: services) }
-        guard !cmds.isEmpty, runPrivileged(cmds) else { return }
+        guard !cmds.isEmpty, runElevatedCommands(cmds) else { return }
         if resetDNS { clearDNSBackup(for: services) }
         Task { await refreshStatus() }
     }
@@ -496,7 +516,7 @@ final class ProxyManager: ObservableObject {
         cmds += unsetAutoCommands(for: services)
         cmds += unsetManualCommands(for: services)
         cmds += restoreDNSCommands(for: services)
-        guard !cmds.isEmpty, runPrivileged(cmds) else { return }
+        guard !cmds.isEmpty, runElevatedCommands(cmds) else { return }
         clearDNSBackup(for: services)
         activePreset = "none"
         activeSummary = L10n.t("no_proxy")
@@ -512,7 +532,7 @@ final class ProxyManager: ObservableObject {
         defer { isBusy = false }
         let services = activeServices()
         let cmds = bypassCommands(for: services)
-        guard !cmds.isEmpty, runPrivileged(cmds) else { return }
+        guard !cmds.isEmpty, runElevatedCommands(cmds) else { return }
         Task { await refreshStatus() }
     }
 
