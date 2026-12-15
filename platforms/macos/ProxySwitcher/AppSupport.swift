@@ -298,67 +298,67 @@ enum L10n {
             .english: "Off",
             .simplifiedChinese: "关闭",
             .traditionalChinese: "關閉",
-            .japanese: "Off"
+            .japanese: "オフ"
         ],
         "about": [
             .english: "About…",
             .simplifiedChinese: "关于…",
             .traditionalChinese: "關於…",
-            .japanese: "About…"
+            .japanese: "このアプリについて…"
         ],
         "section_status_auto": [
             .english: "Automatic Proxy (PAC)",
             .simplifiedChinese: "自动代理 (PAC)",
             .traditionalChinese: "自動代理 (PAC)",
-            .japanese: "Automatic Proxy (PAC)"
+            .japanese: "自動プロキシ（PAC）"
         ],
         "section_status_manual": [
             .english: "Manual Proxy (HTTP / HTTPS / SOCKS)",
             .simplifiedChinese: "手动代理 (HTTP / HTTPS / SOCKS)",
             .traditionalChinese: "手動代理 (HTTP / HTTPS / SOCKS)",
-            .japanese: "Manual Proxy (HTTP / HTTPS / SOCKS)"
+            .japanese: "手動プロキシ（HTTP / HTTPS / SOCKS）"
         ],
         "section_status_other": [
             .english: "Bypass & DNS",
             .simplifiedChinese: "旁路与 DNS",
             .traditionalChinese: "旁路與 DNS",
-            .japanese: "Bypass & DNS"
+            .japanese: "バイパスとDNS"
         ],
         "dns_need_proxy": [
             .english: "No proxy is active. Set a proxy before running the DNS leak test.",
             .simplifiedChinese: "当前未启用代理。请先设置代理再进行 DNS 泄漏测试。",
             .traditionalChinese: "目前未啟用代理。請先設定代理再進行 DNS 洩漏測試。",
-            .japanese: "No proxy is active. Set a proxy before running the DNS leak test."
+            .japanese: "プロキシが有効になっていません。DNSリークテストを実行する前に、プロキシを設定してください。"
         ],
         "unset_manual": [
             .english: "Unset Manual",
             .simplifiedChinese: "清除手动",
             .traditionalChinese: "清除手動",
-            .japanese: "Unset Manual"
+            .japanese: "手動プロキシを解除"
         ],
         "unset_pac": [
             .english: "Unset PAC",
             .simplifiedChinese: "清除 PAC",
             .traditionalChinese: "清除 PAC",
-            .japanese: "Unset PAC"
+            .japanese: "PACプロキシを解除"
         ],
         "settings": [
             .english: "Settings…",
             .simplifiedChinese: "设置…",
             .traditionalChinese: "設定…",
-            .japanese: "Settings…"
+            .japanese: "設定…"
         ],
         "quit": [
             .english: "Quit \(AppBrand.name)",
             .simplifiedChinese: "退出 \(AppBrand.name)",
             .traditionalChinese: "結束 \(AppBrand.name)",
-            .japanese: "Quit \\(AppBrand.name)"
+            .japanese: "\(AppBrand.name)を終了"
         ],
         "refresh": [
             .english: "Refresh Status",
             .simplifiedChinese: "刷新状态",
             .traditionalChinese: "重新整理狀態",
-            .japanese: "Refresh Status"
+            .japanese: "状態を更新"
         ],
         "language": [
             .english: "Language",
@@ -370,73 +370,73 @@ enum L10n {
             .english: "Start at login",
             .simplifiedChinese: "开机时启动",
             .traditionalChinese: "開機時啟動",
-            .japanese: "Start at login"
+            .japanese: "ログイン時に起動"
         ],
         "auto_update": [
             .english: "Automatically check for updates",
             .simplifiedChinese: "自动检查更新",
             .traditionalChinese: "自動檢查更新",
-            .japanese: "Automatically check for updates"
+            .japanese: "アップデートを自動で確認"
         ],
         "check_update": [
             .english: "Check for Updates…",
             .simplifiedChinese: "检查更新…",
             .traditionalChinese: "檢查更新…",
-            .japanese: "Check for Updates…"
+            .japanese: "アップデートを確認…"
         ],
         "update_available": [
             .english: "Update available",
             .simplifiedChinese: "有可用更新",
             .traditionalChinese: "有可用更新",
-            .japanese: "Update available"
+            .japanese: "アップデートがあります"
         ],
         "up_to_date": [
             .english: "You’re up to date",
             .simplifiedChinese: "已是最新版本",
             .traditionalChinese: "已是最新版本",
-            .japanese: "You’re up to date"
+            .japanese: "最新バージョンです"
         ],
         "select_then_apply": [
             .english: "Select a proxy, then press Apply. The window stays open.",
             .simplifiedChinese: "选择代理后点击“应用”。窗口不会关闭。",
             .traditionalChinese: "選擇代理後點擊「套用」。視窗不會關閉。",
-            .japanese: "Select a proxy, then press Apply. The window stays open."
+            .japanese: "プロキシを選択して「適用」を押してください。ウィンドウは閉じません。"
         ],
         "save_config": [
             .english: "Save Config",
             .simplifiedChinese: "保存配置",
             .traditionalChinese: "儲存設定",
-            .japanese: "Save Config"
+            .japanese: "設定を保存"
         ],
         "github_repo": [
             .english: "GitHub repository (owner/name)",
             .simplifiedChinese: "GitHub 仓库 (owner/name)",
             .traditionalChinese: "GitHub 儲存庫 (owner/name)",
-            .japanese: "GitHub リポジトリ"
+            .japanese: "GitHub リポジトリ（owner/name）"
         ],
         "github_token": [
             .english: "GitHub personal access token (private repo)",
             .simplifiedChinese: "GitHub 个人访问令牌（私有仓库）",
             .traditionalChinese: "GitHub 個人存取權杖（私有儲存庫）",
-            .japanese: "GitHub トークン"
+            .japanese: "GitHub個人アクセストークン（プライベートリポジトリ）"
         ],
         "current_version": [
             .english: "Current version",
             .simplifiedChinese: "当前版本",
             .traditionalChinese: "目前版本",
-            .japanese: "Current version"
+            .japanese: "現在のバージョン"
         ],
         "no_proxy": [
             .english: "No proxy",
             .simplifiedChinese: "无代理",
             .traditionalChinese: "無代理",
-            .japanese: "No proxy"
+            .japanese: "プロキシなし"
         ],
         "type_manual": [
             .english: "Manual",
             .simplifiedChinese: "手动",
             .traditionalChinese: "手動",
-            .japanese: "Manual"
+            .japanese: "手動"
         ],
         "type_pac": [
             .english: "PAC",
@@ -448,25 +448,25 @@ enum L10n {
             .english: "Mixed",
             .simplifiedChinese: "混合",
             .traditionalChinese: "混合",
-            .japanese: "Mixed"
+            .japanese: "混合"
         ],
         "profile_hosted": [
             .english: "Hosted",
             .simplifiedChinese: "托管",
             .traditionalChinese: "託管",
-            .japanese: "Hosted"
+            .japanese: "ホスト型"
         ],
         "profile_hosted_mac": [
             .english: "Hosted Mac",
             .simplifiedChinese: "Mac 托管",
             .traditionalChinese: "Mac 託管",
-            .japanese: "Hosted Mac"
+            .japanese: "Macホスト型"
         ],
         "profile_paid": [
             .english: "Paid",
             .simplifiedChinese: "付费",
             .traditionalChinese: "付費",
-            .japanese: "Paid"
+            .japanese: "有料"
         ],
         "profile_tun": [
             .english: "TUN",
@@ -478,31 +478,31 @@ enum L10n {
             .english: "Profiles are editable. Initial presets are ordinary profiles and can be changed or removed.",
             .simplifiedChinese: "配置可以编辑。初始预设也是普通配置，可以修改或删除。",
             .traditionalChinese: "設定檔可編輯。初始預設也是一般設定檔，可以修改或刪除。",
-            .japanese: "Profiles are editable. Initial presets are ordinary profiles and can be changed or removed."
+            .japanese: "プロファイルは編集できます。初期プリセットも通常のプロファイルで、変更や削除が可能です。"
         ],
         "column_name": [
             .english: "Name",
             .simplifiedChinese: "名称",
             .traditionalChinese: "名稱",
-            .japanese: "Name"
+            .japanese: "名前"
         ],
         "column_type": [
             .english: "Type",
             .simplifiedChinese: "类型",
             .traditionalChinese: "類型",
-            .japanese: "Type"
+            .japanese: "種類"
         ],
         "column_endpoint": [
             .english: "Endpoint",
             .simplifiedChinese: "地址",
             .traditionalChinese: "端點",
-            .japanese: "Endpoint"
+            .japanese: "接続先"
         ],
         "not_configured": [
             .english: "(not configured)",
             .simplifiedChinese: "（未配置）",
             .traditionalChinese: "（未設定）",
-            .japanese: "(not configured)"
+            .japanese: "（未設定）"
         ],
         "add": [
             .english: "Add",
@@ -526,19 +526,19 @@ enum L10n {
             .english: "Proxy Profile",
             .simplifiedChinese: "代理配置",
             .traditionalChinese: "代理設定檔",
-            .japanese: "Proxy Profile"
+            .japanese: "プロキシプロファイル"
         ],
         "profile_name": [
             .english: "Name",
             .simplifiedChinese: "名称",
             .traditionalChinese: "名稱",
-            .japanese: "Name"
+            .japanese: "名前"
         ],
         "profile_dns_optional": [
             .english: "DNS server (optional)",
             .simplifiedChinese: "DNS 服务器（可选）",
             .traditionalChinese: "DNS 伺服器（選填）",
-            .japanese: "DNS server (optional)"
+            .japanese: "DNSサーバー（任意）"
         ],
         "cancel": [
             .english: "Cancel",
@@ -556,19 +556,19 @@ enum L10n {
             .english: "Domain / CIDR",
             .simplifiedChinese: "域名 / CIDR",
             .traditionalChinese: "網域 / CIDR",
-            .japanese: "Domain / CIDR"
+            .japanese: "ドメイン / CIDR"
         ],
         "new_domain_cidr": [
             .english: "new domain or CIDR",
             .simplifiedChinese: "新域名或 CIDR",
             .traditionalChinese: "新網域或 CIDR",
-            .japanese: "new domain or CIDR"
+            .japanese: "新しいドメインまたはCIDR"
         ],
         "apply_bypass": [
             .english: "Apply Bypass List",
             .simplifiedChinese: "应用旁路列表",
             .traditionalChinese: "套用旁路清單",
-            .japanese: "Apply Bypass List"
+            .japanese: "バイパスリストを適用"
         ],
         "reset_defaults": [
             .english: "Reset to Defaults",
@@ -580,25 +580,25 @@ enum L10n {
             .english: "Install Update",
             .simplifiedChinese: "安装更新",
             .traditionalChinese: "安裝更新",
-            .japanese: "Install Update"
+            .japanese: "アップデートをインストール"
         ],
         "update_skip": [
             .english: "Skip This Version",
             .simplifiedChinese: "跳过此版本",
             .traditionalChinese: "略過此版本",
-            .japanese: "Skip This Version"
+            .japanese: "このバージョンをスキップ"
         ],
         "update_downloading": [
             .english: "Downloading and preparing update…",
             .simplifiedChinese: "正在下载并准备更新…",
             .traditionalChinese: "正在下載並準備更新…",
-            .japanese: "Downloading and preparing update…"
+            .japanese: "アップデートをダウンロードして準備中…"
         ],
         "open_release_page": [
             .english: "Open release page",
             .simplifiedChinese: "打开发行页面",
             .traditionalChinese: "開啟版本發布頁面",
-            .japanese: "Open release page"
+            .japanese: "リリースページを開く"
         ],
         "release_notes": [
             .english: "Release notes",
@@ -610,19 +610,19 @@ enum L10n {
             .english: "Default: ",
             .simplifiedChinese: "默认：",
             .traditionalChinese: "預設：",
-            .japanese: "Default: "
+            .japanese: "既定："
         ],
         "github_token_help": [
             .english: "Classic PAT with repo scope. Stored in Keychain. Required for private releases.",
             .simplifiedChinese: "需要具有 repo 权限的经典 PAT。令牌存储在钥匙串中；访问私有发行版时需要。",
             .traditionalChinese: "需要具備 repo 權限的傳統 PAT。權杖儲存在鑰匙圈中；存取私人版本時需要。",
-            .japanese: "Classic PAT with repo scope. Stored in Keychain. Required for private releases."
+            .japanese: "repoスコープ付きのClassic PATを使用します。Keychainに保存され、プライベートリリースへのアクセスに必要です。"
         ],
         "about_description": [
             .english: "Switch PAC and manual proxies, DNS and bypass rules from the menu bar.",
             .simplifiedChinese: "在菜单栏中切换 PAC 和手动代理、DNS 及旁路规则。",
             .traditionalChinese: "在選單列切換 PAC 與手動代理、DNS 及旁路規則。",
-            .japanese: "Switch PAC and manual proxies, DNS and bypass rules from the menu bar."
+            .japanese: "メニューバーからPACプロキシと手動プロキシ、DNS、バイパスルールを切り替えます。"
         ],
         "ok": [
             .english: "OK",
@@ -634,19 +634,19 @@ enum L10n {
             .english: "Test page:",
             .simplifiedChinese: "测试页面：",
             .traditionalChinese: "測試頁面：",
-            .japanese: "Test page:"
+            .japanese: "テストページ："
         ],
         "dns_test_explanation": [
             .english: "A possible leak is reported if a blacklisted country or region appears in the results.",
             .simplifiedChinese: "如果结果中出现黑名单国家或地区，则报告为可能泄漏。",
             .traditionalChinese: "如果結果中出現黑名單國家或地區，則會回報可能洩漏。",
-            .japanese: "A possible leak is reported if a blacklisted country or region appears in the results."
+            .japanese: "結果にブラックリスト対象の国または地域が含まれる場合、DNSリークの可能性があると判定します。"
         ],
         "dns_test_url": [
             .english: "Test URL",
             .simplifiedChinese: "测试网址",
             .traditionalChinese: "測試網址",
-            .japanese: "Test URL"
+            .japanese: "テストURL"
         ],
         "dns_blacklist_placeholder": [
             .english: "cn, jp, china, japan",
@@ -658,307 +658,307 @@ enum L10n {
             .english: "Matched: ",
             .simplifiedChinese: "匹配项：",
             .traditionalChinese: "符合項目：",
-            .japanese: "Matched: "
+            .japanese: "一致した項目："
         ],
         "dns_result_leak_title": [
             .english: "Possible DNS leak",
             .simplifiedChinese: "可能存在 DNS 泄漏",
             .traditionalChinese: "可能存在 DNS 洩漏",
-            .japanese: "Possible DNS leak"
+            .japanese: "DNSリークの可能性"
         ],
         "dns_result_clear_title": [
             .english: "No DNS leak detected",
             .simplifiedChinese: "未检测到 DNS 泄漏",
             .traditionalChinese: "未偵測到 DNS 洩漏",
-            .japanese: "No DNS leak detected"
+            .japanese: "DNSリークは検出されませんでした"
         ],
         "dns_result_unknown_title": [
             .english: "DNS check needs attention",
             .simplifiedChinese: "DNS 检查需要注意",
             .traditionalChinese: "DNS 檢查需要留意",
-            .japanese: "DNS check needs attention"
+            .japanese: "DNSチェックで確認が必要です"
         ],
         "dns_result_clear_detail": [
             .english: "No blacklisted country or region was found in the results.",
             .simplifiedChinese: "结果中未发现黑名单国家或地区。",
             .traditionalChinese: "結果中未發現黑名單國家或地區。",
-            .japanese: "No blacklisted country or region was found in the results."
+            .japanese: "結果にブラックリスト対象の国や地域は見つかりませんでした。"
         ],
         "dns_result_leak_detail": [
             .english: "A blacklisted country or region was found in the results.",
             .simplifiedChinese: "结果中发现黑名单国家或地区。",
             .traditionalChinese: "結果中發現黑名單國家或地區。",
-            .japanese: "A blacklisted country or region was found in the results."
+            .japanese: "結果にブラックリスト対象の国または地域が見つかりました。"
         ],
         "dns_invalid_url": [
             .english: "Invalid test URL",
             .simplifiedChinese: "测试网址无效",
             .traditionalChinese: "測試網址無效",
-            .japanese: "Invalid test URL"
+            .japanese: "テストURLが無効です"
         ],
         "dns_load_failed": [
             .english: "Load failed: ",
             .simplifiedChinese: "加载失败：",
             .traditionalChinese: "載入失敗：",
-            .japanese: "Load failed: "
+            .japanese: "読み込みに失敗しました："
         ],
         "dns_scrape_failed": [
             .english: "Could not read test results: ",
             .simplifiedChinese: "无法读取测试结果：",
             .traditionalChinese: "無法讀取測試結果：",
-            .japanese: "Could not read test results: "
+            .japanese: "テスト結果を読み取れませんでした："
         ],
         "dns_api_invalid_url": [
             .english: "Invalid DNS test API URL",
             .simplifiedChinese: "DNS 测试 API 网址无效",
             .traditionalChinese: "DNS 測試 API 網址無效",
-            .japanese: "Invalid DNS test API URL"
+            .japanese: "DNSテストAPIのURLが無効です"
         ],
         "dns_http_error": [
             .english: "DNS test service returned HTTP ",
             .simplifiedChinese: "DNS 测试服务返回 HTTP ",
             .traditionalChinese: "DNS 測試服務回傳 HTTP ",
-            .japanese: "DNS test service returned HTTP "
+            .japanese: "DNSテストサービスが返したHTTPステータス："
         ],
         "dns_alert_title": [
             .english: "DNS Leak Check",
             .simplifiedChinese: "DNS 泄漏检查",
             .traditionalChinese: "DNS 洩漏檢查",
-            .japanese: "DNS Leak Check"
+            .japanese: "DNSリークチェック"
         ],
         "dns_possible_leak": [
             .english: "Possible DNS leak detected",
             .simplifiedChinese: "检测到可能的 DNS 泄漏",
             .traditionalChinese: "偵測到可能的 DNS 洩漏",
-            .japanese: "Possible DNS leak detected"
+            .japanese: "DNSリークの可能性が検出されました"
         ],
         "dns_blacklist_label": [
             .english: "Blacklist: ",
             .simplifiedChinese: "黑名单：",
             .traditionalChinese: "黑名單：",
-            .japanese: "Blacklist: "
+            .japanese: "ブラックリスト："
         ],
         "dns_open_interactive_prompt": [
             .english: "Open the interactive browser test?",
             .simplifiedChinese: "要打开交互式浏览器测试吗？",
             .traditionalChinese: "要開啟互動式瀏覽器測試嗎？",
-            .japanese: "Open the interactive browser test?"
+            .japanese: "ブラウザーでインタラクティブテストを開きますか？"
         ],
         "yes": [
             .english: "Yes",
             .simplifiedChinese: "是",
             .traditionalChinese: "是",
-            .japanese: "Yes"
+            .japanese: "はい"
         ],
         "no": [
             .english: "No",
             .simplifiedChinese: "否",
             .traditionalChinese: "否",
-            .japanese: "No"
+            .japanese: "いいえ"
         ],
         "profile_name_required": [
             .english: "Name is required.",
             .simplifiedChinese: "必须填写名称。",
             .traditionalChinese: "必須填寫名稱。",
-            .japanese: "Name is required."
+            .japanese: "名前を入力してください。"
         ],
         "profile_pac_invalid": [
             .english: "PAC URL must be an absolute http(s) or file URL.",
             .simplifiedChinese: "PAC 网址必须是绝对 http(s) 或 file 网址。",
             .traditionalChinese: "PAC 網址必須是絕對 http(s) 或 file 網址。",
-            .japanese: "PAC URL must be an absolute http(s) or file URL."
+            .japanese: "PAC URLは絶対URL（http(s)またはfile）で指定してください。"
         ],
         "profile_manual_invalid": [
             .english: "Manual proxy must look like host:port.",
             .simplifiedChinese: "手动代理格式应为 host:port。",
             .traditionalChinese: "手動代理格式應為 host:port。",
-            .japanese: "Manual proxy must look like host:port."
+            .japanese: "手動プロキシは host:port の形式で入力してください。"
         ],
         "profile_dns_invalid": [
             .english: "DNS must be a valid IP address.",
             .simplifiedChinese: "DNS 必须是有效的 IP 地址。",
             .traditionalChinese: "DNS 必須是有效的 IP 位址。",
-            .japanese: "DNS must be a valid IP address."
+            .japanese: "DNSには有効なIPアドレスを入力してください。"
         ],
         "profile_validation_name_required": [
             .english: "Profile name is required.",
             .simplifiedChinese: "必须填写配置名称。",
             .traditionalChinese: "必須填寫設定檔名稱。",
-            .japanese: "Profile name is required."
+            .japanese: "プロファイル名を入力してください。"
         ],
         "profile_validation_endpoint_required": [
             .english: "Set a PAC URL and/or a manual proxy (host:port).",
             .simplifiedChinese: "请设置 PAC 网址和/或手动代理（host:port）。",
             .traditionalChinese: "請設定 PAC 網址和/或手動代理（host:port）。",
-            .japanese: "Set a PAC URL and/or a manual proxy (host:port)."
+            .japanese: "PAC URLまたは手動プロキシ（host:port）を設定してください。"
         ],
         "profile_validation_proxy_invalid": [
             .english: "Manual proxy must look like host:port.",
             .simplifiedChinese: "手动代理格式应为 host:port。",
             .traditionalChinese: "手動代理格式應為 host:port。",
-            .japanese: "Manual proxy must look like host:port."
+            .japanese: "手動プロキシは host:port の形式で入力してください。"
         ],
         "profile_validation_dns_invalid": [
             .english: "DNS must be a valid IP address.",
             .simplifiedChinese: "DNS 必须是有效的 IP 地址。",
             .traditionalChinese: "DNS 必須是有效的 IP 位址。",
-            .japanese: "DNS must be a valid IP address."
+            .japanese: "DNSには有効なIPアドレスを入力してください。"
         ],
         "update_login_item_error": [
             .english: "Login item error: ",
             .simplifiedChinese: "登录项错误：",
             .traditionalChinese: "登入項目錯誤：",
-            .japanese: "Login item error: "
+            .japanese: "ログイン項目のエラー："
         ],
         "update_skipped_version": [
             .english: "Skipped version ",
             .simplifiedChinese: "已跳过版本 ",
             .traditionalChinese: "已略過版本 ",
-            .japanese: "Skipped version "
+            .japanese: "バージョンをスキップしました："
         ],
         "update_repo_not_set": [
             .english: " is not set.",
             .simplifiedChinese: "未设置。",
             .traditionalChinese: "未設定。",
-            .japanese: " is not set."
+            .japanese: "が設定されていません。"
         ],
         "update_not_found": [
             .english: "Release not found (404). Private repository requires a token with repo scope.",
             .simplifiedChinese: "未找到发行版 (404)。私有仓库需要具有 repo 权限的令牌。",
             .traditionalChinese: "找不到版本發布 (404)。私人儲存庫需要具備 repo 權限的權杖。",
-            .japanese: "Release not found (404). Private repository requires a token with repo scope."
+            .japanese: "リリースが見つかりません（404）。プライベートリポジトリにはrepoスコープ付きのトークンが必要です。"
         ],
         "update_auth_failed": [
             .english: "GitHub authentication failed (",
             .simplifiedChinese: "GitHub 身份验证失败（",
             .traditionalChinese: "GitHub 驗證失敗（",
-            .japanese: "GitHub authentication failed ("
+            .japanese: "GitHubの認証に失敗しました（"
         ],
         "update_check_token_hint": [
             .english: "). Check the token and its scopes.",
             .simplifiedChinese: "）。请检查令牌和权限范围。",
             .traditionalChinese: "）。請檢查權杖及其權限範圍。",
-            .japanese: "). Check the token and its scopes."
+            .japanese: "）。トークンと権限スコープを確認してください。"
         ],
         "update_http_error": [
             .english: "GitHub returned HTTP ",
             .simplifiedChinese: "GitHub 返回 HTTP ",
             .traditionalChinese: "GitHub 回傳 HTTP ",
-            .japanese: "GitHub returned HTTP "
+            .japanese: "GitHubから返されたHTTPステータス："
         ],
         "update_invalid_tag": [
             .english: "Release tag is not a valid version: ",
             .simplifiedChinese: "发行标签不是有效版本：",
             .traditionalChinese: "版本發布標籤不是有效版本：",
-            .japanese: "Release tag is not a valid version: "
+            .japanese: "リリースタグが有効なバージョンではありません："
         ],
         "update_no_package": [
             .english: "No downloadable update package is available.",
             .simplifiedChinese: "没有可下载的更新包。",
             .traditionalChinese: "沒有可下載的更新套件。",
-            .japanese: "No downloadable update package is available."
+            .japanese: "ダウンロード可能なアップデートパッケージがありません。"
         ],
         "update_installing": [
             .english: "Installing version ",
             .simplifiedChinese: "正在安装版本 ",
             .traditionalChinese: "正在安裝版本 ",
-            .japanese: "Installing version "
+            .japanese: "バージョン "
         ],
         "update_restart_notice": [
             .english: ". The app will restart.",
             .simplifiedChinese: "。应用即将重新启动。",
             .traditionalChinese: "。應用程式即將重新啟動。",
-            .japanese: ". The app will restart."
+            .japanese: "をインストール中です。アプリを再起動します。"
         ],
         "update_failed": [
             .english: "Update failed: ",
             .simplifiedChinese: "更新失败：",
             .traditionalChinese: "更新失敗：",
-            .japanese: "更新に失敗しました"
+            .japanese: "アップデートに失敗しました："
         ],
         "update_notification_title": [
             .english: "ProxyManagerApp update available",
             .simplifiedChinese: "ProxyManagerApp 有可用更新",
             .traditionalChinese: "ProxyManagerApp 有可用更新",
-            .japanese: "ProxyManagerApp update available"
+            .japanese: "ProxyManagerAppのアップデートがあります"
         ],
         "update_notification_body": [
             .english: "Version ",
             .simplifiedChinese: "版本 ",
             .traditionalChinese: "版本 ",
-            .japanese: "Version "
+            .japanese: "バージョン "
         ],
         "update_ready_to_install": [
             .english: " is ready to install.",
             .simplifiedChinese: " 已可安装。",
             .traditionalChinese: " 已可安裝。",
-            .japanese: " is ready to install."
+            .japanese: "をインストールできます。"
         ],
         "update_download_failed": [
             .english: "Download failed (HTTP ",
             .simplifiedChinese: "下载失败 (HTTP ",
             .traditionalChinese: "下載失敗 (HTTP ",
-            .japanese: "Download failed (HTTP "
+            .japanese: "ダウンロードに失敗しました (HTTP "
         ],
         "update_invalid_archive": [
             .english: "The downloaded release archive could not be extracted.",
             .simplifiedChinese: "无法解压下载的发行压缩包。",
             .traditionalChinese: "無法解壓下載的版本發布壓縮檔。",
-            .japanese: "The downloaded release archive could not be extracted."
+            .japanese: "ダウンロードしたリリースアーカイブを展開できませんでした。"
         ],
         "update_invalid_bundle": [
             .english: "The release does not contain the expected app: ",
             .simplifiedChinese: "发行包中不包含预期的应用：",
             .traditionalChinese: "版本發布中不包含預期的應用程式：",
-            .japanese: "The release does not contain the expected app: "
+            .japanese: "リリースに必要なアプリが含まれていません："
         ],
         "update_invalid_version": [
             .english: "Downloaded app version is not newer than the installed version: ",
             .simplifiedChinese: "下载的应用版本不高于当前已安装版本：",
             .traditionalChinese: "下載的應用程式版本不高於目前已安裝版本：",
-            .japanese: "Downloaded app version is not newer than the installed version: "
+            .japanese: "ダウンロードしたアプリのバージョンがインストール済みのものより新しくありません："
         ],
         "update_install_location": [
             .english: "The update could not be staged. Check available disk space and permissions.",
             .simplifiedChinese: "无法暂存更新。请检查可用磁盘空间和权限。",
             .traditionalChinese: "無法準備更新。請檢查可用磁碟空間及權限。",
-            .japanese: "The update could not be staged. Check available disk space and permissions."
+            .japanese: "アップデートを準備できませんでした。空きディスク容量とアクセス権を確認してください。"
         ],
         "update_read_only_volume": [
             .english: "Move the app out of the mounted disk image before installing updates.",
             .simplifiedChinese: "安装更新前，请将应用移出已挂载的磁盘映像。",
             .traditionalChinese: "安裝更新前，請將應用程式移出已掛載的磁碟映像。",
-            .japanese: "Move the app out of the mounted disk image before installing updates."
+            .japanese: "アップデートをインストールする前に、アプリをマウントされたディスクイメージから移動してください。"
         ],
         "update_checksum_missing": [
             .english: "The release has no valid SHA-256 checksum file; installation was refused.",
             .simplifiedChinese: "发行版没有有效的 SHA-256 校验文件，已拒绝安装。",
             .traditionalChinese: "版本發布沒有有效的 SHA-256 checksum 檔案，已拒絕安裝。",
-            .japanese: "The release has no valid SHA-256 checksum file; installation was refused."
+            .japanese: "リリースに有効なSHA-256チェックサムファイルがないため、インストールを中止しました。"
         ],
         "update_checksum_mismatch": [
             .english: "The downloaded archive does not match its SHA-256 checksum and was rejected.",
             .simplifiedChinese: "下载压缩包的 SHA-256 校验值不匹配，已拒绝该文件。",
             .traditionalChinese: "下載壓縮檔的 SHA-256 checksum 不符，已拒絕該檔案。",
-            .japanese: "The downloaded archive does not match its SHA-256 checksum and was rejected."
+            .japanese: "ダウンロードしたアーカイブのSHA-256チェックサムが一致しないため、使用を拒否しました。"
         ],
         "config_safe_mode": [
             .english: "Safe mode: repeated startup failures; using defaults where needed. Previous files are kept under corrupt/ if quarantined.",
             .simplifiedChinese: "安全模式：多次启动失败；必要时使用默认值。已隔离的旧文件保存在 corrupt/ 目录。",
             .traditionalChinese: "安全模式：多次啟動失敗；必要時使用預設值。已隔離的舊檔案保存在 corrupt/ 目錄。",
-            .japanese: "Safe mode: repeated startup failures; using defaults where needed. Previous files are kept under corrupt/ if quarantined."
+            .japanese: "セーフモード：起動に繰り返し失敗したため、必要に応じて既定値を使用します。隔離された以前のファイルは corrupt/ に保存されています。"
         ],
         "status_auto": [
             .english: "Auto",
             .simplifiedChinese: "自动",
             .traditionalChinese: "自動",
-            .japanese: "Auto"
+            .japanese: "自動"
         ],
         "status_bypass": [
             .english: "Bypass",
             .simplifiedChinese: "旁路",
             .traditionalChinese: "旁路",
-            .japanese: "Bypass"
+            .japanese: "バイパス"
         ],
         "status_dns": [
             .english: "DNS",
@@ -970,37 +970,37 @@ enum L10n {
             .english: "Enabled",
             .simplifiedChinese: "已启用",
             .traditionalChinese: "已啟用",
-            .japanese: "Enabled"
+            .japanese: "有効"
         ],
         "status_disabled": [
             .english: "Disabled",
             .simplifiedChinese: "已停用",
             .traditionalChinese: "已停用",
-            .japanese: "Disabled"
+            .japanese: "無効"
         ],
         "status_empty": [
             .english: "(empty)",
             .simplifiedChinese: "（空）",
             .traditionalChinese: "（空）",
-            .japanese: "(empty)"
+            .japanese: "（空）"
         ],
         "status_no_network": [
             .english: "No active network services detected",
             .simplifiedChinese: "未检测到活动网络服务",
             .traditionalChinese: "未偵測到作用中的網路服務",
-            .japanese: "No active network services detected"
+            .japanese: "有効なネットワークサービスが見つかりません"
         ],
         "status_loading": [
             .english: "Loading…",
             .simplifiedChinese: "正在加载…",
             .traditionalChinese: "正在載入…",
-            .japanese: "Loading…"
+            .japanese: "読み込み中…"
         ],
         "profile_deleted_summary": [
             .english: "Custom proxy (profile deleted)",
             .simplifiedChinese: "自定义代理（配置已删除）",
             .traditionalChinese: "自訂代理（設定檔已刪除）",
-            .japanese: "Custom proxy (profile deleted)"
+            .japanese: "カスタムプロキシ（プロファイル削除済み）"
         ],
         "error": [
             .english: "Error",
@@ -1012,67 +1012,67 @@ enum L10n {
             .english: "Invalid proxy address (expected HOST:PORT)",
             .simplifiedChinese: "代理地址无效（应为 HOST:PORT）",
             .traditionalChinese: "代理位址無效（格式應為 HOST:PORT）",
-            .japanese: "Invalid proxy address (expected HOST:PORT)"
+            .japanese: "プロキシアドレスが無効です（HOST:PORT形式で入力してください）"
         ],
         "proxy_error_no_services": [
             .english: "No active network services found",
             .simplifiedChinese: "未找到活动网络服务",
             .traditionalChinese: "找不到作用中的網路服務",
-            .japanese: "No active network services found"
+            .japanese: "有効なネットワークサービスが見つかりません"
         ],
         "proxy_error_empty_pac": [
             .english: "PAC URL cannot be empty",
             .simplifiedChinese: "PAC 网址不能为空",
             .traditionalChinese: "PAC 網址不可為空",
-            .japanese: "PAC URL cannot be empty"
+            .japanese: "PAC URLは空欄にできません"
         ],
         "proxy_switched": [
             .english: "Proxy Switched",
             .simplifiedChinese: "代理已切换",
             .traditionalChinese: "代理已切換",
-            .japanese: "Proxy Switched"
+            .japanese: "プロキシを切り替えました"
         ],
         "proxy_cleared": [
             .english: "Proxy Cleared",
             .simplifiedChinese: "代理已清除",
             .traditionalChinese: "代理已清除",
-            .japanese: "Proxy Cleared"
+            .japanese: "プロキシを解除しました"
         ],
         "proxy_all_disabled": [
             .english: "All proxies disabled",
             .simplifiedChinese: "所有代理均已停用",
             .traditionalChinese: "所有代理均已停用",
-            .japanese: "All proxies disabled"
+            .japanese: "すべてのプロキシを無効にしました"
         ],
         "config_quarantined": [
             .english: "Quarantined unreadable file: ",
             .simplifiedChinese: "已隔离无法读取的文件：",
             .traditionalChinese: "已隔離無法讀取的檔案：",
-            .japanese: "Quarantined unreadable file: "
+            .japanese: "読み込めないファイルを隔離しました："
         ],
         "config_restored": [
             .english: "Restored from backup: ",
             .simplifiedChinese: "已从备份恢复：",
             .traditionalChinese: "已從備份還原：",
-            .japanese: "Restored from backup: "
+            .japanese: "バックアップから復元しました："
         ],
         "config_imported": [
             .english: "Imported from legacy location: ",
             .simplifiedChinese: "已从旧位置导入：",
             .traditionalChinese: "已從舊位置匯入：",
-            .japanese: "Imported from legacy location: "
+            .japanese: "旧形式の場所からインポートしました："
         ],
         "config_newer_schema": [
             .english: " uses a newer configuration schema (",
             .simplifiedChinese: " 使用较新的配置架构（",
             .traditionalChinese: " 使用較新的設定檔結構（",
-            .japanese: " uses a newer configuration schema ("
+            .japanese: " はより新しい設定形式（"
         ],
         "config_schema_loaded": [
             .english: "); loaded without changing its format.",
             .simplifiedChinese: "）；已加载且未更改其格式。",
             .traditionalChinese: "）；已載入且未變更其格式。",
-            .japanese: "); loaded without changing its format."
+            .japanese: "）です。形式を変更せずに読み込みました。"
         ],
     ]
 }
