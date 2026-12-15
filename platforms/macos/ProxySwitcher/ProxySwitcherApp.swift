@@ -69,6 +69,13 @@ struct ProxySwitcherApp: App {
         .commands {
             CommandGroup(replacing: .newItem) {}
         }
+        // Keep About independent from the transient MenuBarExtra window.
+        Window(L10n.t("about"), id: "about") {
+            AboutView()
+        }
+        .windowStyle(.automatic)
+        .windowResizability(.contentSize)
+        .defaultSize(width: 400, height: 280)
 
         Settings {
             SettingsView()
@@ -91,7 +98,6 @@ struct MenuBarView: View {
     @EnvironmentObject var manager: ProxyManager
     @Environment(\.openWindow) private var openWindow
     @ObservedObject private var settings = AppSettings.shared
-    @State private var showingAbout = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -213,7 +219,8 @@ struct MenuBarView: View {
             .buttonStyle(.plain)
 
             Button {
-                showingAbout = true
+                NSApp.activate(ignoringOtherApps: true)
+                openWindow(id: "about")
             } label: {
                 menuRow(title: L10n.t("about"), systemImage: "info.circle", checked: false)
             }
@@ -234,10 +241,6 @@ struct MenuBarView: View {
         .id(settings.language)
         .onAppear {
             Task { await manager.refreshStatus() }
-        }
-        .sheet(isPresented: $showingAbout) {
-            AboutView()
-                .environmentObject(manager)
         }
     }
 
