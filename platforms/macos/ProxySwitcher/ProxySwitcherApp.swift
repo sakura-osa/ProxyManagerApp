@@ -97,6 +97,7 @@ struct ProxySwitcherApp: App {
 struct MenuBarView: View {
     @EnvironmentObject var manager: ProxyManager
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.dismiss) private var dismiss
     @ObservedObject private var settings = AppSettings.shared
 
     var body: some View {
@@ -219,8 +220,11 @@ struct MenuBarView: View {
             .buttonStyle(.plain)
 
             Button {
-                NSApp.activate(ignoringOtherApps: true)
-                openWindow(id: "about")
+                dismiss()
+                DispatchQueue.main.async {
+                    NSApp.activate(ignoringOtherApps: true)
+                    openWindow(id: "about")
+                }
             } label: {
                 menuRow(title: L10n.t("about"), systemImage: "info.circle", checked: false)
             }
