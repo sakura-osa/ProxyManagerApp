@@ -1,0 +1,844 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+
+  <data name="About_Company" xml:space="preserve">
+    <value>会社</value>
+  </data>
+
+  <data name="About_Copyright" xml:space="preserve">
+    <value>著作権</value>
+  </data>
+
+  <data name="About_Description" xml:space="preserve">
+    <value>説明</value>
+  </data>
+
+  <data name="About_Details" xml:space="preserve">
+    <value>詳細</value>
+  </data>
+
+  <data name="About_Product" xml:space="preserve">
+    <value>製品</value>
+  </data>
+
+  <data name="About_ProductName" xml:space="preserve">
+    <value>製品名</value>
+  </data>
+
+  <data name="About_TargetFramework" xml:space="preserve">
+    <value>ターゲットフレームワーク</value>
+  </data>
+
+  <data name="About_Version" xml:space="preserve">
+    <value>バージョン</value>
+  </data>
+
+  <data name="AppName" xml:space="preserve">
+    <value>ProxyManagerApp</value>
+  </data>
+
+  <data name="Button_Cancel" xml:space="preserve">
+    <value>キャンセル</value>
+  </data>
+
+  <data name="Button_OK" xml:space="preserve">
+    <value>OK(&amp;O)</value>
+  </data>
+
+  <data name="Button_Save" xml:space="preserve">
+    <value>保存</value>
+  </data>
+
+  <data name="Details_AutoProxyURL" xml:space="preserve">
+    <value>自動プロキシ URL</value>
+  </data>
+
+  <data name="Details_ProxyRaw" xml:space="preserve">
+    <value>プロキシ生データ</value>
+  </data>
+
+  <data name="Details_ProxyStatus" xml:space="preserve">
+    <value>プロキシ状態</value>
+  </data>
+
+  <data name="DnsLeak_Blacklist" xml:space="preserve">
+    <value>ブラックリスト</value>
+  </data>
+
+  <data name="DnsLeak_ClearTitle" xml:space="preserve">
+    <value>DNS リークは検出されませんでした</value>
+  </data>
+
+  <data name="DnsLeak_Close" xml:space="preserve">
+    <value>閉じる</value>
+  </data>
+
+  <data name="DnsLeak_Detail_Country" xml:space="preserve">
+    <value>国</value>
+  </data>
+
+  <data name="DnsLeak_Detail_CountryName" xml:space="preserve">
+    <value>国名</value>
+  </data>
+
+  <data name="DnsLeak_Detail_DnsServers" xml:space="preserve">
+    <value>DNS サーバー</value>
+  </data>
+
+  <data name="DnsLeak_Detail_Ip" xml:space="preserve">
+    <value>IP</value>
+  </data>
+
+  <data name="DnsLeak_Detail_OpenBrowser" xml:space="preserve">
+    <value>詳細については、対話型ブラウザーテストを開くこともできます。</value>
+  </data>
+
+  <data name="DnsLeak_FailedTitle" xml:space="preserve">
+    <value>DNS リークチェックに失敗しました</value>
+  </data>
+
+  <data name="DnsLeak_LeakTitle" xml:space="preserve">
+    <value>DNS リークの可能性があります</value>
+  </data>
+
+  <data name="DnsLeak_Matched_Format" xml:space="preserve">
+    <value>一致した項目: {0}</value>
+  </data>
+
+  <data name="DnsLeak_Menu" xml:space="preserve">
+    <value>DNS リークチェック…</value>
+  </data>
+
+  <data name="DnsLeak_NoProxyPrompt" xml:space="preserve">
+    <value>プロキシが有効になっていません。DNS リークチェックの前にプロキシを設定してください。</value>
+  </data>
+
+  <data name="DnsLeak_OpenInteractive" xml:space="preserve">
+    <value>対話型ブラウザーテストを開く</value>
+  </data>
+
+  <data name="DnsLeak_Running" xml:space="preserve">
+    <value>DNS リークを確認中…</value>
+  </data>
+
+  <data name="DnsLeak_Summary_Clear" xml:space="preserve">
+    <value>結果にブラックリストの地域は見つかりませんでした。</value>
+  </data>
+
+  <data name="DnsLeak_Summary_Failed_Format" xml:space="preserve">
+    <value>チェックを完了できませんでした: {0}</value>
+  </data>
+
+  <data name="DnsLeak_Summary_Leak_Format" xml:space="preserve">
+    <value>ブラックリストの地域が検出されました: {0}</value>
+  </data>
+
+  <data name="DnsLeak_Title" xml:space="preserve">
+    <value>DNS リークチェック</value>
+  </data>
+
+  <data name="Form_About_Title" xml:space="preserve">
+    <value>情報</value>
+  </data>
+
+  <data name="Form_Details_Title" xml:space="preserve">
+    <value>プロキシとネットワークについて</value>
+  </data>
+
+  <data name="Global_NA" xml:space="preserve">
+    <value>利用不可</value>
+  </data>
+
+  <data name="Label_GithubToken" xml:space="preserve">
+    <value>GitHub トークン:</value>
+  </data>
+
+  <data name="Label_Language" xml:space="preserve">
+    <value>言語</value>
+  </data>
+
+  <data name="Label_LastChecked" xml:space="preserve">
+    <value>最終確認:</value>
+  </data>
+
+  <data name="Label_SkippedVersion" xml:space="preserve">
+    <value>スキップしたバージョン:</value>
+  </data>
+
+  <data name="Lang_English_Display" xml:space="preserve">
+    <value>English (US)</value>
+  </data>
+
+  <data name="Lang_Ja_Display" xml:space="preserve">
+    <value>日本語</value>
+  </data>
+
+  <data name="Lang_ZhCN_Display" xml:space="preserve">
+    <value>简体中文</value>
+  </data>
+
+  <data name="Lang_ZhTW_Display" xml:space="preserve">
+    <value>繁體中文</value>
+  </data>
+
+  <data name="Menu_About" xml:space="preserve">
+    <value>情報</value>
+  </data>
+
+  <data name="Menu_AlwaysOnTop" xml:space="preserve">
+    <value>常に最前面</value>
+  </data>
+
+  <data name="Menu_AutoCheckUpdates" xml:space="preserve">
+    <value>更新を自動確認</value>
+  </data>
+
+  <data name="Menu_CheckForUpdates" xml:space="preserve">
+    <value>更新を確認</value>
+  </data>
+
+  <data name="Menu_DefaultProfile" xml:space="preserve">
+    <value>デフォルトプロファイル</value>
+  </data>
+
+  <data name="Menu_EnableProxy" xml:space="preserve">
+    <value>プロキシを有効化</value>
+  </data>
+
+  <data name="Menu_Exit" xml:space="preserve">
+    <value>終了</value>
+  </data>
+
+  <data name="Menu_ProxyDetails" xml:space="preserve">
+    <value>プロキシ詳細</value>
+  </data>
+
+  <data name="Menu_ProxyOff" xml:space="preserve">
+    <value>オフ</value>
+  </data>
+
+  <data name="Menu_Section_Manual" xml:space="preserve">
+    <value>手動</value>
+  </data>
+
+  <data name="Menu_Section_Pac" xml:space="preserve">
+    <value>自動 (PAC)</value>
+  </data>
+
+  <data name="Menu_Settings" xml:space="preserve">
+    <value>設定</value>
+  </data>
+
+  <data name="Menu_ShowFloatingWindow" xml:space="preserve">
+    <value>フローティングウィンドウを表示</value>
+  </data>
+
+  <data name="Msg_AlreadyUpToDate" xml:space="preserve">
+    <value>すでに最新です。</value>
+  </data>
+
+  <data name="Msg_ApplyProxyFailed_Format" xml:space="preserve">
+    <value>プロキシの適用に失敗しました: {0}</value>
+  </data>
+
+  <data name="Msg_DisableProxyFailed_Format" xml:space="preserve">
+    <value>プロキシの無効化に失敗しました: {0}</value>
+  </data>
+
+  <data name="Msg_DnsLeakUrlFormat" xml:space="preserve">
+    <value>テスト URL は絶対 http(s) アドレスである必要があります。</value>
+  </data>
+
+  <data name="Msg_EnableProxyFailed_Format" xml:space="preserve">
+    <value>プロキシの有効化に失敗しました: {0}</value>
+  </data>
+
+  <data name="Msg_InternetSettingsRegistryUnavailable" xml:space="preserve">
+    <value>Internet Settings レジストリキーを開けません。</value>
+  </data>
+
+  <data name="Msg_ManualProxyRegistryMismatch" xml:space="preserve">
+    <value>Windows が手動プロキシを受け入れませんでした (レジストリの読み戻し不一致)。</value>
+  </data>
+
+  <data name="Msg_NeedAdmin" xml:space="preserve">
+    <value>このアプリケーションを実行するには管理者権限が必要です。</value>
+  </data>
+
+  <data name="Msg_NoProfileAvailable" xml:space="preserve">
+    <value>利用可能なプロファイルがありません。</value>
+  </data>
+
+  <data name="Msg_PacRegistryMismatch" xml:space="preserve">
+    <value>Windows が PAC URL を受け入れませんでした (レジストリの読み戻し不一致)。</value>
+  </data>
+
+  <data name="Msg_PacRegistryNotCleared" xml:space="preserve">
+    <value>Windows が PAC URL をクリアしませんでした (レジストリの読み戻し不一致)。</value>
+  </data>
+
+  <data name="Msg_ProfileInvalidFormat" xml:space="preserve">
+    <value>プロファイル '{0}' が無効です: {1}</value>
+  </data>
+
+  <data name="Msg_ProxyEnableRegistryNotCleared" xml:space="preserve">
+    <value>Windows が ProxyEnable をクリアしませんでした (レジストリの読み戻し不一致)。</value>
+  </data>
+
+  <data name="Msg_ReleaseNotes_NotFound" xml:space="preserve">
+    <value>リリースノートが見つかりません。</value>
+  </data>
+
+  <data name="Msg_RepositoryFormat" xml:space="preserve">
+    <value>GitHub リポジトリを owner/name 形式で入力してください。</value>
+  </data>
+
+  <data name="Msg_Switch_DisableFailed" xml:space="preserve">
+    <value>プロキシの無効化に失敗しました。システムの状態を元に戻しました。</value>
+  </data>
+
+  <data name="Msg_Switch_EnableFailed" xml:space="preserve">
+    <value>プロキシの有効化に失敗しました。システムの状態を元に戻しました。</value>
+  </data>
+
+  <data name="Msg_Switch_StillDisabled" xml:space="preserve">
+    <value>プロキシ切り替えに失敗しました: 適用後もシステムプロキシが無効のままです。</value>
+  </data>
+
+  <data name="Msg_Switch_StillEnabled" xml:space="preserve">
+    <value>プロキシ切り替えに失敗しました: 無効化後もシステムプロキシが有効のままです。</value>
+  </data>
+
+  <data name="Msg_ThisVersionSkipped" xml:space="preserve">
+    <value>バージョン [{0}] はスキップされています。</value>
+  </data>
+
+  <data name="Msg_UpdateCheckFailed_Format" xml:space="preserve">
+    <value>更新の確認に失敗しました: {0}</value>
+  </data>
+
+  <data name="Msg_Update_Canceled" xml:space="preserve">
+    <value>更新がキャンセルされました。</value>
+  </data>
+
+  <data name="Msg_Update_Completed_AskRestart" xml:space="preserve">
+    <value>更新が正常に完了しました。今すぐアプリケーションを再起動しますか？</value>
+  </data>
+
+  <data name="Msg_Update_Failed_Format" xml:space="preserve">
+    <value>更新に失敗しました: {0}</value>
+  </data>
+
+  <data name="Msg_Update_RestartFailed_Format" xml:space="preserve">
+    <value>アプリケーションの再起動に失敗しました: {0}</value>
+  </data>
+
+  <data name="Msg_Updater_NotFound" xml:space="preserve">
+    <value>アップデーターが見つかりません。</value>
+  </data>
+
+  <data name="Msg_Updater_Usage" xml:space="preserve">
+    <value>使い方: ProxyPacUpdater.exe --target &lt;MainExePath&gt; --version &lt;Version&gt; [--force]</value>
+  </data>
+
+  <data name="Msg_WebView2_Dependency" xml:space="preserve">
+    <value>依存関係が検出されませんでした。OK をクリックしてインストールしてください。</value>
+  </data>
+
+  <data name="Msg_WebView2_DownloadFailed_Format" xml:space="preserve">
+    <value>MicrosoftEdgeWebview2Setup.exe のダウンロードに失敗しました: {0}</value>
+  </data>
+
+  <data name="Msg_WebView2_LaunchFailed_Format" xml:space="preserve">
+    <value>MicrosoftEdgeWebview2Setup.exe の起動に失敗しました: {0}</value>
+  </data>
+
+  <data name="Network_Description" xml:space="preserve">
+    <value>説明</value>
+  </data>
+
+  <data name="Network_DhcpEnabled" xml:space="preserve">
+    <value>DHCP 有効</value>
+  </data>
+
+  <data name="Network_DhcpNo" xml:space="preserve">
+    <value>いいえ</value>
+  </data>
+
+  <data name="Network_DhcpYes" xml:space="preserve">
+    <value>はい</value>
+  </data>
+
+  <data name="Network_DnsServers" xml:space="preserve">
+    <value>DNS サーバー</value>
+  </data>
+
+  <data name="Network_Gateway" xml:space="preserve">
+    <value>ゲートウェイ</value>
+  </data>
+
+  <data name="Network_Gateways" xml:space="preserve">
+    <value>ゲートウェイ</value>
+  </data>
+
+  <data name="Network_IpAddress" xml:space="preserve">
+    <value>IP アドレス</value>
+  </data>
+
+  <data name="Network_Ipv4Addresses" xml:space="preserve">
+    <value>IPv4 アドレス</value>
+  </data>
+
+  <data name="Network_MacAddress" xml:space="preserve">
+    <value>MAC アドレス</value>
+  </data>
+
+  <data name="Notice_ConfigNoBackup" xml:space="preserve">
+    <value>config.json を読み取れず、使用可能なバックアップもありません。デフォルト設定を読み込みました。</value>
+  </data>
+
+  <data name="Notice_ConfigNoBackup_KeptFileFormat" xml:space="preserve">
+    <value>config.json を読み取れず、使用可能なバックアップもありません。デフォルト設定を読み込みました。壊れたファイルは {0} として保持されています。</value>
+  </data>
+
+  <data name="Notice_ConfigRestoredBackup" xml:space="preserve">
+    <value>config.json を読み取れませんでした。バックアップから設定を復元しました。</value>
+  </data>
+
+  <data name="Notice_ConfigRestoredBackup_KeptFileFormat" xml:space="preserve">
+    <value>config.json を読み取れませんでした ({0} として保持)。バックアップから設定を復元しました。</value>
+  </data>
+
+  <data name="Notice_DefaultsMissing" xml:space="preserve">
+    <value>config.default.json がないか読み取れません。空のプロファイル一覧で起動します。</value>
+  </data>
+
+  <data name="Notice_NewerSchema_Format" xml:space="preserve">
+    <value>config.json は新しいバージョン (スキーマ {0}) で書き込まれたため、このバージョンでは設定は読み取り専用です。</value>
+  </data>
+
+  <data name="Notice_ProfilesAddedFormat" xml:space="preserve">
+    <value>新しいプロファイルが追加されました: {0}。</value>
+  </data>
+
+  <data name="Notice_SafeMode" xml:space="preserve">
+    <value>アプリが数回起動に失敗したため、デフォルト設定を読み込みました。</value>
+  </data>
+
+  <data name="Notice_SafeMode_KeptFileFormat" xml:space="preserve">
+    <value>以前の設定は {0} として保持されています。</value>
+  </data>
+
+  <data name="Notification_AlreadyCurrent" xml:space="preserve">
+    <value>すでに最新です。</value>
+  </data>
+
+  <data name="Notification_ConfigNewerSchemaRejectedFormat" xml:space="preserve">
+    <value>config.json はサポートされていないスキーマ {0} を使用しています。外部の変更は拒否されました。</value>
+  </data>
+
+  <data name="Notification_ConfigReloadFailedFormat" xml:space="preserve">
+    <value>config.json にエラーがあり無視されました: {0}</value>
+  </data>
+
+  <data name="Notification_ConfigReloaded" xml:space="preserve">
+    <value>config.json が変更され、再読み込みされました。</value>
+  </data>
+
+  <data name="Notification_NewUpdate" xml:space="preserve">
+    <value>新しい更新が利用可能です。</value>
+  </data>
+
+  <data name="Notification_PacUrlChanged" xml:space="preserve">
+    <value>PAC URL が変更されました</value>
+  </data>
+
+  <data name="Notification_Settings" xml:space="preserve">
+    <value>設定</value>
+  </data>
+
+  <data name="Notification_SettingsReloaded" xml:space="preserve">
+    <value>設定を再読み込みしました</value>
+  </data>
+
+  <data name="Notification_Update" xml:space="preserve">
+    <value>更新</value>
+  </data>
+
+  <data name="Notification_UpdateAvailable" xml:space="preserve">
+    <value>更新があります</value>
+  </data>
+
+  <data name="Profile_Add" xml:space="preserve">
+    <value>追加</value>
+  </data>
+
+  <data name="Profile_Delete" xml:space="preserve">
+    <value>削除</value>
+  </data>
+
+  <data name="Profile_DeleteConfirm" xml:space="preserve">
+    <value>プロファイル "{0}" を削除しますか？</value>
+  </data>
+
+  <data name="Profile_DeleteTitle" xml:space="preserve">
+    <value>プロファイルを削除</value>
+  </data>
+
+  <data name="Profile_Field_Dns" xml:space="preserve">
+    <value>DNS</value>
+  </data>
+
+  <data name="Profile_Field_Id" xml:space="preserve">
+    <value>Id</value>
+  </data>
+
+  <data name="Profile_Field_ManualProxy" xml:space="preserve">
+    <value>手動プロキシ</value>
+  </data>
+
+  <data name="Profile_Field_Name" xml:space="preserve">
+    <value>名前</value>
+  </data>
+
+  <data name="Profile_Field_PacUrl" xml:space="preserve">
+    <value>PAC URL</value>
+  </data>
+
+  <data name="Profile_Field_PacUrlFull" xml:space="preserve">
+    <value>PAC URL（自動プロキシ）</value>
+  </data>
+
+  <data name="Profile_Field_WinHttp" xml:space="preserve">
+    <value>WinHTTP プロキシ</value>
+  </data>
+
+  <data name="Profile_Hint_Dns" xml:space="preserve">
+    <value>任意の IP アドレス。空の場合は DNS を変更しません。</value>
+  </data>
+
+  <data name="Profile_Hint_Id" xml:space="preserve">
+    <value>保存後は固定されます。</value>
+  </data>
+
+  <data name="Profile_Hint_Manual" xml:space="preserve">
+    <value>任意の host:port。PAC URL が空のときに使用されます。</value>
+  </data>
+
+  <data name="Profile_Hint_Pac" xml:space="preserve">
+    <value>任意の絶対 http(s) PAC URL。設定するとこのプロファイルは PAC として適用されます。</value>
+  </data>
+
+  <data name="Profile_Hint_WinHttp" xml:space="preserve">
+    <value>任意の host:port。空の場合は Windows (IE) プロキシを使用。</value>
+  </data>
+
+  <data name="Profile_NewName" xml:space="preserve">
+    <value>新しいプロファイル</value>
+  </data>
+
+  <data name="Profile_TestPac" xml:space="preserve">
+    <value>PAC URL をテスト</value>
+  </data>
+
+  <data name="Profile_Test_Failed" xml:space="preserve">
+    <value>失敗: {0}</value>
+  </data>
+
+  <data name="Profile_Test_Http" xml:space="preserve">
+    <value>サーバーが {0} {1} を返しました。</value>
+  </data>
+
+  <data name="Profile_Test_NeedUrl" xml:space="preserve">
+    <value>まず絶対 http(s) URL を入力してください。</value>
+  </data>
+
+  <data name="Profile_Test_NotPac" xml:space="preserve">
+    <value>到達可能ですが、内容は PAC ファイルのようではありません。</value>
+  </data>
+
+  <data name="Profile_Test_Ok" xml:space="preserve">
+    <value>OK: 到達可能で PAC ファイルのようです。</value>
+  </data>
+
+  <data name="Profile_Test_Testing" xml:space="preserve">
+    <value>テスト中...</value>
+  </data>
+
+  <data name="Profile_Test_Timeout" xml:space="preserve">
+    <value>タイムアウト</value>
+  </data>
+
+  <data name="Profile_Validation_DnsInvalid" xml:space="preserve">
+    <value>DNS は有効な IP アドレスである必要があります。</value>
+  </data>
+
+  <data name="Profile_Validation_DuplicateId" xml:space="preserve">
+    <value>Id "{0}" が複数回使用されています。</value>
+  </data>
+
+  <data name="Profile_Validation_EndpointRequired" xml:space="preserve">
+    <value>PAC URL および/または手動プロキシ (host:port) を設定してください。</value>
+  </data>
+
+  <data name="Profile_Validation_IdChars" xml:space="preserve">
+    <value>Id に使用できるのは英字、数字、'_'、'-' のみです。</value>
+  </data>
+
+  <data name="Profile_Validation_IdRequired" xml:space="preserve">
+    <value>Id は必須です。</value>
+  </data>
+
+  <data name="Profile_Validation_ManualInvalid" xml:space="preserve">
+    <value>手動プロキシは host:port 形式である必要があります。</value>
+  </data>
+
+  <data name="Profile_Validation_Missing" xml:space="preserve">
+    <value>プロファイルがありません。</value>
+  </data>
+
+  <data name="Profile_Validation_NameRequired" xml:space="preserve">
+    <value>名前は必須です。</value>
+  </data>
+
+  <data name="Profile_Validation_PacInvalid" xml:space="preserve">
+    <value>PAC URL は絶対 http(s) URL である必要があります。</value>
+  </data>
+
+  <data name="Profile_Validation_WinHttpInvalid" xml:space="preserve">
+    <value>WinHTTP プロキシは host:port 形式である必要があります。</value>
+  </data>
+
+  <data name="Proxy_Status_DISABLED" xml:space="preserve">
+    <value>無効</value>
+  </data>
+
+  <data name="Proxy_Status_ENABLED" xml:space="preserve">
+    <value>有効</value>
+  </data>
+
+  <data name="Proxy_Status_MANUAL" xml:space="preserve">
+    <value>手動</value>
+  </data>
+
+  <data name="Proxy_Status_MIXED" xml:space="preserve">
+    <value>PAC + 手動</value>
+  </data>
+
+  <data name="Proxy_Status_UNKNOWN" xml:space="preserve">
+    <value>不明</value>
+  </data>
+
+  <data name="Settings_AlwaysOnTop" xml:space="preserve">
+    <value>常に最前面</value>
+  </data>
+
+  <data name="Settings_AutoStartup" xml:space="preserve">
+    <value>Windows 起動時に開始</value>
+  </data>
+
+  <data name="Settings_AutomaticallyUpdate" xml:space="preserve">
+    <value>自動更新</value>
+  </data>
+
+  <data name="Settings_BypassHint" xml:space="preserve">
+    <value>ホストまたは CIDR を1行に1つ:</value>
+  </data>
+
+  <data name="Settings_BypassReset" xml:space="preserve">
+    <value>デフォルトに戻す</value>
+  </data>
+
+  <data name="Settings_DnsLeakBlacklist" xml:space="preserve">
+    <value>ブラックリスト</value>
+  </data>
+
+  <data name="Settings_DnsLeakHint" xml:space="preserve">
+    <value>チェックでリークと判定する国または地域（カンマ区切り）。</value>
+  </data>
+
+  <data name="Settings_DnsLeakTestUrl" xml:space="preserve">
+    <value>テスト URL</value>
+  </data>
+
+  <data name="Settings_EnablePac" xml:space="preserve">
+    <value>プロキシを有効化</value>
+  </data>
+
+  <data name="Settings_RepositoryLabel" xml:space="preserve">
+    <value>リポジトリ (owner/name):</value>
+  </data>
+
+  <data name="Settings_Section_Bypass" xml:space="preserve">
+    <value>バイパス（プロキシなし）</value>
+  </data>
+
+  <data name="Settings_Section_Checks" xml:space="preserve">
+    <value>チェック</value>
+  </data>
+
+  <data name="Settings_Section_DnsLeak" xml:space="preserve">
+    <value>DNS リークチェック</value>
+  </data>
+
+  <data name="Settings_Section_GitHub" xml:space="preserve">
+    <value>GitHub</value>
+  </data>
+
+  <data name="Settings_Section_Proxy" xml:space="preserve">
+    <value>プロキシ</value>
+  </data>
+
+  <data name="Settings_Section_System" xml:space="preserve">
+    <value>システム</value>
+  </data>
+
+  <data name="Settings_Section_Version" xml:space="preserve">
+    <value>バージョン</value>
+  </data>
+
+  <data name="Settings_Section_Window" xml:space="preserve">
+    <value>ウィンドウ</value>
+  </data>
+
+  <data name="Settings_ShowFloating" xml:space="preserve">
+    <value>フローティングバーを表示</value>
+  </data>
+
+  <data name="Settings_Title" xml:space="preserve">
+    <value>設定</value>
+  </data>
+
+  <data name="Tab_General" xml:space="preserve">
+    <value>一般</value>
+  </data>
+
+  <data name="Tab_Profiles" xml:space="preserve">
+    <value>プロファイル</value>
+  </data>
+
+  <data name="Tab_Updater" xml:space="preserve">
+    <value>アップデーター</value>
+  </data>
+
+  <data name="Title_Error" xml:space="preserve">
+    <value>エラー</value>
+  </data>
+
+  <data name="Title_PermissionDenied" xml:space="preserve">
+    <value>権限がありません</value>
+  </data>
+
+  <data name="Title_Update" xml:space="preserve">
+    <value>更新</value>
+  </data>
+
+  <data name="Title_WebView2" xml:space="preserve">
+    <value>WebView2 ランタイムが必要です</value>
+  </data>
+
+  <data name="Update_Completed" xml:space="preserve">
+    <value>完了</value>
+  </data>
+
+  <data name="Update_DialogTitle" xml:space="preserve">
+    <value>ProxyManagerApp の更新</value>
+  </data>
+
+  <data name="Update_Downloading" xml:space="preserve">
+    <value>ダウンロード中...</value>
+  </data>
+
+  <data name="Update_EarlierReleases" xml:space="preserve">
+    <value>以前のリリース</value>
+  </data>
+
+  <data name="Update_EnableAutoCheck" xml:space="preserve">
+    <value>更新を自動確認</value>
+  </data>
+
+  <data name="Update_Error_ApiUnreachable" xml:space="preserve">
+    <value>GitHub リリース API に接続できません。ネットワークまたはアクセストークンを確認してください。</value>
+  </data>
+
+  <data name="Update_Error_AuthenticationFormat" xml:space="preserve">
+    <value>GitHub 認証に失敗しました (HTTP {0})。{1} に Contents: Read 権限を持つ fine-grained トークン、または repo スコープの classic PAT を使用してください。</value>
+  </data>
+
+  <data name="Update_Error_InvalidRepositoryFormat" xml:space="preserve">
+    <value>GitHub リポジトリ '{0}' は owner/name 形式である必要があります。</value>
+  </data>
+
+  <data name="Update_Error_ReleaseNotFoundFormat" xml:space="preserve">
+    <value>{0} のリリースが見つかりません (HTTP 404)。アセット付きの GitHub Release を公開し、トークンに Contents: Read (fine-grained) または repo スコープ (classic) があることを確認してください。</value>
+  </data>
+
+  <data name="Update_Error_StatusFormat" xml:space="preserve">
+    <value>GitHub リリース API が HTTP {0} を返しました。ネットワークまたはアクセストークンを確認してください。</value>
+  </data>
+
+  <data name="Update_Error_UnsupportedArchitectureFormat" xml:space="preserve">
+    <value>{0} 向けの更新パッケージは公開されていません。</value>
+  </data>
+
+  <data name="Update_Extracting" xml:space="preserve">
+    <value>ファイルを展開中...</value>
+  </data>
+
+  <data name="Update_Failed" xml:space="preserve">
+    <value>失敗</value>
+  </data>
+
+  <data name="Update_Initializing" xml:space="preserve">
+    <value>初期化中...</value>
+  </data>
+
+  <data name="Update_Installing" xml:space="preserve">
+    <value>インストール中...</value>
+  </data>
+
+  <data name="Update_NewReleaseFormat" xml:space="preserve">
+    <value>新しいリリース: v{0}</value>
+  </data>
+
+  <data name="Update_NewReleaseNoticeFormat" xml:space="preserve">
+    <value>新しいリリース [v{0}] が利用可能です！</value>
+  </data>
+
+  <data name="Update_Processing" xml:space="preserve">
+    <value>処理中...</value>
+  </data>
+
+  <data name="Update_SkipThisVersion" xml:space="preserve">
+    <value>このバージョンをスキップ</value>
+  </data>
+
+  <data name="Update_Starting" xml:space="preserve">
+    <value>開始中...</value>
+  </data>
+
+  <data name="Update_UndoSkip" xml:space="preserve">
+    <value>スキップしたバージョンをクリア</value>
+  </data>
+
+  <data name="Update_UpdateNow" xml:space="preserve">
+    <value>今すぐ更新</value>
+  </data>
+
+  <data name="Update_Updating" xml:space="preserve">
+    <value>更新中...</value>
+  </data>
+
+</root>

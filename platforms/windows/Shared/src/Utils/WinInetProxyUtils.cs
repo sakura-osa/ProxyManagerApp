@@ -40,7 +40,7 @@ namespace Shared.Utils
         );
 
         /// <summary>
-        /// 获取系统中设定的 PAC URL（无论启用与否）
+        /// Gets the system-configured PAC URL, whether or not it is enabled.
         /// </summary>
         public static string? GetSystemPacUrl()
         {
@@ -55,7 +55,7 @@ namespace Shared.Utils
                 var optionList = new INTERNET_PER_CONN_OPTION_LIST
                 {
                     dwSize = Marshal.SizeOf<INTERNET_PER_CONN_OPTION_LIST>(),
-                    pszConnection = IntPtr.Zero, // 默认 LAN
+                    pszConnection = IntPtr.Zero, // Default LAN connection.
                     dwOptionCount = 1,
                     dwOptionError = 0,
                     pOptions = optionPtr

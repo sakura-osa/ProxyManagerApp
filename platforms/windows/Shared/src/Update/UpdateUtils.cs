@@ -55,7 +55,7 @@ public static class UpdateUtils
         object sender,
         LinkLabelLinkClickedEventArgs e)
     {
-        // 打开本地 release notes
+        // Open the local release notes.
         var filePath = Path.Combine(AppContext.BaseDirectory, ReleaseNotesFile);
         Debug("Opening release notes file: " + filePath);
 
@@ -112,7 +112,7 @@ public static class UpdateUtils
         if (!string.IsNullOrWhiteSpace(header))
         {
             sb.AppendLine(header.Trim());
-            sb.AppendLine(); // 关键：空行
+            sb.AppendLine(); // Preserve a blank line.
         }
 
         if (!string.IsNullOrWhiteSpace(md1))

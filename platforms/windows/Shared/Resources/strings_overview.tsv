@@ -1,0 +1,208 @@
+key	en	zh-CN	zh-TW	ja
+About_Company	Company	公司	公司	会社
+About_Copyright	Copyright	版权	版權	著作権
+About_Description	Description	描述	描述	説明
+About_Details	details	详细信息	詳細資訊	詳細
+About_Product	Product	产品	產品	製品
+About_ProductName	Product Name	产品名称	產品名稱	製品名
+About_TargetFramework	TargetFramework	目标平台	目標平台	ターゲットフレームワーク
+About_Version	Version	版本	版本	バージョン
+AppName	ProxyManagerApp	ProxyManagerApp	ProxyManagerApp	ProxyManagerApp
+Button_Cancel	Cancel	取消	取消	キャンセル
+Button_OK	&OK	&确定	&確定	OK(&O)
+Button_Save	Save	保存	儲存	保存
+Details_AutoProxyURL	Auto Proxy URL	自动代理地址	自動代理位址	自動プロキシ URL
+Details_ProxyRaw	Proxy Raw	原生代理	原生代理	プロキシ生データ
+Details_ProxyStatus	Proxy Status	代理状态	代理狀態	プロキシ状態
+DnsLeak_Blacklist	Blacklist	黑名单	黑名單	ブラックリスト
+DnsLeak_ClearTitle	No DNS leak detected	未检测到 DNS 泄漏	未偵測到 DNS 洩漏	DNS リークは検出されませんでした
+DnsLeak_Close	Close	关闭	關閉	閉じる
+DnsLeak_Detail_Country	Country	国家/地区	國家/地區	国
+DnsLeak_Detail_CountryName	Country name	国家/地区名称	國家/地區名稱	国名
+DnsLeak_Detail_DnsServers	DNS servers	DNS 服务器	DNS 伺服器	DNS サーバー
+DnsLeak_Detail_Ip	IP	IP	IP	IP
+DnsLeak_Detail_OpenBrowser	You can still open the interactive browser test for more detail.	你仍可打开交互式浏览器测试查看更多信息。	你仍可開啟互動式瀏覽器測試查看更多資訊。	詳細については、対話型ブラウザーテストを開くこともできます。
+DnsLeak_FailedTitle	DNS leak check failed	DNS 泄漏检查失败	DNS 洩漏檢查失敗	DNS リークチェックに失敗しました
+DnsLeak_LeakTitle	Possible DNS leak detected	检测到可能的 DNS 泄漏	偵測到可能的 DNS 洩漏	DNS リークの可能性があります
+DnsLeak_Matched_Format	Matched terms: {0}	匹配项：{0}	符合項：{0}	一致した項目: {0}
+DnsLeak_Menu	DNS Leak Check…	DNS 泄漏检查…	DNS 洩漏檢查…	DNS リークチェック…
+DnsLeak_NoProxyPrompt	No proxy is active. Set a proxy before running the DNS leak check.	当前没有启用代理。请先设置代理再运行 DNS 泄漏检查。	目前沒有啟用代理。請先設定代理再執行 DNS 洩漏檢查。	プロキシが有効になっていません。DNS リークチェックの前にプロキシを設定してください。
+DnsLeak_OpenInteractive	Open interactive browser test	打开交互式浏览器测试	開啟互動式瀏覽器測試	対話型ブラウザーテストを開く
+DnsLeak_Running	Checking DNS for leaks…	正在检查 DNS 是否泄漏…	正在檢查 DNS 是否洩漏…	DNS リークを確認中…
+DnsLeak_Summary_Clear	No blacklisted region was found in the results.	结果中未发现黑名单地区。	結果中未發現黑名單地區。	結果にブラックリストの地域は見つかりませんでした。
+DnsLeak_Summary_Failed_Format	The check could not complete: {0}	无法完成检查：{0}	無法完成檢查：{0}	チェックを完了できませんでした: {0}
+DnsLeak_Summary_Leak_Format	A blacklisted region was detected: {0}	检测到黑名单地区：{0}	偵測到黑名單地區：{0}	ブラックリストの地域が検出されました: {0}
+DnsLeak_Title	DNS Leak Check	DNS 泄漏检查	DNS 洩漏檢查	DNS リークチェック
+Form_About_Title	About	关于	關於	情報
+Form_Details_Title	About Proxy and Networks	关于代理和网络	關於代理與網路	プロキシとネットワークについて
+Global_NA	Not Available	未配置	未設定	利用不可
+Label_GithubToken	GitHub Token:	GitHub 令牌：	GitHub 權杖：	GitHub トークン:
+Label_Language	Language	界面语言	介面語言	言語
+Label_LastChecked	Last Checked:	最近检查时间：	最近檢查時間：	最終確認:
+Label_SkippedVersion	Skipped Version:	忽略更新版本：	略過的版本：	スキップしたバージョン:
+Lang_English_Display	English (US)	English (US)	English (US)	English (US)
+Lang_Ja_Display	日本語	日本語	日本語	日本語
+Lang_ZhCN_Display	简体中文	简体中文	简体中文	简体中文
+Lang_ZhTW_Display	繁體中文	繁體中文	繁體中文	繁體中文
+Menu_About	About	关于	關於	情報
+Menu_AlwaysOnTop	Always On Top	始终置顶	永遠置頂	常に最前面
+Menu_AutoCheckUpdates	Auto Check Updates	自动检查更新	自動檢查更新	更新を自動確認
+Menu_CheckForUpdates	Check for Updates	检查更新	檢查更新	更新を確認
+Menu_DefaultProfile	Default Profile	默认代理	預設代理	デフォルトプロファイル
+Menu_EnableProxy	Enable Proxy	启用代理	啟用代理	プロキシを有効化
+Menu_Exit	Exit	退出	結束	終了
+Menu_ProxyDetails	Proxy Details	代理详情	代理詳細資料	プロキシ詳細
+Menu_ProxyOff	Off	关闭	關閉	オフ
+Menu_Section_Manual	Manual	手动代理	手動代理	手動
+Menu_Section_Pac	Automatic (PAC)	自动代理 (PAC)	自動代理 (PAC)	自動 (PAC)
+Menu_Settings	Settings	设置	設定	設定
+Menu_ShowFloatingWindow	Show Floating Window	显示浮动窗口	显示浮動窗口	フローティングウィンドウを表示
+Msg_AlreadyUpToDate	Already up to date.	已经是最新版本。	已经是最新版本。	すでに最新です。
+Msg_ApplyProxyFailed_Format	Apply proxy failed: {0}	应用代理失败：{0}	应用代理失敗：{0}	プロキシの適用に失敗しました: {0}
+Msg_DisableProxyFailed_Format	Disable proxy failed: {0}	停用代理失败：{0}	停用代理失敗：{0}	プロキシの無効化に失敗しました: {0}
+Msg_DnsLeakUrlFormat	The test URL must be an absolute http(s) address.	测试网址必须是完整的 http(s) 地址。	測試网址必須是完整的 http(s) 位址。	テスト URL は絶対 http(s) アドレスである必要があります。
+Msg_EnableProxyFailed_Format	Enable proxy failed: {0}	启用代理失败：{0}	啟用代理失敗：{0}	プロキシの有効化に失敗しました: {0}
+Msg_InternetSettingsRegistryUnavailable	Cannot open the Internet Settings registry key.	无法打开 Internet 设置注册表项。	無法開啟 Internet 設定注册表项。	Internet Settings レジストリキーを開けません。
+Msg_ManualProxyRegistryMismatch	Windows did not accept the manual proxy (registry read-back mismatch).	Windows 未接受手动代理（注册表回读不匹配）。	Windows 未接受手動代理（注册表回读不匹配）。	Windows が手動プロキシを受け入れませんでした (レジストリの読み戻し不一致)。
+Msg_NeedAdmin	Administrator privileges required to run this application.	需要管理员权限才能运行。	需要系統管理員權限才能執行。	このアプリケーションを実行するには管理者権限が必要です。
+Msg_NoProfileAvailable	No profile available.	没有可用配置。	沒有可用設定檔。	利用可能なプロファイルがありません。
+Msg_PacRegistryMismatch	Windows did not accept the PAC URL (registry read-back mismatch).	Windows 未接受 PAC 地址（注册表回读不匹配）。	Windows 未接受 PAC 位址（注册表回读不匹配）。	Windows が PAC URL を受け入れませんでした (レジストリの読み戻し不一致)。
+Msg_PacRegistryNotCleared	Windows did not clear the PAC URL (registry read-back mismatch).	Windows 未清除 PAC 地址（注册表回读不匹配）。	Windows 未清除 PAC 位址（注册表回读不匹配）。	Windows が PAC URL をクリアしませんでした (レジストリの読み戻し不一致)。
+Msg_ProfileInvalidFormat	Profile '{0}' is invalid: {1}	配置“{0}”无效：{1}	設定檔“{0}”无效：{1}	プロファイル '{0}' が無効です: {1}
+Msg_ProxyEnableRegistryNotCleared	Windows did not clear ProxyEnable (registry read-back mismatch).	Windows 未清除 ProxyEnable（注册表回读不匹配）。	Windows 未清除 ProxyEnable（注册表回读不匹配）。	Windows が ProxyEnable をクリアしませんでした (レジストリの読み戻し不一致)。
+Msg_ReleaseNotes_NotFound	Release notes not found.	未找到发行说明。	找不到發行說明。	リリースノートが見つかりません。
+Msg_RepositoryFormat	Enter a GitHub repository in owner/name format.	请输入 owner/name 格式的 GitHub 仓库。	請输入 owner/name 格式的 GitHub 存放庫。	GitHub リポジトリを owner/name 形式で入力してください。
+Msg_Switch_DisableFailed	Failed to disable proxy. System status was reverted.	停用代理失败，系统状态已还原。	停用代理失敗，系統状态已还原。	プロキシの無効化に失敗しました。システムの状態を元に戻しました。
+Msg_Switch_EnableFailed	Failed to enable proxy. System status was reverted.	启用代理失败，系统状态已还原。	啟用代理失敗，系統状态已还原。	プロキシの有効化に失敗しました。システムの状態を元に戻しました。
+Msg_Switch_StillDisabled	Proxy switch failed: system proxy is still disabled after apply.	代理切换失败：应用后系统代理仍处于停用状态。	代理切换失敗：应用后系統代理仍处于停用状态。	プロキシ切り替えに失敗しました: 適用後もシステムプロキシが無効のままです。
+Msg_Switch_StillEnabled	Proxy switch failed: system proxy is still enabled after disable.	代理切换失败：停用后系统代理仍处于启用状态。	代理切换失敗：停用后系統代理仍处于啟用状态。	プロキシ切り替えに失敗しました: 無効化後もシステムプロキシが有効のままです。
+Msg_ThisVersionSkipped	Version [{0}] is skipped.	最新版本 [{0}] 已被跳过。	最新版本 [{0}] 已略過。	バージョン [{0}] はスキップされています。
+Msg_UpdateCheckFailed_Format	Update check failed: {0}	检查更新失败：{0}	檢查更新失敗：{0}	更新の確認に失敗しました: {0}
+Msg_Update_Canceled	Update canceled.	更新已取消。	更新已取消。	更新がキャンセルされました。
+Msg_Update_Completed_AskRestart	Update completed successfully. Restart application now?	更新完成。现在重启应用程序？	更新完成。现在重新啟動應用程式？	更新が正常に完了しました。今すぐアプリケーションを再起動しますか？
+Msg_Update_Failed_Format	Update failed: {0}	更新失败：{0}	更新失敗：{0}	更新に失敗しました: {0}
+Msg_Update_RestartFailed_Format	Failed to restart application: {0}	重启失败：{0}	重新啟動失敗：{0}	アプリケーションの再起動に失敗しました: {0}
+Msg_Updater_NotFound	Updater not found.	没有可更新的版本。	沒有可更新的版本。	アップデーターが見つかりません。
+Msg_Updater_Usage	Usage: ProxyPacUpdater.exe --target <MainExePath> --version <Version> [--force]	用法: ProxyPacUpdater.exe --target <MainExePath> --version <Version> [--force]	用法: ProxyPacUpdater.exe --target <MainExePath> --version <Version> [--force]	使い方: ProxyPacUpdater.exe --target <MainExePath> --version <Version> [--force]
+Msg_WebView2_Dependency	Dependencies not detected. Click OK to install.	未检测到依赖项。单击确定安装。	未偵測到相依项。单击確定安裝。	依存関係が検出されませんでした。OK をクリックしてインストールしてください。
+Msg_WebView2_DownloadFailed_Format	Failed to download MicrosoftEdgeWebview2Setup.exe: {0}	下载 MicrosoftEdgeWebview2Setup.exe 失败：{0}	下載 MicrosoftEdgeWebview2Setup.exe 失敗：{0}	MicrosoftEdgeWebview2Setup.exe のダウンロードに失敗しました: {0}
+Msg_WebView2_LaunchFailed_Format	Failed to launch MicrosoftEdgeWebview2Setup.exe: {0}	启动 MicrosoftEdgeWebview2Setup.exe 失败：{0}	啟動 MicrosoftEdgeWebview2Setup.exe 失敗：{0}	MicrosoftEdgeWebview2Setup.exe の起動に失敗しました: {0}
+Network_Description	Description	描述	描述	説明
+Network_DhcpEnabled	DHCP Enabled	已启用 DHCP	已啟用 DHCP	DHCP 有効
+Network_DhcpNo	No	否	否	いいえ
+Network_DhcpYes	Yes	是	是	はい
+Network_DnsServers	DNS Servers	DNS 服务器	DNS 伺服器	DNS サーバー
+Network_Gateway	Gateway	网关	网关	ゲートウェイ
+Network_Gateways	Gateways	网关	网关	ゲートウェイ
+Network_IpAddress	IP Address	IP 地址	IP 位址	IP アドレス
+Network_Ipv4Addresses	IPv4 Addresses	IPv4 地址	IPv4 位址	IPv4 アドレス
+Network_MacAddress	MAC Address	MAC 地址	MAC 位址	MAC アドレス
+Notice_ConfigNoBackup	config.json could not be read and no backup was usable; default settings were loaded.	无法读取 config.json 且没有可用备份；已加载默认设置。	無法读取 config.json 且沒有可用备份；已加载預設設定。	config.json を読み取れず、使用可能なバックアップもありません。デフォルト設定を読み込みました。
+Notice_ConfigNoBackup_KeptFileFormat	config.json could not be read and no backup was usable; default settings were loaded. The broken file was kept as {0}.	无法读取 config.json 且没有可用备份；已加载默认设置。损坏的文件保存在 {0}。	無法读取 config.json 且沒有可用备份；已加载預設設定。损坏的檔案儲存在 {0}。	config.json を読み取れず、使用可能なバックアップもありません。デフォルト設定を読み込みました。壊れたファイルは {0} として保持されています。
+Notice_ConfigRestoredBackup	config.json could not be read; settings were restored from a backup.	无法读取 config.json；已从备份恢复设置。	無法读取 config.json；已从备份恢复設定。	config.json を読み取れませんでした。バックアップから設定を復元しました。
+Notice_ConfigRestoredBackup_KeptFileFormat	config.json could not be read (kept as {0}); settings were restored from a backup.	无法读取 config.json（已保留为 {0}）；已从备份恢复设置。	無法读取 config.json（已保留为 {0}）；已从备份恢复設定。	config.json を読み取れませんでした ({0} として保持)。バックアップから設定を復元しました。
+Notice_DefaultsMissing	config.default.json is missing or unreadable; starting with an empty profile list.	config.default.json 缺失或无法读取；将使用空配置列表启动。	config.default.json 缺失或無法读取；将使用空設定檔列表啟動。	config.default.json がないか読み取れません。空のプロファイル一覧で起動します。
+Notice_NewerSchema_Format	config.json was written by a newer version (schema {0}); settings are read-only in this version.	config.json 由较新版本写入（架构 {0}）；当前版本中的设置为只读。	config.json 由较新版本写入（架构 {0}）；目前版本中的設定为只读。	config.json は新しいバージョン (スキーマ {0}) で書き込まれたため、このバージョンでは設定は読み取り専用です。
+Notice_ProfilesAddedFormat	New profile(s) added: {0}.	已添加新配置：{0}。	已添加新設定檔：{0}。	新しいプロファイルが追加されました: {0}。
+Notice_SafeMode	The app failed to start several times, so default settings were loaded.	应用多次启动失败，因此已加载默认设置。	应用多次啟動失敗，因此已加载預設設定。	アプリが数回起動に失敗したため、デフォルト設定を読み込みました。
+Notice_SafeMode_KeptFileFormat	Your previous settings were kept as {0}.	之前的设置保存在 {0}。	之前的設定儲存在 {0}。	以前の設定は {0} として保持されています。
+Notification_AlreadyCurrent	Already up to date.	已是最新版本。	已是最新版本。	すでに最新です。
+Notification_ConfigNewerSchemaRejectedFormat	config.json uses unsupported schema {0}; the external change was rejected.	config.json 使用了不受支持的架构 {0}；已拒绝外部更改。	config.json 使用了不受支持的架构 {0}；已拒绝外部更改。	config.json はサポートされていないスキーマ {0} を使用しています。外部の変更は拒否されました。
+Notification_ConfigReloadFailedFormat	config.json has errors and was ignored: {0}	config.json 存在错误，已忽略：{0}	config.json 存在錯誤，已忽略：{0}	config.json にエラーがあり無視されました: {0}
+Notification_ConfigReloaded	config.json was changed and has been reloaded.	config.json 已更改并重新加载。	config.json 已更改并重新加载。	config.json が変更され、再読み込みされました。
+Notification_NewUpdate	A new update is available.	有新版本可用。	有新版本可用。	新しい更新が利用可能です。
+Notification_PacUrlChanged	PAC URL Changed	代理地址已变更	代理位址已变更	PAC URL が変更されました
+Notification_Settings	Settings	设置	設定	設定
+Notification_SettingsReloaded	Settings reloaded	设置已重新加载	設定已重新加载	設定を再読み込みしました
+Notification_Update	Update	更新	更新	更新
+Notification_UpdateAvailable	Update available	有可用更新	有可用更新	更新があります
+Profile_Add	Add	添加	添加	追加
+Profile_Delete	Delete	删除	删除	削除
+Profile_DeleteConfirm	Delete profile "{0}"?	删除配置“{0}”？	删除設定檔“{0}”？	プロファイル "{0}" を削除しますか？
+Profile_DeleteTitle	Delete profile	删除配置	删除設定檔	プロファイルを削除
+Profile_Field_Dns	DNS	DNS	DNS	DNS
+Profile_Field_Id	Id	标识	标识	Id
+Profile_Field_ManualProxy	Manual proxy	手动代理	手動代理	手動プロキシ
+Profile_Field_Name	Name	名称	名称	名前
+Profile_Field_PacUrl	PAC URL	PAC 地址	PAC 位址	PAC URL
+Profile_Field_PacUrlFull	PAC URL (auto proxy)	PAC 地址（自动代理）	PAC 位址（自動代理）	PAC URL（自動プロキシ）
+Profile_Field_WinHttp	WinHTTP proxy	WinHTTP 代理	WinHTTP 代理	WinHTTP プロキシ
+Profile_Hint_Dns	Optional IP address. Empty = DNS is not changed.	可选 IP 地址。留空 = 不修改 DNS。	可选 IP 位址。留空 = 不修改 DNS。	任意の IP アドレス。空の場合は DNS を変更しません。
+Profile_Hint_Id	Fixed after saving.	保存后不可更改。	儲存后不可更改。	保存後は固定されます。
+Profile_Hint_Manual	Optional host:port. Used when the PAC URL is empty.	可选 host:port。PAC 地址留空时使用。	可选 host:port。PAC 位址留空时使用。	任意の host:port。PAC URL が空のときに使用されます。
+Profile_Hint_Pac	Optional absolute http(s) PAC URL. When set, this profile applies as PAC.	可选的绝对 http(s) PAC 地址。填写后，此配置将使用 PAC。	可选的绝对 http(s) PAC 位址。填写后，此設定檔将使用 PAC。	任意の絶対 http(s) PAC URL。設定するとこのプロファイルは PAC として適用されます。
+Profile_Hint_WinHttp	Optional host:port. Empty = use the Windows (IE) proxy.	可选 host:port。留空 = 使用 Windows（IE）代理。	可选 host:port。留空 = 使用 Windows（IE）代理。	任意の host:port。空の場合は Windows (IE) プロキシを使用。
+Profile_NewName	New profile	新配置	新設定檔	新しいプロファイル
+Profile_TestPac	Test PAC URL	测试 PAC 地址	測試 PAC 位址	PAC URL をテスト
+Profile_Test_Failed	Failed: {0}	失败：{0}	失敗：{0}	失敗: {0}
+Profile_Test_Http	Server answered {0} {1}.	服务器返回 {0} {1}。	伺服器傳回 {0} {1}。	サーバーが {0} {1} を返しました。
+Profile_Test_NeedUrl	Enter an absolute http(s) URL first.	请先输入完整的 http(s) 地址。	請先输入完整的 http(s) 位址。	まず絶対 http(s) URL を入力してください。
+Profile_Test_NotPac	Reachable, but the content does not look like a PAC file.	可以访问，但内容不像 PAC 文件。	可以存取，但内容不像 PAC 檔案。	到達可能ですが、内容は PAC ファイルのようではありません。
+Profile_Test_Ok	OK: reachable and looks like a PAC file.	正常：可以访问，内容像 PAC 文件。	正常：可以存取，内容像 PAC 檔案。	OK: 到達可能で PAC ファイルのようです。
+Profile_Test_Testing	Testing...	正在测试…	正在測試…	テスト中...
+Profile_Test_Timeout	timed out	超时	超时	タイムアウト
+Profile_Validation_DnsInvalid	DNS must be a valid IP address.	DNS 必须是有效的 IP 地址。	DNS 必須是有效的 IP 位址。	DNS は有効な IP アドレスである必要があります。
+Profile_Validation_DuplicateId	Id "{0}" is used more than once.	标识“{0}”重复使用。	标识“{0}”重复使用。	Id "{0}" が複数回使用されています。
+Profile_Validation_EndpointRequired	Set a PAC URL and/or a manual proxy (host:port).	请设置 PAC 地址和/或手动代理（host:port）。	請設定 PAC 位址和/或手動代理（host:port）。	PAC URL および/または手動プロキシ (host:port) を設定してください。
+Profile_Validation_IdChars	Id may only contain letters, digits, '_' and '-'.	标识只能包含字母、数字、“_”和“-”。	标识只能包含字母、数字、“_”和“-”。	Id に使用できるのは英字、数字、'_'、'-' のみです。
+Profile_Validation_IdRequired	Id is required.	必须填写标识。	必須填写标识。	Id は必須です。
+Profile_Validation_ManualInvalid	Manual proxy must look like host:port.	手动代理格式应为 host:port。	手動代理格式应为 host:port。	手動プロキシは host:port 形式である必要があります。
+Profile_Validation_Missing	Profile is missing.	配置不存在。	設定檔不存在。	プロファイルがありません。
+Profile_Validation_NameRequired	Name is required.	必须填写名称。	必須填写名称。	名前は必須です。
+Profile_Validation_PacInvalid	PAC URL must be an absolute http(s) URL.	PAC 地址必须是绝对 http(s) 地址。	PAC 位址必須是绝对 http(s) 位址。	PAC URL は絶対 http(s) URL である必要があります。
+Profile_Validation_WinHttpInvalid	WinHTTP proxy must look like host:port.	WinHTTP 代理格式应为 host:port。	WinHTTP 代理格式应为 host:port。	WinHTTP プロキシは host:port 形式である必要があります。
+Proxy_Status_DISABLED	DISABLED	未启用	未啟用	無効
+Proxy_Status_ENABLED	ENABLED	已启用	已啟用	有効
+Proxy_Status_MANUAL	MANUAL	手动代理	手動代理	手動
+Proxy_Status_MIXED	PAC + MANUAL	混合模式	混合模式	PAC + 手動
+Proxy_Status_UNKNOWN	UNKNOWN	未知代理	未知代理	不明
+Settings_AlwaysOnTop	Always On Top	始终置顶	永遠置頂	常に最前面
+Settings_AutoStartup	Startup with Windows	开机启动	開機時啟動	Windows 起動時に開始
+Settings_AutomaticallyUpdate	Automatically Update	自动更新	自動更新	自動更新
+Settings_BypassHint	One host or CIDR per line:	每行填写一个主机或 CIDR：	每行填写一个主机或 CIDR：	ホストまたは CIDR を1行に1つ:
+Settings_BypassReset	Reset to Defaults	恢复默认值	恢复預設值	デフォルトに戻す
+Settings_DnsLeakBlacklist	Blacklist	黑名单	黑名單	ブラックリスト
+Settings_DnsLeakHint	Countries or regions (comma-separated) that make the check report a leak.	出现在检查结果中即判定为泄漏的国家或地区（逗号分隔）。	出现在檢查结果中即判定为洩漏的国家或地區（逗号分隔）。	チェックでリークと判定する国または地域（カンマ区切り）。
+Settings_DnsLeakTestUrl	Test URL	测试网址	測試网址	テスト URL
+Settings_EnablePac	Enable Proxy	启用代理	啟用代理	プロキシを有効化
+Settings_RepositoryLabel	Repository (owner/name):	仓库（owner/name）：	存放庫（owner/name）：	リポジトリ (owner/name):
+Settings_Section_Bypass	Bypass (no proxy)	旁路（不使用代理）	旁路（不使用代理）	バイパス（プロキシなし）
+Settings_Section_Checks	Checks	检查	檢查	チェック
+Settings_Section_DnsLeak	DNS leak check	DNS 泄漏检查	DNS 洩漏檢查	DNS リークチェック
+Settings_Section_GitHub	GitHub	GitHub	GitHub	GitHub
+Settings_Section_Proxy	Proxy	代理	代理	プロキシ
+Settings_Section_System	System	系统	系統	システム
+Settings_Section_Version	Version	版本	版本	バージョン
+Settings_Section_Window	Window	窗口	窗口	ウィンドウ
+Settings_ShowFloating	Show Floating Bar	显示浮动工具栏	顯示浮動工具列	フローティングバーを表示
+Settings_Title	Settings	设置	設定	設定
+Tab_General	General	常规	一般	一般
+Tab_Profiles	Profiles	代理配置	代理設定	プロファイル
+Tab_Updater	Updater	更新选项	更新選項	アップデーター
+Title_Error	Error	错误	錯誤	エラー
+Title_PermissionDenied	Permission Denied	权限不足	權限不足	権限がありません
+Title_Update	Update	更新	更新	更新
+Title_WebView2	WebView2 Runtime Required	需要 WebView2 运行时环境	需要 WebView2 執行階段	WebView2 ランタイムが必要です
+Update_Completed	Completed	完成	完成	完了
+Update_DialogTitle	Update ProxyManagerApp	更新 ProxyManagerApp	更新 ProxyManagerApp	ProxyManagerApp の更新
+Update_Downloading	Downloading...	下载中...	下載中…	ダウンロード中...
+Update_EarlierReleases	Earlier Releases	早期版本	早期版本	以前のリリース
+Update_EnableAutoCheck	Auto check updates	自动检查更新	自動檢查更新	更新を自動確認
+Update_Error_ApiUnreachable	Could not reach the GitHub release API. Check network or access token.	无法连接到 GitHub 发布 API。请检查网络或访问令牌。	無法連線到 GitHub 發布 API。請檢查網路或存取權杖。	GitHub リリース API に接続できません。ネットワークまたはアクセストークンを確認してください。
+Update_Error_AuthenticationFormat	GitHub auth failed (HTTP {0}). Use a fine-grained token with Contents: Read on {1}, or a classic PAT with repo scope.	GitHub 身份验证失败（HTTP {0}）。请使用对 {1} 具有 Contents: Read 权限的细粒度令牌，或具有 repo 范围的经典 PAT。	GitHub 身分驗證失敗（HTTP {0}）。請使用對 {1} 具有 Contents: Read 權限的細粒度權杖，或具有 repo 範圍的經典 PAT。	GitHub 認証に失敗しました (HTTP {0})。{1} に Contents: Read 権限を持つ fine-grained トークン、または repo スコープの classic PAT を使用してください。
+Update_Error_InvalidRepositoryFormat	GitHub repository '{0}' must use owner/name format.	GitHub 仓库“{0}”必须使用 owner/name 格式。	GitHub 存放庫「{0}」必須使用 owner/name 格式。	GitHub リポジトリ '{0}' は owner/name 形式である必要があります。
+Update_Error_ReleaseNotFoundFormat	No release found for {0} (HTTP 404). Publish a GitHub Release with assets, and ensure the token has Contents: Read (fine-grained) or the repo scope (classic).	未找到仓库 {0} 的发布版本（HTTP 404）。请发布包含资源文件的 GitHub Release，并确保令牌具有 Contents: Read（细粒度令牌）或 repo 范围（经典令牌）。	找不到存放庫 {0} 的發布版本（HTTP 404）。請發布包含資源檔的 GitHub Release，並確保權杖具有 Contents: Read（細粒度權杖）或 repo 範圍（經典權杖）。	{0} のリリースが見つかりません (HTTP 404)。アセット付きの GitHub Release を公開し、トークンに Contents: Read (fine-grained) または repo スコープ (classic) があることを確認してください。
+Update_Error_StatusFormat	GitHub release API returned HTTP {0}. Check network or access token.	GitHub 发布 API 返回 HTTP {0}。请检查网络或访问令牌。	GitHub 發布 API 傳回 HTTP {0}。請檢查網路或存取權杖。	GitHub リリース API が HTTP {0} を返しました。ネットワークまたはアクセストークンを確認してください。
+Update_Error_UnsupportedArchitectureFormat	No update package is published for {0}.	没有为 {0} 发布更新包。	沒有為 {0} 發布更新套件。	{0} 向けの更新パッケージは公開されていません。
+Update_Extracting	Extracting files...	解压文件中...	解壓檔案中…	ファイルを展開中...
+Update_Failed	Failed	失败	失敗	失敗
+Update_Initializing	Initializing...	初始化中...	初始化中…	初期化中...
+Update_Installing	Installing...	安装中...	安裝中…	インストール中...
+Update_NewReleaseFormat	New Release: v{0}	新版本：v{0}	新版本：v{0}	新しいリリース: v{0}
+Update_NewReleaseNoticeFormat	New Release [v{0}] Is Available!	新版本 [v{0}] 已发布！	新版本 [v{0}] 已發布！	新しいリリース [v{0}] が利用可能です！
+Update_Processing	Processing...	处理中...	處理中…	処理中...
+Update_SkipThisVersion	Skip this version	跳过此版本	略過此版本	このバージョンをスキップ
+Update_Starting	Starting...	启动中...	啟動中…	開始中...
+Update_UndoSkip	Clean Skipped Version	清空跳过的版本	清除略過的版本	スキップしたバージョンをクリア
+Update_UpdateNow	Update Now	立即更新	立即更新	今すぐ更新
+Update_Updating	Updating...	正在更新...	正在更新…	更新中...

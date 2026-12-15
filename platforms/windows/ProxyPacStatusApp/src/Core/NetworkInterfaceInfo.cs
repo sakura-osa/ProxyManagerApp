@@ -6,7 +6,7 @@ using System.Net.NetworkInformation;
 using Shared.Lang;
 using Shared.Utils;
 
-// 表示一个单独的 IPv4 地址和子网掩码
+// Represents a single IPv4 address and subnet mask.
 public class IPv4Info
 {
     public IPAddress? Address { get; set; }
@@ -16,7 +16,7 @@ public class IPv4Info
         => $"{Address} / {Mask}";
 }
 
-// 表示一个网络接口
+// Represents a network interface.
 public class NetworkInterfaceInfo
 {
     public string Name { get; set; } = "";
@@ -136,7 +136,7 @@ public static class NetworkRtfExtensions
 }
 
 
-// 主工具类
+// Primary utility class.
 public static class NetworkInfoProvider
 {
     public static List<NetworkInterfaceInfo> GetActiveIPv4NetworkDetails()
@@ -169,16 +169,16 @@ public static class NetworkInfoProvider
                     InterfaceType = ni.NetworkInterfaceType
                 };
 
-                // DHCP 状态
+                // DHCP state.
                 var ipv4Props = props.GetIPv4Properties();
                 if (ipv4Props != null)
                     niInfo.DhcpEnabled = ipv4Props.IsDhcpEnabled;
 
-                // IPv4 地址
+                // IPv4 address.
                 foreach (var ip in ipv4Unicast)
                     niInfo.IPv4Addresses.Add(new IPv4Info { Address = ip.Address, Mask = ip.IPv4Mask });
 
-                // 网关
+                // Gateway.
                 foreach (var gw in props.GatewayAddresses.Where(g => g.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork))
                     niInfo.Gateways.Add(gw.Address);
 

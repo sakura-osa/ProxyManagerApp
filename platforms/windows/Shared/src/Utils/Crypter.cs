@@ -10,8 +10,8 @@ namespace Shared.Utils;
 /// </summary>
 public static class Crypter
 {
-    private static readonly byte[] Key = Encoding.UTF8.GetBytes("12345678901234561234567890123456"); // 32 字节 = 256 位
-    private static readonly byte[] IV = Encoding.UTF8.GetBytes("1234567890123456"); // 16 字节 = 128 位
+    private static readonly byte[] Key = Encoding.UTF8.GetBytes("12345678901234561234567890123456"); // 32 bytes = 256-bit key
+    private static readonly byte[] IV = Encoding.UTF8.GetBytes("1234567890123456"); // 16 bytes = 128-bit IV
 
     public static string Encrypt(string plainText)
     {
@@ -47,7 +47,7 @@ public static class Crypter
         }
         catch
         {
-            return ""; // 解密失败返回空字符串
+            return ""; // Return an empty value when decryption fails.
         }
     }
 }

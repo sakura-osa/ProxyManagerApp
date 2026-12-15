@@ -448,6 +448,24 @@ namespace Shared.Resources {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to 繁體中文.
+        /// </summary>
+        public static string Lang_ZhTW_Display {
+            get {
+                return ResourceManager.GetString("Lang_ZhTW_Display", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to 日本語.
+        /// </summary>
+        public static string Lang_Ja_Display {
+            get {
+                return ResourceManager.GetString("Lang_Ja_Display", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to About.
         /// </summary>
         public static string Menu_About {

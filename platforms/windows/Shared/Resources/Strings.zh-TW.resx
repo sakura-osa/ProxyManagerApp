@@ -1,0 +1,836 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+
+  <data name="About_Company" xml:space="preserve">
+    <value>公司</value>
+  </data>
+
+  <data name="About_Copyright" xml:space="preserve">
+    <value>版權</value>
+  </data>
+
+  <data name="About_Description" xml:space="preserve">
+    <value>描述</value>
+  </data>
+
+  <data name="About_Details" xml:space="preserve">
+    <value>詳細資訊</value>
+  </data>
+
+  <data name="About_Product" xml:space="preserve">
+    <value>產品</value>
+  </data>
+
+  <data name="About_ProductName" xml:space="preserve">
+    <value>產品名稱</value>
+  </data>
+
+  <data name="About_TargetFramework" xml:space="preserve">
+    <value>目標平台</value>
+  </data>
+
+  <data name="About_Version" xml:space="preserve">
+    <value>版本</value>
+  </data>
+
+  <data name="AppName" xml:space="preserve">
+    <value>ProxyManagerApp</value>
+  </data>
+
+  <data name="Button_Cancel" xml:space="preserve">
+    <value>取消</value>
+  </data>
+
+  <data name="Button_OK" xml:space="preserve">
+    <value>確定(&amp;O)</value>
+  </data>
+
+  <data name="Button_Save" xml:space="preserve">
+    <value>儲存</value>
+  </data>
+
+  <data name="Details_AutoProxyURL" xml:space="preserve">
+    <value>自動代理位址</value>
+  </data>
+
+  <data name="Details_ProxyRaw" xml:space="preserve">
+    <value>原生代理</value>
+  </data>
+
+  <data name="Details_ProxyStatus" xml:space="preserve">
+    <value>代理狀態</value>
+  </data>
+
+  <data name="DnsLeak_Blacklist" xml:space="preserve">
+    <value>黑名單</value>
+  </data>
+
+  <data name="DnsLeak_ClearTitle" xml:space="preserve">
+    <value>未偵測到 DNS 洩漏</value>
+  </data>
+
+  <data name="DnsLeak_Close" xml:space="preserve">
+    <value>關閉</value>
+  </data>
+
+  <data name="DnsLeak_Detail_Country" xml:space="preserve">
+    <value>國家/地區</value>
+  </data>
+
+  <data name="DnsLeak_Detail_CountryName" xml:space="preserve">
+    <value>國家/地區名稱</value>
+  </data>
+
+  <data name="DnsLeak_Detail_DnsServers" xml:space="preserve">
+    <value>DNS 伺服器</value>
+  </data>
+
+  <data name="DnsLeak_Detail_Ip" xml:space="preserve">
+    <value>IP</value>
+  </data>
+
+  <data name="DnsLeak_Detail_OpenBrowser" xml:space="preserve">
+    <value>你仍可開啟互動式瀏覽器測試查看更多資訊。</value>
+  </data>
+
+  <data name="DnsLeak_FailedTitle" xml:space="preserve">
+    <value>DNS 洩漏檢查失敗</value>
+  </data>
+
+  <data name="DnsLeak_LeakTitle" xml:space="preserve">
+    <value>偵測到可能的 DNS 洩漏</value>
+  </data>
+
+  <data name="DnsLeak_Matched_Format" xml:space="preserve">
+    <value>符合項：{0}</value>
+  </data>
+
+  <data name="DnsLeak_Menu" xml:space="preserve">
+    <value>DNS 洩漏檢查…</value>
+  </data>
+
+  <data name="DnsLeak_NoProxyPrompt" xml:space="preserve">
+    <value>目前沒有啟用代理。請先設定代理再執行 DNS 洩漏檢查。</value>
+  </data>
+
+  <data name="DnsLeak_OpenInteractive" xml:space="preserve">
+    <value>開啟互動式瀏覽器測試</value>
+  </data>
+
+  <data name="DnsLeak_Running" xml:space="preserve">
+    <value>正在檢查 DNS 是否洩漏…</value>
+  </data>
+
+  <data name="DnsLeak_Summary_Clear" xml:space="preserve">
+    <value>結果中未發現黑名單地區。</value>
+  </data>
+
+  <data name="DnsLeak_Summary_Failed_Format" xml:space="preserve">
+    <value>無法完成檢查：{0}</value>
+  </data>
+
+  <data name="DnsLeak_Summary_Leak_Format" xml:space="preserve">
+    <value>偵測到黑名單地區：{0}</value>
+  </data>
+
+  <data name="DnsLeak_Title" xml:space="preserve">
+    <value>DNS 洩漏檢查</value>
+  </data>
+
+  <data name="Form_About_Title" xml:space="preserve">
+    <value>關於</value>
+  </data>
+
+  <data name="Form_Details_Title" xml:space="preserve">
+    <value>關於代理與網路</value>
+  </data>
+
+  <data name="Global_NA" xml:space="preserve">
+    <value>未設定</value>
+  </data>
+
+  <data name="Label_GithubToken" xml:space="preserve">
+    <value>GitHub 權杖：</value>
+  </data>
+
+  <data name="Label_Language" xml:space="preserve">
+    <value>介面語言</value>
+  </data>
+
+  <data name="Label_LastChecked" xml:space="preserve">
+    <value>最近檢查時間：</value>
+  </data>
+
+  <data name="Label_SkippedVersion" xml:space="preserve">
+    <value>略過的版本：</value>
+  </data>
+
+  <data name="Lang_English_Display" xml:space="preserve">
+    <value>English (US)</value>
+  </data>
+
+  <data name="Lang_Ja_Display" xml:space="preserve">
+    <value>日本語</value>
+  </data>
+
+  <data name="Lang_ZhCN_Display" xml:space="preserve">
+    <value>简体中文</value>
+  </data>
+
+  <data name="Lang_ZhTW_Display" xml:space="preserve">
+    <value>繁體中文</value>
+  </data>
+
+  <data name="Menu_About" xml:space="preserve">
+    <value>關於</value>
+  </data>
+
+  <data name="Menu_AlwaysOnTop" xml:space="preserve">
+    <value>永遠置頂</value>
+  </data>
+
+  <data name="Menu_AutoCheckUpdates" xml:space="preserve">
+    <value>自動檢查更新</value>
+  </data>
+
+  <data name="Menu_CheckForUpdates" xml:space="preserve">
+    <value>檢查更新</value>
+  </data>
+
+  <data name="Menu_DefaultProfile" xml:space="preserve">
+    <value>預設代理</value>
+  </data>
+
+  <data name="Menu_EnableProxy" xml:space="preserve">
+    <value>啟用代理</value>
+  </data>
+
+  <data name="Menu_Exit" xml:space="preserve">
+    <value>結束</value>
+  </data>
+
+  <data name="Menu_ProxyDetails" xml:space="preserve">
+    <value>代理詳細資料</value>
+  </data>
+
+  <data name="Menu_ProxyOff" xml:space="preserve">
+    <value>關閉</value>
+  </data>
+
+  <data name="Menu_Section_Manual" xml:space="preserve">
+    <value>手動代理</value>
+  </data>
+
+  <data name="Menu_Section_Pac" xml:space="preserve">
+    <value>自動代理 (PAC)</value>
+  </data>
+
+  <data name="Menu_Settings" xml:space="preserve">
+    <value>設定</value>
+  </data>
+
+  <data name="Menu_ShowFloatingWindow" xml:space="preserve">
+    <value>显示浮動窗口</value>
+  </data>
+
+  <data name="Msg_AlreadyUpToDate" xml:space="preserve">
+    <value>已经是最新版本。</value>
+  </data>
+
+  <data name="Msg_ApplyProxyFailed_Format" xml:space="preserve">
+    <value>套用代理失敗：{0}</value>
+  </data>
+
+  <data name="Msg_DisableProxyFailed_Format" xml:space="preserve">
+    <value>停用代理失敗：{0}</value>
+  </data>
+
+  <data name="Msg_DnsLeakUrlFormat" xml:space="preserve">
+    <value>測試网址必須是完整的 http(s) 位址。</value>
+  </data>
+
+  <data name="Msg_EnableProxyFailed_Format" xml:space="preserve">
+    <value>啟用代理失敗：{0}</value>
+  </data>
+
+  <data name="Msg_InternetSettingsRegistryUnavailable" xml:space="preserve">
+    <value>無法開啟 Internet 設定注册表项。</value>
+  </data>
+
+  <data name="Msg_ManualProxyRegistryMismatch" xml:space="preserve">
+    <value>Windows 未接受手動代理（注册表回读不匹配）。</value>
+  </data>
+
+  <data name="Msg_NeedAdmin" xml:space="preserve">
+    <value>需要系統管理員權限才能執行。</value>
+  </data>
+
+  <data name="Msg_NoProfileAvailable" xml:space="preserve">
+    <value>沒有可用設定檔。</value>
+  </data>
+
+  <data name="Msg_PacRegistryMismatch" xml:space="preserve">
+    <value>Windows 未接受 PAC 位址（注册表回读不匹配）。</value>
+  </data>
+
+  <data name="Msg_PacRegistryNotCleared" xml:space="preserve">
+    <value>Windows 未清除 PAC 位址（注册表回读不匹配）。</value>
+  </data>
+
+  <data name="Msg_ProfileInvalidFormat" xml:space="preserve">
+    <value>設定檔“{0}”无效：{1}</value>
+  </data>
+
+  <data name="Msg_ProxyEnableRegistryNotCleared" xml:space="preserve">
+    <value>Windows 未清除 ProxyEnable（注册表回读不匹配）。</value>
+  </data>
+
+  <data name="Msg_ReleaseNotes_NotFound" xml:space="preserve">
+    <value>找不到發行說明。</value>
+  </data>
+
+  <data name="Msg_RepositoryFormat" xml:space="preserve">
+    <value>請输入 owner/name 格式的 GitHub 存放庫。</value>
+  </data>
+
+  <data name="Msg_Switch_DisableFailed" xml:space="preserve">
+    <value>停用代理失敗，系統状态已还原。</value>
+  </data>
+
+  <data name="Msg_Switch_EnableFailed" xml:space="preserve">
+    <value>啟用代理失敗，系統状态已还原。</value>
+  </data>
+
+  <data name="Msg_Switch_StillDisabled" xml:space="preserve">
+    <value>代理切换失敗：套用后系統代理仍处于停用状态。</value>
+  </data>
+
+  <data name="Msg_Switch_StillEnabled" xml:space="preserve">
+    <value>代理切换失敗：停用后系統代理仍处于啟用状态。</value>
+  </data>
+
+  <data name="Msg_ThisVersionSkipped" xml:space="preserve">
+    <value>最新版本 [{0}] 已略過。</value>
+  </data>
+
+  <data name="Msg_UpdateCheckFailed_Format" xml:space="preserve">
+    <value>檢查更新失敗：{0}</value>
+  </data>
+
+  <data name="Msg_Update_Canceled" xml:space="preserve">
+    <value>更新已取消。</value>
+  </data>
+
+  <data name="Msg_Update_Completed_AskRestart" xml:space="preserve">
+    <value>更新完成。现在重新啟動應用程式？</value>
+  </data>
+
+  <data name="Msg_Update_Failed_Format" xml:space="preserve">
+    <value>更新失敗：{0}</value>
+  </data>
+
+  <data name="Msg_Update_RestartFailed_Format" xml:space="preserve">
+    <value>重新啟動失敗：{0}</value>
+  </data>
+
+  <data name="Msg_Updater_NotFound" xml:space="preserve">
+    <value>沒有可更新的版本。</value>
+  </data>
+
+  <data name="Msg_Updater_Usage" xml:space="preserve">
+    <value>用法: ProxyPacUpdater.exe --target &lt;MainExePath&gt; --version &lt;Version&gt; [--force]</value>
+  </data>
+
+  <data name="Msg_WebView2_Dependency" xml:space="preserve">
+    <value>未偵測到相依项。单击確定安裝。</value>
+  </data>
+
+  <data name="Msg_WebView2_DownloadFailed_Format" xml:space="preserve">
+    <value>下載 MicrosoftEdgeWebview2Setup.exe 失敗：{0}</value>
+  </data>
+
+  <data name="Msg_WebView2_LaunchFailed_Format" xml:space="preserve">
+    <value>啟動 MicrosoftEdgeWebview2Setup.exe 失敗：{0}</value>
+  </data>
+
+  <data name="Network_Description" xml:space="preserve">
+    <value>描述</value>
+  </data>
+
+  <data name="Network_DhcpEnabled" xml:space="preserve">
+    <value>已啟用 DHCP</value>
+  </data>
+
+  <data name="Network_DhcpNo" xml:space="preserve">
+    <value>否</value>
+  </data>
+
+  <data name="Network_DhcpYes" xml:space="preserve">
+    <value>是</value>
+  </data>
+
+  <data name="Network_DnsServers" xml:space="preserve">
+    <value>DNS 伺服器</value>
+  </data>
+
+  <data name="Network_Gateway" xml:space="preserve">
+    <value>网关</value>
+  </data>
+
+  <data name="Network_Gateways" xml:space="preserve">
+    <value>网关</value>
+  </data>
+
+  <data name="Network_IpAddress" xml:space="preserve">
+    <value>IP 位址</value>
+  </data>
+
+  <data name="Network_Ipv4Addresses" xml:space="preserve">
+    <value>IPv4 位址</value>
+  </data>
+
+  <data name="Network_MacAddress" xml:space="preserve">
+    <value>MAC 位址</value>
+  </data>
+
+  <data name="Notice_ConfigNoBackup" xml:space="preserve">
+    <value>無法读取 config.json 且沒有可用备份；已載入預設設定。</value>
+  </data>
+
+  <data name="Notice_ConfigNoBackup_KeptFileFormat" xml:space="preserve">
+    <value>無法读取 config.json 且沒有可用备份；已載入預設設定。损坏的檔案儲存在 {0}。</value>
+  </data>
+
+  <data name="Notice_ConfigRestoredBackup" xml:space="preserve">
+    <value>無法读取 config.json；已从备份恢复設定。</value>
+  </data>
+
+  <data name="Notice_ConfigRestoredBackup_KeptFileFormat" xml:space="preserve">
+    <value>無法读取 config.json（已保留为 {0}）；已从备份恢复設定。</value>
+  </data>
+
+  <data name="Notice_DefaultsMissing" xml:space="preserve">
+    <value>config.default.json 缺失或無法读取；将使用空設定檔清單啟動。</value>
+  </data>
+
+  <data name="Notice_NewerSchema_Format" xml:space="preserve">
+    <value>config.json 由较新版本写入（架构 {0}）；目前版本中的設定为只读。</value>
+  </data>
+
+  <data name="Notice_ProfilesAddedFormat" xml:space="preserve">
+    <value>已新增新設定檔：{0}。</value>
+  </data>
+
+  <data name="Notice_SafeMode" xml:space="preserve">
+    <value>套用多次啟動失敗，因此已載入預設設定。</value>
+  </data>
+
+  <data name="Notice_SafeMode_KeptFileFormat" xml:space="preserve">
+    <value>之前的設定儲存在 {0}。</value>
+  </data>
+
+  <data name="Notification_AlreadyCurrent" xml:space="preserve">
+    <value>已是最新版本。</value>
+  </data>
+
+  <data name="Notification_ConfigNewerSchemaRejectedFormat" xml:space="preserve">
+    <value>config.json 使用了不受支持的架构 {0}；已拒绝外部更改。</value>
+  </data>
+
+  <data name="Notification_ConfigReloadFailedFormat" xml:space="preserve">
+    <value>config.json 存在錯誤，已忽略：{0}</value>
+  </data>
+
+  <data name="Notification_ConfigReloaded" xml:space="preserve">
+    <value>config.json 已更改并重新載入。</value>
+  </data>
+
+  <data name="Notification_NewUpdate" xml:space="preserve">
+    <value>有新版本可用。</value>
+  </data>
+
+  <data name="Notification_PacUrlChanged" xml:space="preserve">
+    <value>代理位址已变更</value>
+  </data>
+
+  <data name="Notification_Settings" xml:space="preserve">
+    <value>設定</value>
+  </data>
+
+  <data name="Notification_SettingsReloaded" xml:space="preserve">
+    <value>設定已重新載入</value>
+  </data>
+
+  <data name="Notification_Update" xml:space="preserve">
+    <value>更新</value>
+  </data>
+
+  <data name="Notification_UpdateAvailable" xml:space="preserve">
+    <value>有可用更新</value>
+  </data>
+
+  <data name="Profile_Add" xml:space="preserve">
+    <value>新增</value>
+  </data>
+
+  <data name="Profile_Delete" xml:space="preserve">
+    <value>刪除</value>
+  </data>
+
+  <data name="Profile_DeleteConfirm" xml:space="preserve">
+    <value>刪除設定檔「{0}」？</value>
+  </data>
+
+  <data name="Profile_DeleteTitle" xml:space="preserve">
+    <value>刪除設定檔</value>
+  </data>
+
+  <data name="Profile_Field_Dns" xml:space="preserve">
+    <value>DNS</value>
+  </data>
+
+  <data name="Profile_Field_Id" xml:space="preserve">
+    <value>标识</value>
+  </data>
+
+  <data name="Profile_Field_ManualProxy" xml:space="preserve">
+    <value>手動代理</value>
+  </data>
+
+  <data name="Profile_Field_Name" xml:space="preserve">
+    <value>名称</value>
+  </data>
+
+  <data name="Profile_Field_PacUrl" xml:space="preserve">
+    <value>PAC 位址</value>
+  </data>
+
+  <data name="Profile_Field_PacUrlFull" xml:space="preserve">
+    <value>PAC 位址（自動代理）</value>
+  </data>
+
+  <data name="Profile_Field_WinHttp" xml:space="preserve">
+    <value>WinHTTP 代理</value>
+  </data>
+
+  <data name="Profile_Hint_Dns" xml:space="preserve">
+    <value>可选 IP 位址。留空 = 不修改 DNS。</value>
+  </data>
+
+  <data name="Profile_Hint_Id" xml:space="preserve">
+    <value>儲存后不可更改。</value>
+  </data>
+
+  <data name="Profile_Hint_Manual" xml:space="preserve">
+    <value>可选 host:port。PAC 位址留空时使用。</value>
+  </data>
+
+  <data name="Profile_Hint_Pac" xml:space="preserve">
+    <value>可选的绝对 http(s) PAC 位址。填写后，此設定檔将使用 PAC。</value>
+  </data>
+
+  <data name="Profile_Hint_WinHttp" xml:space="preserve">
+    <value>可选 host:port。留空 = 使用 Windows（IE）代理。</value>
+  </data>
+
+  <data name="Profile_NewName" xml:space="preserve">
+    <value>新設定檔</value>
+  </data>
+
+  <data name="Profile_TestPac" xml:space="preserve">
+    <value>測試 PAC 位址</value>
+  </data>
+
+  <data name="Profile_Test_Failed" xml:space="preserve">
+    <value>失敗：{0}</value>
+  </data>
+
+  <data name="Profile_Test_Http" xml:space="preserve">
+    <value>伺服器傳回 {0} {1}。</value>
+  </data>
+
+  <data name="Profile_Test_NeedUrl" xml:space="preserve">
+    <value>請先输入完整的 http(s) 位址。</value>
+  </data>
+
+  <data name="Profile_Test_NotPac" xml:space="preserve">
+    <value>可以存取，但内容不像 PAC 檔案。</value>
+  </data>
+
+  <data name="Profile_Test_Ok" xml:space="preserve">
+    <value>正常：可以存取，内容像 PAC 檔案。</value>
+  </data>
+
+  <data name="Profile_Test_Testing" xml:space="preserve">
+    <value>正在測試…</value>
+  </data>
+
+  <data name="Profile_Test_Timeout" xml:space="preserve">
+    <value>超时</value>
+  </data>
+
+  <data name="Profile_Validation_DnsInvalid" xml:space="preserve">
+    <value>DNS 必須是有效的 IP 位址。</value>
+  </data>
+
+  <data name="Profile_Validation_DuplicateId" xml:space="preserve">
+    <value>标识“{0}”重复使用。</value>
+  </data>
+
+  <data name="Profile_Validation_EndpointRequired" xml:space="preserve">
+    <value>請設定 PAC 位址和/或手動代理（host:port）。</value>
+  </data>
+
+  <data name="Profile_Validation_IdChars" xml:space="preserve">
+    <value>标识只能包含字母、数字、“_”和“-”。</value>
+  </data>
+
+  <data name="Profile_Validation_IdRequired" xml:space="preserve">
+    <value>必須填写标识。</value>
+  </data>
+
+  <data name="Profile_Validation_ManualInvalid" xml:space="preserve">
+    <value>手動代理格式应为 host:port。</value>
+  </data>
+
+  <data name="Profile_Validation_Missing" xml:space="preserve">
+    <value>設定檔不存在。</value>
+  </data>
+
+  <data name="Profile_Validation_NameRequired" xml:space="preserve">
+    <value>必須填写名称。</value>
+  </data>
+
+  <data name="Profile_Validation_PacInvalid" xml:space="preserve">
+    <value>PAC 位址必須是绝对 http(s) 位址。</value>
+  </data>
+
+  <data name="Profile_Validation_WinHttpInvalid" xml:space="preserve">
+    <value>WinHTTP 代理格式应为 host:port。</value>
+  </data>
+
+  <data name="Proxy_Status_DISABLED" xml:space="preserve">
+    <value>未啟用</value>
+  </data>
+
+  <data name="Proxy_Status_ENABLED" xml:space="preserve">
+    <value>已啟用</value>
+  </data>
+
+  <data name="Proxy_Status_MANUAL" xml:space="preserve">
+    <value>手動代理</value>
+  </data>
+
+  <data name="Proxy_Status_MIXED" xml:space="preserve">
+    <value>混合模式</value>
+  </data>
+
+  <data name="Proxy_Status_UNKNOWN" xml:space="preserve">
+    <value>未知代理</value>
+  </data>
+
+  <data name="Settings_AlwaysOnTop" xml:space="preserve">
+    <value>永遠置頂</value>
+  </data>
+
+  <data name="Settings_AutoStartup" xml:space="preserve">
+    <value>開機時啟動</value>
+  </data>
+
+  <data name="Settings_AutomaticallyUpdate" xml:space="preserve">
+    <value>自動更新</value>
+  </data>
+
+  <data name="Settings_BypassHint" xml:space="preserve">
+    <value>每行填写一个主机或 CIDR：</value>
+  </data>
+
+  <data name="Settings_BypassReset" xml:space="preserve">
+    <value>恢复預設值</value>
+  </data>
+
+  <data name="Settings_DnsLeakBlacklist" xml:space="preserve">
+    <value>黑名單</value>
+  </data>
+
+  <data name="Settings_DnsLeakHint" xml:space="preserve">
+    <value>出现在檢查结果中即判定为洩漏的国家或地區（逗号分隔）。</value>
+  </data>
+
+  <data name="Settings_DnsLeakTestUrl" xml:space="preserve">
+    <value>測試网址</value>
+  </data>
+
+  <data name="Settings_EnablePac" xml:space="preserve">
+    <value>啟用代理</value>
+  </data>
+
+  <data name="Settings_RepositoryLabel" xml:space="preserve">
+    <value>存放庫（owner/name）：</value>
+  </data>
+
+  <data name="Settings_Section_Bypass" xml:space="preserve">
+    <value>旁路（不使用代理）</value>
+  </data>
+
+  <data name="Settings_Section_Checks" xml:space="preserve">
+    <value>檢查</value>
+  </data>
+
+  <data name="Settings_Section_DnsLeak" xml:space="preserve">
+    <value>DNS 洩漏檢查</value>
+  </data>
+
+  <data name="Settings_Section_GitHub" xml:space="preserve">
+    <value>GitHub</value>
+  </data>
+
+  <data name="Settings_Section_Proxy" xml:space="preserve">
+    <value>代理</value>
+  </data>
+
+  <data name="Settings_Section_System" xml:space="preserve">
+    <value>系統</value>
+  </data>
+
+  <data name="Settings_Section_Version" xml:space="preserve">
+    <value>版本</value>
+  </data>
+
+  <data name="Settings_Section_Window" xml:space="preserve">
+    <value>窗口</value>
+  </data>
+
+  <data name="Settings_ShowFloating" xml:space="preserve">
+    <value>顯示浮動工具列</value>
+  </data>
+
+  <data name="Settings_Title" xml:space="preserve">
+    <value>設定</value>
+  </data>
+
+  <data name="Tab_General" xml:space="preserve">
+    <value>一般</value>
+  </data>
+
+  <data name="Tab_Profiles" xml:space="preserve">
+    <value>代理設定</value>
+  </data>
+
+  <data name="Tab_Updater" xml:space="preserve">
+    <value>更新選項</value>
+  </data>
+
+  <data name="Title_Error" xml:space="preserve">
+    <value>錯誤</value>
+  </data>
+
+  <data name="Title_PermissionDenied" xml:space="preserve">
+    <value>權限不足</value>
+  </data>
+
+  <data name="Title_Update" xml:space="preserve">
+    <value>更新</value>
+  </data>
+
+  <data name="Title_WebView2" xml:space="preserve">
+    <value>需要 WebView2 執行階段</value>
+  </data>
+
+  <data name="Update_Completed" xml:space="preserve">
+    <value>完成</value>
+  </data>
+
+  <data name="Update_DialogTitle" xml:space="preserve">
+    <value>更新 ProxyManagerApp</value>
+  </data>
+
+  <data name="Update_Downloading" xml:space="preserve">
+    <value>下載中…</value>
+  </data>
+
+  <data name="Update_EarlierReleases" xml:space="preserve">
+    <value>早期版本</value>
+  </data>
+
+  <data name="Update_EnableAutoCheck" xml:space="preserve">
+    <value>自動檢查更新</value>
+  </data>
+
+  <data name="Update_Error_ApiUnreachable" xml:space="preserve">
+    <value>無法連線到 GitHub 發布 API。請檢查網路或存取權杖。</value>
+  </data>
+
+  <data name="Update_Error_AuthenticationFormat" xml:space="preserve">
+    <value>GitHub 身分驗證失敗（HTTP {0}）。請使用對 {1} 具有 Contents: Read 權限的細粒度權杖，或具有 repo 範圍的經典 PAT。</value>
+  </data>
+
+  <data name="Update_Error_InvalidRepositoryFormat" xml:space="preserve">
+    <value>GitHub 存放庫「{0}」必須使用 owner/name 格式。</value>
+  </data>
+
+  <data name="Update_Error_ReleaseNotFoundFormat" xml:space="preserve">
+    <value>找不到存放庫 {0} 的發布版本（HTTP 404）。請發布包含資源檔的 GitHub Release，並確保權杖具有 Contents: Read（細粒度權杖）或 repo 範圍（經典權杖）。</value>
+  </data>
+
+  <data name="Update_Error_StatusFormat" xml:space="preserve">
+    <value>GitHub 發布 API 傳回 HTTP {0}。請檢查網路或存取權杖。</value>
+  </data>
+
+  <data name="Update_Error_UnsupportedArchitectureFormat" xml:space="preserve">
+    <value>沒有為 {0} 發布更新套件。</value>
+  </data>
+
+  <data name="Update_Extracting" xml:space="preserve">
+    <value>解壓檔案中…</value>
+  </data>
+
+  <data name="Update_Failed" xml:space="preserve">
+    <value>失敗</value>
+  </data>
+
+  <data name="Update_Initializing" xml:space="preserve">
+    <value>初始化中…</value>
+  </data>
+
+  <data name="Update_Installing" xml:space="preserve">
+    <value>安裝中…</value>
+  </data>
+
+  <data name="Update_NewReleaseFormat" xml:space="preserve">
+    <value>新版本：v{0}</value>
+  </data>
+
+  <data name="Update_NewReleaseNoticeFormat" xml:space="preserve">
+    <value>新版本 [v{0}] 已發布！</value>
+  </data>
+
+  <data name="Update_Processing" xml:space="preserve">
+    <value>處理中…</value>
+  </data>
+
+  <data name="Update_SkipThisVersion" xml:space="preserve">
+    <value>略過此版本</value>
+  </data>
+
+  <data name="Update_Starting" xml:space="preserve">
+    <value>啟動中…</value>
+  </data>
+
+  <data name="Update_UndoSkip" xml:space="preserve">
+    <value>清除略過的版本</value>
+  </data>
+
+  <data name="Update_UpdateNow" xml:space="preserve">
+    <value>立即更新</value>
+  </data>
+
+  <data name="Update_Updating" xml:space="preserve">
+    <value>正在更新…</value>
+  </data>
+
+</root>

@@ -16,7 +16,7 @@ public static class Log
     private static bool _compressRotated = true;
     private static volatile LogLevel _minLevel = LogLevel.Info;
 
-    // ===== 配置 =====
+    // ===== Configuration =====
     public static void Configure(
         string? logDirectory = null,
         string? fileName = null,

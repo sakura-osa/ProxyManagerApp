@@ -30,5 +30,7 @@
       <StronglyTypedLanguage>C#</StronglyTypedLanguage>
     </EmbeddedResource>
     <EmbeddedResource Update="Resources\Strings.zh-CN.resx" />
+    <EmbeddedResource Update="Resources\Strings.zh-TW.resx" />
+    <EmbeddedResource Update="Resources\Strings.ja.resx" />
   </ItemGroup>
 </Project>

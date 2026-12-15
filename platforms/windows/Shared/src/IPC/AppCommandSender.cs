@@ -6,7 +6,7 @@ namespace Shared.IPC
     public static class AppCommandSender
     {
         /// <summary>
-        /// 向已运行实例发送命令
+        /// Sends a command to an already running instance.
         /// </summary>
         public static bool Send(AppCommand command)
         {
@@ -20,7 +20,7 @@ namespace Shared.IPC
             }
             catch
             {
-                // 没有运行实例
+                // No running instance was found.
                 return false;
             }
         }

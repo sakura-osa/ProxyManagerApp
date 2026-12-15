@@ -732,4 +732,10 @@
   <data name="Notification_ConfigNewerSchemaRejectedFormat" xml:space="preserve">
     <value>config.json 使用了不受支持的架构 {0}；已拒绝外部更改。</value>
   </data>
+  <data name="Lang_ZhTW_Display" xml:space="preserve">
+    <value>繁體中文</value>
+  </data>
+  <data name="Lang_Ja_Display" xml:space="preserve">
+    <value>日本語</value>
+  </data>
 </root>

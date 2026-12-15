@@ -442,6 +442,10 @@ public partial class SettingsDialog : Form, ILanguageAware
                     item.Text = Strings.Lang_English_Display;
                 else if (item.Value == "zh-CN")
                     item.Text = Strings.Lang_ZhCN_Display;
+                else if (item.Value == "zh-TW")
+                    item.Text = Strings.Lang_ZhTW_Display;
+                else if (item.Value == "ja")
+                    item.Text = Strings.Lang_Ja_Display;
             }
 
             cmbLanguage.DisplayMember = "";
@@ -477,6 +481,8 @@ public partial class SettingsDialog : Form, ILanguageAware
             cmbLanguage.Items.Clear();
             cmbLanguage.Items.Add(new ComboboxItem { Text = Strings.Lang_English_Display, Value = "en-US" });
             cmbLanguage.Items.Add(new ComboboxItem { Text = Strings.Lang_ZhCN_Display, Value = "zh-CN" });
+            cmbLanguage.Items.Add(new ComboboxItem { Text = Strings.Lang_ZhTW_Display, Value = "zh-TW" });
+            cmbLanguage.Items.Add(new ComboboxItem { Text = Strings.Lang_Ja_Display, Value = "ja" });
             var curLang = AppSettings.Lang ?? "en-US";
             var langIndex = cmbLanguage.Items.Cast<ComboboxItem>().ToList().FindIndex(x => x.Value == curLang);
             if (langIndex >= 0)

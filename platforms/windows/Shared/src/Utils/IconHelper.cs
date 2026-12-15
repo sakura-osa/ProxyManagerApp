@@ -14,7 +14,7 @@ public static class IconHelper
         // var asm = Assembly.GetExecutingAssembly();
         // As this has been called from main app, use entry assembly to ensure correct context
         var asm = Assembly.GetEntryAssembly() ?? Assembly.GetExecutingAssembly();
-        string resourceName = $"ProxyPacStatusApp.Resources.icons.{iconName}"; // 确保路径与 .csproj 中的一致
+        string resourceName = $"ProxyPacStatusApp.Resources.icons.{iconName}"; // Keep this path consistent with the project file.
         using var stream = asm.GetManifestResourceStream(resourceName);
         if (stream != null)
             return new Icon(stream);

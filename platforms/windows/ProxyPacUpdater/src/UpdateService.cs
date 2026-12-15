@@ -138,14 +138,14 @@ public static class UpdateService
         }
 
         using var dlg = new UpdateDialog(result);
-        // 强制对话框在屏幕中央显示，统一行为
+        // Force the dialog to open at the screen center.
         dlg.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
 
-        // 如果提供了 owner，则将对话框以 owner 方式显示，保证模态行为在同一 UI 线程与窗口层次下
+        // When an owner is provided, show the dialog modally on the UI thread and window hierarchy.
         if (owner != null)
             dlg.ShowDialog(owner);
         else
-            dlg.ShowDialog(); // 用户选择更新或取消
+            dlg.ShowDialog(); // The user chooses to update or cancel.
     }
 
 
@@ -154,7 +154,7 @@ public static class UpdateService
     {
         UpdateCheckResult? result;
 
-        // 记录检查时间（只要尝试过就记录）
+        // Record the check time after an attempt is made.
         UpdaterSettings.LastCheck = DateTime.Now;
 
         try
@@ -190,7 +190,7 @@ public static class UpdateService
 
             if (sw.ElapsedMilliseconds > timeoutMs)
             {
-                // 超时强制杀掉进程
+                // Force remaining processes to exit after a timeout.
                 foreach (var p in Process.GetProcessesByName(processName))
                 {
                     try
@@ -254,7 +254,7 @@ public static class UpdateService
 
             if (sw.ElapsedMilliseconds > timeoutMs)
             {
-                // 这里不再“强杀”，只记录状态
+                // Do not force-kill here; only report the timeout.
                 Warn($"Timeout waiting for {exeName} to exit after {timeoutMs}ms.");
                 return;
             }
@@ -284,7 +284,7 @@ public static class UpdateService
 
         try
         {
-            // ===== 下载 =====
+            // ===== Download =====
             ReportStep(
                 progress,
                 UpdateStage.Downloading,
@@ -302,7 +302,7 @@ public static class UpdateService
                 ct
             );
 
-            // ===== 解压 =====
+            // ===== Extract =====
             ReportStep(
                 progress,
                 UpdateStage.Extracting,
@@ -319,7 +319,7 @@ public static class UpdateService
 
             ZipFile.ExtractToDirectory(zipFile, tmpDir, true);
 
-            // ===== 处理 Updater / Changelog =====
+            // ===== Process updater and changelog =====
             try
             {
                 var updaterFiles = Directory.GetFiles(
@@ -377,7 +377,7 @@ public static class UpdateService
                 Warn($"Failed to stage updater replacement: {ex.Message}");
             }
 
-            // ===== 安装 =====
+            // ===== Install =====
             ReportStep(
                 progress,
                 UpdateStage.Installing,
@@ -389,7 +389,7 @@ public static class UpdateService
             // Exit Main app and start update
             StartReplaceAndRestart(targetExe, tmpDir, ct, startAfterUpdate);
 
-            // ===== 完成 =====
+            // ===== Complete =====
             ReportStep(
                 progress,
                 UpdateStage.Completed,
@@ -444,10 +444,10 @@ public static class UpdateService
         UpdateStage stage,
         int percent,
         string message,
-        bool alwaysLog = false // 控制是否总是写日志
+        bool alwaysLog = false // Controls whether the step is always written to the log.
     )
     {
-        // 控制日志频率，只在每 5% 或 alwaysLog = true 时写一次
+        // Throttle log writes to every 5% or whenever alwaysLog is true.
         if (alwaysLog || percent >= _lastPctLogged + 5 || percent == 100)
         {
             Info(message);
@@ -465,7 +465,7 @@ public static class UpdateService
     }
 
 
-    // 替换主程序并重启
+    // Replace the main application and restart.
     private static void StartReplaceAndRestart_old(string targetExe, string tmpDir, CancellationToken ct)
     {
 
@@ -473,7 +473,7 @@ public static class UpdateService
         // EnsureProcessExited(targetExe, ct);
         string processName = Path.GetFileNameWithoutExtension(targetExe);
 
-        // 等待目标程序退出, 在循环中响应取消
+        // Wait for the target process to exit and respond to cancellation.
         while (Process.GetProcessesByName(processName).Length > 0)
         {
             if (ct.IsCancellationRequested)
@@ -486,8 +486,8 @@ public static class UpdateService
 
         string newExe = Path.Combine(tmpDir, Path.GetFileName(targetExe));
 
-        // 如果目标是当前运行的 Updater 本身，无法直接覆盖运行中的可执行文件。
-        // 使用简单策略：将新版本写为 "<name>.new.exe" 放置在安装目录，由主程序在下次启动时替换。
+        // The running executable cannot replace itself directly.
+        // Write the new executable as "<name>.new.exe" for replacement after the next launch.
         try
         {
             string currentExePath = Process.GetCurrentProcess().MainModule?.FileName ?? string.Empty;
@@ -513,7 +513,7 @@ public static class UpdateService
 
         File.Copy(newExe, targetExe, overwrite: true);
 
-        // 启动新版程序
+        // Start the new application.
         Process.Start(new ProcessStartInfo { FileName = targetExe, UseShellExecute = true });
         // ProcessRunner.Run(targetExe, out _);
         // Environment.Exit(0);
@@ -567,7 +567,7 @@ public static class UpdateService
             {
                 int pct = (int)(read * 100 / total);
 
-                // 关键进度记录（日志始终有，UI 可选）
+                // Record progress in the log; UI reporting is optional.
                 ReportStep(
                     progress,
                     UpdateStage.Downloading,
@@ -598,7 +598,7 @@ public static class UpdateService
         string exeName = Path.GetFileName(targetExe);
         string processName = Path.GetFileNameWithoutExtension(targetExe);
 
-        // 记录启动前的旧进程 PID
+        // Record the PIDs of the existing processes before startup.
         var oldPids = Process.GetProcessesByName(processName).Select(p => p.Id).ToHashSet();
 
         var sw = Stopwatch.StartNew();
@@ -608,7 +608,7 @@ public static class UpdateService
         {
             if (ct.IsCancellationRequested) return;
 
-            // 仅处理旧进程 PID
+            // Only process PIDs from the old process set.
             var processes = Process.GetProcessesByName(processName)
                                    .Where(p => oldPids.Contains(p.Id))
                                    .ToArray();
@@ -663,16 +663,16 @@ public static class UpdateService
     {
         Info("Start applying updates");
 
-        // 1️⃣ 等待旧进程退出
+        // 1. Wait for the old process to exit.
         EnsureOldProcessExited(targetExe, ct);
 
-        // 2️⃣ 复制更新文件
+        // 2. Copy the update files.
         string newExe = Path.Combine(tmpDir, Path.GetFileName(targetExe));
         string currentExePath = Process.GetCurrentProcess().MainModule?.FileName ?? string.Empty;
 
         try
         {
-            // 自身更新逻辑（Updater 替换自己）
+            // Self-update logic: replace the updater itself.
             if (!string.IsNullOrEmpty(currentExePath) &&
                 string.Equals(Path.GetFullPath(targetExe), Path.GetFullPath(currentExePath), StringComparison.OrdinalIgnoreCase))
             {
@@ -682,7 +682,7 @@ public static class UpdateService
                 File.Copy(newExe, newName, overwrite: true);
                 Info($"Self-update: wrote updater replacement to {newName}");
 
-                // 启动新版本后退出 Updater
+                // Start the new updater version, then exit the current updater.
                 UpdaterLauncher.StartTargetExe(newName);
                 return;
             }
@@ -731,7 +731,7 @@ public static class UpdateService
             return;
         }
 
-        // 4️⃣ 启动新版程序并退出 Updater（仅在需要时）
+        // 4. Start the new application and exit the updater when requested.
         if (startAfterUpdate)
         {
             UpdaterLauncher.StartTargetExe(targetExe);
@@ -742,7 +742,7 @@ public static class UpdateService
         }
     }
 
-    // 启动新程序并退出自身
+    // Start the new application and exit the updater.
     private static class UpdaterLauncher
     {
         public static void StartTargetExe(string targetExe)

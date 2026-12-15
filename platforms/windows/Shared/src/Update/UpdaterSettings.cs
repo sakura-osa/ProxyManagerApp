@@ -43,7 +43,7 @@ public static class UpdaterSettings
         set
         {
             U.AutoCheck = value;
-            ConfigManager.Save();  // 确保持久化
+            ConfigManager.Save(); // Persist the setting.
         }
     }
     public static string? SkipVersion
@@ -108,7 +108,7 @@ public static class UpdaterSettings
             U.LogLevel = value.ToString();
             ConfigManager.Save();
 
-            // 热切换
+            // Apply the setting at runtime.
             Logger.SetLogLevel(value);
         }
     }
@@ -121,7 +121,7 @@ public static class UpdaterSettings
             U.LogDir = value ?? string.Empty;
             ConfigManager.Save();
 
-            // 🔥 热切换目录（不重启）
+            // Switch the log directory at runtime without restarting.
             Logger.SetLogDirectory(value);
         }
     }

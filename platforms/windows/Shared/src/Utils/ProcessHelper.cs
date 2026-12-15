@@ -49,8 +49,8 @@ public static class ProcessHelper
             }
             catch
             {
-                // 可选：记录日志
-                // 可能原因：权限不足、进程已退出、系统进程
+                // Optionally record the error.
+                // Possible causes: insufficient permissions, an exited process, or a system process.
                 Info($"{killed} updaters got killed");
             }
         }

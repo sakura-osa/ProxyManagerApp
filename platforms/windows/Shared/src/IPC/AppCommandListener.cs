@@ -41,7 +41,7 @@ namespace Shared.IPC
                 }
                 catch
                 {
-                    // 不允许 IPC 线程异常崩溃
+                    // Prevent IPC thread exceptions from crashing the application.
                 }
             }
         }
@@ -49,7 +49,7 @@ namespace Shared.IPC
         public void Dispose()
         {
             _disposed = true;
-            _event.Set(); // 唤醒线程
+            _event.Set(); // Wake the thread.
             _event.Dispose();
         }
     }
