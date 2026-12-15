@@ -349,10 +349,10 @@ enum L10n {
             .japanese: "設定…"
         ],
         "quit": [
-            .english: "Quit \(AppBrand.name)",
-            .simplifiedChinese: "退出 \(AppBrand.name)",
-            .traditionalChinese: "結束 \(AppBrand.name)",
-            .japanese: "\(AppBrand.name)を終了"
+            .english: "Quit",
+            .simplifiedChinese: "退出",
+            .traditionalChinese: "結束",
+            .japanese: "を終了"
         ],
         "refresh": [
             .english: "Refresh Status",
