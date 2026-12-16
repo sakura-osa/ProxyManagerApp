@@ -1,13 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
-using Microsoft.Win32;
 
 namespace Shared.Utils
 {
     /// <summary>
-    /// System proxy via WinINet, marshaling aligned with the known-working v2rayN path
-    /// (Sequential option list + nested Explicit value union, CoTaskMem, LAN + RAS).
+    /// WinINet system proxy — structured like v2rayN's ProxySettingWindows.
+    /// One call per connection: FLAGS + PROXY_SERVER [+ PROXY_BYPASS]. No extra writers.
     /// </summary>
     public static class WinInetProxyUtils
     {
@@ -19,11 +18,10 @@ namespace Shared.Utils
         private const int INTERNET_PER_CONN_PROXY_SERVER = 2;
         private const int INTERNET_PER_CONN_PROXY_BYPASS = 3;
         private const int INTERNET_PER_CONN_AUTOCONFIG_URL = 4;
-        private const int INTERNET_PER_CONN_FLAGS_UI = 10;
 
-        private const int PROXY_TYPE_DIRECT = 0x1;
-        private const int PROXY_TYPE_PROXY = 0x2;
-        private const int PROXY_TYPE_AUTO_PROXY_URL = 0x4;
+        private const int PROXY_TYPE_DIRECT = 0x00000001;
+        private const int PROXY_TYPE_PROXY = 0x00000002;
+        private const int PROXY_TYPE_AUTO_PROXY_URL = 0x00000004;
 
         [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Auto)]
         private struct InternetPerConnOptionList
@@ -73,47 +71,42 @@ namespace Shared.Utils
 
         public static string? GetSystemPacUrl() => null;
 
+        /// <summary>Manual proxy: FLAGS=DIRECT|PROXY, PROXY_SERVER, optional BYPASS. LAN + RAS.</summary>
         public static bool SetManualProxy(string hostPort, string? bypass)
         {
             if (string.IsNullOrWhiteSpace(hostPort))
                 return false;
 
             string server = hostPort.Trim();
-            string bypassList = string.IsNullOrWhiteSpace(bypass) ? "<local>" : bypass.Trim();
-            int flags = PROXY_TYPE_DIRECT | PROXY_TYPE_PROXY;
-
-            bool ok = SetConnectionProxy(null, flags, server, bypassList, clearPac: true);
+            string? exceptions = string.IsNullOrWhiteSpace(bypass) ? null : bypass.Trim();
+            // type 2 in v2rayN: named proxy
+            bool ok = SetConnectionProxy(null, type: 2, server, exceptions);
             foreach (var name in EnumerateRasEntries())
-                ok |= SetConnectionProxy(name, flags, server, bypassList, clearPac: true);
-
-            NotifySettingsChanged();
+                ok |= SetConnectionProxy(name, type: 2, server, exceptions);
             return ok;
         }
 
+        /// <summary>PAC: FLAGS=DIRECT|AUTO_PROXY_URL, AUTOCONFIG_URL, optional BYPASS.</summary>
         public static bool SetPacUrl(string pacUrl, string? bypass)
         {
             if (string.IsNullOrWhiteSpace(pacUrl))
                 return false;
 
-            string bypassList = string.IsNullOrWhiteSpace(bypass) ? "<local>" : bypass.Trim();
-            int flags = PROXY_TYPE_DIRECT | PROXY_TYPE_AUTO_PROXY_URL;
-
-            bool ok = SetConnectionProxy(null, flags, pacUrl.Trim(), bypassList, clearPac: false, isPac: true);
+            string url = pacUrl.Trim();
+            string? exceptions = string.IsNullOrWhiteSpace(bypass) ? null : bypass.Trim();
+            // type 4 in v2rayN: autoproxy script
+            bool ok = SetConnectionProxy(null, type: 4, url, exceptions);
             foreach (var name in EnumerateRasEntries())
-                ok |= SetConnectionProxy(name, flags, pacUrl.Trim(), bypassList, clearPac: false, isPac: true);
-
-            NotifySettingsChanged();
+                ok |= SetConnectionProxy(name, type: 4, url, exceptions);
             return ok;
         }
 
+        /// <summary>Clear: FLAGS=DIRECT only.</summary>
         public static bool ClearProxy()
         {
-            int flags = PROXY_TYPE_DIRECT;
-            bool ok = SetConnectionProxy(null, flags, null, null, clearPac: true);
+            bool ok = SetConnectionProxy(null, type: 1, null, null);
             foreach (var name in EnumerateRasEntries())
-                ok |= SetConnectionProxy(name, flags, null, null, clearPac: true);
-
-            NotifySettingsChanged();
+                ok |= SetConnectionProxy(name, type: 1, null, null);
             return ok;
         }
 
@@ -124,86 +117,70 @@ namespace Shared.Utils
         }
 
         /// <summary>
-        /// v2rayN-style apply for one connection (null = LAN).
+        /// type 1 = no proxy, 2 = named proxy, 4 = PAC URL.
+        /// Matches v2rayN option counts: 1 / 2-or-3 / 2-or-3.
         /// </summary>
-        private static bool SetConnectionProxy(
-            string? connectionName,
-            int flags,
-            string? proxyOrPac,
-            string? exceptions,
-            bool clearPac,
-            bool isPac = false)
+        private static bool SetConnectionProxy(string? connectionName, int type, string? strProxy, string? exceptions)
         {
-            // Build options: FLAGS, FLAGS_UI, then server/pac, then bypass if any
-            var optionList = new List<InternetConnectionOption>();
+            int optionCount = 1;
+            if (type is 2 or 4)
+                optionCount = string.IsNullOrEmpty(exceptions) ? 2 : 3;
 
-            optionList.Add(new InternetConnectionOption
+            int flags = PROXY_TYPE_DIRECT;
+            int payloadOption = INTERNET_PER_CONN_FLAGS;
+            if (type == 2)
             {
-                m_Option = INTERNET_PER_CONN_FLAGS,
-                m_Value = new InternetConnectionOption.InternetConnectionOptionValue { m_Int = flags }
-            });
-            optionList.Add(new InternetConnectionOption
+                flags = PROXY_TYPE_DIRECT | PROXY_TYPE_PROXY;
+                payloadOption = INTERNET_PER_CONN_PROXY_SERVER;
+            }
+            else if (type == 4)
             {
-                m_Option = INTERNET_PER_CONN_FLAGS_UI,
-                m_Value = new InternetConnectionOption.InternetConnectionOptionValue { m_Int = flags }
-            });
+                flags = PROXY_TYPE_DIRECT | PROXY_TYPE_AUTO_PROXY_URL;
+                payloadOption = INTERNET_PER_CONN_AUTOCONFIG_URL;
+            }
 
-            IntPtr str1 = IntPtr.Zero;
-            IntPtr str2 = IntPtr.Zero;
-            IntPtr str3 = IntPtr.Zero;
+            var options = new InternetConnectionOption[optionCount];
+            options[0].m_Option = INTERNET_PER_CONN_FLAGS;
+            options[0].m_Value.m_Int = flags;
+
+            IntPtr proxyPtr = IntPtr.Zero;
+            IntPtr bypassPtr = IntPtr.Zero;
+            IntPtr connPtr = IntPtr.Zero;
+            IntPtr optionsPtr = IntPtr.Zero;
+            IntPtr listPtr = IntPtr.Zero;
 
             try
             {
-                if (!string.IsNullOrEmpty(proxyOrPac))
+                if (optionCount > 1)
                 {
-                    int opt = isPac ? INTERNET_PER_CONN_AUTOCONFIG_URL : INTERNET_PER_CONN_PROXY_SERVER;
-                    str1 = Marshal.StringToHGlobalAuto(proxyOrPac);
-                    optionList.Add(new InternetConnectionOption
+                    proxyPtr = Marshal.StringToHGlobalAuto(strProxy ?? "");
+                    options[1].m_Option = payloadOption;
+                    options[1].m_Value.m_StringPtr = proxyPtr;
+                    if (optionCount > 2)
                     {
-                        m_Option = opt,
-                        m_Value = new InternetConnectionOption.InternetConnectionOptionValue { m_StringPtr = str1 }
-                    });
+                        bypassPtr = Marshal.StringToHGlobalAuto(exceptions ?? "");
+                        options[2].m_Option = INTERNET_PER_CONN_PROXY_BYPASS;
+                        options[2].m_Value.m_StringPtr = bypassPtr;
+                    }
                 }
 
-                if (clearPac && !isPac)
+                var list = new InternetPerConnOptionList
                 {
-                    str3 = Marshal.StringToHGlobalAuto("");
-                    optionList.Add(new InternetConnectionOption
-                    {
-                        m_Option = INTERNET_PER_CONN_AUTOCONFIG_URL,
-                        m_Value = new InternetConnectionOption.InternetConnectionOptionValue { m_StringPtr = str3 }
-                    });
-                }
-
-                if (!string.IsNullOrEmpty(exceptions))
-                {
-                    str2 = Marshal.StringToHGlobalAuto(exceptions);
-                    optionList.Add(new InternetConnectionOption
-                    {
-                        m_Option = INTERNET_PER_CONN_PROXY_BYPASS,
-                        m_Value = new InternetConnectionOption.InternetConnectionOptionValue { m_StringPtr = str2 }
-                    });
-                }
-
-                var options = optionList.ToArray();
-                var list = new InternetPerConnOptionList();
-                list.dwSize = Marshal.SizeOf<InternetPerConnOptionList>();
-                list.szConnection = connectionName != null
-                    ? Marshal.StringToHGlobalAuto(connectionName)
-                    : IntPtr.Zero;
-                list.dwOptionCount = options.Length;
-                list.dwOptionError = 0;
+                    dwSize = Marshal.SizeOf<InternetPerConnOptionList>(),
+                    szConnection = connectionName != null
+                        ? (connPtr = Marshal.StringToHGlobalAuto(connectionName))
+                        : IntPtr.Zero,
+                    dwOptionCount = options.Length,
+                    dwOptionError = 0
+                };
 
                 int optSize = Marshal.SizeOf<InternetConnectionOption>();
-                IntPtr optionsPtr = Marshal.AllocCoTaskMem(optSize * options.Length);
+                optionsPtr = Marshal.AllocCoTaskMem(optSize * options.Length);
                 for (int i = 0; i < options.Length; i++)
-                {
-                    IntPtr dest = IntPtr.Add(optionsPtr, i * optSize);
-                    Marshal.StructureToPtr(options[i], dest, false);
-                }
+                    Marshal.StructureToPtr(options[i], IntPtr.Add(optionsPtr, i * optSize), false);
                 list.options = optionsPtr;
 
-                IntPtr listPtr = Marshal.AllocCoTaskMem(list.dwSize);
+                listPtr = Marshal.AllocCoTaskMem(list.dwSize);
                 Marshal.StructureToPtr(list, listPtr, false);
 
                 bool ok = InternetSetOption(
@@ -212,23 +189,21 @@ namespace Shared.Utils
                     listPtr,
                     list.dwSize);
 
-                int err = ok ? 0 : Marshal.GetLastWin32Error();
-
-                if (list.szConnection != IntPtr.Zero)
-                    Marshal.FreeHGlobal(list.szConnection);
-                Marshal.FreeCoTaskMem(optionsPtr);
-                Marshal.FreeCoTaskMem(listPtr);
-
-                if (!ok)
-                    System.Diagnostics.Debug.WriteLine($"InternetSetOption PER_CONNECTION failed: {err}");
+                if (ok)
+                {
+                    InternetSetOption(IntPtr.Zero, INTERNET_OPTION_SETTINGS_CHANGED, IntPtr.Zero, 0);
+                    InternetSetOption(IntPtr.Zero, INTERNET_OPTION_REFRESH, IntPtr.Zero, 0);
+                }
 
                 return ok;
             }
             finally
             {
-                if (str1 != IntPtr.Zero) Marshal.FreeHGlobal(str1);
-                if (str2 != IntPtr.Zero) Marshal.FreeHGlobal(str2);
-                if (str3 != IntPtr.Zero) Marshal.FreeHGlobal(str3);
+                if (proxyPtr != IntPtr.Zero) Marshal.FreeHGlobal(proxyPtr);
+                if (bypassPtr != IntPtr.Zero) Marshal.FreeHGlobal(bypassPtr);
+                if (connPtr != IntPtr.Zero) Marshal.FreeHGlobal(connPtr);
+                if (optionsPtr != IntPtr.Zero) Marshal.FreeCoTaskMem(optionsPtr);
+                if (listPtr != IntPtr.Zero) Marshal.FreeCoTaskMem(listPtr);
             }
         }
 
@@ -238,33 +213,30 @@ namespace Shared.Utils
             try
             {
                 int entries = 0;
-                var rasEntryNames = new RasEntryName[1];
+                var buf = new RasEntryName[1];
                 int bufferSize = Marshal.SizeOf<RasEntryName>();
-                rasEntryNames[0].dwSize = bufferSize;
+                buf[0].dwSize = bufferSize;
 
-                uint result = RasEnumEntries(IntPtr.Zero, IntPtr.Zero, rasEntryNames, ref bufferSize, ref entries);
+                uint result = RasEnumEntries(IntPtr.Zero, IntPtr.Zero, buf, ref bufferSize, ref entries);
                 const uint ERROR_BUFFER_TOO_SMALL = 603;
                 if (result == ERROR_BUFFER_TOO_SMALL)
                 {
                     int count = Math.Max(1, bufferSize / Marshal.SizeOf<RasEntryName>());
-                    rasEntryNames = new RasEntryName[count];
-                    for (int i = 0; i < rasEntryNames.Length; i++)
-                        rasEntryNames[i].dwSize = Marshal.SizeOf<RasEntryName>();
-                    result = RasEnumEntries(IntPtr.Zero, IntPtr.Zero, rasEntryNames, ref bufferSize, ref entries);
+                    buf = new RasEntryName[count];
+                    for (int i = 0; i < buf.Length; i++)
+                        buf[i].dwSize = Marshal.SizeOf<RasEntryName>();
+                    result = RasEnumEntries(IntPtr.Zero, IntPtr.Zero, buf, ref bufferSize, ref entries);
                 }
                 if (result == 0)
                 {
-                    for (int i = 0; i < entries && i < rasEntryNames.Length; i++)
+                    for (int i = 0; i < entries && i < buf.Length; i++)
                     {
-                        if (!string.IsNullOrEmpty(rasEntryNames[i].szEntryName))
-                            names.Add(rasEntryNames[i].szEntryName);
+                        if (!string.IsNullOrEmpty(buf[i].szEntryName))
+                            names.Add(buf[i].szEntryName);
                     }
                 }
             }
-            catch
-            {
-                // no RAS entries is fine
-            }
+            catch { /* no RAS is fine */ }
             return names;
         }
     }

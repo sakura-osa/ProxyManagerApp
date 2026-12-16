@@ -91,41 +91,35 @@ public static class ProxyManager
 
         int gen = Interlocked.Increment(ref _generation);
         var before = ReadRaw();
-        bool registryOk = false;
 
         try
         {
-            // Registry first
-            WriteRegistryManual(endpoint, bypass);
-
-            // WinINet (v2rayN-style marshaling) — updates runtime + Connections blob
+            // 1) WinINet once — owns live state + Connections blob (what Settings/Control Panel show)
             bool winInetOk = WinInetProxyUtils.SetManualProxy(endpoint, bypass);
             if (!winInetOk)
-                Warn($"WinInet SetManualProxy returned false for {endpoint}");
+                Warn($"WinInet SetManualProxy returned false for {endpoint} (GetLastError may be in debug output)");
 
-            // Registry again — authoritative for ProxyEnable/ProxyServer
+            // 2) Registry once — backup for tools that only read ProxyEnable/ProxyServer
             WriteRegistryManual(endpoint, bypass);
+
+            // 3) Notify once
             NotifyProxySettingsChanged();
-            WinInetProxyUtils.NotifySettingsChanged();
-            WriteRegistryManual(endpoint, bypass);
 
             var after = ReadRaw();
-            registryOk = IsProxyEnableOn(after.ProxyEnable) && ManualServerMatches(after.ProxyServer as string, endpoint);
+            bool registryOk = IsProxyEnableOn(after.ProxyEnable)
+                              && ManualServerMatches(after.ProxyServer as string, endpoint);
             if (!registryOk)
             {
                 throw new InvalidOperationException(
                     $"{Localization.Get("Msg_ManualProxyRegistryMismatch")} (server={after.ProxyServer}, enable={after.ProxyEnable}, expected={endpoint})");
             }
 
-            Info($"Manual proxy enabled: {profile.Name} ({endpoint}) server={after.ProxyServer} enable={after.ProxyEnable} winInetOk={winInetOk}");
+            Info($"Manual proxy enabled: {profile.Name} ({endpoint}) winInetOk={winInetOk} server={after.ProxyServer}");
         }
         catch
         {
-            if (!registryOk)
-            {
-                TryRestore(before);
-                NotifyProxySettingsChanged();
-            }
+            TryRestore(before);
+            NotifyProxySettingsChanged();
             throw;
         }
 
