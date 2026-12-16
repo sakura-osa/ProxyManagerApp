@@ -93,9 +93,9 @@ public class FloatingForm : Form, ILanguageAware
         _ownFont = null;
     }
 
-    private float Scale => DeviceDpi / 96f;
+    private float DpiScale => DeviceDpi / 96f;
 
-    private int Px(int logical) => (int)Math.Round(logical * Scale);
+    private int Px(int logical) => (int)Math.Round(logical * DpiScale);
 
     private void ApplyLayout()
     {

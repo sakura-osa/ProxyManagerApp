@@ -46,8 +46,24 @@ public static class DnsLeakChecker
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
+        var sites = DnsLeakSites.QuickCheckOrder();
+        if (sites.Count == 0)
+        {
+            string url = AppSettings.DnsLeakTestUrl;
+            return new Result
+            {
+                Ran = false,
+                PossibleLeak = false,
+                BlacklistUsed = string.Join(", ", terms),
+                Summary = string.Format(Localization.Get("DnsLeak_Summary_Failed_Format"),
+                    DnsLeakSites.TextForUrl(url) + " has no automated check; open the interactive test"),
+                Detail = url + Environment.NewLine + Localization.Get("DnsLeak_Detail_OpenBrowser"),
+            };
+        }
+
         var failures = new List<string>();
-        foreach (var site in DnsLeakSites.QuickCheckOrder())
+        foreach (var site in sites)
+
         {
             ct.ThrowIfCancellationRequested();
             try
@@ -108,6 +124,19 @@ public static class DnsLeakChecker
         if (term.Length > 3)
             return haystack.Contains(term, StringComparison.OrdinalIgnoreCase);
         return Regex.IsMatch(haystack, $@"(?<![\p{{L}}\p{{N}}]){Regex.Escape(term)}(?![\p{{L}}\p{{N}}])", RegexOptions.IgnoreCase);
+    }
+
+    /// <summary>Scrape analysis used by the WebView2 path (parity with macOS DnsLeakAnalyzer.match).</summary>
+    public static (bool Leak, IReadOnlyList<string> Matched) MatchPageText(string pageText, string? blacklist)
+    {
+        string bl = string.IsNullOrWhiteSpace(blacklist) ? DefaultBlacklist : blacklist;
+        var terms = bl
+            .Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Where(t => t.Length > 0)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        var matched = terms.Where(t => TermMatches(pageText, t)).ToList();
+        return (matched.Count > 0, matched);
     }
 
     private static string FormatDetail(DnsLeakSite site, List<Resolver> resolvers, List<string> skipped)
@@ -225,21 +254,22 @@ public static class DnsLeakChecker
     }
 
     /// <summary>
-    /// ipleak.net answers https://{40 chars}.ipleak.net/dnsdetect/ with the address of the resolver that looked the
-    /// name up. The request must not go through the proxy, otherwise the proxy would do the lookup.
+    /// ipleak.net: GET https://{session}-{label}.ipleak.net/dnsdetection/
+    /// JSON {"session":"...","ip":{"x.x.x.x":count}}. Uses system proxy.
     /// </summary>
     private static async Task<List<Resolver>> DetectIpLeakAsync(CancellationToken ct)
     {
-        using var direct = NewHttp(new HttpClientHandler { UseProxy = false });
-        var probes = Enumerable.Range(0, 3).Select(async _ =>
+        using var httpClient = NewHttp();
+        string session = MakeSession();
+        var probes = Enumerable.Range(1, 3).Select(async label =>
         {
-            string body = await direct.GetStringAsync($"https://{MakeSession()}.ipleak.net/dnsdetect/", ct);
-            return ExtractIp(body);
+            string body = await httpClient.GetStringAsync(
+                $"https://{session}-{label}.ipleak.net/dnsdetection/", ct);
+            return ExtractIpsFromIpLeak(body);
         }).ToList();
 
         var ips = (await Task.WhenAll(probes))
-            .Where(ip => !string.IsNullOrEmpty(ip))
-            .Select(ip => ip!)
+            .SelectMany(x => x)
             .Distinct()
             .ToList();
 
@@ -247,7 +277,38 @@ public static class DnsLeakChecker
         return (await Task.WhenAll(ips.Select(ip => GeoAsync(http, ip, ct)))).ToList();
     }
 
-    private static string MakeSession()
+    private static List<string> ExtractIpsFromIpLeak(string body)
+    {
+        var list = new List<string>();
+        string text = body.Trim();
+        if (IPAddress.TryParse(text, out _))
+        {
+            list.Add(text);
+            return list;
+        }
+        try
+        {
+            using var doc = JsonDocument.Parse(text);
+            var root = doc.RootElement;
+            if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("ip", out var ipEl))
+                return list;
+            if (ipEl.ValueKind == JsonValueKind.String)
+            {
+                string ip = ipEl.GetString() ?? "";
+                if (IPAddress.TryParse(ip, out _)) list.Add(ip);
+            }
+            else if (ipEl.ValueKind == JsonValueKind.Object)
+            {
+                foreach (var prop in ipEl.EnumerateObject())
+                    if (IPAddress.TryParse(prop.Name, out _)) list.Add(prop.Name);
+            }
+        }
+        catch (JsonException) { /* ignore */ }
+        return list;
+    }
+
+
+        private static string MakeSession()
     {
         const string alphabet = "abcdefghijklmnopqrstuvwxyz0123456789";
         var sb = new StringBuilder(40);
@@ -256,21 +317,7 @@ public static class DnsLeakChecker
         return sb.ToString();
     }
 
-    /// <summary>The response is a bare address; a JSON object with an "ip" field is accepted as well.</summary>
-    private static string? ExtractIp(string body)
-    {
-        string text = body.Trim();
-        if (IPAddress.TryParse(text, out _)) return text;
-        try
-        {
-            using var doc = JsonDocument.Parse(text);
-            string ip = Str(doc.RootElement, "ip");
-            return IPAddress.TryParse(ip, out _) ? ip : null;
-        }
-        catch (JsonException) { return null; }
-    }
-
-    // ------------------------------------------------------------------ helpers
+// ------------------------------------------------------------------ helpers
 
     /// <summary>Resolves each name with the system resolver. NXDOMAIN and similar failures are expected and ignored.</summary>
     private static async Task ResolveAsync(IEnumerable<string> hosts, CancellationToken ct)

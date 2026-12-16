@@ -498,95 +498,162 @@ private enum DNSLeakCheckWindow {
 }
 
 private struct DNSLeakCheckDialogView: View {
-    @State private var result: DnsLeakChecker.Result?
-    @State private var runTask: Task<Void, Never>?
+    /// Same path as Settings → DNS Leak: load the selected URL in WKWebView (uses system proxy / PAC)
+    /// and scrape the page text. Floating window and tray menu must not use the headless API cascade.
+    @ObservedObject private var settings = AppSettings.shared
+    @State private var isRunning = true
+    @State private var resultMessage = ""
+    @State private var isLeak: Bool? = nil
+    @State private var matchedTerms: [String] = []
+    @State private var reloadID = UUID()
+    @State private var shouldLoad = false
+    @State private var stopID = UUID()
+    @State private var timeoutTask: Task<Void, Never>?
+    @State private var finished = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(L10n.t("dns_alert_title"))
                 .font(.title3.weight(.semibold))
-                if let result {
-                    let resultColor: Color = !result.completed
-                        ? .orange
-                        : (result.possibleLeak ? .red : .green)
 
-                    HStack(alignment: .top, spacing: 12) {
-                        Image(systemName: result.completed
-                              ? (result.possibleLeak ? "exclamationmark.triangle.fill" : "checkmark.shield.fill")
-                              : "info.circle.fill")
-                            .font(.title2.weight(.bold))
-                            .foregroundStyle(resultColor)
-
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(result.completed
-                                 ? (result.possibleLeak ? L10n.t("dns_possible_leak") : L10n.t("dns_result_clear_title"))
-                                 : L10n.t("dns_result_unknown_title"))
-                                .font(.headline)
-                                .foregroundStyle(resultColor)
-
-                            Text(result.summary)
-                                .font(.callout)
-
-                            Text(L10n.t("dns_blacklist_label") + result.blacklistUsed)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-
-                            if !result.detail.isEmpty {
-                                ScrollView {
-                                    Text(result.detail)
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                        .textSelection(.enabled)
-                                }
-                                .frame(maxHeight: 110)
-                            }
-                        }
-                        Spacer(minLength: 0)
-                    }
-                    .padding(12)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(resultColor.opacity(0.1))
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 8)
-                            .stroke(resultColor.opacity(0.45), lineWidth: 1.5)
-                    )
-                } else {
+            if finished {
+                resultBanner
+            } else {
                 ProgressView(L10n.t("dns_test_running"))
                     .frame(maxWidth: .infinity, alignment: .leading)
+                Text(settings.dnsLeakTestURL)
+                    .font(.caption.monospaced())
+                    .foregroundStyle(.secondary)
+                    .textSelection(.enabled)
                 Text(L10n.t("dns_test_explanation"))
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
+
+            DNSLeakWebView(
+                urlString: settings.dnsLeakTestURL,
+                reloadID: reloadID,
+                shouldLoad: shouldLoad,
+                stopID: stopID,
+                blacklist: settings.dnsLeakBlacklist,
+                onFinished: { leak, matched, message in
+                    timeoutTask?.cancel()
+                    isRunning = false
+                    finished = true
+                    isLeak = leak
+                    matchedTerms = matched
+                    resultMessage = message
+                }
+            )
+            .frame(maxWidth: .infinity, minHeight: finished ? 0 : 220)
+            .opacity(finished ? 0 : 1)
+            .frame(height: finished ? 0 : nil)
+            .background(Color(nsColor: .controlBackgroundColor))
+            .clipShape(RoundedRectangle(cornerRadius: 6))
+            .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.secondary.opacity(0.25), lineWidth: 1))
+            .allowsHitTesting(!finished)
+
             Spacer(minLength: 0)
+
             HStack {
                 Button(L10n.t("open_in_browser")) {
                     DnsLeakChecker.openInteractiveTest()
                 }
                 Spacer()
-                if result == nil {
+                if !finished {
                     Button(L10n.t("cancel")) {
-                        runTask?.cancel()
+                        timeoutTask?.cancel()
+                        stopID = UUID()
+                        shouldLoad = false
+                        isRunning = false
                         NSApp.keyWindow?.close()
                     }
                     .keyboardShortcut(.cancelAction)
                 }
                 Button(L10n.t("ok")) {
+                    timeoutTask?.cancel()
+                    stopID = UUID()
                     NSApp.keyWindow?.close()
                 }
                 .keyboardShortcut(.defaultAction)
+                .disabled(!finished && isRunning)
             }
         }
         .padding(20)
-        .frame(minWidth: 460, minHeight: 300)
-        .onAppear {
-            guard result == nil, runTask == nil else { return }
-            runTask = Task {
-                let finished = await DnsLeakChecker.run()
-                await MainActor.run {
-                    if !Task.isCancelled { result = finished }
+        .frame(minWidth: 500, minHeight: 420)
+        .onAppear { startTest() }
+        .onDisappear {
+            timeoutTask?.cancel()
+            stopID = UUID()
+            shouldLoad = false
+        }
+    }
+
+    private func startTest() {
+        guard !finished else { return }
+        isRunning = true
+        resultMessage = ""
+        isLeak = nil
+        matchedTerms = []
+        shouldLoad = true
+        reloadID = UUID()
+
+        timeoutTask?.cancel()
+        timeoutTask = Task {
+            try? await Task.sleep(nanoseconds: 45_000_000_000)
+            guard !Task.isCancelled else { return }
+            await MainActor.run {
+                if isRunning {
+                    stopID = UUID()
+                    shouldLoad = false
+                    isRunning = false
+                    finished = true
+                    isLeak = nil
+                    matchedTerms = []
+                    resultMessage = L10n.t("dns_test_timeout")
                 }
             }
         }
-        .onDisappear { runTask?.cancel() }
+    }
+
+    @ViewBuilder
+    private var resultBanner: some View {
+        let resultColor: Color = isLeak == nil
+            ? .orange
+            : (isLeak == true ? .red : .green)
+        let title: String = isLeak == nil
+            ? L10n.t("dns_result_unknown_title")
+            : (isLeak == true ? L10n.t("dns_possible_leak") : L10n.t("dns_result_clear_title"))
+        let symbol = isLeak == nil
+            ? "info.circle.fill"
+            : (isLeak == true ? "exclamationmark.triangle.fill" : "checkmark.shield.fill")
+
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: symbol)
+                .font(.title2.weight(.bold))
+                .foregroundStyle(resultColor)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                    .font(.headline)
+                    .foregroundStyle(resultColor)
+                Text(resultMessage)
+                    .font(.callout)
+                    .textSelection(.enabled)
+                Text(L10n.t("dns_blacklist_label") + settings.dnsLeakBlacklist)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                if !matchedTerms.isEmpty {
+                    Text(L10n.t("dns_matched_terms") + matchedTerms.joined(separator: ", "))
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.red)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(resultColor.opacity(0.1))
+        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(resultColor.opacity(0.45), lineWidth: 1.5))
     }
 }

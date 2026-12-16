@@ -92,34 +92,17 @@ public partial class TrayAppContext : ApplicationContext
 
         if (dnsLeakRunning) return;
         dnsLeakRunning = true;
-
-        using var cts = new CancellationTokenSource();
-        using var progress = new DnsLeakProgressDialog(() => cts.Cancel());
-        progress.Show();
-
-        DnsLeakChecker.Result? result = null;
         try
         {
-            result = await Task.Run(() => DnsLeakChecker.RunAsync(AppSettings.DnsLeakBlacklist, cts.Token), cts.Token);
-        }
-        catch (OperationCanceledException)
-        {
-            // cancelled from the progress dialog: nothing to show
-        }
-        catch (Exception ex)
-        {
-            MessageBox.Show(ex.Message, Localization.Get("DnsLeak_Title"), MessageBoxButtons.OK, MessageBoxIcon.Error);
+            // Same approach as macOS Settings / floating: load selected URL via embedded browser
+            // (WebView2 uses the system proxy / PAC) and scrape the page.
+            using var web = new DnsLeakWebDialog();
+            web.ShowDialog();
         }
         finally
         {
-            progress.Finished = true;
-            progress.Close();
             dnsLeakRunning = false;
         }
-
-        if (result == null) return;
-        using var dialog = new DnsLeakResultDialog(result);
-        dialog.ShowDialog();
     }
 
     private void LaunchUpdater(bool forceShow)
