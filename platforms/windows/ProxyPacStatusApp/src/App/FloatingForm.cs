@@ -258,8 +258,12 @@ public class FloatingForm : Form, ILanguageAware
 
         var profile = ProxyProfileManager.DefaultProfile;
         string name = string.IsNullOrWhiteSpace(profile?.Name) ? "PAC" : profile!.Name;
+        // Mirror tray: show mode so Manual is not mistaken for PAC.
+        if (state == PacState.Manual)
+            name = $"{name} (Manual)";
+        else if (state == PacState.Enabled && profile?.HasManual == true)
+            name = $"{name} (PAC)";
 
-        // Only the profile name on the bar: colour and icon carry the state, the tooltip has the details.
         _text = state == PacState.Unknown ? Strings.Proxy_Status_UNKNOWN : name;
 
         // Backgrounds chosen so white text keeps WCAG AA contrast (Goldenrod + white did not).
@@ -279,7 +283,10 @@ public class FloatingForm : Form, ILanguageAware
             PacState.Disabled => Strings.Proxy_Status_DISABLED,
             _ => Strings.Proxy_Status_UNKNOWN,
         };
-        tip.SetToolTip(this, $"{name}: {stateText}" + (pacUrl != null ? $"\n{pacUrl}" : ""));
+        string detail = pacUrl;
+        if (state == PacState.Manual && string.IsNullOrWhiteSpace(detail))
+            detail = profile?.EndpointFor(Shared.Settings.ProxyMode.Manual);
+        tip.SetToolTip(this, $"{name}: {stateText}" + (detail != null ? $"\n{detail}" : ""));
 
         ApplyLayout(); // the name may have changed width
 

@@ -15,7 +15,12 @@
 ### Fixed
 - macOS: the DNS Leak tab no longer waits forever for a test page that never finishes loading; it has a Cancel button and gives up after 45 s.
 - Windows: build error for `RegionInfo` (missing `System.Globalization` using).
-- Windows: manual (non-PAC) proxy can now be selected from the tray/floating menu. A profile that has both a PAC URL and a manual proxy is listed in both sections and applies the chosen mode (the choice is remembered). Registry is written with ProxyEnable=1 and ProxyServer=host:port, and the menu checkmark tracks the live mode.
+- Windows: selecting a manual proxy from the tray/floating menu now actually applies it.
+  - The chosen mode is passed through to `ApplyProfile` so a dual PAC+manual profile no longer falls back to PAC.
+  - WinINet per-connection options use ANSI (LPSTR) strings as required by the API; Unicode pointers were clearing `ProxyServer` while still disabling PAC (empty manual in Settings).
+  - Registry is written **after** WinINet so Settings → Proxy always gets `ProxyEnable=1` and `ProxyServer=host:port`.
+  - Dual PAC+manual profiles are labeled `[PAC]` / `[Manual]` in the tray menu (same id, different mode — not a name conflict).
+  - Menu checkmark tracks the live mode after apply.
 
 ### Removed
 - macOS: "Refresh status" menu item. The menu already refreshes the status every time it opens and after every action; the refresh buttons in the main window remain.

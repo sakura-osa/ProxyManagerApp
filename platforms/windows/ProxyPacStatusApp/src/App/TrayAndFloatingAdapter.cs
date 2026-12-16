@@ -181,10 +181,18 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
     {
         try
         {
-            string name = ProxyProfileManager.DefaultProfile?.Name ?? "PAC";
-            string text = $"{name}: {StateText(status.State)}" + (status.PacUrl != null ? $"\n{status.PacUrl}" : "");
+            var profile = ProxyProfileManager.DefaultProfile;
+            string name = profile?.Name ?? "PAC";
+            if (status.State == PacState.Manual)
+                name = $"{name} (Manual)";
+            else if (status.State == PacState.Enabled && profile?.HasManual == true)
+                name = $"{name} (PAC)";
+            string endpoint = status.PacUrl;
+            if (status.State == PacState.Manual && string.IsNullOrWhiteSpace(endpoint))
+                endpoint = profile?.EndpointFor(ProxyMode.Manual);
+            string text = $"{name}: {StateText(status.State)}" + (endpoint != null ? $"\n{endpoint}" : "");
             trayIcon.Text = TrayText(text);
-            floatingForm.UpdateStatus(status.State, status.PacUrl);
+            floatingForm.UpdateStatus(status.State, endpoint);
             trayIcon.Icon = IconStore.GetTrayIcon(ProxyProfileManager.DefaultProfile, status.State);
         }
         catch (Exception ex)
@@ -258,7 +266,16 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
                 var profileId = kv.Key;
                 var invalid = ProfileValidator.Validate(kv.Value);
 
-                var item = CreateMenuItem(kv.Value.Name.Length > 0 ? kv.Value.Name : profileId);
+                // Same profile can appear under PAC and Manual with the same Name.
+                // Selection is by (id, mode), not name — but label the mode when dual so
+                // the two rows are not confused as a name conflict.
+                string baseName = kv.Value.Name.Length > 0 ? kv.Value.Name : profileId;
+                bool dual = kv.Value.HasPac && kv.Value.HasManual;
+                string itemCaption = dual
+                    ? (mode == ProxyMode.Manual ? $"{baseName} [Manual]" : $"{baseName} [PAC]")
+                    : baseName;
+
+                var item = CreateMenuItem(itemCaption);
                 item.Tag = new ProfileTag(profileId, mode);
                 item.Enabled = invalid == null;
                 item.ToolTipText = invalid ?? kv.Value.EndpointFor(mode);

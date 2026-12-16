@@ -28,7 +28,11 @@ public static class RegistryUtils
 
         pacUrl = key.GetValue("AutoConfigURL") as string;
         proxyServer = key.GetValue("ProxyServer") as string;
-        manualEnabled = key.GetValue("ProxyEnable") is int i && i == 1;
+        // REG_DWORD may box as int or long depending on runtime / prior writers
+        var pe = key.GetValue("ProxyEnable");
+        manualEnabled = pe is int i && i == 1
+            || pe is long l && l == 1
+            || (pe is not null && int.TryParse(pe.ToString(), out var n) && n == 1);
 
         bool hasPac = !string.IsNullOrWhiteSpace(pacUrl);
         return hasPac || manualEnabled;

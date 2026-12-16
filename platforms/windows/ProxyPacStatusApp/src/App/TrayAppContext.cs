@@ -339,16 +339,17 @@ public partial class TrayAppContext : ApplicationContext
     {
         AppSettings.DefaultProfileId = id;
         AppSettings.DefaultProfileMode = mode;
-        SwitchAsync(true);
+        // Pass mode explicitly so Apply cannot fall back to NaturalMode (PAC) if settings lag.
+        SwitchAsync(true, mode);
     }
 
-    private async void SwitchAsync(bool desired)
+    private async void SwitchAsync(bool desired, ProxyMode? forceMode = null)
     {
         if (Interlocked.CompareExchange(ref _toggleBusy, 1, 0) != 0)
             return;
 
         view.ApplyEnablePac(desired);
-        var pendingMode = ProxyProfileManager.DefaultMode;
+        var pendingMode = forceMode ?? ProxyProfileManager.DefaultMode;
         view.UpdateProxyStatus(new ProxyStatus
         {
             PacUrl = desired ? ProxyProfileManager.DefaultProfile?.EndpointFor(pendingMode) : null,
@@ -360,7 +361,9 @@ public partial class TrayAppContext : ApplicationContext
         string? error = null;
         try
         {
-            error = await Task.Run(() => desired ? EnablePacCore() : DisablePacCore());
+            // Capture mode for the worker thread — do not re-read AppSettings inside Task.Run.
+            var modeForApply = forceMode ?? AppSettings.DefaultProfileMode;
+            error = await Task.Run(() => desired ? EnablePacCore(modeForApply) : DisablePacCore());
         }
         catch (Exception ex)
         {
@@ -406,7 +409,7 @@ public partial class TrayAppContext : ApplicationContext
         ApplyAllOptionsFromSettings();
     }
 
-    private string? EnablePacCore()
+    private string? EnablePacCore(ProxyMode? preferredMode = null)
     {
         try
         {
@@ -414,7 +417,8 @@ public partial class TrayAppContext : ApplicationContext
             if (profile == null)
                 return Localization.Get("Msg_NoProfileAvailable");
 
-            try { ProxyManager.ApplyProfile(profile, AppSettings.DefaultProfileMode); }
+            var mode = preferredMode ?? AppSettings.DefaultProfileMode;
+            try { ProxyManager.ApplyProfile(profile, mode); }
             catch (Exception ex)
             {
                 Exception("Apply proxy failed", ex);
