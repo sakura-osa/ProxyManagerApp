@@ -496,6 +496,9 @@ public partial class SettingsDialog : Form, ILanguageAware
                 : DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
             txtGitHubRepo!.Text = UpdaterSettings.GitHubRepository;
             txtGitHubToken!.Text = UpdaterSettings.GitHubToken ?? "";
+            txtGitHubRepo.TextChanged -= GitHubRepo_TextChanged;
+            txtGitHubRepo.TextChanged += GitHubRepo_TextChanged;
+            _ = CheckAndToggleGitHubTokenVisibilityAsync();
 
             var bypass = ConfigManager.Current.BypassDomains;
             if (bypass == null || bypass.Count == 0)
@@ -509,6 +512,38 @@ public partial class SettingsDialog : Form, ILanguageAware
         {
             _suppressLangEvent = false;
         }
+    }
+
+
+    private void GitHubRepo_TextChanged(object? sender, EventArgs e)
+    {
+        _ = CheckAndToggleGitHubTokenVisibilityAsync();
+    }
+
+    private async Task CheckAndToggleGitHubTokenVisibilityAsync()
+    {
+        string repo = (txtGitHubRepo?.Text ?? "").Trim().Trim('/');
+        bool show = true; // default show until we know it is public
+        if (repo.Length > 0 && System.Text.RegularExpressions.Regex.IsMatch(repo, @"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"))
+        {
+            try
+            {
+                using var client = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(8) };
+                client.DefaultRequestHeaders.UserAgent.ParseAdd("ProxyManagerApp");
+                client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
+                var resp = await client.GetAsync($"https://api.github.com/repos/{repo}");
+                // 200 without auth => public; 404/401/403 => treat as private (show PAT)
+                if (resp.StatusCode == System.Net.HttpStatusCode.OK)
+                    show = false;
+            }
+            catch { /* keep show = true */ }
+        }
+        if (IsDisposed || !IsHandleCreated) return;
+        void apply() {
+            if (label3 != null) label3.Visible = show;
+            if (txtGitHubToken != null) txtGitHubToken.Visible = show;
+        }
+        if (InvokeRequired) BeginInvoke(apply); else apply();
     }
 
     private void RefreshDefaultProfileCombo() =>
