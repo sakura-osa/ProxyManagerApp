@@ -17,6 +17,7 @@
         "Language": { "type": "string", "enum": ["en", "zh-Hans", "zh-Hant"], "default": "en" },
         "AutoStartup": { "type": "boolean", "default": true },
         "DefaultProfileId": { "type": ["string", "null"] },
+        "DefaultProfileMode": { "type": "string", "enum": ["", "pac", "manual"], "default": "", "description": "Windows: mode last chosen for the default profile" },
         "ShowFloatingForm": { "type": "boolean", "default": false, "description": "Windows-only optional floating bar" },
         "AlwaysOnTop": { "type": "boolean", "default": true },
         "LogLevel": { "type": "string", "default": "Info" },

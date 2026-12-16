@@ -17,22 +17,37 @@ public static class ProxyProfileManager
 
     public static void SetDefault(string profileId) => AppSettings.DefaultProfileId = profileId;
 
-    /// <summary>Profile whose PAC/manual endpoint equals the given value (case-insensitive), or null.</summary>
-    public static string? FindIdByEndpoint(string? endpoint)
+    /// <summary>Mode the default profile is (or will be) applied with.</summary>
+    public static ProxyMode DefaultMode =>
+        DefaultProfile?.ResolveMode(AppSettings.DefaultProfileMode) ?? ProxyMode.Pac;
+
+    /// <summary>Profile whose endpoint for the given mode equals the value (case-insensitive), or null.</summary>
+    public static string? FindIdByEndpoint(string? endpoint, ProxyMode mode)
     {
         if (string.IsNullOrWhiteSpace(endpoint))
             return null;
         string needle = endpoint.Trim();
         foreach (var kv in Profiles)
         {
-            string ep = kv.Value.ResolvedEndpoint();
-            if (string.IsNullOrWhiteSpace(ep)) continue;
+            if (!kv.Value.Supports(mode)) continue;
+            string ep = kv.Value.EndpointFor(mode);
             if (string.Equals(ep, needle, StringComparison.OrdinalIgnoreCase))
                 return kv.Key;
             // Manual registry may use "http=host:port;https=..."
             if (needle.Contains(ep, StringComparison.OrdinalIgnoreCase))
                 return kv.Key;
         }
+        return null;
+    }
+
+    /// <summary>Profile whose PAC/manual endpoint equals the given value (case-insensitive), or null.</summary>
+    public static string? FindIdByEndpoint(string? endpoint)
+    {
+        if (string.IsNullOrWhiteSpace(endpoint))
+            return null;
+        foreach (var mode in new[] { ProxyMode.Pac, ProxyMode.Manual })
+            if (FindIdByEndpoint(endpoint, mode) is { } id)
+                return id;
         return null;
     }
 

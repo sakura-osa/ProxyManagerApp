@@ -3,7 +3,7 @@ using Shared.Settings;
 
 /// <summary>
 /// Profile editor: always shows PAC URL + Manual proxy forms (no Kind selector).
-/// Apply uses PAC when PacUrl is set, otherwise Manual.
+/// A filled field puts the profile in the matching tray-menu section; filling both lists it in both.
 /// </summary>
 internal sealed class ProfilesEditor : UserControl
 {

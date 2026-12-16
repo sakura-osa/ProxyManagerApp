@@ -173,17 +173,19 @@ struct MenuBarView: View {
             }
             .buttonStyle(.plain)
 
-            Button {
-                settings.floatingAlwaysOnTop.toggle()
-            } label: {
-                menuRow(title: L10n.t("menu_always_on_top"), systemImage: nil, checked: settings.floatingAlwaysOnTop)
-            }
-            .buttonStyle(.plain)
+            Divider().padding(.vertical, 4)
 
             Button {
                 settings.showFloatingWindow.toggle()
             } label: {
                 menuRow(title: L10n.t("menu_show_floating"), systemImage: nil, checked: settings.showFloatingWindow)
+            }
+            .buttonStyle(.plain)
+
+            Button {
+                settings.floatingAlwaysOnTop.toggle()
+            } label: {
+                menuRow(title: L10n.t("menu_always_on_top"), systemImage: nil, checked: settings.floatingAlwaysOnTop)
             }
             .buttonStyle(.plain)
 
@@ -209,13 +211,6 @@ struct MenuBarView: View {
                 openMain(tab: nil)
             } label: {
                 menuRow(title: L10n.t("settings"), systemImage: "gearshape", checked: false)
-            }
-            .buttonStyle(.plain)
-
-            Button {
-                Task { await manager.refreshStatus() }
-            } label: {
-                menuRow(title: L10n.t("refresh"), systemImage: "arrow.clockwise", checked: false)
             }
             .buttonStyle(.plain)
 

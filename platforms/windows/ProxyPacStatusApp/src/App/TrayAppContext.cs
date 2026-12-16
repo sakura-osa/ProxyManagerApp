@@ -215,13 +215,14 @@ public partial class TrayAppContext : ApplicationContext
             pacUrl = WinInetProxyUtils.GetSystemPacUrl();
 
         string matchKey = !string.IsNullOrWhiteSpace(pacUrl) ? pacUrl! : (proxyServer ?? "");
+        var matchMode = !string.IsNullOrWhiteSpace(pacUrl) ? ProxyMode.Pac : ProxyMode.Manual;
 
         if (regEnabled && !confEnabled)
         {
             string profileId = AppSettings.DefaultProfileId;
             if (!string.IsNullOrWhiteSpace(matchKey))
             {
-                var matchedId = GetProfileIdByEndpoint(matchKey);
+                var matchedId = GetProfileIdByEndpoint(matchKey, matchMode);
                 if (!string.IsNullOrEmpty(matchedId)) profileId = matchedId;
             }
             AppSettings.DefaultProfileId = profileId;
@@ -235,7 +236,7 @@ public partial class TrayAppContext : ApplicationContext
             string profileId = AppSettings.DefaultProfileId;
             if (!string.IsNullOrWhiteSpace(matchKey))
             {
-                var matchedId = GetProfileIdByEndpoint(matchKey);
+                var matchedId = GetProfileIdByEndpoint(matchKey, matchMode);
                 if (!string.IsNullOrEmpty(matchedId)) profileId = matchedId;
             }
             AppSettings.DefaultProfileId = profileId;
@@ -246,17 +247,19 @@ public partial class TrayAppContext : ApplicationContext
 
         if (!string.IsNullOrWhiteSpace(matchKey))
         {
-            var profileId = GetProfileIdByEndpoint(matchKey);
+            var profileId = GetProfileIdByEndpoint(matchKey, matchMode);
             if (!string.IsNullOrEmpty(profileId) &&
                 !string.Equals(profileId, AppSettings.DefaultProfileId, StringComparison.Ordinal))
                 AppSettings.DefaultProfileId = profileId;
         }
     }
 
-    private string GetProfileIdByEndpoint(string endpoint) =>
-        ProxyProfileManager.FindIdByEndpoint(endpoint) ?? string.Empty;
+    private string GetProfileIdByEndpoint(string endpoint, ProxyMode? mode = null) =>
+        (mode is { } m
+            ? ProxyProfileManager.FindIdByEndpoint(endpoint, m)
+            : ProxyProfileManager.FindIdByEndpoint(endpoint)) ?? string.Empty;
 
-    private string GetProfileIdByPacURL(string pacUrl) => GetProfileIdByEndpoint(pacUrl);
+    private string GetProfileIdByPacURL(string pacUrl) => GetProfileIdByEndpoint(pacUrl, ProxyMode.Pac);
 
     private void ApplyAllOptionsFromSettings()
     {
@@ -265,7 +268,7 @@ public partial class TrayAppContext : ApplicationContext
         view.ApplyFloatingVisible(AppSettings.ShowFloatingForm);
         view.ApplyAutoCheck(UpdaterSettings.AutoCheckEnabled);
         var profileId = AppSettings.DefaultProfileId;
-        if (profileId != null) view.ApplyDefaultProfile(profileId);
+        if (profileId != null) view.ApplyDefaultProfile(profileId, ProxyProfileManager.DefaultMode);
     }
 
     private void RefreshStatusFromSystem()
@@ -282,9 +285,14 @@ public partial class TrayAppContext : ApplicationContext
         string? matchKey = !string.IsNullOrWhiteSpace(pacUrl) ? pacUrl : snap.ProxyServer;
         if (regEnabled && !string.IsNullOrWhiteSpace(matchKey))
         {
-            var matched = GetProfileIdByEndpoint(matchKey);
+            // The registry tells which mode is live, so the profile is matched against that mode's endpoint.
+            var liveMode = !string.IsNullOrWhiteSpace(pacUrl) ? ProxyMode.Pac : ProxyMode.Manual;
+            var matched = ProxyProfileManager.FindIdByEndpoint(matchKey, liveMode);
             if (!string.IsNullOrEmpty(matched))
+            {
                 AppSettings.DefaultProfileId = matched;
+                AppSettings.DefaultProfileMode = liveMode;
+            }
         }
 
         var profile = ProxyProfileManager.DefaultProfile;
@@ -293,7 +301,7 @@ public partial class TrayAppContext : ApplicationContext
         {
             display = !string.IsNullOrWhiteSpace(pacUrl)
                 ? pacUrl
-                : (snap.ProxyServer ?? profile?.ResolvedEndpoint());
+                : (snap.ProxyServer ?? profile?.EndpointFor(ProxyProfileManager.DefaultMode));
         }
 
         var status = new ProxyStatus { PacUrl = display, State = snap.State };
@@ -304,6 +312,8 @@ public partial class TrayAppContext : ApplicationContext
         lastPacUrl = status.PacUrl;
         view.UpdateProxyStatus(status);
         view.ApplyEnablePac(regEnabled);
+        if (!string.IsNullOrEmpty(AppSettings.DefaultProfileId))
+            view.ApplyDefaultProfile(AppSettings.DefaultProfileId, ProxyProfileManager.DefaultMode);
     }
 
     private void RefreshStatus() => RefreshStatusFromSystem();
@@ -325,9 +335,10 @@ public partial class TrayAppContext : ApplicationContext
 
     private void ToggleEnablePac() => SwitchAsync(!AppSettings.EnablePac);
 
-    private void SelectProfileAsync(string id)
+    private void SelectProfileAsync(string id, ProxyMode mode)
     {
         AppSettings.DefaultProfileId = id;
+        AppSettings.DefaultProfileMode = mode;
         SwitchAsync(true);
     }
 
@@ -337,11 +348,12 @@ public partial class TrayAppContext : ApplicationContext
             return;
 
         view.ApplyEnablePac(desired);
+        var pendingMode = ProxyProfileManager.DefaultMode;
         view.UpdateProxyStatus(new ProxyStatus
         {
-            PacUrl = desired ? ProxyProfileManager.DefaultProfile?.ResolvedEndpoint() : null,
+            PacUrl = desired ? ProxyProfileManager.DefaultProfile?.EndpointFor(pendingMode) : null,
             State = desired
-                ? (ProxyProfileManager.DefaultProfile is { IsPac: false } ? PacState.Manual : PacState.Enabled)
+                ? (pendingMode == ProxyMode.Manual ? PacState.Manual : PacState.Enabled)
                 : PacState.Disabled
         });
 
@@ -402,7 +414,7 @@ public partial class TrayAppContext : ApplicationContext
             if (profile == null)
                 return Localization.Get("Msg_NoProfileAvailable");
 
-            try { ProxyManager.ApplyProfile(profile); }
+            try { ProxyManager.ApplyProfile(profile, AppSettings.DefaultProfileMode); }
             catch (Exception ex)
             {
                 Exception("Apply proxy failed", ex);

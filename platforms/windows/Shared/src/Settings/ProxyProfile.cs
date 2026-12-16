@@ -3,6 +3,13 @@ using System.Text.Json.Serialization;
 
 namespace Shared.Settings;
 
+/// <summary>How a profile is applied to the system.</summary>
+public enum ProxyMode
+{
+    Pac,
+    Manual,
+}
+
 /// <summary>
 /// One switchable proxy profile.
 /// Both <see cref="PacUrl"/> and <see cref="ManualProxy"/> are stored independently.
@@ -40,6 +47,25 @@ public sealed class ProxyProfile
     /// <summary>True when PacUrl is set (PAC takes precedence over Manual when both are filled).</summary>
     [JsonIgnore]
     public bool IsPac => !string.IsNullOrWhiteSpace(PacUrl);
+
+    [JsonIgnore]
+    public bool HasPac => !string.IsNullOrWhiteSpace(PacUrl);
+
+    [JsonIgnore]
+    public bool HasManual => !string.IsNullOrWhiteSpace(ManualProxy);
+
+    /// <summary>Mode used when the caller expresses no preference (PAC wins when both are set).</summary>
+    [JsonIgnore]
+    public ProxyMode NaturalMode => IsPac ? ProxyMode.Pac : ProxyMode.Manual;
+
+    public bool Supports(ProxyMode mode) => mode == ProxyMode.Pac ? HasPac : HasManual;
+
+    /// <summary>The preferred mode when this profile supports it, otherwise <see cref="NaturalMode"/>.</summary>
+    public ProxyMode ResolveMode(ProxyMode? preferred) =>
+        preferred is { } m && Supports(m) ? m : NaturalMode;
+
+    public string EndpointFor(ProxyMode mode) =>
+        (mode == ProxyMode.Pac ? PacUrl : ManualProxy ?? "").Trim();
 
     public string ResolvedEndpoint()
     {

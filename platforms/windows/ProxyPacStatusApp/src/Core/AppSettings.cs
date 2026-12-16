@@ -59,6 +59,23 @@ public static class AppSettings
         set => Set(A.DefaultProfileId, value ?? "", v => A.DefaultProfileId = v);
     }
 
+    /// <summary>Mode chosen for the selected profile; null lets the profile decide.</summary>
+    public static ProxyMode? DefaultProfileMode
+    {
+        get => (A.DefaultProfileMode ?? "").Trim().ToLowerInvariant() switch
+        {
+            "pac" => ProxyMode.Pac,
+            "manual" => ProxyMode.Manual,
+            _ => null,
+        };
+        set => Set(A.DefaultProfileMode ?? "", value switch
+        {
+            ProxyMode.Pac => "pac",
+            ProxyMode.Manual => "manual",
+            _ => "",
+        }, v => A.DefaultProfileMode = v);
+    }
+
     public static LogLevel LogLevel
     {
         get => Enum.TryParse<LogLevel>(A.LogLevel, true, out var level) ? level : LogLevel.Info;

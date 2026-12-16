@@ -26,8 +26,12 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
     private readonly List<ToolStripMenuItem> profileItems = new();
     private readonly List<ToolStripLabel> captionItems = new();
 
+    /// <summary>Menu item payload: which profile, applied in which mode.</summary>
+    private sealed record ProfileTag(string Id, ProxyMode Mode);
+
     private bool pacEnabled;
     private string currentProfileId = "";
+    private ProxyMode currentMode = ProxyMode.Pac;
 
     public event Action? ShowAboutRequested;
     public event Action? ShowDetailsRequested;
@@ -35,7 +39,7 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
     public event Action? ToggleAlwaysOnTopRequested;
     public event Action? ToggleFloatingRequested;
     public event Action? ToggleAutoCheckRequested;
-    public event Action<string>? DefaultProfileSelected;
+    public event Action<string, ProxyMode>? DefaultProfileSelected;
     public event Action? DisablePacRequested;
     public event Action? CheckUpdateRequested;
     public event Action? DnsLeakCheckRequested;
@@ -103,19 +107,21 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
         exitItem = CreateMenuItem(Strings.Menu_Exit, () => ExitRequested?.Invoke());
         profilesEndSeparator = new ToolStripSeparator();
 
-        menu.Items.Add(aboutItem);
-        menu.Items.Add(new ToolStripSeparator());
+        // Order follows the macOS menu and common tray convention: proxy selection (profiles are inserted
+        // before "Off"), tools, view options, updates, then Settings / About, and Exit last.
         menu.Items.Add(offItem);
         menu.Items.Add(profilesEndSeparator);
         menu.Items.Add(showDetailsItem);
         menu.Items.Add(dnsLeakItem);
-        menu.Items.Add(alwaysOnTopItem);
+        menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(floatingItem);
+        menu.Items.Add(alwaysOnTopItem);
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(checkUpdatesItem);
         menu.Items.Add(autoCheckItem);
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(settingsItem);
+        menu.Items.Add(aboutItem);
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(exitItem);
 
@@ -136,7 +142,10 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
     private void RefreshChecks()
     {
         foreach (var item in profileItems)
-            item.Checked = pacEnabled && (item.Tag as string)?.Equals(currentProfileId) == true;
+            item.Checked = pacEnabled
+                           && item.Tag is ProfileTag tag
+                           && tag.Id.Equals(currentProfileId)
+                           && tag.Mode == currentMode;
         offItem.Checked = !pacEnabled;
     }
 
@@ -158,9 +167,10 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
         floatingForm.Visible = visible;
     }
 
-    public void ApplyDefaultProfile(string profileId)
+    public void ApplyDefaultProfile(string profileId, ProxyMode mode)
     {
         currentProfileId = profileId;
+        currentMode = mode;
         RefreshChecks();
         floatingForm.SetCurrentProfile(profileId);
     }
@@ -221,16 +231,17 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
         }
         captionItems.Clear();
 
-        // PAC profiles first, then manual ones, like the macOS menu. Captions only when both kinds exist.
-        var pacProfiles = profiles.Where(kv => kv.Value.IsPac).ToList();
-        var manualProfiles = profiles.Where(kv => !kv.Value.IsPac).ToList();
+        // PAC entries first, then manual ones, like the macOS menu. A profile that has both a PAC URL and a
+        // manual proxy is listed in both sections. Captions only when both kinds exist.
+        var pacProfiles = profiles.Where(kv => kv.Value.HasPac).ToList();
+        var manualProfiles = profiles.Where(kv => kv.Value.HasManual).ToList();
         bool showCaptions = pacProfiles.Count > 0 && manualProfiles.Count > 0;
 
         int insertAt = menu.Items.IndexOf(offItem);
-        foreach (var (caption, group) in new[]
+        foreach (var (caption, group, mode) in new[]
                  {
-                     (Strings.Menu_Section_Pac, pacProfiles),
-                     (Strings.Menu_Section_Manual, manualProfiles),
+                     (Strings.Menu_Section_Pac, pacProfiles, ProxyMode.Pac),
+                     (Strings.Menu_Section_Manual, manualProfiles, ProxyMode.Manual),
                  })
         {
             if (group.Count == 0) continue;
@@ -248,10 +259,10 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
                 var invalid = ProfileValidator.Validate(kv.Value);
 
                 var item = CreateMenuItem(kv.Value.Name.Length > 0 ? kv.Value.Name : profileId);
-                item.Tag = profileId;
+                item.Tag = new ProfileTag(profileId, mode);
                 item.Enabled = invalid == null;
-                item.ToolTipText = invalid ?? kv.Value.ResolvedEndpoint();
-                item.Click += (_, _) => DefaultProfileSelected?.Invoke(profileId);
+                item.ToolTipText = invalid ?? kv.Value.EndpointFor(mode);
+                item.Click += (_, _) => DefaultProfileSelected?.Invoke(profileId, mode);
 
                 menu.Items.Insert(insertAt++, item);
                 profileItems.Add(item);

@@ -129,8 +129,8 @@ Profile_Field_PacUrlFull	PAC URL (auto proxy)	PAC 地址（自动代理）	PAC �
 Profile_Field_WinHttp	WinHTTP proxy	WinHTTP 代理	WinHTTP 代理	WinHTTP プロキシ
 Profile_Hint_Dns	Optional IP address. Empty = DNS is not changed.	可选 IP 地址。留空 = 不修改 DNS。	可选 IP 位址。留空 = 不修改 DNS。	任意の IP アドレス。空の場合は DNS を変更しません。
 Profile_Hint_Id	Fixed after saving.	保存后不可更改。	儲存后不可更改。	保存後は固定されます。
-Profile_Hint_Manual	Optional host:port. Used when the PAC URL is empty.	可选 host:port。PAC 地址留空时使用。	可选 host:port。PAC 位址留空时使用。	任意の host:port。PAC URL が空のときに使用されます。
-Profile_Hint_Pac	Optional absolute http(s) PAC URL. When set, this profile applies as PAC.	可选的绝对 http(s) PAC 地址。填写后，此配置将使用 PAC。	可选的绝对 http(s) PAC 位址。填写后，此設定檔将使用 PAC。	任意の絶対 http(s) PAC URL。設定するとこのプロファイルは PAC として適用されます。
+Profile_Hint_Manual	Optional host:port. Shown in the Manual section of the menu; fill both fields to offer both.	可选 host:port。PAC 地址留空时使用。	可选 host:port。PAC 位址留空时使用。	任意の host:port。PAC URL が空のときに使用されます。
+Profile_Hint_Pac	Optional absolute http(s) PAC URL. Shown in the Automatic (PAC) section of the menu.	可选的绝对 http(s) PAC 地址。填写后，此配置将使用 PAC。	可选的绝对 http(s) PAC 位址。填写后，此設定檔将使用 PAC。	任意の絶対 http(s) PAC URL。設定するとこのプロファイルは PAC として適用されます。
 Profile_Hint_WinHttp	Optional host:port. Empty = use the Windows (IE) proxy.	可选 host:port。留空 = 使用 Windows（IE）代理。	可选 host:port。留空 = 使用 Windows（IE）代理。	任意の host:port。空の場合は Windows (IE) プロキシを使用。
 Profile_NewName	New profile	新配置	新設定檔	新しいプロファイル
 Profile_TestPac	Test PAC URL	测试 PAC 地址	測試 PAC 位址	PAC URL をテスト

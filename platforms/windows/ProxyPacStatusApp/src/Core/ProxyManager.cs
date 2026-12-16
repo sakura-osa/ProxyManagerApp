@@ -24,13 +24,13 @@ public static class ProxyManager
         object? ProxyServer,
         object? ProxyOverride);
 
-    public static void ApplyProfile(ProxyProfile profile)
+    public static void ApplyProfile(ProxyProfile profile, ProxyMode? preferred = null)
     {
         var invalid = ProfileValidator.Validate(profile);
         if (invalid != null)
             throw new InvalidOperationException(string.Format(Localization.Get("Msg_ProfileInvalidFormat"), profile?.Name, invalid));
 
-        if (profile.IsPac)
+        if (profile.ResolveMode(preferred) == ProxyMode.Pac)
             ApplyPac(profile);
         else
             ApplyManual(profile);
@@ -41,7 +41,7 @@ public static class ProxyManager
 
     private static void ApplyPac(ProxyProfile profile)
     {
-        string pacUrl = profile.ResolvedEndpoint();
+        string pacUrl = profile.EndpointFor(ProxyMode.Pac);
         string bypass = CurrentBypass();
         int gen = Interlocked.Increment(ref _generation);
 
@@ -67,7 +67,7 @@ public static class ProxyManager
 
     private static void ApplyManual(ProxyProfile profile)
     {
-        string endpoint = profile.ResolvedEndpoint();
+        string endpoint = profile.EndpointFor(ProxyMode.Manual);
         string bypass = CurrentBypass();
         int gen = Interlocked.Increment(ref _generation);
 

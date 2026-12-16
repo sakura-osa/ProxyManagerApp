@@ -415,10 +415,10 @@
     <value>Manual proxy</value>
   </data>
   <data name="Profile_Hint_Pac" xml:space="preserve">
-    <value>Optional absolute http(s) PAC URL. When set, this profile applies as PAC.</value>
+    <value>Optional absolute http(s) PAC URL. Shown in the Automatic (PAC) section of the menu.</value>
   </data>
   <data name="Profile_Hint_Manual" xml:space="preserve">
-    <value>Optional host:port. Used when the PAC URL is empty.</value>
+    <value>Optional host:port. Shown in the Manual section of the menu; fill both fields to offer both.</value>
   </data>
   <data name="Profile_Validation_Missing" xml:space="preserve">
     <value>Profile is missing.</value>

@@ -28,6 +28,8 @@ public sealed class AppSettingsSnapshot
     public static string ActiveProfileSignature()
     {
         var p = ProxyProfileManager.DefaultProfile;
-        return p == null ? "" : $"{p.Kind}|{p.ResolvedEndpoint()}|{p.WinHttpProxy}|{p.Dns}";
+        if (p == null) return "";
+        var mode = ProxyProfileManager.DefaultMode;
+        return $"{mode}|{p.EndpointFor(mode)}|{p.WinHttpProxy}|{p.Dns}";
     }
 }
