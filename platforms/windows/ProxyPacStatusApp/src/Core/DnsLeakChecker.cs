@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Sockets;
@@ -32,6 +33,10 @@ public static class DnsLeakChecker
 
     private sealed record Resolver(string Ip, string Country, string Org);
 
+    /// <summary>
+    /// Tries the selected site first, then the other API-backed sites, each limited to 15 s, so one unreachable
+    /// service cannot make the whole check fail or hang. Cancelling <paramref name="ct"/> throws.
+    /// </summary>
     public static async Task<Result> RunAsync(string? blacklist = null, CancellationToken ct = default)
     {
         string bl = string.IsNullOrWhiteSpace(blacklist) ? DefaultBlacklist : blacklist;
@@ -41,49 +46,60 @@ public static class DnsLeakChecker
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        var site = DnsLeakSites.ForQuickCheck();
-        try
+        var failures = new List<string>();
+        foreach (var site in DnsLeakSites.QuickCheckOrder())
         {
-            using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            cts.CancelAfter(TimeSpan.FromSeconds(30));
-
-            List<Resolver> resolvers = site.Engine switch
+            ct.ThrowIfCancellationRequested();
+            try
             {
-                DnsLeakEngine.DnsCheckTools => await DetectDnsCheckToolsAsync(cts.Token),
-                DnsLeakEngine.IpLeak => await DetectIpLeakAsync(cts.Token),
-                _ => await DetectBashWsAsync(cts.Token),
-            };
-            if (resolvers.Count == 0)
-                throw new InvalidOperationException($"{site.Name} did not report any DNS resolver.");
+                using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                cts.CancelAfter(TimeSpan.FromSeconds(15));
 
-            var matched = terms
-                .Where(t => resolvers.Any(r => TermMatches($"{r.Country} {r.Org}", t)))
-                .ToList();
-            bool leak = matched.Count > 0;
-            return new Result
+                List<Resolver> resolvers = site.Engine switch
+                {
+                    DnsLeakEngine.DnsCheckTools => await DetectDnsCheckToolsAsync(cts.Token),
+                    DnsLeakEngine.IpLeak => await DetectIpLeakAsync(cts.Token),
+                    _ => await DetectBashWsAsync(cts.Token),
+                };
+                if (resolvers.Count == 0)
+                    throw new InvalidOperationException("no DNS resolver was reported");
+
+                var matched = terms
+                    .Where(t => resolvers.Any(r => TermMatches($"{r.Country} {r.Org}", t)))
+                    .ToList();
+                bool leak = matched.Count > 0;
+                return new Result
+                {
+                    Ran = true,
+                    PossibleLeak = leak,
+                    BlacklistUsed = string.Join(", ", terms),
+                    MatchedTerms = matched,
+                    Summary = leak
+                        ? string.Format(Localization.Get("DnsLeak_Summary_Leak_Format"), string.Join(", ", matched))
+                        : Localization.Get("DnsLeak_Summary_Clear"),
+                    Detail = FormatDetail(site, resolvers, failures),
+                };
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
-                Ran = true,
-                PossibleLeak = leak,
-                BlacklistUsed = string.Join(", ", terms),
-                MatchedTerms = matched,
-                Summary = leak
-                    ? string.Format(Localization.Get("DnsLeak_Summary_Leak_Format"), string.Join(", ", matched))
-                    : Localization.Get("DnsLeak_Summary_Clear"),
-                Detail = FormatDetail(site, resolvers),
-            };
+                throw;
+            }
+            catch (Exception ex)
+            {
+                Exception("DnsLeakChecker", ex);
+                failures.Add($"{site.Name}: {(ex is OperationCanceledException ? "timed out" : ex.Message)}");
+            }
         }
-        catch (Exception ex)
+
+        return new Result
         {
-            Exception("DnsLeakChecker", ex);
-            return new Result
-            {
-                Ran = false,
-                PossibleLeak = false,
-                BlacklistUsed = string.Join(", ", terms),
-                Summary = string.Format(Localization.Get("DnsLeak_Summary_Failed_Format"), $"{site.Name}: {ex.Message}"),
-                Detail = Localization.Get("DnsLeak_Detail_OpenBrowser"),
-            };
-        }
+            Ran = false,
+            PossibleLeak = false,
+            BlacklistUsed = string.Join(", ", terms),
+            Summary = string.Format(Localization.Get("DnsLeak_Summary_Failed_Format"), failures.LastOrDefault() ?? ""),
+            Detail = string.Join(Environment.NewLine, failures) + Environment.NewLine + Environment.NewLine
+                     + Localization.Get("DnsLeak_Detail_OpenBrowser"),
+        };
     }
 
     /// <summary>Short terms (country codes such as "cn") must match a whole word; longer ones may match anywhere.</summary>
@@ -94,10 +110,12 @@ public static class DnsLeakChecker
         return Regex.IsMatch(haystack, $@"(?<![\p{{L}}\p{{N}}]){Regex.Escape(term)}(?![\p{{L}}\p{{N}}])", RegexOptions.IgnoreCase);
     }
 
-    private static string FormatDetail(DnsLeakSite site, List<Resolver> resolvers)
+    private static string FormatDetail(DnsLeakSite site, List<Resolver> resolvers, List<string> skipped)
     {
         var sb = new StringBuilder();
         sb.AppendLine(site.Name);
+        foreach (var f in skipped)
+            sb.AppendLine($"(skipped {f})");
         sb.AppendLine($"{Localization.Get("DnsLeak_Detail_DnsServers")}:");
         foreach (var r in resolvers)
         {

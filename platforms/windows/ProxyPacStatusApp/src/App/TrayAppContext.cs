@@ -74,6 +74,8 @@ public partial class TrayAppContext : ApplicationContext
         );
     }
 
+    private bool dnsLeakRunning;
+
     private async void RunDnsLeakCheck()
     {
         if (!AppSettings.EnablePac && !RegistryUtils.IsProxyConfigured(out _, out _, out _))
@@ -88,19 +90,34 @@ public partial class TrayAppContext : ApplicationContext
             return;
         }
 
-        view.ShowNotification(Localization.Get("DnsLeak_Title"), Localization.Get("DnsLeak_Running"));
+        if (dnsLeakRunning) return;
+        dnsLeakRunning = true;
 
-        DnsLeakChecker.Result result;
+        using var cts = new CancellationTokenSource();
+        using var progress = new DnsLeakProgressDialog(() => cts.Cancel());
+        progress.Show();
+
+        DnsLeakChecker.Result? result = null;
         try
         {
-            result = await Task.Run(() => DnsLeakChecker.RunAsync(AppSettings.DnsLeakBlacklist));
+            result = await Task.Run(() => DnsLeakChecker.RunAsync(AppSettings.DnsLeakBlacklist, cts.Token), cts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            // cancelled from the progress dialog: nothing to show
         }
         catch (Exception ex)
         {
             MessageBox.Show(ex.Message, Localization.Get("DnsLeak_Title"), MessageBoxButtons.OK, MessageBoxIcon.Error);
-            return;
+        }
+        finally
+        {
+            progress.Finished = true;
+            progress.Close();
+            dnsLeakRunning = false;
         }
 
+        if (result == null) return;
         using var dialog = new DnsLeakResultDialog(result);
         dialog.ShowDialog();
     }

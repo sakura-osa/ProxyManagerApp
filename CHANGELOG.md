@@ -1,19 +1,22 @@
 # Changelog
 
 ## [v0.0.5] - 2026-12-16
-### Changed
-- Tray/floating menu order on both platforms: proxy selection, tools (details, DNS leak test), view options (floating window, always on top), updates, Settings / About, then Exit. On Windows, About moved from the top to next to Settings.
-- The quick DNS leak check now lists the DNS resolvers the selected site actually saw (ipleak.net, dnscheck.tools or bash.ws; other sites fall back to bash.ws) instead of looking up the exit IP, and matches the blacklist against each resolver's country and network owner. Short blacklist terms such as `cn` now match whole words only.
-
-### Removed
-- macOS: "Refresh status" menu item. The menu already refreshes the status every time it opens and after every action; the refresh buttons in the main window remain.
 
 ### Added
 - DNS leak test site drop-down on both platforms: BrowserLeaks, ipleak.net, dnscheck.tools, DNSLeakTest.com, dnsleaktest.org, DNSLeak.com and bash.ws, or a custom URL. The selected page is used by the interactive test (and by the in-app page on macOS).
 
+### Changed
+- Tray/floating menu order on both platforms: proxy selection, tools (details, DNS leak test), view options (floating window, always on top), updates, Settings / About, then Exit. On Windows, About moved from the top to next to Settings.
+- The quick DNS leak check now lists the DNS resolvers the selected site actually saw (ipleak.net, dnscheck.tools or bash.ws; other sites fall back to bash.ws) instead of looking up the exit IP, and matches the blacklist against each resolver's country and network owner. Short blacklist terms such as `cn` now match whole words only.
+- The quick DNS leak check tries the other API-backed sites when the selected one fails or takes longer than 15 s, and can be cancelled: a Cancel button on the progress window (Windows) and in the check window (macOS).
+
 ### Fixed
+- macOS: the DNS Leak tab no longer waits forever for a test page that never finishes loading; it has a Cancel button and gives up after 45 s.
+- Windows: build error for `RegionInfo` (missing `System.Globalization` using).
 - Windows: manual (non-PAC) proxy can now be selected from the tray/floating menu. A profile that has both a PAC URL and a manual proxy is listed in both sections and applies the chosen mode (the choice is remembered).
 
+### Removed
+- macOS: "Refresh status" menu item. The menu already refreshes the status every time it opens and after every action; the refresh buttons in the main window remain.
 
 ## [v0.0.4] - 2026-12-15
 

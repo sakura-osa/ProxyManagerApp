@@ -47,11 +47,16 @@ enum DnsLeakSites {
         return all.first { normalize($0.url) == n }
     }
 
-    /// Site the quick check talks to: the selected one when it has an API, otherwise bash.ws.
+    /// Sites the quick check tries, in order: the selected one when it has an API, then the other API-backed sites.
+    /// ipleak.net goes last because it needs a direct (proxy-free) connection.
     /// The selected page is still what the web view loads and what "open in browser" opens.
-    static func quickCheckSite(forURL url: String) -> DnsLeakSite {
-        if let site = find(url: url), site.engine != .none { return site }
-        return all.first { $0.engine == .bashWs }!
+    static func quickCheckOrder(forURL url: String) -> [DnsLeakSite] {
+        var order: [DnsLeakSite] = []
+        if let site = find(url: url), site.engine != .none { order.append(site) }
+        for engine in [DnsLeakEngine.bashWs, .dnsCheckTools, .ipLeak] where !order.contains(where: { $0.engine == engine }) {
+            if let site = all.first(where: { $0.engine == engine }) { order.append(site) }
+        }
+        return order
     }
 }
 
@@ -76,7 +81,7 @@ enum DnsLeakError: LocalizedError {
 /// which resolver asked. The lookups use the system resolver on purpose (that is what is being tested), never the proxy.
 enum DnsLeakEngines {
     static func detect(site: DnsLeakSite) async throws -> [DnsResolver] {
-        try await withTimeout(30) { () async throws -> [DnsResolver] in
+        try await withTimeout(15) { () async throws -> [DnsResolver] in
             switch site.engine {
             case .dnsCheckTools: return try await dnsCheckTools()
             case .ipLeak: return try await ipLeak()
@@ -223,18 +228,25 @@ enum DnsLeakEngines {
         }
     }
 
-    /// getaddrinfo blocks, so it runs on a dispatch queue instead of the cooperative thread pool.
+    /// getaddrinfo blocks and cannot be interrupted, so it runs on a dispatch queue and cancelling the task
+    /// (or the timeout) simply stops waiting for it.
     private static func lookup(_ host: String) async {
-        await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
-            DispatchQueue.global(qos: .userInitiated).async {
-                var hints = addrinfo()
-                hints.ai_socktype = SOCK_STREAM
-                var result: UnsafeMutablePointer<addrinfo>?
-                if getaddrinfo(host, nil, &hints, &result) == 0, let result {
-                    freeaddrinfo(result)
+        let gate = ResumeOnce()
+        await withTaskCancellationHandler {
+            await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
+                gate.set(c)
+                DispatchQueue.global(qos: .userInitiated).async {
+                    var hints = addrinfo()
+                    hints.ai_socktype = SOCK_STREAM
+                    var result: UnsafeMutablePointer<addrinfo>?
+                    if getaddrinfo(host, nil, &hints, &result) == 0, let result {
+                        freeaddrinfo(result)
+                    }
+                    gate.finish()
                 }
-                c.resume()
             }
+        } onCancel: {
+            gate.finish()
         }
     }
 
@@ -304,4 +316,31 @@ private actor AddressCollector {
     private var ips: [String] = []
     func add(_ ip: String) { if !ips.contains(ip) { ips.append(ip) } }
     func all() -> [String] { ips }
+}
+
+/// Resumes a continuation exactly once, from whichever of "work finished" or "cancelled" happens first.
+private final class ResumeOnce: @unchecked Sendable {
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<Void, Never>?
+    private var done = false
+
+    func set(_ c: CheckedContinuation<Void, Never>) {
+        lock.lock()
+        if done {
+            lock.unlock()
+            c.resume()
+        } else {
+            continuation = c
+            lock.unlock()
+        }
+    }
+
+    func finish() {
+        lock.lock()
+        let c = continuation
+        continuation = nil
+        done = true
+        lock.unlock()
+        c?.resume()
+    }
 }

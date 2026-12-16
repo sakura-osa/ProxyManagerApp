@@ -642,6 +642,18 @@ enum L10n {
             .traditionalChinese: "如果結果中出現黑名單國家或地區，則會回報可能洩漏。",
             .japanese: "結果にブラックリスト対象の国または地域が含まれる場合、DNSリークの可能性があると判定します。"
         ],
+        "dns_test_cancelled": [
+            .english: "Test stopped.",
+            .simplifiedChinese: "测试已停止。",
+            .traditionalChinese: "測試已停止。",
+            .japanese: "テストを停止しました。"
+        ],
+        "dns_test_timeout": [
+            .english: "The test page did not finish loading in time. Try another test site.",
+            .simplifiedChinese: "测试页面未能在规定时间内加载完成。请尝试其他测试网站。",
+            .traditionalChinese: "測試頁面未能在時限內載入完成。請嘗試其他測試網站。",
+            .japanese: "テストページの読み込みが時間内に完了しませんでした。別のテストサイトをお試しください。"
+        ],
         "dns_custom_url": [
             .english: "Custom URL…",
             .simplifiedChinese: "自定义网址…",

@@ -49,14 +49,18 @@ public static class DnsLeakSites
     }
 
     /// <summary>
-    /// Site the quick check talks to: the selected one when it has an API, otherwise bash.ws.
+    /// Sites the quick check tries, in order: the selected one when it has an API, then the other API-backed sites.
+    /// ipleak.net goes last because it needs a direct (proxy-free) connection.
     /// The selected page is still what "open the interactive test" opens.
     /// </summary>
-    public static DnsLeakSite ForQuickCheck()
+    public static IReadOnlyList<DnsLeakSite> QuickCheckOrder()
     {
-        var selected = FindByUrl(AppSettings.DnsLeakTestUrl);
-        return selected is { Engine: not DnsLeakEngine.None }
-            ? selected
-            : All.First(s => s.Engine == DnsLeakEngine.BashWs);
+        var order = new List<DnsLeakSite>();
+        if (FindByUrl(AppSettings.DnsLeakTestUrl) is { Engine: not DnsLeakEngine.None } selected)
+            order.Add(selected);
+        foreach (var engine in new[] { DnsLeakEngine.BashWs, DnsLeakEngine.DnsCheckTools, DnsLeakEngine.IpLeak })
+            if (!order.Any(s => s.Engine == engine))
+                order.Add(All.First(s => s.Engine == engine));
+        return order;
     }
 }
