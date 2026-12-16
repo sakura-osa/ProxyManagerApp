@@ -1,18 +1,22 @@
+using System.Net;
 using System.Net.Http.Headers;
+using System.Net.Sockets;
+using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Shared.Lang;
 using Shared.Settings;
 using static Shared.Logging.Logger;
 
 /// <summary>
-/// DNS leak helper ported from macOS ProxySwitcher behavior.
-/// Uses ipleak.net JSON (DNS servers + geo) and a configurable country blacklist.
+/// DNS leak check. A DNS leak test makes this machine resolve unique host names; the test site's authoritative
+/// DNS server records which resolver asked, and that resolver is then compared with the country blacklist.
+/// The lookups use the system resolver on purpose (that is what is being tested), never the proxy.
+/// The site comes from the "Test URL" setting; sites without an API fall back to bash.ws for this quick check.
 /// </summary>
 public static class DnsLeakChecker
 {
-    private const string IpleakJson = "https://ipleak.net/json/";
-
     public static string DefaultBlacklist { get; set; } = "cn, jp, china, japan";
 
     public sealed class Result
@@ -26,6 +30,8 @@ public static class DnsLeakChecker
         public string BrowserLeaksUrl => AppSettings.DnsLeakTestUrl;
     }
 
+    private sealed record Resolver(string Ip, string Country, string Org);
+
     public static async Task<Result> RunAsync(string? blacklist = null, CancellationToken ct = default)
     {
         string bl = string.IsNullOrWhiteSpace(blacklist) ? DefaultBlacklist : blacklist;
@@ -35,32 +41,24 @@ public static class DnsLeakChecker
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
+        var site = DnsLeakSites.ForQuickCheck();
         try
         {
-            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
-            http.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("ProxyManagerApp", "1.0"));
-            http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            cts.CancelAfter(TimeSpan.FromSeconds(30));
 
-            using var resp = await http.GetAsync(IpleakJson, ct);
-            resp.EnsureSuccessStatusCode();
-            string json = await resp.Content.ReadAsStringAsync(ct);
-
-            var haystack = new StringBuilder();
-            var matched = new List<string>();
-
-            using (var doc = JsonDocument.Parse(json))
+            List<Resolver> resolvers = site.Engine switch
             {
-                FlattenJson(doc.RootElement, haystack);
-            }
+                DnsLeakEngine.DnsCheckTools => await DetectDnsCheckToolsAsync(cts.Token),
+                DnsLeakEngine.IpLeak => await DetectIpLeakAsync(cts.Token),
+                _ => await DetectBashWsAsync(cts.Token),
+            };
+            if (resolvers.Count == 0)
+                throw new InvalidOperationException($"{site.Name} did not report any DNS resolver.");
 
-            string text = haystack.ToString();
-            foreach (var term in terms)
-            {
-                if (text.Contains(term, StringComparison.OrdinalIgnoreCase))
-                    matched.Add(term);
-            }
-
-            string detail = FormatDetail(json);
+            var matched = terms
+                .Where(t => resolvers.Any(r => TermMatches($"{r.Country} {r.Org}", t)))
+                .ToList();
             bool leak = matched.Count > 0;
             return new Result
             {
@@ -71,7 +69,7 @@ public static class DnsLeakChecker
                 Summary = leak
                     ? string.Format(Localization.Get("DnsLeak_Summary_Leak_Format"), string.Join(", ", matched))
                     : Localization.Get("DnsLeak_Summary_Clear"),
-                Detail = detail,
+                Detail = FormatDetail(site, resolvers),
             };
         }
         catch (Exception ex)
@@ -82,74 +80,230 @@ public static class DnsLeakChecker
                 Ran = false,
                 PossibleLeak = false,
                 BlacklistUsed = string.Join(", ", terms),
-                Summary = string.Format(Localization.Get("DnsLeak_Summary_Failed_Format"), ex.Message),
+                Summary = string.Format(Localization.Get("DnsLeak_Summary_Failed_Format"), $"{site.Name}: {ex.Message}"),
                 Detail = Localization.Get("DnsLeak_Detail_OpenBrowser"),
             };
         }
     }
 
-    private static void FlattenJson(JsonElement el, StringBuilder sb)
+    /// <summary>Short terms (country codes such as "cn") must match a whole word; longer ones may match anywhere.</summary>
+    private static bool TermMatches(string haystack, string term)
     {
-        switch (el.ValueKind)
-        {
-            case JsonValueKind.Object:
-                foreach (var p in el.EnumerateObject())
-                {
-                    sb.Append(p.Name).Append('=');
-                    FlattenJson(p.Value, sb);
-                    sb.Append(' ');
-                }
-                break;
-            case JsonValueKind.Array:
-                foreach (var i in el.EnumerateArray())
-                    FlattenJson(i, sb);
-                break;
-            case JsonValueKind.String:
-                sb.Append(el.GetString()).Append(' ');
-                break;
-            case JsonValueKind.Number:
-            case JsonValueKind.True:
-            case JsonValueKind.False:
-                sb.Append(el.ToString()).Append(' ');
-                break;
-        }
+        if (term.Length > 3)
+            return haystack.Contains(term, StringComparison.OrdinalIgnoreCase);
+        return Regex.IsMatch(haystack, $@"(?<![\p{{L}}\p{{N}}]){Regex.Escape(term)}(?![\p{{L}}\p{{N}}])", RegexOptions.IgnoreCase);
     }
 
-    private static string FormatDetail(string json)
+    private static string FormatDetail(DnsLeakSite site, List<Resolver> resolvers)
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine(site.Name);
+        sb.AppendLine($"{Localization.Get("DnsLeak_Detail_DnsServers")}:");
+        foreach (var r in resolvers)
+        {
+            string info = string.Join(", ", new[] { r.Country, r.Org }.Where(s => s.Length > 0));
+            sb.AppendLine(info.Length > 0 ? $"{r.Ip}  [{info}]" : r.Ip);
+        }
+        return sb.ToString().TrimEnd();
+    }
+
+    // ------------------------------------------------------------------ engines
+
+    /// <summary>bash.ws (the backend of the well-known dnsleaktest scripts): id, 10 lookups, JSON result.</summary>
+    private static async Task<List<Resolver>> DetectBashWsAsync(CancellationToken ct)
+    {
+        using var http = NewHttp();
+        string id = (await http.GetStringAsync("https://bash.ws/id", ct)).Trim();
+        if (id.Length == 0 || id.Length > 32 || !id.All(char.IsAsciiLetterOrDigit))
+            throw new InvalidOperationException("bash.ws returned an invalid test id.");
+
+        await ResolveAsync(Enumerable.Range(1, 10).Select(i => $"{i}.{id}.bash.ws"), ct);
+
+        for (int attempt = 0; attempt < 3; attempt++)
+        {
+            string json = await http.GetStringAsync($"https://bash.ws/dnsleak/test/{id}?json", ct);
+            var found = ParseBashWs(json);
+            if (found.Count > 0) return found;
+            await Task.Delay(1000, ct); // the server may still be collecting the queries
+        }
+        return new List<Resolver>();
+    }
+
+    private static List<Resolver> ParseBashWs(string json)
+    {
+        var list = new List<Resolver>();
+        using var doc = JsonDocument.Parse(json);
+        if (doc.RootElement.ValueKind != JsonValueKind.Array) return list;
+        foreach (var el in doc.RootElement.EnumerateArray())
+        {
+            if (Str(el, "type") != "dns") continue;
+            string ip = Str(el, "ip");
+            if (ip.Length == 0) continue;
+            string name = Str(el, "country_name");
+            string code = Str(el, "country");
+            string country = name.Length > 0 && code.Length > 0 && code.Length <= 3 ? $"{name} ({code})" : name;
+            list.Add(new Resolver(ip, country, Str(el, "asn")));
+        }
+        return list;
+    }
+
+    /// <summary>
+    /// dnscheck.tools streams every DNS query that carries our id over a WebSocket; the source address of each
+    /// query is the resolver in use. The names mirror what the site's own page requests.
+    /// </summary>
+    private static async Task<List<Resolver>> DetectDnsCheckToolsAsync(CancellationToken ct)
+    {
+        string id = Random.Shared.NextInt64(0x10000000, 0xffffffff).ToString("x");
+        var seen = new List<string>();
+
+        using var ws = new ClientWebSocket();
+        await ws.ConnectAsync(new Uri($"wss://ws.dnscheck.tools/watch/{id}"), ct);
+
+        var reader = Task.Run(async () =>
+        {
+            var buffer = new byte[8192];
+            try
+            {
+                while (ws.State == WebSocketState.Open)
+                {
+                    using var message = new MemoryStream();
+                    WebSocketReceiveResult r;
+                    do
+                    {
+                        r = await ws.ReceiveAsync(new ArraySegment<byte>(buffer), ct);
+                        message.Write(buffer, 0, r.Count);
+                    } while (!r.EndOfMessage);
+
+                    if (r.MessageType == WebSocketMessageType.Close) break;
+                    try
+                    {
+                        using var doc = JsonDocument.Parse(message.ToArray());
+                        string ip = Str(doc.RootElement, "remoteIp");
+                        if (ip.Length > 0)
+                            lock (seen) { if (!seen.Contains(ip)) seen.Add(ip); }
+                    }
+                    catch (JsonException) { /* ignore a malformed message */ }
+                }
+            }
+            catch (OperationCanceledException) { }
+            catch (WebSocketException) { }
+        }, ct);
+
+        try
+        {
+            await ResolveAsync(new[] { "a", "b", "c", "d" }.Select(p => $"{p}.{id}-nxdomain.test.dnscheck.tools"), ct);
+            await Task.Delay(2000, ct); // let the last notifications arrive
+        }
+        finally
+        {
+            ws.Abort();
+            try { await reader; } catch { /* the reader only ends because of Abort */ }
+        }
+
+        string[] ips;
+        lock (seen) ips = seen.ToArray();
+        using var http = NewHttp();
+        return (await Task.WhenAll(ips.Select(ip => GeoAsync(http, ip, ct)))).ToList();
+    }
+
+    /// <summary>
+    /// ipleak.net answers https://{40 chars}.ipleak.net/dnsdetect/ with the address of the resolver that looked the
+    /// name up. The request must not go through the proxy, otherwise the proxy would do the lookup.
+    /// </summary>
+    private static async Task<List<Resolver>> DetectIpLeakAsync(CancellationToken ct)
+    {
+        using var direct = NewHttp(new HttpClientHandler { UseProxy = false });
+        var probes = Enumerable.Range(0, 3).Select(async _ =>
+        {
+            string body = await direct.GetStringAsync($"https://{MakeSession()}.ipleak.net/dnsdetect/", ct);
+            return ExtractIp(body);
+        }).ToList();
+
+        var ips = (await Task.WhenAll(probes))
+            .Where(ip => !string.IsNullOrEmpty(ip))
+            .Select(ip => ip!)
+            .Distinct()
+            .ToList();
+
+        using var http = NewHttp();
+        return (await Task.WhenAll(ips.Select(ip => GeoAsync(http, ip, ct)))).ToList();
+    }
+
+    private static string MakeSession()
+    {
+        const string alphabet = "abcdefghijklmnopqrstuvwxyz0123456789";
+        var sb = new StringBuilder(40);
+        for (int i = 0; i < 40; i++)
+            sb.Append(alphabet[Random.Shared.Next(alphabet.Length)]);
+        return sb.ToString();
+    }
+
+    /// <summary>The response is a bare address; a JSON object with an "ip" field is accepted as well.</summary>
+    private static string? ExtractIp(string body)
+    {
+        string text = body.Trim();
+        if (IPAddress.TryParse(text, out _)) return text;
+        try
+        {
+            using var doc = JsonDocument.Parse(text);
+            string ip = Str(doc.RootElement, "ip");
+            return IPAddress.TryParse(ip, out _) ? ip : null;
+        }
+        catch (JsonException) { return null; }
+    }
+
+    // ------------------------------------------------------------------ helpers
+
+    /// <summary>Resolves each name with the system resolver. NXDOMAIN and similar failures are expected and ignored.</summary>
+    private static async Task ResolveAsync(IEnumerable<string> hosts, CancellationToken ct)
+    {
+        await Task.WhenAll(hosts.Select(async host =>
+        {
+            try { await Dns.GetHostAddressesAsync(host, ct); }
+            catch (SocketException) { }
+        }));
+    }
+
+    /// <summary>Country and network owner of a resolver address (ipinfo.io, no key).</summary>
+    private static async Task<Resolver> GeoAsync(HttpClient http, string ip, CancellationToken ct)
     {
         try
         {
-            using var doc = JsonDocument.Parse(json);
-            var root = doc.RootElement;
-            var lines = new List<string>();
-
-            if (root.TryGetProperty("ip", out var ip))
-                lines.Add($"{Localization.Get("DnsLeak_Detail_Ip")}: {ip}");
-            if (root.TryGetProperty("country_code", out var cc))
-                lines.Add($"{Localization.Get("DnsLeak_Detail_Country")}: {cc}");
-            if (root.TryGetProperty("country_name", out var cn))
-                lines.Add($"{Localization.Get("DnsLeak_Detail_CountryName")}: {cn}");
-
-            foreach (var name in new[] { "dns_servers", "dns", "resolvers" })
-            {
-                if (root.TryGetProperty(name, out var dns))
-                {
-                    lines.Add($"{Localization.Get("DnsLeak_Detail_DnsServers")}:");
-                    lines.Add(dns.ToString());
-                }
-            }
-
-            if (lines.Count == 0)
-            {
-                string s = json.Length > 2000 ? json[..2000] + "…" : json;
-                return s;
-            }
-            return string.Join(Environment.NewLine, lines);
+            using var doc = JsonDocument.Parse(await http.GetStringAsync($"https://ipinfo.io/{ip}/json", ct));
+            return new Resolver(ip, CountryName(Str(doc.RootElement, "country")), Str(doc.RootElement, "org"));
         }
-        catch
+        catch (OperationCanceledException) { throw; }
+        catch (Exception ex)
         {
-            return json.Length > 1500 ? json[..1500] + "…" : json;
+            Debug($"Geo lookup failed for {ip}: {ex.Message}");
+            return new Resolver(ip, "", "");
         }
+    }
+
+    private static string CountryName(string code)
+    {
+        if (code.Length != 2) return code;
+        try { return $"{new RegionInfo(code.ToUpperInvariant()).EnglishName} ({code.ToUpperInvariant()})"; }
+        catch (ArgumentException) { return code; }
+    }
+
+    private static string Str(JsonElement el, string name)
+    {
+        if (el.ValueKind != JsonValueKind.Object || !el.TryGetProperty(name, out var v)) return "";
+        return v.ValueKind switch
+        {
+            JsonValueKind.String => v.GetString() ?? "",
+            JsonValueKind.Null or JsonValueKind.Undefined => "",
+            _ => v.ToString(),
+        };
+    }
+
+    private static HttpClient NewHttp(HttpMessageHandler? handler = null)
+    {
+        var http = handler == null ? new HttpClient() : new HttpClient(handler);
+        http.Timeout = TimeSpan.FromSeconds(20);
+        http.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("ProxyManagerApp", "1.0"));
+        return http;
     }
 
     public static void OpenInteractiveTest()

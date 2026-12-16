@@ -2,7 +2,7 @@ import SwiftUI
 import AppKit
 import WebKit
 
-// MARK: - Settings tab (in-app WebKit scrape of browserleaks)
+// MARK: - Settings tab (in-app WebKit scrape of the selected test page)
 
 struct DNSLeakTab: View {
     @EnvironmentObject var manager: ProxyManager
@@ -14,6 +14,7 @@ struct DNSLeakTab: View {
     @State private var reloadID = UUID()
     @State private var shouldLoad = false
     @State private var didAutoRun = false
+    @State private var customURL = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -27,8 +28,17 @@ struct DNSLeakTab: View {
                     .foregroundStyle(.secondary)
             }
 
-            TextField(L10n.t("dns_test_url"), text: $settings.dnsLeakTestURL)
-                .textFieldStyle(.roundedBorder)
+            Picker(L10n.t("dns_test_url"), selection: siteSelection) {
+                ForEach(DnsLeakSites.all) { site in
+                    Text(site.name).tag(site.id)
+                }
+                Text(L10n.t("dns_custom_url")).tag(DnsLeakSites.customID)
+            }
+
+            if siteSelection.wrappedValue == DnsLeakSites.customID {
+                TextField(L10n.t("dns_test_url"), text: $settings.dnsLeakTestURL)
+                    .textFieldStyle(.roundedBorder)
+            }
 
             HStack {
                 Text(L10n.t("dns_blacklist"))
@@ -109,11 +119,30 @@ struct DNSLeakTab: View {
         }
         .padding()
         .onAppear {
+            customURL = DnsLeakSites.find(url: settings.dnsLeakTestURL) == nil
             // Auto-run once when switching to this tab (original behavior).
             guard !didAutoRun else { return }
             didAutoRun = true
             startTest()
         }
+    }
+
+    /// Picker value: a catalog site, or "custom" when the stored URL is not in the catalog (or custom was picked).
+    private var siteSelection: Binding<String> {
+        Binding(
+            get: {
+                if customURL { return DnsLeakSites.customID }
+                return DnsLeakSites.find(url: settings.dnsLeakTestURL)?.id ?? DnsLeakSites.customID
+            },
+            set: { id in
+                if let site = DnsLeakSites.all.first(where: { $0.id == id }) {
+                    customURL = false
+                    settings.dnsLeakTestURL = site.url
+                } else {
+                    customURL = true
+                }
+            }
+        )
     }
 
     private var resultColor: Color {
@@ -240,10 +269,17 @@ enum DnsLeakAnalyzer {
             .filter { !$0.isEmpty }
     }
 
+    /// Short terms (country codes such as "cn") must match a whole word; longer ones may match anywhere.
+    static func matches(_ text: String, term: String) -> Bool {
+        let lower = text.lowercased()
+        if term.count > 3 { return lower.contains(term) }
+        let pattern = "(?<![\\p{L}\\p{N}])" + NSRegularExpression.escapedPattern(for: term) + "(?![\\p{L}\\p{N}])"
+        return lower.range(of: pattern, options: .regularExpression) != nil
+    }
+
     static func match(pageText: String, blacklist: String) -> (Bool, [String]) {
-        let lower = pageText.lowercased()
         let terms = parseBlacklist(blacklist)
-        let matched = terms.filter { lower.contains($0) }
+        let matched = terms.filter { matches(pageText, term: $0) }
         return (!matched.isEmpty, matched)
     }
 }
@@ -258,54 +294,43 @@ enum DnsLeakChecker {
     }
 
     static func run() async -> Result {
-        let blacklist = await MainActor.run { AppSettings.shared.dnsLeakBlacklist }
-        let terms = DnsLeakAnalyzer.parseBlacklist(blacklist)
-
-        guard let url = URL(string: "https://ipleak.net/json/") else {
-            return Result(completed: false, possibleLeak: false, summary: L10n.t("dns_api_invalid_url"), detail: "", blacklistUsed: blacklist)
+        let (blacklist, testURL) = await MainActor.run {
+            (AppSettings.shared.dnsLeakBlacklist, AppSettings.shared.dnsLeakTestURL)
         }
+        let terms = DnsLeakAnalyzer.parseBlacklist(blacklist)
+        let site = DnsLeakSites.quickCheckSite(forURL: testURL)
 
         do {
-            var req = URLRequest(url: url)
-            req.setValue(AppBrand.name, forHTTPHeaderField: "User-Agent")
-            req.timeoutInterval = 20
-            let (data, response) = try await URLSession.shared.data(for: req)
-            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-            guard status == 200 else {
-                return Result(
-                    completed: false,
-                    possibleLeak: false,
-                    summary: L10n.t("dns_http_error") + "\(status)",
-                    detail: L10n.t("dns_http_error") + "\(status)",
-                    blacklistUsed: blacklist
-                )
+            let resolvers = try await DnsLeakEngines.detect(site: site)
+            guard !resolvers.isEmpty else {
+                throw DnsLeakError.message(L10n.f("dns_no_resolvers", site.name))
             }
 
-            let text = String(data: data, encoding: .utf8) ?? ""
-            var haystack = text.lowercased()
-            if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
-                let keys = ["country_code", "country_name", "country", "region", "city", "isp"]
-                let parts = keys.compactMap { json[$0].map { "\($0)" } }
-                if !parts.isEmpty {
-                    haystack = parts.joined(separator: " ").lowercased()
-                }
+            let matched = terms.filter { term in
+                resolvers.contains { DnsLeakAnalyzer.matches("\($0.country) \($0.org)", term: term) }
             }
-
-            let matched = terms.filter { haystack.contains($0) }
             let leak = !matched.isEmpty
-            let summary = leak ? L10n.t("dns_result_leak_detail") : L10n.t("dns_result_clear_detail")
-            let detail: String
-            if matched.isEmpty {
-                detail = haystack.count > 400 ? String(haystack.prefix(400)) + "…" : haystack
-            } else {
-                detail = L10n.t("dns_matched_terms") + matched.joined(separator: ", ")
+
+            var lines: [String] = []
+            if leak { lines.append(L10n.t("dns_matched_terms") + matched.joined(separator: ", ")) }
+            lines.append(L10n.f("dns_check_source", site.name))
+            for r in resolvers {
+                let info = [r.country, r.org].filter { !$0.isEmpty }.joined(separator: ", ")
+                lines.append(info.isEmpty ? r.ip : "\(r.ip)  [\(info)]")
             }
-            return Result(completed: true, possibleLeak: leak, summary: summary, detail: detail, blacklistUsed: blacklist)
+
+            return Result(
+                completed: true,
+                possibleLeak: leak,
+                summary: leak ? L10n.t("dns_result_leak_detail") : L10n.t("dns_result_clear_detail"),
+                detail: lines.joined(separator: "\n"),
+                blacklistUsed: blacklist
+            )
         } catch {
             return Result(
                 completed: false,
                 possibleLeak: false,
-                summary: error.localizedDescription,
+                summary: "\(site.name): \(error.localizedDescription)",
                 detail: "",
                 blacklistUsed: blacklist
             )
