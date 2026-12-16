@@ -19,10 +19,10 @@
     <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
 
     <!-- Version comes only from platforms/windows/Directory.Build.props → repo root VERSION -->
-    <Company>Greatever Corp</Company>
+    <Company>Sakura</Company>
     <Product>ProxyManagerApp</Product>
     <Description>Cross-platform proxy manager for Windows</Description>
-    <Copyright>© 2026 Greatever Corp</Copyright>
+    <Copyright>© 2026 Sakura</Copyright>
     <Configuration Condition="'$(Configuration)'==''">Release</Configuration>
     <ApplicationIcon>src\Resources\icons\app.ico</ApplicationIcon>
   </PropertyGroup>

@@ -8,10 +8,10 @@
     <Nullable>enable</Nullable>
 
     <!-- Version from Directory.Build.props → repo root VERSION -->
-    <Company>Greatever Corp</Company>
+    <Company>Sakura</Company>
     <Product>ProxyManagerApp Shared</Product>
     <Description>Shared libraries for ProxyManagerApp</Description>
-    <Copyright>© 2026 Greatever Corp</Copyright>
+    <Copyright>© 2026 Sakura</Copyright>
     <Configuration Condition="'$(Configuration)'==''">Release</Configuration>
     <InvariantGlobalization>false</InvariantGlobalization>
   </PropertyGroup>

@@ -16,7 +16,7 @@
     <FileVersion Condition="'$(FileVersion)' == ''">$(_VersionCore).0</FileVersion>
     <AssemblyVersion Condition="'$(AssemblyVersion)' == ''">$(_VersionCore).0</AssemblyVersion>
     <Product Condition="'$(Product)' == ''">ProxyManagerApp</Product>
-    <Company Condition="'$(Company)' == ''">Greatever Corp</Company>
-    <Copyright Condition="'$(Copyright)' == ''">© 2026 Greatever Corp</Copyright>
+    <Company Condition="'$(Company)' == ''">Sakura</Company>
+    <Copyright Condition="'$(Copyright)' == ''">© 2026 Sakura</Copyright>
   </PropertyGroup>
 </Project>
