@@ -22,9 +22,11 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
     private ToolStripMenuItem checkUpdatesItem = null!;
     private ToolStripMenuItem exitItem = null!;
     private ToolStripMenuItem? settingsItem;
+    private ToolStripSeparator profilesOffSeparator = null!;
     private ToolStripSeparator profilesEndSeparator = null!;
     private readonly List<ToolStripMenuItem> profileItems = new();
     private readonly List<ToolStripLabel> captionItems = new();
+    private readonly List<ToolStripSeparator> profileGroupSeparators = new();
 
     /// <summary>Menu item payload: which profile, applied in which mode.</summary>
     private sealed record ProfileTag(string Id, ProxyMode Mode);
@@ -105,11 +107,12 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
         settingsItem = CreateMenuItem(Strings.Menu_Settings, () => SettingsRequested?.Invoke());
         checkUpdatesItem = CreateMenuItem(Strings.Menu_CheckForUpdates, () => CheckUpdateRequested?.Invoke());
         exitItem = CreateMenuItem(Strings.Menu_Exit, () => ExitRequested?.Invoke());
+        profilesOffSeparator = new ToolStripSeparator { Visible = false };
         profilesEndSeparator = new ToolStripSeparator();
 
-        // Order follows the macOS menu and common tray convention: proxy selection (profiles are inserted
-        // before "Off"), tools, view options, updates, then Settings / About, and Exit last.
+        // Keep the PAC/manual profiles visible like macOS, with Off after the profile groups.
         menu.Items.Add(offItem);
+        menu.Items.Insert(0, profilesOffSeparator);
         menu.Items.Add(profilesEndSeparator);
         menu.Items.Add(showDetailsItem);
         menu.Items.Add(dnsLeakItem);
@@ -238,6 +241,12 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
             old.Dispose();
         }
         captionItems.Clear();
+        foreach (var old in profileGroupSeparators)
+        {
+            menu.Items.Remove(old);
+            old.Dispose();
+        }
+        profileGroupSeparators.Clear();
 
         // PAC entries first, then manual ones, like the macOS menu. A profile that has both a PAC URL and a
         // manual proxy is listed in both sections. Captions only when both kinds exist.
@@ -245,7 +254,8 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
         var manualProfiles = profiles.Where(kv => kv.Value.HasManual).ToList();
         bool showCaptions = pacProfiles.Count > 0 && manualProfiles.Count > 0;
 
-        int insertAt = menu.Items.IndexOf(offItem);
+        int insertAt = menu.Items.IndexOf(profilesOffSeparator);
+        bool firstGroup = true;
         foreach (var (caption, group, mode) in new[]
                  {
                      (Strings.Menu_Section_Pac, pacProfiles, ProxyMode.Pac),
@@ -256,6 +266,12 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
 
             if (showCaptions)
             {
+                if (!firstGroup)
+                {
+                    var separator = new ToolStripSeparator();
+                    menu.Items.Insert(insertAt++, separator);
+                    profileGroupSeparators.Add(separator);
+                }
                 var label = new ToolStripLabel(caption) { Enabled = false, Margin = MENU_ITEM_PADDING };
                 menu.Items.Insert(insertAt++, label);
                 captionItems.Add(label);
@@ -284,8 +300,10 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
                 menu.Items.Insert(insertAt++, item);
                 profileItems.Add(item);
             }
+            firstGroup = false;
         }
 
+        profilesOffSeparator.Visible = profileItems.Count > 0;
         RefreshChecks();
         UiFont.ApplyTo(menu, size: 9.5f);
     }

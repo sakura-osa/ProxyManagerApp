@@ -20,7 +20,7 @@ partial class AboutDialog : Form, ILanguageAware
         this.appIcon = appIcon;
         InitializeComponent();
         UiFont.ApplyTo(this);
-        txtProduct.Font = new Font(Font.FontFamily, 18F, FontStyle.Bold);
+        txtProduct.Font = new Font(Font.FontFamily, 16F, FontStyle.Bold);
         LanguageManager.Register(this);
     }
 
