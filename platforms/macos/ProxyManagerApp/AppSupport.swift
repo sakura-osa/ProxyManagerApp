@@ -228,6 +228,18 @@ enum L10n {
             .traditionalChinese: "DNS 洩漏",
             .japanese: "DNS リーク"
         ],
+        "dns_settings_section": [
+            .english: "Test settings",
+            .simplifiedChinese: "测试设置",
+            .traditionalChinese: "測試設定",
+            .japanese: "テスト設定"
+        ],
+        "dns_page_section": [
+            .english: "Test page",
+            .simplifiedChinese: "测试页面",
+            .traditionalChinese: "測試頁面",
+            .japanese: "テストページ"
+        ],
         "default_tab": [
             .english: "Default Settings tab",
             .simplifiedChinese: "默认设置页",
@@ -235,10 +247,10 @@ enum L10n {
             .japanese: "デフォルト設定タブ"
         ],
         "dns_blacklist": [
-            .english: "Blacklist countries (leak if listed)",
-            .simplifiedChinese: "黑名单国家/地区（出现则判定泄漏）",
-            .traditionalChinese: "黑名單國家/地區（出現則判定洩漏）",
-            .japanese: "ブラックリストの国（リストにあればリーク）"
+            .english: "Blacklist regions",
+            .simplifiedChinese: "黑名单地区",
+            .traditionalChinese: "黑名單地區",
+            .japanese: "ブラックリスト地域"
         ],
         "run_dns_test": [
             .english: "DNS Leak Check…",
@@ -373,7 +385,7 @@ enum L10n {
             .japanese: "ログイン時に起動"
         ],
         "auto_update": [
-            .english: "Automatically check for updates",
+            .english: "Auto-check updates",
             .simplifiedChinese: "自动检查更新",
             .traditionalChinese: "自動檢查更新",
             .japanese: "アップデートを自動で確認"
@@ -623,6 +635,42 @@ enum L10n {
             .simplifiedChinese: "在菜单栏中切换 PAC 和手动代理、DNS 及旁路规则。",
             .traditionalChinese: "在選單列切換 PAC 與手動代理、DNS 及旁路規則。",
             .japanese: "メニューバーからPACプロキシと手動プロキシ、DNS、バイパスルールを切り替えます。"
+        ],
+        "show_logs": [
+            .english: "Show Logs",
+            .simplifiedChinese: "查看日志",
+            .traditionalChinese: "檢視記錄",
+            .japanese: "ログを表示"
+        ],
+        "open_config_file": [
+            .english: "Open Config File",
+            .simplifiedChinese: "打开配置文件",
+            .traditionalChinese: "開啟設定檔",
+            .japanese: "設定ファイルを開く"
+        ],
+        "config_open_error_title": [
+            .english: "Unable to Open Config File",
+            .simplifiedChinese: "无法打开配置文件",
+            .traditionalChinese: "無法開啟設定檔",
+            .japanese: "設定ファイルを開けません"
+        ],
+        "config_open_error_message": [
+            .english: "The configuration file could not be created or opened.",
+            .simplifiedChinese: "无法创建或打开配置文件。",
+            .traditionalChinese: "無法建立或開啟設定檔。",
+            .japanese: "設定ファイルを作成または開けませんでした。"
+        ],
+        "logs_open_error_title": [
+            .english: "Unable to Open Log File",
+            .simplifiedChinese: "无法打开日志文件",
+            .traditionalChinese: "無法開啟記錄檔",
+            .japanese: "ログファイルを開けません"
+        ],
+        "logs_open_error_message": [
+            .english: "The ProxyManagerApp log file could not be opened.",
+            .simplifiedChinese: "无法打开 ProxyManagerApp 日志文件。",
+            .traditionalChinese: "無法開啟 ProxyManagerApp 記錄檔。",
+            .japanese: "ProxyManagerAppのログファイルを開けませんでした。"
         ],
         "ok": [
             .english: "OK",

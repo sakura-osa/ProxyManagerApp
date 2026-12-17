@@ -9,6 +9,9 @@ using static Shared.Logging.Logger;
 
 internal static class Program
 {
+    private const string AppMutexName = "Global\\ProxyManagerAppMutex";
+    private const string LegacyExecutableName = "ProxyPacStatusApp.exe";
+    private const string ExecutableName = "ProxyManagerApp.exe";
     private static Mutex? _appMutex;
 
     [STAThread]
@@ -17,9 +20,8 @@ internal static class Program
         // The token protector must be in place before config is first loaded (a v1 token is migrated on load).
         ConfigManager.Protector = new DpapiSecretProtector();
 
-        string mutexName = "Global\\ProxyPacStatusAppMutex";
         bool createdNew;
-        _appMutex = new Mutex(true, mutexName, out createdNew);
+        _appMutex = new Mutex(true, AppMutexName, out createdNew);
         if (!createdNew)
         {
             // Another instance is running: hand the command over to it.
@@ -61,11 +63,19 @@ internal static class Program
         }
 
         Logger.Configure(
-            logDirectory: AppSettings.LogDir,
-            fileName: "ProxyMgr_App",
+            logDirectory: string.IsNullOrWhiteSpace(AppSettings.LogDir)
+                ? ConfigPaths.LogsDir
+                : AppSettings.LogDir,
+            fileName: "ProxyManagerApp",
             logToConsole: true,
             minLevel: AppSettings.LogLevel
         );
+
+        if (TryMigrateLegacyExecutable())
+        {
+            Logger.Flush();
+            return;
+        }
 
         Info("Application started with administrator privileges.");
         ConfigManager.BeginStartup(); // crash-loop guard: reset once the app has run cleanly
@@ -139,6 +149,41 @@ internal static class Program
         try { _appMutex?.ReleaseMutex(); } catch { /* not owned */ }
         try { _appMutex?.Dispose(); } catch { /* ignore */ }
         _appMutex = null;
+    }
+
+    private static bool TryMigrateLegacyExecutable()
+    {
+        string currentPath = Process.GetCurrentProcess().MainModule!.FileName!;
+        if (!Path.GetFileName(currentPath).Equals(LegacyExecutableName, StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        string newPath = Path.Combine(AppContext.BaseDirectory, ExecutableName);
+        try
+        {
+            if (!File.Exists(newPath))
+                File.Copy(currentPath, newPath);
+
+            Info($"Starting renamed application executable: {newPath}");
+            ReleaseMutex();
+            Process.Start(new ProcessStartInfo(newPath) { UseShellExecute = true });
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Error($"Could not start {ExecutableName} from the legacy executable: {ex}");
+            if (_appMutex is null)
+            {
+                bool createdNew;
+                _appMutex = new Mutex(true, AppMutexName, out createdNew);
+                if (!createdNew)
+                {
+                    _appMutex.Dispose();
+                    _appMutex = null;
+                    return true;
+                }
+            }
+            return false;
+        }
     }
 
     private static string QuoteArg(string a) => a.Contains(' ') || a.Contains('"') ? "\"" + a.Replace("\"", "\\\"") + "\"" : a;

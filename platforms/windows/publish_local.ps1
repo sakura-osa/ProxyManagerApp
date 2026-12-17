@@ -24,7 +24,7 @@ if ($RELEASE_VERSION -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') {
 }
 
 
-$AppNames = @("ProxyPacUpdater", "ProxyPacStatusApp")
+$AppNames = @("ProxyPacUpdater", "ProxyManagerApp")
 foreach ($runtime in $Runtimes) {
     $PublishDir = Join-Path $BaseOutputDir "$runtime\publish"
     if (Test-Path $PublishDir) { Remove-Item $PublishDir -Recurse -Force }
@@ -56,6 +56,7 @@ $InstallDir = "C:\\Auto_Tasks"
 Write-Host "`n=== Stopping App ===" -ForegroundColor Cyan
 try {
     # Prefer taskkill so we don't trip Get-Process + net10 type load issues
+    & taskkill.exe /IM ProxyManagerApp.exe /F 2>$null | Out-Null
     & taskkill.exe /IM ProxyPacStatusApp.exe /F 2>$null | Out-Null
     & taskkill.exe /IM ProxyPacUpdater.exe /F 2>$null | Out-Null
     Start-Sleep -Seconds 1
@@ -77,6 +78,10 @@ foreach ($AppName in $AppNames) {
     Copy-Item $DocSource -Destination $DocTarget -Force
     Write-Host "Deployed: $AliasTarget"
 }
+
+$NewApp = Join-Path $InstallDir "ProxyManagerApp.exe"
+$LegacyAlias = Join-Path $InstallDir "ProxyPacStatusApp.exe"
+Copy-Item $NewApp -Destination $LegacyAlias -Force
 
 Write-Host "Deployment completed."
 

@@ -9,7 +9,8 @@ ROOT="$(cd "$(dirname "$0")" && pwd)"
 source "$ROOT/version.env.sh"
 
 # APP_NAME is the SwiftPM product / executable; BUNDLE_NAME is what users see in Finder and in release zips.
-APP_NAME="ProxySwitcher"
+APP_NAME="ProxyManagerApp"
+SOURCE_TARGET="ProxyManagerApp"
 BUNDLE_NAME="ProxyManagerApp"
 BUNDLE_ID="com.sakura-osa.ProxyManagerApp"   # must match ReleaseContract.bundleId (checked by shared/scripts/check_release.py)
 DISPLAY_NAME="ProxyManagerApp"
@@ -76,8 +77,8 @@ ARM64_BINARY=$(build_arch arm64)
 X86_64_BINARY=$(build_arch x86_64)
 
 echo "==> Creating universal binary…"
-# Start from a clean bundle so stale files (and the pre-rename ProxySwitcher.app) never leak into a release.
-rm -rf "$APP_DIR" "$ROOT/$APP_NAME.app"
+# Start from a clean bundle so stale files (and the legacy ProxySwitcher.app) never leak into a release.
+rm -rf "$APP_DIR" "$ROOT/ProxySwitcher.app"
 mkdir -p "$MACOS"
 lipo -create "$ARM64_BINARY" "$X86_64_BINARY" -output "$MACOS/$APP_NAME"
 chmod +x "$MACOS/$APP_NAME"
@@ -137,7 +138,7 @@ echo -n "APPL????" > "$CONTENTS/PkgInfo"
 # Status icons (icons/...) and AppIcon.icns are plain files in Contents/Resources, read through
 # Bundle.main (see IconStore.swift). They must NOT be SwiftPM resources: that generates Bundle.module,
 # which calls fatalError() at launch because the resource bundle is never part of this .app.
-RESOURCES_SRC="$ROOT/$APP_NAME/Resources"
+RESOURCES_SRC="$ROOT/$SOURCE_TARGET/Resources"
 RESOURCES_DST="$CONTENTS/Resources"
 
 verify_bundle_icons() {

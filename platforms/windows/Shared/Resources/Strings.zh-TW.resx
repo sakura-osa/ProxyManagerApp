@@ -36,6 +36,15 @@
   <data name="About_Version" xml:space="preserve">
     <value>版本</value>
   </data>
+  <data name="About_ShowLogs" xml:space="preserve">
+    <value>檢視記錄</value>
+  </data>
+  <data name="About_OpenConfig" xml:space="preserve">
+    <value>開啟設定檔</value>
+  </data>
+  <data name="About_ReleaseNotes" xml:space="preserve">
+    <value>版本說明</value>
+  </data>
 
   <data name="AppName" xml:space="preserve">
     <value>ProxyManagerApp</value>

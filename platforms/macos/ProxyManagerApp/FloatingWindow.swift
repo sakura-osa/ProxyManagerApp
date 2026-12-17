@@ -89,15 +89,31 @@ struct FloatingStatusView: View {
         .background(Capsule().fill(manager.floatingColor))
         .help("\(title): \(manager.floatingStateText)")
         .contextMenu {
-            ForEach(manager.profiles.filter { $0.kind == .pac }) { profile in
-                profileToggle(profile)
-            }
-            if manager.profiles.contains(where: { $0.kind == .pac }) &&
-                manager.profiles.contains(where: { $0.kind == .manual }) {
-                Divider()
-            }
-            ForEach(manager.profiles.filter { $0.kind == .manual }) { profile in
-                profileToggle(profile)
+            let pacProfiles = manager.profiles.filter { $0.kind == .pac }
+            let manualProfiles = manager.profiles.filter { $0.kind == .manual }
+
+            if !pacProfiles.isEmpty && !manualProfiles.isEmpty {
+                Section {
+                    ForEach(pacProfiles) { profile in
+                        profileToggle(profile)
+                    }
+                } header: {
+                    Text(L10n.t("section_auto"))
+                }
+                Section {
+                    ForEach(manualProfiles) { profile in
+                        profileToggle(profile)
+                    }
+                } header: {
+                    Text(L10n.t("section_manual"))
+                }
+            } else {
+                ForEach(pacProfiles) { profile in
+                    profileToggle(profile)
+                }
+                ForEach(manualProfiles) { profile in
+                    profileToggle(profile)
+                }
             }
             Divider()
             Button(L10n.t("unset_all_proxies")) {

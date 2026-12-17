@@ -92,7 +92,10 @@ public static class AppSettings
         set
         {
             Set(A.LogDir, value ?? string.Empty, v => A.LogDir = v);
-            Logger.SetLogDirectory(value); // hot switch, no restart
+            Logger.SetLogDirectory(
+                string.IsNullOrWhiteSpace(value)
+                    ? ConfigPaths.LogsDir
+                    : value); // hot switch, no restart
         }
     }
 

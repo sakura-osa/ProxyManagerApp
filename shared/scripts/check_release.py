@@ -46,13 +46,16 @@ def read(rel):
 def text_files():
     try:
         out = subprocess.run(
-            ["git", "-C", str(ROOT), "ls-files"], capture_output=True, text=True, check=True
+            ["git", "-C", str(ROOT), "ls-files", "--cached", "--others", "--exclude-standard"],
+            capture_output=True,
+            text=True,
+            check=True,
         ).stdout.split("\n")
         files = [ROOT / p for p in out if p]
     except (OSError, subprocess.CalledProcessError):
         files = [p for p in ROOT.rglob("*") if p.is_file()]
     for p in files:
-        if p.suffix.lower() in TEXT_SUFFIXES and not (set(p.relative_to(ROOT).parts) & SKIP_DIRS):
+        if p.is_file() and p.suffix.lower() in TEXT_SUFFIXES and not (set(p.relative_to(ROOT).parts) & SKIP_DIRS):
             yield p
 
 
@@ -107,7 +110,7 @@ def check_contract():
     prefix = contract["productName"]
 
     win = read("platforms/windows/Shared/src/Update/ReleaseAssets.cs")
-    mac = read("platforms/macos/ProxySwitcher/ReleaseSupport.swift")
+    mac = read("platforms/macos/ProxyManagerApp/ReleaseSupport.swift")
     wf = read(".github/workflows/release.yml")
 
     # Windows updater
@@ -165,7 +168,7 @@ def strip_swift_comments(text):
 def check_macos_icons():
     """Status/app icons must exist, be real PNGs, and be loaded without SwiftPM resources."""
     mac = ROOT / "platforms" / "macos"
-    res = mac / "ProxySwitcher" / "Resources"
+    res = mac / "ProxyManagerApp" / "Resources"
 
     # 1) SwiftPM resources generate Bundle.module, which fatalErrors at launch inside a hand-built .app.
     package = strip_swift_comments(read("platforms/macos/Package.swift"))
@@ -175,7 +178,7 @@ def check_macos_icons():
         ok("Package.swift declares no SwiftPM resources")
     offenders = [
         str(p.relative_to(ROOT))
-        for p in (mac / "ProxySwitcher").glob("*.swift")
+        for p in (mac / "ProxyManagerApp").glob("*.swift")
         if "Bundle.module" in strip_swift_comments(p.read_text(encoding="utf-8"))
     ]
     (fail if offenders else ok)(
@@ -204,7 +207,7 @@ def check_macos_icons():
         ok("macOS status/app icon assets complete (shared + 3 profile folders, 1x and Retina)")
 
     # 3) Parity: every icon folder the Windows app ships must exist on macOS too.
-    win_icons = ROOT / "platforms" / "windows" / "ProxyPacStatusApp" / "src" / "Resources" / "icons"
+    win_icons = ROOT / "platforms" / "windows" / "ProxyManagerApp" / "src" / "Resources" / "icons"
     if win_icons.is_dir():
         win_folders = sorted(d.name for d in win_icons.iterdir() if d.is_dir())
         missing = [d for d in win_folders if not (res / "icons" / d).is_dir()]
@@ -213,7 +216,7 @@ def check_macos_icons():
             else f"macOS has every Windows icon folder: {win_folders}")
 
     # 4) Built-in profiles must reference folders that exist.
-    manager = read("platforms/macos/ProxySwitcher/ProxyManager.swift")
+    manager = read("platforms/macos/ProxyManagerApp/ProxyManager.swift")
     refs = set(re.findall(r'icon:\s*"([A-Za-z0-9_-]+)"', manager)) | set(
         re.findall(r'"builtin-[a-z-]+":\s*"([A-Za-z0-9_-]+)"', manager))
     bad = sorted(r for r in refs if not (res / "icons" / r).is_dir())
@@ -232,7 +235,7 @@ def resx_keys(path):
 def check_localization():
     """Every key the code uses must exist in every language, on both platforms."""
     # --- macOS: L10n table in AppSupport.swift
-    mac_dir = ROOT / "platforms" / "macos" / "ProxySwitcher"
+    mac_dir = ROOT / "platforms" / "macos" / "ProxyManagerApp"
     support = (mac_dir / "AppSupport.swift").read_text(encoding="utf-8")
     start = support.index("private static let strings")
     table = support[start:support.index("\n    ]\n", start)]

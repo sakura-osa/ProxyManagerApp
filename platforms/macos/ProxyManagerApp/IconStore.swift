@@ -33,7 +33,7 @@ enum ProxyIconState: String, Equatable {
 /// Tray and app icons, with the same lookup policy as the Windows `IconStore`:
 /// the profile's icon folder first (`auto_hosted`, `auto_paid`, `auto_mixed`, ...), then the shared defaults.
 ///
-/// Artwork lives in `ProxySwitcher/Resources` and is copied by `build_app.sh` into
+/// Artwork lives in `ProxyManagerApp/Resources` and is copied by `build_app.sh` into
 /// `<app>/Contents/Resources`:
 ///
 ///     icons/pac_on.png                 shared default (32 px, used on Retina)
@@ -138,7 +138,7 @@ enum IconStore {
     private static func sourceTreeIconRoots() -> [URL] {
         guard var directory = Bundle.main.executableURL?.deletingLastPathComponent() else { return [] }
         for _ in 0..<8 {
-            let candidate = directory.appendingPathComponent("ProxySwitcher/Resources/icons", isDirectory: true)
+            let candidate = directory.appendingPathComponent("ProxyManagerApp/Resources/icons", isDirectory: true)
             if FileManager.default.fileExists(atPath: candidate.path) { return [candidate] }
             directory.deleteLastPathComponent()
         }
@@ -160,7 +160,7 @@ enum IconStore {
     /// Logs each distinct problem once (callers hold the lock through `cached`).
     private static func report(_ message: String) {
         if reported.insert(message).inserted {
-            NSLog("IconStore: %@", message)
+            AppLog.warning("IconStore: \(message)")
         }
     }
 

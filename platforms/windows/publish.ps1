@@ -1,7 +1,7 @@
 
 
 param(
-    [string]$ProjectPath = ".\ProxyPacStatusApp.csproj",
+    [string]$ProjectPath = ".\ProxyManagerApp.csproj",
     [string]$DeployDir = "..\Release",
     [string]$Runtime = "win-x64",
     [string]$Version = "1.0.0"

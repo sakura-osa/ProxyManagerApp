@@ -1,5 +1,18 @@
 # Changelog
 
+## [v0.0.6] - 2026-12-17
+
+### Added
+- About dialogs on Windows and macOS now provide direct links to the app logs and configuration file. macOS writes persistent, rotating log files.
+- macOS tray and floating-window update checks now offer an Install Update action when a verified release package is available.
+
+### Changed
+- Renamed the Windows and macOS application products to **ProxyManagerApp**. Windows releases retain a temporary `ProxyPacStatusApp.exe` compatibility launcher for existing installations.
+- Refreshed both About dialogs with a more conventional layout; the macOS update status and check action are presented together.
+- Reorganized macOS DNS Leak settings into distinct test-settings, results/actions, and test-page sections.
+- Grouped PAC and manual proxy profiles consistently in tray and floating-window menus, and shortened the automatic-update menu label.
+- Renamed the macOS SwiftPM target, source directory, and app entry point to ProxyManagerApp; legacy names remain only for migration and update compatibility.
+
 ## [v0.0.5] - 2026-12-16
 
 ### Added

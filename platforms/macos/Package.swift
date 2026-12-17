@@ -2,17 +2,17 @@
 import PackageDescription
 
 let package = Package(
-    name: "ProxySwitcher",
+    name: "ProxyManagerApp",
     platforms: [
         .macOS(.v13)
     ],
     products: [
-        .executable(name: "ProxySwitcher", targets: ["ProxySwitcher"])
+        .executable(name: "ProxyManagerApp", targets: ["ProxyManagerApp"])
     ],
     targets: [
         .executableTarget(
-            name: "ProxySwitcher",
-            path: "ProxySwitcher",
+            name: "ProxyManagerApp",
+            path: "ProxyManagerApp",
             // Info.plist and Resources are only used when build_app.sh assembles the .app bundle.
             // Do NOT declare `resources:` here: SwiftPM would generate `Bundle.module`, which
             // calls fatalError() at launch when the resource bundle is not next to the app

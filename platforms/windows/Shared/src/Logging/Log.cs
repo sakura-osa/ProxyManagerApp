@@ -8,7 +8,8 @@ namespace Shared.Logging;
 public static class Log
 {
     private static readonly object _lock = new();
-    private static string _logFilePath = Path.Combine(AppContext.BaseDirectory ?? ".", "ProxyPacStatusApp.log");
+    private static string _logFilePath = Path.Combine(AppContext.BaseDirectory ?? ".", "ProxyManagerApp.log");
+    public static string CurrentLogFilePath => _logFilePath;
 
     private static bool _logToConsole = false;
     private static long _maxBytes = 5 * 1024 * 1024;

@@ -114,7 +114,7 @@ public partial class TrayAppContext : ApplicationContext
             return;
         }
 
-        string mainExe = Path.Combine(AppContext.BaseDirectory, "ProxyPacStatusApp.exe");
+        string mainExe = Path.Combine(AppContext.BaseDirectory, "ProxyManagerApp.exe");
         string version =
             Assembly.GetExecutingAssembly()
                 .GetCustomAttribute<AssemblyInformationalVersionAttribute>()
@@ -187,7 +187,7 @@ public partial class TrayAppContext : ApplicationContext
     {
         try
         {
-            string old = Path.Combine(AppContext.BaseDirectory, "ProxyPacStatusApp.old.exe");
+            string old = Path.Combine(AppContext.BaseDirectory, "ProxyManagerApp.old.exe");
             if (File.Exists(old)) File.Delete(old);
         }
         catch (Exception ex) { Warn($"Could not delete previous binary: {ex.Message}"); }

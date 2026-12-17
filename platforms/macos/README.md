@@ -31,11 +31,15 @@ open ProxyManagerApp.app
 
 The version comes from the repository root `VERSION` file (or an exact git tag, or the `APP_VERSION` environment variable).
 The script builds separate arm64 and x86_64 release binaries, combines them with `lipo`, and verifies that the result
-contains both architectures. The bundle is `ProxyManagerApp.app`; its executable is still named `ProxySwitcher`.
+contains both architectures. The bundle and executable are both named `ProxyManagerApp`.
 
 ```bash
-lipo -archs ProxyManagerApp.app/Contents/MacOS/ProxySwitcher    # must list arm64 and x86_64
+lipo -archs ProxyManagerApp.app/Contents/MacOS/ProxyManagerApp    # must list arm64 and x86_64
 ```
+
+**About > Show Logs** opens the persistent app log at `~/Library/Logs/ProxyManagerApp.log` (rotated at 5 MiB,
+with three archives). Entries are also mirrored to macOS Unified Logging.
+**About > Open Config File** opens the app's `config.json` in its associated editor.
 
 If Gatekeeper blocks the ad-hoc signature:
 
@@ -78,7 +82,7 @@ While the proxy is off, the profile applied last keeps supplying the artwork. Ea
 32 px file (Retina). If artwork cannot be loaded the app falls back to a tinted SF Symbol and logs one line
 (`IconStore: ...`) instead of failing.
 
-Files live in `ProxySwitcher/Resources` (`icons/...`, `AppIcon.icns`). `build_app.sh` copies them to
+Files live in `ProxyManagerApp/Resources` (`icons/...`, `AppIcon.icns`). `build_app.sh` copies them to
 `ProxyManagerApp.app/Contents/Resources`, verifies every expected file and fails the build if one is missing.
 
 **Do not declare SwiftPM `resources:` in `Package.swift` and do not use `Bundle.module`.** SwiftPM's generated accessor
@@ -104,7 +108,7 @@ Files from the older `ProxySwitcher` folder are imported on first launch.
 In **General** (or **About**):
 
 1. **GitHub repository** defaults to `sakura-osa/ProxyManagerApp`. Private repositories need a token with `repo` scope (stored in the Keychain).
-2. **Automatically check for updates** checks at most once a day. **Check for Updates…** always checks.
+2. **Auto-check updates** checks at most once a day. **Check for Updates…** always checks.
 3. A newer release shows its notes and offers **Install Update** or **Skip This Version**.
 4. Installing downloads `ProxyManagerApp-macos-universal.app.zip` and its `.sha256` file, verifies the hash, checks the bundle identifier and that the version is newer, swaps the app bundle after quitting, and relaunches.
 

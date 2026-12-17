@@ -124,6 +124,7 @@ final class ProxyManager: ObservableObject {
     private var isLoading = false
 
     init() {
+        AppLog.info("Application started; version \(AppSettings.appVersion)")
         ConfigStore.beginStartup()
         loadConfig()
         loadProfiles()
@@ -294,6 +295,7 @@ final class ProxyManager: ObservableObject {
             return true
         }
         let detail = error.trimmingCharacters(in: .whitespacesAndNewlines)
+        AppLog.error("Proxy change failed: \(detail)")
         if detail.contains("(-128)") {   // errAEUserCanceled: the authorization prompt was dismissed
             notify(L10n.t("error"), L10n.t("proxy_error_cancelled"))
         } else {
@@ -432,6 +434,7 @@ final class ProxyManager: ObservableObject {
         backupDNSIfNeeded(for: services)
         cmds += setDNSCommands(for: services, ip: dnsIP ?? host)
         guard runElevatedCommands(cmds) else { return false }
+        AppLog.info("Enabled manual proxy on \(services.count) network service(s)")
         let hp = "\(host):\(port)"
         if let profile = profiles.first(where: { $0.kind == .manual && $0.endpoint == hp }) {
             activePreset = profile.id
@@ -474,6 +477,7 @@ final class ProxyManager: ObservableObject {
             cmds += setDNSCommands(for: services, ip: dns)
         }
         guard runElevatedCommands(cmds) else { return false }
+        AppLog.info("Enabled PAC proxy on \(services.count) network service(s)")
         if let profile = profiles.first(where: { $0.kind == .pac && $0.endpoint == pacURL }) {
             activePreset = profile.id
             activeSummary = "\(localizedName(for: profile)) (\(L10n.t("type_pac")))"
@@ -518,6 +522,7 @@ final class ProxyManager: ObservableObject {
         cmds += restoreDNSCommands(for: services)
         guard !cmds.isEmpty, runElevatedCommands(cmds) else { return }
         clearDNSBackup(for: services)
+        AppLog.info("Disabled proxy settings on \(services.count) network service(s)")
         activePreset = "none"
         activeSummary = L10n.t("no_proxy")
         iconState = .disabled

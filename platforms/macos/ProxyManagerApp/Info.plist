@@ -5,7 +5,7 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>en</string>
     <key>CFBundleExecutable</key>
-    <string>ProxySwitcher</string>
+    <string>ProxyManagerApp</string>
     <key>CFBundleIdentifier</key>
     <string>com.sakura-osa.ProxyManagerApp</string>
     <key>CFBundleInfoDictionaryVersion</key>

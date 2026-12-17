@@ -63,7 +63,7 @@ dotnet build ProxyManager.sln -c Release
 ```bash
 cd platforms/macos
 ./build_app.sh
-lipo -archs ProxyManagerApp.app/Contents/MacOS/ProxySwitcher    # must list arm64 and x86_64
+lipo -archs ProxyManagerApp.app/Contents/MacOS/ProxyManagerApp    # must list arm64 and x86_64
 ```
 
 **Anywhere**

@@ -48,7 +48,7 @@ Default branch: **`master`**.
 | Active manual proxy in the UI | "on" artwork, green bar, "MANUAL" (fixed) | "on" artwork | Windows used to show it as "unknown" everywhere |
 | Bypass list "Reset to Defaults" | yes (new) | yes | |
 | Languages | en, zh-CN | en, zh-Hans, zh-Hant | New strings in this release are English only |
-| Product name in UI | ProxyManagerApp | ProxyManagerApp | Binary names differ (`ProxyPacStatusApp.exe`, `ProxySwitcher` executable) |
+| Product name in UI and deliverables | ProxyManagerApp | ProxyManagerApp | Windows ships a transitional legacy executable copy for existing updaters |
 
 ## Open items
 

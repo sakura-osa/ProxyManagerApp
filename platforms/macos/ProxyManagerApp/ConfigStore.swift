@@ -111,8 +111,12 @@ enum ConfigStore {
                 try fm.moveItem(at: tmp, to: url)
             }
         } catch {
-            // best effort
-            try? data.write(to: url, options: .atomic)
+            AppLog.error("Atomic write failed for \(url.lastPathComponent)", error: error)
+            do {
+                try data.write(to: url, options: .atomic)
+            } catch {
+                AppLog.error("Fallback write failed for \(url.lastPathComponent)", error: error)
+            }
         }
     }
 

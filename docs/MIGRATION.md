@@ -27,7 +27,8 @@ It does **not** rewrite history of the legacy repos; it copies the current `mast
 
 ### macOS (existing ProxySwitcher users)
 
-- `~/Library/Application Support/ProxySwitcher/` remains the default until a versioned migration renames to `ProxyManagerApp`.
+- On first launch, files in `~/Library/Application Support/ProxySwitcher/` are copied to
+  `~/Library/Application Support/ProxyManagerApp/`; the legacy directory is left untouched.
 - `profiles.json` + `config.json` map cleanly onto the shared schema (Manual + PAC already).
 
 ### What changes for existing macOS installs (v0.1.4)

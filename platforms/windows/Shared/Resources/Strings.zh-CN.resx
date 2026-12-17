@@ -129,6 +129,15 @@
   <data name="About_Version" xml:space="preserve">
     <value>版本</value>
   </data>
+  <data name="About_ShowLogs" xml:space="preserve">
+    <value>查看日志</value>
+  </data>
+  <data name="About_OpenConfig" xml:space="preserve">
+    <value>打开配置文件</value>
+  </data>
+  <data name="About_ReleaseNotes" xml:space="preserve">
+    <value>发行说明</value>
+  </data>
   <data name="About_Details" xml:space="preserve">
     <value>详细信息</value>
   </data>

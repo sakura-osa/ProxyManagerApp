@@ -6,7 +6,7 @@ using System.Reflection;
 /// </summary>
 internal static class IconStore
 {
-    private const string IconResourceBase = "ProxyPacStatusApp.Resources.icons";
+    private const string IconResourceBase = "ProxyManagerApp.Resources.icons";
     private static readonly Dictionary<string, Icon> Icons = new();
     private static readonly Dictionary<string, Bitmap> Bitmaps = new();
     private static readonly object Gate = new();

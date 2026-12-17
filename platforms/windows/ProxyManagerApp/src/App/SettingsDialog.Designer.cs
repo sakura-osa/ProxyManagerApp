@@ -1,4 +1,4 @@
-﻿// namespace ProxyPacStatusApp.src.App;
+﻿// namespace ProxyManagerApp.src.App;
 
 partial class SettingsDialog
 {

@@ -81,24 +81,27 @@ jobs:
                       '/p:PublishSingleFile=true', '/p:PublishTrimmed=false',
                       '/p:IncludeNativeLibrariesForSelfExtract=true', "/p:Version=$env:VERSION")
 
-          dotnet publish ProxyPacStatusApp/ProxyPacStatusApp.csproj @common -o $stage
+          dotnet publish ProxyManagerApp/ProxyManagerApp.csproj @common -o $stage
           if ($LASTEXITCODE -ne 0) { throw "App publish failed" }
           dotnet publish ProxyPacUpdater/ProxyPacUpdater.csproj @common -o "$tmp/updater"
           if ($LASTEXITCODE -ne 0) { throw "Updater publish failed" }
 
           # Flat package layout: only the updater exe is taken (no duplicate updater/ folder).
           Copy-Item "$tmp/updater/ProxyPacUpdater.exe" $stage -Force
-          Copy-Item ProxyPacStatusApp/config.default.json $stage -Force
+          Copy-Item ProxyManagerApp/config.default.json $stage -Force
+          # Keep a legacy-named executable for existing ProxyPacStatusApp updaters; the
+          # compatibility executable starts ProxyManagerApp.exe on first launch.
+          Copy-Item "$stage/ProxyManagerApp.exe" "$stage/ProxyPacStatusApp.exe" -Force
           Copy-Item ../../CHANGELOG.md $stage -Force
           Get-ChildItem $stage -Filter *.pdb | Remove-Item -Force
 
-          foreach ($f in 'ProxyPacStatusApp.exe', 'ProxyPacUpdater.exe', 'config.default.json') {
+          foreach ($f in 'ProxyManagerApp.exe', 'ProxyPacStatusApp.exe', 'ProxyPacUpdater.exe', 'config.default.json') {
             if (-not (Test-Path (Join-Path $stage $f))) { throw "Package is missing $f" }
           }
 
           # The shipped exe must carry exactly the release version.
           $core = ($env:VERSION -split '-')[0]
-          $fileVersion = (Get-Item (Join-Path $stage 'ProxyPacStatusApp.exe')).VersionInfo.FileVersion
+          $fileVersion = (Get-Item (Join-Path $stage 'ProxyManagerApp.exe')).VersionInfo.FileVersion
           if ($fileVersion -ne "$core.0") { throw "FileVersion $fileVersion does not match expected $core.0" }
 
           $zip = Join-Path $env:GITHUB_WORKSPACE "dist/$env:PRODUCT-$rid.zip"

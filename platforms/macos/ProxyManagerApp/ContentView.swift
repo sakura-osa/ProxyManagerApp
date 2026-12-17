@@ -83,29 +83,24 @@ struct ContentView: View {
 
 struct UpdateControls: View {
     @ObservedObject var settings: AppSettings
+    var onCheckForUpdates: (() -> Void)? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if !settings.updateMessage.isEmpty {
-                Text(settings.updateMessage)
-                    .font(.callout)
-                    .textSelection(.enabled)
-            }
-
-            Text("\(L10n.t("update_last_checked")) \(settings.lastCheckedAt?.formatted(date: .abbreviated, time: .shortened) ?? L10n.t("update_never_checked"))")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-
-            if let skipped = settings.skippedVersionText {
-                HStack(spacing: 8) {
-                    Text("\(L10n.t("update_skipped_label")) \(skipped)")
-                    Button(L10n.t("update_clear_skip")) {
-                        settings.clearSkippedVersion()
+            if let onCheckForUpdates {
+                HStack(alignment: .top, spacing: 16) {
+                    updateStatus
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    HStack(spacing: 8) {
+                        Button(L10n.t("check_update"), action: onCheckForUpdates)
+                            .disabled(settings.isCheckingUpdate)
+                        if settings.isCheckingUpdate {
+                            ProgressView().controlSize(.small)
+                        }
                     }
-                    .controlSize(.small)
                 }
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            } else {
+                updateStatus
             }
 
             HStack(spacing: 12) {
@@ -142,6 +137,32 @@ struct UpdateControls: View {
                     }
                     .frame(maxHeight: 160)
                 }
+            }
+        }
+    }
+
+    private var updateStatus: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if !settings.updateMessage.isEmpty {
+                Text(settings.updateMessage)
+                    .font(.callout)
+                    .textSelection(.enabled)
+            }
+
+            Text("\(L10n.t("update_last_checked")) \(settings.lastCheckedAt?.formatted(date: .abbreviated, time: .shortened) ?? L10n.t("update_never_checked"))")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+
+            if let skipped = settings.skippedVersionText {
+                HStack(spacing: 8) {
+                    Text("\(L10n.t("update_skipped_label")) \(skipped)")
+                    Button(L10n.t("update_clear_skip")) {
+                        settings.clearSkippedVersion()
+                    }
+                    .controlSize(.small)
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
             }
         }
     }

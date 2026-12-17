@@ -9,7 +9,8 @@ public partial class SettingsDialog : Form, ILanguageAware
 {
     private readonly Action<SettingsResult>? onSaved;
 
-    private const string AutoStartupTaskName = "ProxyPacStatusApp_AutoStart";
+    private const string AutoStartupTaskName = "ProxyManagerApp_AutoStart";
+    private const string LegacyAutoStartupTaskName = "ProxyPacStatusApp_AutoStart";
 
     private readonly string _langOnOpen;
     private bool _langPreviewed;
@@ -568,7 +569,11 @@ public partial class SettingsDialog : Form, ILanguageAware
         string exePath = Process.GetCurrentProcess().MainModule!.FileName!;
         string cmd = $"schtasks /create /f /rl highest /sc onlogon /tn \"{AutoStartupTaskName}\" /tr \"\\\"{exePath}\\\"\"";
 
-        try { ProcessRunner.Run(cmd, out _); }
+        try
+        {
+            ProcessRunner.Run(cmd, out _);
+            ProcessRunner.Run($"schtasks /delete /f /tn \"{LegacyAutoStartupTaskName}\"", out _);
+        }
         catch (Exception ex) { Debug($"Failed to enable auto start: {ex}"); }
     }
 
@@ -577,6 +582,7 @@ public partial class SettingsDialog : Form, ILanguageAware
         try
         {
             ProcessRunner.Run($"schtasks /delete /f /tn \"{AutoStartupTaskName}\"", out _);
+            ProcessRunner.Run($"schtasks /delete /f /tn \"{LegacyAutoStartupTaskName}\"", out _);
         }
         catch (Exception ex) { Debug($"Failed to disable auto start: {ex}"); }
     }

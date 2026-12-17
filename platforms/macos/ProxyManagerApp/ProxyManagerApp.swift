@@ -3,14 +3,14 @@ import AppKit
 import UserNotifications
 
 extension Notification.Name {
-    static let openSettingsTab = Notification.Name("ProxySwitcher.openSettingsTab")
+    static let openSettingsTab = Notification.Name("ProxyManagerApp.openSettingsTab")
 }
 
 /// System Settings scene and the main window share the same UI.
 typealias SettingsView = ContentView
 
 @main
-struct ProxySwitcherApp: App {
+struct ProxyManagerApp: App {
     init() {
         let notificationCenter = UNUserNotificationCenter.current()
         notificationCenter.delegate = AppNotificationDelegate.shared
@@ -71,11 +71,11 @@ struct ProxySwitcherApp: App {
         }
         // Keep About independent from the transient MenuBarExtra window.
         Window(L10n.t("about"), id: "about") {
-            AboutView()
+            AboutView(manager: manager)
         }
         .windowStyle(.automatic)
         .windowResizability(.contentSize)
-        .defaultSize(width: 400, height: 280)
+        .defaultSize(width: 440, height: 420)
 
         Settings {
             SettingsView()
@@ -101,6 +101,9 @@ struct MenuBarView: View {
     @ObservedObject private var settings = AppSettings.shared
 
     var body: some View {
+        let pacProfiles = manager.profiles.filter { $0.kind == .pac }
+        let manualProfiles = manager.profiles.filter { $0.kind == .manual }
+
         VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Text(L10n.t("app_name"))
@@ -134,15 +137,20 @@ struct MenuBarView: View {
                 Divider().padding(.vertical, 4)
             }
 
-            sectionHeader(L10n.t("section_auto"))
-            ForEach(manager.profiles.filter { $0.kind == .pac }) { profile in
-                profileRow(profile)
+            if !pacProfiles.isEmpty {
+                if !manualProfiles.isEmpty {
+                    sectionHeader(L10n.t("section_auto"))
+                }
+                ForEach(pacProfiles) { profile in
+                    profileRow(profile)
+                }
             }
 
-            Divider().padding(.vertical, 4)
-
-            sectionHeader(L10n.t("section_manual"))
-            ForEach(manager.profiles.filter { $0.kind == .manual }) { profile in
+            if !pacProfiles.isEmpty && !manualProfiles.isEmpty {
+                Divider().padding(.vertical, 4)
+                sectionHeader(L10n.t("section_manual"))
+            }
+            ForEach(manualProfiles) { profile in
                 profileRow(profile)
             }
 
@@ -301,43 +309,84 @@ struct MenuBarView: View {
 
 struct AboutView: View {
     @ObservedObject private var settings = AppSettings.shared
-    @Environment(\.dismiss) private var dismiss
+    @ObservedObject var manager: ProxyManager
+    @State private var isOpenErrorPresented = false
+    @State private var openErrorTitle = ""
+    @State private var openErrorMessage = ""
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 12) {
-                Image(nsImage: IconStore.appIcon(pointSize: 36))
+        VStack(spacing: 16) {
+            VStack(spacing: 8) {
+                Image(nsImage: IconStore.appIcon(pointSize: 64))
                     .resizable()
-                    .frame(width: 36, height: 36)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(L10n.t("app_name"))
-                        .font(.title2.bold())
-                    Text("\(L10n.t("current_version")) \(AppSettings.appVersion)")
-                        .foregroundStyle(.secondary)
-                }
-                Spacer()
+                    .frame(width: 64, height: 64)
+                Text(L10n.t("app_name"))
+                    .font(.title2.bold())
+                Text("\(L10n.t("current_version")) \(AppSettings.appVersion)")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
             }
+            .frame(maxWidth: .infinity)
 
             Text(L10n.t("about_description"))
                 .font(.callout)
                 .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
 
-            UpdateControls(settings: settings)
+            Divider()
 
-            HStack {
-                Button(L10n.t("check_update")) {
+            HStack(spacing: 16) {
+                Button(L10n.t("show_logs"), action: openLogs)
+                    .buttonStyle(.link)
+                Button(L10n.t("open_config_file"), action: openConfigFile)
+                    .buttonStyle(.link)
+            }
+            .frame(maxWidth: .infinity)
+
+            Divider()
+
+            VStack(alignment: .leading, spacing: 12) {
+                UpdateControls(settings: settings) {
                     Task { await settings.checkForUpdates(silent: false) }
                 }
-                .disabled(settings.isCheckingUpdate)
-                if settings.isCheckingUpdate {
-                    ProgressView().controlSize(.small)
-                }
-                Spacer()
-                Button(L10n.t("ok")) { dismiss() }
-                    .keyboardShortcut(.defaultAction)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(20)
-        .frame(width: 360)
+        .padding(24)
+        .frame(width: 440)
+        .alert(openErrorTitle, isPresented: $isOpenErrorPresented) {
+            Button(L10n.t("ok"), role: .cancel) {}
+        } message: {
+            Text(openErrorMessage)
+        }
+    }
+
+    private func openLogs() {
+        AppLog.info("Opened logs from About")
+        if !NSWorkspace.shared.open(AppLog.logFileURL) {
+            let directory = AppLog.logFileURL.deletingLastPathComponent()
+            let revealed = NSWorkspace.shared.selectFile(
+                AppLog.logFileURL.path,
+                inFileViewerRootedAtPath: directory.path
+            )
+            if revealed { return }
+            presentOpenError(title: "logs_open_error_title", message: "logs_open_error_message")
+        }
+    }
+
+    private func openConfigFile() {
+        manager.saveConfigNow()
+        let configURL = ConfigStore.configURL
+        if !FileManager.default.fileExists(atPath: configURL.path)
+            || !NSWorkspace.shared.open(configURL) {
+            presentOpenError(title: "config_open_error_title", message: "config_open_error_message")
+        }
+    }
+
+    private func presentOpenError(title: String, message: String) {
+        openErrorTitle = L10n.t(title)
+        openErrorMessage = L10n.t(message)
+        isOpenErrorPresented = true
     }
 }

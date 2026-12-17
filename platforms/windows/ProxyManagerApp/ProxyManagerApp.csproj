@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
+    <AssemblyName>ProxyManagerApp</AssemblyName>
+    <RootNamespace>ProxyManagerApp</RootNamespace>
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -29,16 +31,16 @@
 
   <ItemGroup>
     <EmbeddedResource Include="src\Resources\icons\*.ico">
-      <LogicalName>ProxyPacStatusApp.Resources.icons.%(Filename)%(Extension)</LogicalName>
+      <LogicalName>ProxyManagerApp.Resources.icons.%(Filename)%(Extension)</LogicalName>
     </EmbeddedResource>
     <EmbeddedResource Include="src\Resources\icons\auto_hosted\*.ico">
-      <LogicalName>ProxyPacStatusApp.Resources.icons.auto_hosted.%(Filename)%(Extension)</LogicalName>
+      <LogicalName>ProxyManagerApp.Resources.icons.auto_hosted.%(Filename)%(Extension)</LogicalName>
     </EmbeddedResource>
     <EmbeddedResource Include="src\Resources\icons\auto_paid\*.ico">
-      <LogicalName>ProxyPacStatusApp.Resources.icons.auto_paid.%(Filename)%(Extension)</LogicalName>
+      <LogicalName>ProxyManagerApp.Resources.icons.auto_paid.%(Filename)%(Extension)</LogicalName>
     </EmbeddedResource>
     <EmbeddedResource Include="src\Resources\icons\auto_mixed\*.ico">
-      <LogicalName>ProxyPacStatusApp.Resources.icons.auto_mixed.%(Filename)%(Extension)</LogicalName>
+      <LogicalName>ProxyManagerApp.Resources.icons.auto_mixed.%(Filename)%(Extension)</LogicalName>
     </EmbeddedResource>
 
     <None Update="config.default.json">
