@@ -6,7 +6,7 @@ namespace Shared.Utils
 {
     /// <summary>
     /// WinINet system proxy — structured like v2rayN's ProxySettingWindows.
-    /// One call per connection: FLAGS + PROXY_SERVER [+ PROXY_BYPASS]. No extra writers.
+    /// One call per connection: FLAGS + FLAGS_UI + PROXY_SERVER [+ PROXY_BYPASS].
     /// </summary>
     public static class WinInetProxyUtils
     {
@@ -18,6 +18,7 @@ namespace Shared.Utils
         private const int INTERNET_PER_CONN_PROXY_SERVER = 2;
         private const int INTERNET_PER_CONN_PROXY_BYPASS = 3;
         private const int INTERNET_PER_CONN_AUTOCONFIG_URL = 4;
+        private const int INTERNET_PER_CONN_FLAGS_UI = 10;
 
         private const int PROXY_TYPE_DIRECT = 0x00000001;
         private const int PROXY_TYPE_PROXY = 0x00000002;
@@ -118,13 +119,13 @@ namespace Shared.Utils
 
         /// <summary>
         /// type 1 = no proxy, 2 = named proxy, 4 = PAC URL.
-        /// Matches v2rayN option counts: 1 / 2-or-3 / 2-or-3.
+        /// Includes both runtime and UI flags so Windows Settings reflects the active proxy state.
         /// </summary>
         private static bool SetConnectionProxy(string? connectionName, int type, string? strProxy, string? exceptions)
         {
-            int optionCount = 1;
+            int optionCount = 2;
             if (type is 2 or 4)
-                optionCount = string.IsNullOrEmpty(exceptions) ? 2 : 3;
+                optionCount = string.IsNullOrEmpty(exceptions) ? 3 : 4;
 
             int flags = PROXY_TYPE_DIRECT;
             int payloadOption = INTERNET_PER_CONN_FLAGS;
@@ -142,6 +143,8 @@ namespace Shared.Utils
             var options = new InternetConnectionOption[optionCount];
             options[0].m_Option = INTERNET_PER_CONN_FLAGS;
             options[0].m_Value.m_Int = flags;
+            options[1].m_Option = INTERNET_PER_CONN_FLAGS_UI;
+            options[1].m_Value.m_Int = flags;
 
             IntPtr proxyPtr = IntPtr.Zero;
             IntPtr bypassPtr = IntPtr.Zero;
@@ -151,16 +154,16 @@ namespace Shared.Utils
 
             try
             {
-                if (optionCount > 1)
+                if (type is 2 or 4)
                 {
                     proxyPtr = Marshal.StringToHGlobalAuto(strProxy ?? "");
-                    options[1].m_Option = payloadOption;
-                    options[1].m_Value.m_StringPtr = proxyPtr;
-                    if (optionCount > 2)
+                    options[2].m_Option = payloadOption;
+                    options[2].m_Value.m_StringPtr = proxyPtr;
+                    if (optionCount > 3)
                     {
                         bypassPtr = Marshal.StringToHGlobalAuto(exceptions ?? "");
-                        options[2].m_Option = INTERNET_PER_CONN_PROXY_BYPASS;
-                        options[2].m_Value.m_StringPtr = bypassPtr;
+                        options[3].m_Option = INTERNET_PER_CONN_PROXY_BYPASS;
+                        options[3].m_Value.m_StringPtr = bypassPtr;
                     }
                 }
 
