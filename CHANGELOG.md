@@ -26,7 +26,6 @@
 - macOS: "Refresh status" menu item. The menu already refreshes the status every time it opens and after every action; the refresh buttons in the main window remain.
 
 ## [v0.0.4] - 2026-12-15
-
 ### Added
 - Japanese translation.
 
