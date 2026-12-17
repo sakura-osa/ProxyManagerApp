@@ -36,14 +36,14 @@ ProxyManagerApp/
 │   ├── windows/                    # .NET 10 WinForms tray (from ProxyManager)
 │   │   ├── Directory.Build.props   # reads ../../VERSION
 │   │   ├── ProxyManager.sln
-│   │   ├── ProxyPacStatusApp/
+│   │   ├── ProxyManagerApp/
 │   │   ├── ProxyPacUpdater/
 │   │   └── Shared/
-│   └── macos/                      # SwiftUI MenuBarExtra (from ProxySwitcher)
+│   └── macos/                      # SwiftUI MenuBarExtra
 │       ├── build_app.sh
 │       ├── version.env.sh          # resolves APP_VERSION
 │       ├── Package.swift
-│       └── ProxySwitcher/
+│       └── ProxyManagerApp/
 └── .github/workflows/
     ├── ci.yml                      # push/PR → build both platforms
     └── release.yml                 # tag v* → four artifacts + GitHub Release
@@ -111,7 +111,7 @@ dotnet build ProxyManager.sln -c Release
 dotnet run --project Shared.Tests -c Release
 
 # Publish one RID (self-contained single-file)
-dotnet publish ProxyPacStatusApp\ProxyPacStatusApp.csproj `
+dotnet publish ProxyManagerApp\ProxyManagerApp.csproj `
   -c Release -f net10.0-windows -r win-x64 --self-contained true `
   /p:PublishSingleFile=true
 
@@ -128,8 +128,8 @@ Run elevated (or accept UAC) when testing proxy toggles.
 Useful CLI (if wired in the app):
 
 ```text
-ProxyPacStatusApp.exe /exit
-ProxyPacStatusApp.exe /checkUpdate
+ProxyManagerApp.exe /exit
+ProxyManagerApp.exe /checkUpdate
 ```
 
 Config (typical): `%AppData%\ProxyManager\` — see platform DEVELOPER notes under `platforms/windows` after import.
@@ -142,14 +142,14 @@ cd platforms/macos
 # Prefer full .app for realistic login item / notifications
 chmod +x build_app.sh
 ./build_app.sh
-open ProxySwitcher.app
+open ProxyManagerApp.app
 
 # Verify universal binary
-lipo -archs ProxySwitcher.app/Contents/MacOS/ProxySwitcher
+lipo -archs ProxyManagerApp.app/Contents/MacOS/ProxyManagerApp
 # expect: arm64 x86_64
 
 # Gatekeeper (first open)
-xattr -cr ProxySwitcher.app && open ProxySwitcher.app
+xattr -cr ProxyManagerApp.app && open ProxyManagerApp.app
 ```
 
 Version resolution (`version.env.sh` / `build_app.sh`):
@@ -280,7 +280,7 @@ Prefer shared schema in `shared/schema/` when changing profile/config shape.
 | CI Windows “sources not imported” | `platforms/windows` missing projects on the branch |
 | Local macOS `lipo` missing arch | Re-run `build_app.sh` with full Xcode; clean `.build` |
 | Windows version still 1.0.x in binary | Ensure `Directory.Build.props` is present; rebuild; avoid stale hardcoded csproj if it forces Version |
-| Gatekeeper blocks `.app` | `xattr -cr ProxySwitcher.app` |
+| Gatekeeper blocks `.app` | `xattr -cr ProxyManagerApp.app` |
 | Wrong branch | Develop on **`master`**, not `main` |
 
 ---
@@ -292,7 +292,7 @@ Prefer shared schema in `shared/schema/` when changing profile/config shape.
 cd platforms/windows && dotnet build ProxyManager.sln -c Release
 
 # Dev — macOS
-cd platforms/macos && ./build_app.sh && lipo -archs ProxySwitcher.app/Contents/MacOS/ProxySwitcher
+cd platforms/macos && ./build_app.sh && lipo -archs ProxyManagerApp.app/Contents/MacOS/ProxyManagerApp
 
 # Version bump
 ./shared/scripts/bump-version.sh 0.1.2

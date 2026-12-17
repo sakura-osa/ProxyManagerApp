@@ -7,6 +7,9 @@ About_Product	Product	产品	產品	製品
 About_ProductName	Product Name	产品名称	產品名稱	製品名
 About_TargetFramework	TargetFramework	目标平台	目標平台	ターゲットフレームワーク
 About_Version	Version	版本	版本	バージョン
+About_ShowLogs	Show logs	查看日志	檢視記錄	ログを表示
+About_OpenConfig	Open config file	打开配置文件	開啟設定檔	設定ファイルを開く
+About_ReleaseNotes	Release notes	发行说明	版本說明	リリースノート
 AppName	ProxyManagerApp	ProxyManagerApp	ProxyManagerApp	ProxyManagerApp
 Button_Cancel	Cancel	取消	取消	キャンセル
 Button_OK	&OK	&确定	&確定	OK(&O)
@@ -46,7 +49,7 @@ Lang_ZhCN_Display	简体中文	简体中文	简体中文	简体中文
 Lang_ZhTW_Display	繁體中文	繁體中文	繁體中文	繁體中文
 Menu_About	About	关于	關於	情報
 Menu_AlwaysOnTop	Always On Top	始终置顶	永遠置頂	常に最前面
-Menu_AutoCheckUpdates	Auto Check Updates	自动检查更新	自動檢查更新	更新を自動確認
+Menu_AutoCheckUpdates	Auto-check updates	自动检查更新	自動檢查更新	更新を自動確認
 Menu_CheckForUpdates	Check for Updates	检查更新	檢查更新	更新を確認
 Menu_DefaultProfile	Default Profile	默认代理	預設代理	デフォルトプロファイル
 Menu_EnableProxy	Enable Proxy	启用代理	啟用代理	プロキシを有効化

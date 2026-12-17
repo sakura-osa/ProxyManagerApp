@@ -122,7 +122,10 @@ public static class UpdaterSettings
             ConfigManager.Save();
 
             // Switch the log directory at runtime without restarting.
-            Logger.SetLogDirectory(value);
+            Logger.SetLogDirectory(
+                string.IsNullOrWhiteSpace(value)
+                    ? ConfigPaths.LogsDir
+                    : value);
         }
     }
         public static bool AutoUpdate

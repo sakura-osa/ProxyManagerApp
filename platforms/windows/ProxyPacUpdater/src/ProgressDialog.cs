@@ -59,7 +59,6 @@ public class ProgressDialog : Form, ILanguageAware
             Left = 300,
             Top = 100,
             Width = 70,
-            Height = 25,
         };
         btnCancel.Click += (_, _) => Close();
         Controls.Add(btnCancel);

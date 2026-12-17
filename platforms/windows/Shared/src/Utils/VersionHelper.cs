@@ -26,7 +26,7 @@ public static class VersionHelper
 
         try
         {
-            string exePath = Path.Combine(AppContext.BaseDirectory, "ProxyPacStatusApp.exe");
+            string exePath = Path.Combine(AppContext.BaseDirectory, "ProxyManagerApp.exe");
             if (File.Exists(exePath))
             {
                 var fvi = FileVersionInfo.GetVersionInfo(exePath);
@@ -85,7 +85,7 @@ public static class VersionHelper
 
     public static string GetTargetExePath()
     {
-        return Path.Combine(AppContext.BaseDirectory, "ProxyPacStatusApp.exe");
+        return Path.Combine(AppContext.BaseDirectory, "ProxyManagerApp.exe");
     }
 
     public static Version ParseVersionSafe(string? s)

@@ -14,7 +14,6 @@ Thumbs.db
 
 # macOS / Swift
 **/.build/
-**/ProxySwitcher.app/
 **/ProxyManagerApp.app/
 **/*.xcuserstate
 **/xcuserdata/

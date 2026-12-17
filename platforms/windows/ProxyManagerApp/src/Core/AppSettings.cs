@@ -1,0 +1,136 @@
+using Shared.Logging;
+using Shared.Settings;
+
+/// <summary>
+/// Typed accessors over config.json (settings) and state.json (runtime state).
+/// Setters skip the write when the value did not change, and saves are debounced by ConfigManager,
+/// so UI refreshes no longer cause disk writes.
+/// </summary>
+public static class AppSettings
+{
+    private static AppSection A => ConfigManager.Current.App;
+    private static AppState S => ConfigManager.State;
+
+    /// <summary>Floating bar position (state, not a setting).</summary>
+    public static Point WindowLocation
+    {
+        get => new(S.WindowX, S.WindowY);
+        set
+        {
+            if (S.WindowX == value.X && S.WindowY == value.Y)
+                return;
+            S.WindowX = value.X;
+            S.WindowY = value.Y;
+            ConfigManager.SaveState();
+        }
+    }
+
+    /// <summary>Whether PAC is enabled (mirrors the registry; kept in state.json).</summary>
+    public static bool EnablePac
+    {
+        get => S.EnablePac;
+        set
+        {
+            if (S.EnablePac == value)
+                return;
+            S.EnablePac = value;
+            ConfigManager.SaveState();
+        }
+    }
+
+    /// <summary>Keep the floating window on top.</summary>
+    public static bool AlwaysOnTop
+    {
+        get => A.AlwaysOnTop;
+        set => Set(A.AlwaysOnTop, value, v => A.AlwaysOnTop = v);
+    }
+
+    /// <summary>Show the floating window.</summary>
+    public static bool ShowFloatingForm
+    {
+        get => A.ShowFloatingForm;
+        set => Set(A.ShowFloatingForm, value, v => A.ShowFloatingForm = v);
+    }
+
+    /// <summary>Id of the selected proxy profile.</summary>
+    public static string DefaultProfileId
+    {
+        get => A.DefaultProfileId;
+        set => Set(A.DefaultProfileId, value ?? "", v => A.DefaultProfileId = v);
+    }
+
+    /// <summary>Mode chosen for the selected profile; null lets the profile decide.</summary>
+    public static ProxyMode? DefaultProfileMode
+    {
+        get => (A.DefaultProfileMode ?? "").Trim().ToLowerInvariant() switch
+        {
+            "pac" => ProxyMode.Pac,
+            "manual" => ProxyMode.Manual,
+            _ => null,
+        };
+        set => Set(A.DefaultProfileMode ?? "", value switch
+        {
+            ProxyMode.Pac => "pac",
+            ProxyMode.Manual => "manual",
+            _ => "",
+        }, v => A.DefaultProfileMode = v);
+    }
+
+    public static LogLevel LogLevel
+    {
+        get => Enum.TryParse<LogLevel>(A.LogLevel, true, out var level) ? level : LogLevel.Info;
+        set
+        {
+            Set(A.LogLevel, value.ToString(), v => A.LogLevel = v);
+            Logger.SetLogLevel(value); // hot switch
+        }
+    }
+
+    public static string? LogDir
+    {
+        get => string.IsNullOrWhiteSpace(A.LogDir) ? null : A.LogDir;
+        set
+        {
+            Set(A.LogDir, value ?? string.Empty, v => A.LogDir = v);
+            Logger.SetLogDirectory(
+                string.IsNullOrWhiteSpace(value)
+                    ? ConfigPaths.LogsDir
+                    : value); // hot switch, no restart
+        }
+    }
+
+    /// <summary>Terms that count as a DNS leak; edit "DnsLeakBlacklist" in config.json (hot reloaded).</summary>
+    public static string DnsLeakBlacklist
+    {
+        get => string.IsNullOrWhiteSpace(A.DnsLeakBlacklist) ? AppSection.DefaultDnsLeakBlacklist : A.DnsLeakBlacklist;
+        set => Set(A.DnsLeakBlacklist, value ?? "", v => A.DnsLeakBlacklist = v);
+    }
+
+    /// <summary>Page opened by the interactive DNS leak test.</summary>
+    public static string DnsLeakTestUrl
+    {
+        get => string.IsNullOrWhiteSpace(A.DnsLeakTestUrl) ? AppSection.DefaultDnsLeakTestUrl : A.DnsLeakTestUrl;
+        set => Set(A.DnsLeakTestUrl, value ?? "", v => A.DnsLeakTestUrl = v);
+    }
+
+    /// <summary>UI language, e.g. "en-US" or "zh-CN".</summary>
+    public static string Lang
+    {
+        get => string.IsNullOrWhiteSpace(A.Lang) ? "en-US" : A.Lang;
+        set => Set(A.Lang, string.IsNullOrWhiteSpace(value) ? "en-US" : value.Trim(), v => A.Lang = v);
+    }
+
+    public static bool AutoStartup
+    {
+        get => A.AutoStartup;
+        set => Set(A.AutoStartup, value, v => A.AutoStartup = v);
+    }
+
+    private static void Set<T>(T current, T value, Action<T> assign)
+    {
+        if (EqualityComparer<T>.Default.Equals(current, value))
+            return;
+        assign(value);
+        ConfigManager.Save();
+    }
+}

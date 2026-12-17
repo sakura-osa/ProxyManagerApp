@@ -21,8 +21,10 @@ namespace ProxyPacUpdater
             AppDomain.CurrentDomain.ProcessExit += (_, _) => ConfigManager.Flush();
 
             Logger.Configure(
-                logDirectory: UpdaterSettings.LogDir,
-                fileName: "ProxyMgr_Updater",
+                logDirectory: string.IsNullOrWhiteSpace(UpdaterSettings.LogDir)
+                    ? ConfigPaths.LogsDir
+                    : UpdaterSettings.LogDir,
+                fileName: "ProxyManagerApp_Updater",
                 logToConsole: true,
                 minLevel: UpdaterSettings.LogLevel
             );

@@ -133,6 +133,33 @@ namespace Shared.Resources {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to Show logs.
+        /// </summary>
+        public static string About_ShowLogs {
+            get {
+                return ResourceManager.GetString("About_ShowLogs", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Open config file.
+        /// </summary>
+        public static string About_OpenConfig {
+            get {
+                return ResourceManager.GetString("About_OpenConfig", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Release notes.
+        /// </summary>
+        public static string About_ReleaseNotes {
+            get {
+                return ResourceManager.GetString("About_ReleaseNotes", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to ProxyManagerApp.
         /// </summary>
         public static string AppName {
@@ -484,7 +511,7 @@ namespace Shared.Resources {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to Auto Check Updates.
+        ///   Looks up a localized string similar to Auto-check updates.
         /// </summary>
         public static string Menu_AutoCheckUpdates {
             get {

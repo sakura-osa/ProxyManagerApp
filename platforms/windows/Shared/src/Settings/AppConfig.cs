@@ -29,7 +29,7 @@ public static class BypassDefaults
 {
     public static readonly string[] List =
     {
-        "localhost", "127.0.0.1", "::1",
+        "localhost", "127.0.0.1",
         "*.local", "*.lan", "*.home.arpa", "*.internal",
         "10.*", "172.16.*", "192.168.*",
         "<local>",

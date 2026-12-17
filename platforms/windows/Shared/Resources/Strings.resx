@@ -25,6 +25,15 @@
   <data name="About_Version" xml:space="preserve">
     <value>Version</value>
   </data>
+  <data name="About_ShowLogs" xml:space="preserve">
+    <value>Show logs</value>
+  </data>
+  <data name="About_OpenConfig" xml:space="preserve">
+    <value>Open config file</value>
+  </data>
+  <data name="About_ReleaseNotes" xml:space="preserve">
+    <value>Release notes</value>
+  </data>
   <data name="About_Details" xml:space="preserve">
     <value>details</value>
   </data>
@@ -140,7 +149,7 @@
     <value>Check for Updates</value>
   </data>
   <data name="Menu_AutoCheckUpdates" xml:space="preserve">
-    <value>Auto Check Updates</value>
+    <value>Auto-check updates</value>
   </data>
   <data name="Menu_Settings" xml:space="preserve">
     <value>Settings</value>

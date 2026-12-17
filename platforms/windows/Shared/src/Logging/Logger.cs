@@ -15,6 +15,8 @@ public static class Logger
 
     public static void SetLogDirectory(string? dir, string? appName = null) => Log.SetLogDirectory(dir, appName);
 
+    public static string CurrentLogFilePath => Log.CurrentLogFilePath;
+
     public static void Flush(int timeoutMs = 2000) => Log.Flush(timeoutMs);
 
     public static void Trace(string m) => Log.Trace(m);

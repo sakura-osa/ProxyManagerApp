@@ -1,0 +1,420 @@
+import SwiftUI
+import AppKit
+import UserNotifications
+
+extension Notification.Name {
+    static let openSettingsTab = Notification.Name("ProxyManagerApp.openSettingsTab")
+}
+
+/// System Settings scene and the main window share the same UI.
+typealias SettingsView = ContentView
+
+@main
+struct ProxyManagerApp: App {
+    init() {
+        let notificationCenter = UNUserNotificationCenter.current()
+        notificationCenter.delegate = AppNotificationDelegate.shared
+        let shouldCheckForUpdates = AppSettings.shared.autoCheckUpdates
+        notificationCenter.requestAuthorization(options: [.alert, .sound]) { _, _ in
+            guard shouldCheckForUpdates else { return }
+            Task { @MainActor in
+                await AppSettings.shared.checkForUpdates(silent: true)
+            }
+        }
+    }
+
+    @StateObject private var manager = ProxyManager()
+
+    private var proxyEnabled: Bool {
+        manager.activePreset != "none"
+    }
+
+    var body: some Scene {
+        MenuBarExtra {
+            MenuBarView()
+                .environmentObject(manager)
+        } label: {
+            // Render the profile-specific status artwork directly; IconStore provides an SF Symbol fallback.
+            Image(nsImage: IconStore.trayIcon(
+                profileIconFolder: manager.activeIconFolder,
+                state: manager.iconState
+            ))
+            .resizable()
+            .interpolation(.high)
+            .aspectRatio(contentMode: .fit)
+            .frame(width: 18, height: 18)
+            .help(trayTooltip)
+            .accessibilityLabel(trayTooltip)
+        }
+        .menuBarExtraStyle(.window)
+
+        Window(AppBrand.name, id: "main") {
+            ContentView()
+                .environmentObject(manager)
+                .onAppear {
+                    NSApp.activate(ignoringOtherApps: true)
+                    for window in NSApp.windows where window.title == AppBrand.name {
+                        window.collectionBehavior.insert(.moveToActiveSpace)
+                        window.makeKeyAndOrderFront(nil)
+                        window.level = .floating
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                            window.level = .normal
+                        }
+                    }
+                }
+        }
+        .windowStyle(.automatic)
+        .windowResizability(.contentSize)
+        .defaultSize(width: 560, height: 640)
+        .commands {
+            CommandGroup(replacing: .newItem) {}
+        }
+        // Keep About independent from the transient MenuBarExtra window.
+        Window(L10n.t("about"), id: "about") {
+            AboutView(manager: manager)
+        }
+        .windowStyle(.automatic)
+        .windowResizability(.contentSize)
+        .defaultSize(width: 440, height: 420)
+
+        Settings {
+            SettingsView()
+                .environmentObject(manager)
+                .frame(minWidth: 420, minHeight: 480)
+        }
+    }
+
+    private var trayTooltip: String {
+        if manager.activePreset == "none" {
+            return "\(AppBrand.name) — \(L10n.t("no_proxy"))"
+        }
+        return "\(AppBrand.name) — \(manager.activeSummary)"
+    }
+}
+
+// MARK: - Tray popover
+
+struct MenuBarView: View {
+    @EnvironmentObject var manager: ProxyManager
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var settings = AppSettings.shared
+
+    var body: some View {
+        let pacProfiles = manager.profiles.filter { $0.kind == .pac }
+        let manualProfiles = manager.profiles.filter { $0.kind == .manual }
+
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                Text(L10n.t("app_name"))
+                    .font(.headline)
+                Spacer()
+                if manager.isBusy {
+                    ProgressView().controlSize(.small)
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+
+            Text(manager.activeSummary)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 12)
+                .padding(.bottom, 6)
+
+            Divider()
+
+            // Windows parity: the tray double-click turns the default profile on/off. Off is always listed below.
+            if manager.activePreset == "none", let last = manager.lastAppliedProfile {
+                Button {
+                    manager.applyProfile(id: last.id)
+                } label: {
+                    menuRow(title: L10n.f("turn_on_format", manager.localizedName(for: last)),
+                            systemImage: "power.circle", checked: false)
+                }
+                .buttonStyle(.plain)
+
+                Divider().padding(.vertical, 4)
+            }
+
+            if !pacProfiles.isEmpty {
+                if !manualProfiles.isEmpty {
+                    sectionHeader(L10n.t("section_auto"))
+                }
+                ForEach(pacProfiles) { profile in
+                    profileRow(profile)
+                }
+            }
+
+            if !pacProfiles.isEmpty && !manualProfiles.isEmpty {
+                Divider().padding(.vertical, 4)
+                sectionHeader(L10n.t("section_manual"))
+            }
+            ForEach(manualProfiles) { profile in
+                profileRow(profile)
+            }
+
+            Divider().padding(.vertical, 4)
+
+            Button {
+                manager.unsetAll()
+            } label: {
+                menuRow(title: L10n.t("unset_all_proxies"), systemImage: "xmark.circle",
+                        checked: manager.activePreset == "none", destructive: true)
+            }
+            .buttonStyle(.plain)
+
+            Divider().padding(.vertical, 4)
+
+            Button {
+                openMain(tab: "status")
+            } label: {
+                menuRow(title: L10n.t("menu_proxy_details"), systemImage: "list.bullet.rectangle", checked: false)
+            }
+            .buttonStyle(.plain)
+
+            Button {
+                // Windows parity: API check + result card; optional open browser. Do not open Settings tab.
+                DnsLeakChecker.runFromTray(proxyActive: manager.activePreset != "none")
+            } label: {
+                menuRow(title: L10n.t("run_dns_test"), systemImage: "dot.radiowaves.left.and.right", checked: false)
+            }
+            .buttonStyle(.plain)
+
+            Divider().padding(.vertical, 4)
+
+            Button {
+                settings.showFloatingWindow.toggle()
+            } label: {
+                menuRow(title: L10n.t("menu_show_floating"), systemImage: nil, checked: settings.showFloatingWindow)
+            }
+            .buttonStyle(.plain)
+
+            Button {
+                settings.floatingAlwaysOnTop.toggle()
+            } label: {
+                menuRow(title: L10n.t("menu_always_on_top"), systemImage: nil, checked: settings.floatingAlwaysOnTop)
+            }
+            .buttonStyle(.plain)
+
+            Divider().padding(.vertical, 4)
+
+            Button {
+                MenuActions.checkForUpdates()
+            } label: {
+                menuRow(title: L10n.t("check_update"), systemImage: "arrow.triangle.2.circlepath", checked: false)
+            }
+            .buttonStyle(.plain)
+
+            Button {
+                settings.autoCheckUpdates.toggle()
+            } label: {
+                menuRow(title: L10n.t("auto_update"), systemImage: nil, checked: settings.autoCheckUpdates)
+            }
+            .buttonStyle(.plain)
+
+            Divider().padding(.vertical, 4)
+
+            Button {
+                openMain(tab: nil)
+            } label: {
+                menuRow(title: L10n.t("settings"), systemImage: "gearshape", checked: false)
+            }
+            .buttonStyle(.plain)
+
+            Button {
+                dismiss()
+                DispatchQueue.main.async {
+                    NSApp.activate(ignoringOtherApps: true)
+                    openWindow(id: "about")
+                }
+            } label: {
+                menuRow(title: L10n.t("about"), systemImage: "info.circle", checked: false)
+            }
+            .buttonStyle(.plain)
+
+            Divider().padding(.vertical, 4)
+
+            Button {
+                NSApplication.shared.terminate(nil)
+            } label: {
+                menuRow(title: L10n.t("quit"), systemImage: "power", checked: false)
+            }
+            .buttonStyle(.plain)
+            .keyboardShortcut("q")
+        }
+        .padding(.vertical, 6)
+        .frame(width: 260)
+        .id(settings.language)
+        .onAppear {
+            Task { await manager.refreshStatus() }
+        }
+    }
+
+    private func openMain(tab: String?) {
+        NSApp.activate(ignoringOtherApps: true)
+        openWindow(id: "main")
+        if let tab {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+                NotificationCenter.default.post(
+                    name: .openSettingsTab,
+                    object: nil,
+                    userInfo: ["tab": tab]
+                )
+            }
+        }
+    }
+
+    private func sectionHeader(_ title: String) -> some View {
+        Text(title)
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 12)
+            .padding(.top, 6)
+            .padding(.bottom, 2)
+    }
+
+    private func profileRow(_ profile: ProxyProfile) -> some View {
+        Button {
+            manager.applyProfile(id: profile.id)
+        } label: {
+            menuRow(title: manager.localizedName(for: profile), systemImage: nil, checked: manager.activePreset == profile.id)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func menuRow(title: String, systemImage: String?, checked: Bool, destructive: Bool = false) -> some View {
+        HStack {
+            if let systemImage {
+                Image(systemName: systemImage)
+                    .frame(width: 16)
+            }
+            Text(title)
+                .foregroundStyle(destructive ? AnyShapeStyle(.red) : AnyShapeStyle(.primary))
+            Spacer()
+            if checked {
+                Image(systemName: "checkmark")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(.blue)
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 5)
+        .contentShape(Rectangle())
+        .background(checked ? Color.accentColor.opacity(0.12) : Color.clear)
+    }
+}
+
+// MARK: - About
+
+struct AboutView: View {
+    @ObservedObject private var settings = AppSettings.shared
+    @ObservedObject var manager: ProxyManager
+    @State private var isOpenErrorPresented = false
+    @State private var openErrorTitle = ""
+    @State private var openErrorMessage = ""
+
+    var body: some View {
+        VStack(spacing: 16) {
+            VStack(spacing: 8) {
+                Image(nsImage: IconStore.appIcon(pointSize: 64))
+                    .resizable()
+                    .frame(width: 64, height: 64)
+                Text(L10n.t("app_name"))
+                    .font(.title2.bold())
+                Text("\(L10n.t("current_version")) \(AppSettings.appVersion)")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity)
+
+            Text(L10n.t("about_description"))
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+
+            Divider()
+
+            HStack(spacing: 16) {
+                Button(L10n.t("release_notes"), action: openReleaseNotes)
+                    .buttonStyle(.link)
+                Button(L10n.t("show_logs"), action: openLogs)
+                    .buttonStyle(.link)
+                Button(L10n.t("open_config_file"), action: openConfigFile)
+                    .buttonStyle(.link)
+            }
+            .frame(maxWidth: .infinity)
+
+            Divider()
+
+            VStack(alignment: .leading, spacing: 12) {
+                UpdateControls(settings: settings) {
+                    Task { await settings.checkForUpdates(silent: false) }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(24)
+        .frame(width: 440)
+        .alert(openErrorTitle, isPresented: $isOpenErrorPresented) {
+            Button(L10n.t("ok"), role: .cancel) {}
+        } message: {
+            Text(openErrorMessage)
+        }
+    }
+
+    private func openReleaseNotes() {
+        guard let url = releaseNotesURL(),
+              NSWorkspace.shared.open(url) else {
+            presentOpenError(
+                title: "release_notes_open_error_title",
+                message: "release_notes_open_error_message"
+            )
+            return
+        }
+    }
+
+    private func releaseNotesURL() -> URL? {
+        if let bundledURL = Bundle.main.url(forResource: "CHANGELOG", withExtension: "md") {
+            return bundledURL
+        }
+
+        // SwiftPM debug runs do not bundle resources; open the repository's shared source file instead.
+        let repositoryRoot = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let sourceURL = repositoryRoot.appendingPathComponent("CHANGELOG.md")
+        return FileManager.default.fileExists(atPath: sourceURL.path) ? sourceURL : nil
+    }
+
+    private func openLogs() {
+        AppLog.info("Opened logs from About")
+        if !NSWorkspace.shared.open(AppLog.logFileURL) {
+            let directory = AppLog.logFileURL.deletingLastPathComponent()
+            let revealed = NSWorkspace.shared.selectFile(
+                AppLog.logFileURL.path,
+                inFileViewerRootedAtPath: directory.path
+            )
+            if revealed { return }
+            presentOpenError(title: "logs_open_error_title", message: "logs_open_error_message")
+        }
+    }
+
+    private func openConfigFile() {
+        manager.saveConfigNow()
+        let configURL = ConfigStore.configURL
+        if !FileManager.default.fileExists(atPath: configURL.path)
+            || !NSWorkspace.shared.open(configURL) {
+            presentOpenError(title: "config_open_error_title", message: "config_open_error_message")
+        }
+    }
+
+    private func presentOpenError(title: String, message: String) {
+        openErrorTitle = L10n.t(title)
+        openErrorMessage = L10n.t(message)
+        isOpenErrorPresented = true
+    }
+}

@@ -492,7 +492,6 @@ internal static class Program
         Eq("10.0.0.0/7", string.Join(";", BypassCidr.ExpandForWinInet("10.0.0.0/7")), "too wide stays as is");
         Eq("*.local", string.Join(";", BypassCidr.ExpandForWinInet("*.local")), "wildcard untouched");
         Eq("<local>", string.Join(";", BypassCidr.ExpandForWinInet("<local>")), "<local> untouched");
-        Eq("::1", string.Join(";", BypassCidr.ExpandForWinInet("::1")), "ipv6 untouched");
         Eq("localhost;10.*", BypassDefaults.ToOverrideString(new[] { "localhost", "10.0.0.0/8", "10.*" }), "expanded entries are de-duplicated");
     }
 

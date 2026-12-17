@@ -18,7 +18,7 @@ public static class UpdateUtils
         if (!File.Exists(updaterPath))
             return;
 
-        string mainExe = Path.Combine(AppContext.BaseDirectory, "ProxyPacStatusApp.exe");
+        string mainExe = Path.Combine(AppContext.BaseDirectory, "ProxyManagerApp.exe");
 
         string version = VersionHelper.GetCurrentVersion();
         Debug($"[UpdateUtils][TryAutoCheckOnStartup] version={version}");

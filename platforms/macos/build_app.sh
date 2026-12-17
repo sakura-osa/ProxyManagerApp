@@ -9,7 +9,8 @@ ROOT="$(cd "$(dirname "$0")" && pwd)"
 source "$ROOT/version.env.sh"
 
 # APP_NAME is the SwiftPM product / executable; BUNDLE_NAME is what users see in Finder and in release zips.
-APP_NAME="ProxySwitcher"
+APP_NAME="ProxyManagerApp"
+SOURCE_TARGET="ProxyManagerApp"
 BUNDLE_NAME="ProxyManagerApp"
 BUNDLE_ID="com.sakura-osa.ProxyManagerApp"   # must match ReleaseContract.bundleId (checked by shared/scripts/check_release.py)
 DISPLAY_NAME="ProxyManagerApp"
@@ -76,8 +77,8 @@ ARM64_BINARY=$(build_arch arm64)
 X86_64_BINARY=$(build_arch x86_64)
 
 echo "==> Creating universal binary…"
-# Start from a clean bundle so stale files (and the pre-rename ProxySwitcher.app) never leak into a release.
-rm -rf "$APP_DIR" "$ROOT/$APP_NAME.app"
+# Start from a clean bundle so stale files (and the legacy ProxySwitcher.app) never leak into a release.
+rm -rf "$APP_DIR" "$ROOT/ProxySwitcher.app"
 mkdir -p "$MACOS"
 lipo -create "$ARM64_BINARY" "$X86_64_BINARY" -output "$MACOS/$APP_NAME"
 chmod +x "$MACOS/$APP_NAME"
@@ -137,7 +138,7 @@ echo -n "APPL????" > "$CONTENTS/PkgInfo"
 # Status icons (icons/...) and AppIcon.icns are plain files in Contents/Resources, read through
 # Bundle.main (see IconStore.swift). They must NOT be SwiftPM resources: that generates Bundle.module,
 # which calls fatalError() at launch because the resource bundle is never part of this .app.
-RESOURCES_SRC="$ROOT/$APP_NAME/Resources"
+RESOURCES_SRC="$ROOT/$SOURCE_TARGET/Resources"
 RESOURCES_DST="$CONTENTS/Resources"
 
 verify_bundle_icons() {
@@ -159,6 +160,10 @@ verify_bundle_icons() {
             missing=1
         fi
     done
+    if [[ ! -s "$RESOURCES_DST/CHANGELOG.md" ]]; then
+        echo "ERROR: missing release notes in bundle: ${RESOURCES_DST#"$APP_DIR"/}/CHANGELOG.md" >&2
+        missing=1
+    fi
     local plist_icon
     plist_icon="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIconFile' "$CONTENTS/Info.plist" 2>/dev/null || true)"
     if [[ "$plist_icon" != "AppIcon" ]]; then
@@ -181,11 +186,16 @@ if [[ ! -d "$RESOURCES_SRC/icons" || ! -f "$RESOURCES_SRC/AppIcon.icns" ]]; then
 fi
 mkdir -p "$RESOURCES_DST"
 cp -R "$RESOURCES_SRC/." "$RESOURCES_DST/"
-if ! verify_bundle_icons; then
-    echo "ERROR: icon verification failed; refusing to produce an app that would show no icons." >&2
+if [[ ! -s "$ROOT/../../CHANGELOG.md" ]]; then
+    echo "ERROR: repository-root CHANGELOG.md not found or empty." >&2
     exit 1
 fi
-echo "    icons verified"
+cp "$ROOT/../../CHANGELOG.md" "$RESOURCES_DST/CHANGELOG.md"
+if ! verify_bundle_icons; then
+    echo "ERROR: resource verification failed; refusing to produce an incomplete app bundle." >&2
+    exit 1
+fi
+echo "    icons and release notes verified"
 
 echo "==> Ad-hoc codesign…"
 codesign --force --deep --sign - "$APP_DIR" 2>/dev/null || true

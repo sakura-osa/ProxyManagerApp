@@ -1,5 +1,6 @@
 using System.Drawing;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Windows.Forms;
 
 namespace Shared.Utils;
@@ -26,6 +27,10 @@ public static class UiFont
 
     /// <summary>Default UI size used app-wide (dialogs, menus, message boxes).</summary>
     public const float DefaultSize = 9f;
+    public const int StandardButtonHeight = 32;
+
+    private static readonly ConditionalWeakTable<Button, object> ButtonSizingHooks = new();
+    private static readonly ConditionalWeakTable<Form, object> FormSizingHooks = new();
 
     public static FontFamily PreferredFamily
     {
@@ -103,6 +108,16 @@ public static class UiFont
         {
             try { c.Font = font; } catch { /* some controls reject Font */ }
 
+            if (c is Button button)
+            {
+                ApplyStandardButtonSize(button);
+                _ = ButtonSizingHooks.GetValue(button, b =>
+                {
+                    b.TextChanged += (_, _) => ApplyStandardButtonSize(b);
+                    return new object();
+                });
+            }
+
             foreach (Control child in c.Controls)
                 Walk(child);
 
@@ -120,6 +135,13 @@ public static class UiFont
         // Form may own a ContextMenuStrip not in Controls
         if (root is Form form)
         {
+            _ = FormSizingHooks.GetValue(form, f =>
+            {
+                f.Shown += (_, _) => ApplyButtonSizes(f);
+                f.DpiChanged += (_, _) => ApplyButtonSizes(f);
+                return new object();
+            });
+
             if (form.ContextMenuStrip != null)
             {
                 try { form.ContextMenuStrip.Font = font; } catch { }
@@ -127,6 +149,26 @@ public static class UiFont
                     ApplyToToolStripItem(item, font);
             }
         }
+    }
+
+    private static void ApplyButtonSizes(Control root)
+    {
+        if (root is Button button)
+            ApplyStandardButtonSize(button);
+
+        foreach (Control child in root.Controls)
+            ApplyButtonSizes(child);
+    }
+
+    private static void ApplyStandardButtonSize(Button button)
+    {
+        int height = (int)Math.Round(StandardButtonHeight * button.DeviceDpi / 96d);
+        Size preferred = button.GetPreferredSize(Size.Empty);
+        int width = Math.Max(button.Width, Math.Max(button.MinimumSize.Width, preferred.Width));
+
+        button.AutoSize = false;
+        button.MinimumSize = new Size(button.MinimumSize.Width, height);
+        button.Size = new Size(width, height);
     }
 
     /// <summary>Apply font to a standalone ContextMenuStrip / NotifyIcon menu.</summary>

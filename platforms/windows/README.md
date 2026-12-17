@@ -25,7 +25,8 @@ Part of the unified [ProxyManagerApp](../../README.md) product; the macOS counte
 ## Install
 
 Download `ProxyManagerApp-win-x64.zip` (or `-win-arm64.zip`) from the latest GitHub Release, extract it and run
-`ProxyPacStatusApp.exe`. The folder contains the app, `ProxyPacUpdater.exe`, `config.default.json` and `CHANGELOG.md`.
+`ProxyManagerApp.exe`. The folder contains the app, a temporary `ProxyPacStatusApp.exe` compatibility copy for existing installations,
+`ProxyPacUpdater.exe`, `config.default.json` and `CHANGELOG.md` (copied from the repository-root changelog).
 
 ## Build
 
@@ -49,6 +50,7 @@ They are stored as `DnsLeakBlacklist` and `DnsLeakTestUrl` under `App` in `confi
 
 `%AppData%\ProxyManager\config.json` holds settings and profiles; `state.json` holds window position and counters.
 A `portable.flag` next to the exe keeps the data next to the program.
+Use **About > Open config file** to open `config.json` in its associated editor.
 
 ## License
 

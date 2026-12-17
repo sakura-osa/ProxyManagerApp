@@ -1,6 +1,6 @@
-# Proxy Switcher — Development Guide
+# ProxyManagerApp — macOS Development Guide
 
-This document describes how to develop, test, build, and release **Proxy Switcher** (macOS menu-bar app).
+This document describes how to develop, test, build, and release the **ProxyManagerApp** macOS menu-bar app.
 
 ## Table of contents
 
@@ -42,15 +42,15 @@ xcodebuild -version
 ## 2. Repository layout
 
 ```text
-ProxySwitcher/
+ProxyManagerApp/
 ├── Package.swift                 # SwiftPM executable package
 ├── build_app.sh                  # Universal release build → ProxyManagerApp.app
 ├── README.md
 ├── LICENSE
 ├── docs/
 │   └── DEVELOPMENT.md            # This file
-└── ProxySwitcher/
-    ├── ProxySwitcherApp.swift    # @main, MenuBarExtra, tray UI
+└── ProxyManagerApp/
+    ├── ProxyManagerApp.swift     # @main, MenuBarExtra, tray UI
     ├── ContentView.swift         # Settings window (tabs)
     ├── ProxyManager.swift        # networksetup / DNS / presets
     ├── AppSupport.swift          # L10n, settings, updates, Keychain
@@ -60,10 +60,11 @@ ProxySwitcher/
 Runtime config (not in git):
 
 ```text
-~/Library/Application Support/ProxySwitcher/config.json
+~/Library/Application Support/ProxyManagerApp/config.json
 ```
 
-GitHub PAT for private updates: **Keychain** (`com.example.ProxySwitcher`).
+Legacy files from `~/Library/Application Support/ProxySwitcher/` and tokens from the old Keychain service are
+migrated on first launch.
 
 ---
 
@@ -72,14 +73,14 @@ GitHub PAT for private updates: **Keychain** (`com.example.ProxySwitcher`).
 ### Clone and open
 
 ```bash
-git clone git@github.com:sakura-osa/ProxySwitcher.git
-cd ProxySwitcher
+git clone git@github.com:sakura-osa/ProxyManagerApp.git
+cd ProxyManagerApp/platforms/macos
 open Package.swift          # Xcode
 ```
 
 ### Run from Xcode
 
-1. Select the **ProxySwitcher** scheme.
+1. Select the **ProxyManagerApp** scheme.
 2. Run (⌘R).
 
 Note: running the raw binary from Xcode/`swift run` can log harmless `linkd` / “missing main bundle identifier” messages. Prefer `./build_app.sh` + `open ProxyManagerApp.app` for realistic behavior (login item, notifications, bundle ID).
@@ -95,7 +96,7 @@ swift run
 
 | Area | Primary files |
 |------|----------------|
-| Tray menu | `ProxySwitcherApp.swift` (`MenuBarView`) |
+| Tray menu | `ProxyManagerApp.swift` (`MenuBarView`) |
 | Settings tabs | `ContentView.swift` (`Settings` window) |
 | Proxy apply / status | `ProxyManager.swift` |
 | Language, login, updates | `AppSupport.swift` |
@@ -184,7 +185,7 @@ It combines them into one executable using `lipo`. The build can run on either I
 Verify the output:
 
 ```bash
-lipo -archs ProxyManagerApp.app/Contents/MacOS/ProxySwitcher
+lipo -archs ProxyManagerApp.app/Contents/MacOS/ProxyManagerApp
 # Must list: arm64 x86_64
 ```
 
@@ -290,7 +291,7 @@ open Package.swift
 ./build_app.sh && open ProxyManagerApp.app
 
 # Verify architectures
-lipo -archs ProxyManagerApp.app/Contents/MacOS/ProxySwitcher
+lipo -archs ProxyManagerApp.app/Contents/MacOS/ProxyManagerApp
 
 # Ship from the repository root using shared/scripts/release.sh
 ```

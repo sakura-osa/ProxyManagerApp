@@ -28,21 +28,21 @@ cd ProxyManagerApp/platforms/windows
 
 ```text
 platforms/windows/
-├── ProxyPacStatusApp/     # Main tray app (ProxyPacStatusApp.exe)
+├── ProxyManagerApp/       # Main tray app (ProxyManagerApp.exe)
 ├── ProxyPacUpdater/       # Updater UI + silent update (ProxyPacUpdater.exe)
 ├── Shared/                # Lang, settings, IPC, UiFont, logging, update helpers
 ├── Shared.Tests/          # Console test harness (also checks the shared fixtures)
 ├── publish.ps1            # Local publish of one project / runtime
 ├── publish_local.ps1      # Local publish of both apps for both runtimes
-├── CHANGELOG.md           # Historical notes of the standalone Windows app (v2.x)
 └── DEVELOPER.md           # This file
 ```
 
-Release workflow, version file and release notes live at the repository root (`.github/workflows`, `VERSION`, `CHANGELOG.md`).
+The shared release workflow, version file, and single source of release notes live at the repository root
+(`.github/workflows`, `VERSION`, and `CHANGELOG.md`). Windows packages copy that root changelog beside the app and updater.
 
 | Project | Role |
 |---------|------|
-| **ProxyPacStatusApp** | Tray icon, floating bar, Settings / About / Details, PAC toggle |
+| **ProxyManagerApp** | Tray icon, floating bar, Settings / About / Details, PAC toggle |
 | **ProxyPacUpdater** | Check GitHub releases, download, apply, restart |
 | **Shared** | Strings (en-US / zh-CN), config store + migrations, fonts, IPC |
 | **Shared.Tests** | Console test harness for config/migration/checksum logic (`dotnet run --project Shared.Tests`) |
@@ -62,7 +62,7 @@ dotnet build ProxyManager.sln -c Debug
 **x64:**
 
 ```powershell
-dotnet publish ProxyPacStatusApp/ProxyPacStatusApp.csproj `
+dotnet publish ProxyManagerApp/ProxyManagerApp.csproj `
   -c Release -f net10.0-windows -r win-x64 --self-contained true `
   /p:PublishSingleFile=true /p:PublishTrimmed=false `
   /p:IncludeNativeLibrariesForSelfExtract=true `
@@ -77,18 +77,24 @@ dotnet publish ProxyPacUpdater/ProxyPacUpdater.csproj `
 
 **ARM64:** use `-r win-arm64` and matching `-o` folders.
 
+For the local `.\publish_local.ps1` workflow, the script builds first, then requests administrator access for deployment.
+It asks the running app to exit cleanly, waits for its processes to stop, and force-stops any remaining app/updater
+processes before replacing their executables.
+
 Copy runtime files next to the app exe:
 
 ```powershell
-Copy-Item ProxyPacStatusApp\config.default.json .\publish\app\win-x64\ -Force
-Copy-Item CHANGELOG.md .\publish\app\win-x64\ -Force
+Copy-Item ProxyManagerApp\config.default.json .\publish\app\win-x64\ -Force
+Copy-Item ..\..\CHANGELOG.md .\publish\app\win-x64\ -Force
 Copy-Item .\publish\updater\win-x64\ProxyPacUpdater.exe .\publish\app\win-x64\ -Force
+Copy-Item .\publish\app\win-x64\ProxyManagerApp.exe .\publish\app\win-x64\ProxyPacStatusApp.exe -Force
 ```
 
 A full install folder looks like:
 
 ```text
-ProxyPacStatusApp.exe
+ProxyManagerApp.exe
+ProxyPacStatusApp.exe  # temporary compatibility alias for existing installations
 ProxyPacUpdater.exe
 config.default.json
 CHANGELOG.md
@@ -102,8 +108,8 @@ CHANGELOG.md
 2. Start:
 
 ```powershell
-.\publish\app\win-x64\ProxyPacStatusApp.exe
-# or from VS: set ProxyPacStatusApp as startup project
+.\publish\app\win-x64\ProxyManagerApp.exe
+# or from VS: set ProxyManagerApp as startup project
 ```
 
 3. Tray icon → right-click for menu; double-click toggles proxy.
@@ -111,9 +117,9 @@ CHANGELOG.md
 ### Useful CLI
 
 ```text
-ProxyPacStatusApp.exe /exit          # Signal running instance to exit (IPC)
-ProxyPacStatusApp.exe /checkUpdate   # Trigger update check on running instance
-ProxyPacStatusApp.exe /autoUpdate    # Trigger silent auto-update path
+ProxyManagerApp.exe /exit          # Signal running instance to exit (IPC)
+ProxyManagerApp.exe /checkUpdate   # Trigger update check on running instance
+ProxyManagerApp.exe /autoUpdate    # Trigger silent auto-update path
 ```
 
 Single-instance is enforced via a global mutex; second launches forward these commands then exit.
@@ -121,7 +127,7 @@ Single-instance is enforced via a global mutex; second launches forward these co
 ### Config & logs
 
 - **Config:** `%AppData%\ProxyManager\config.json` (settings + profiles) and `state.json` (window position, PAC on/off, startup counter). See *Configuration storage and upgrades* below.
-- **Logs:** under the path from settings (see `AppSettings.LogDir` / updater log dir); default names like `ProxyMgr_App*.log`.
+- **Logs:** the About dialog's **Show logs** link opens the log folder. By default, rolling app and updater logs are stored in `%AppData%\ProxyManager\logs`; a configured log directory overrides this location. Files are rotated at 5 MiB, with up to three compressed archives.
 
 ### UI / i18n notes
 
@@ -182,7 +188,7 @@ For a local build of both runtimes use `.\publish_local.ps1` (reads `../../VERSI
 - It downloads `<zip>.sha256` first and refuses to install when the hash is missing or does not match.
 - Versions are compared with `Shared/src/Update/SemVer.cs` (pre-releases sort below their release); a skipped version is not announced again and automatic checks run at most once a day.
 - Optional GitHub token in Settings (protected with Windows DPAPI for the current user; never written in clear text or logged) helps with rate limits / private access.
-- Release zips must keep **`ProxyPacStatusApp.exe`**, **`ProxyPacUpdater.exe`**, **`config.default.json`**, and **`CHANGELOG.md`** at the archive root (CI packages this flat layout and fails if a file is missing).
+- Release zips must keep **`ProxyManagerApp.exe`**, the transitional **`ProxyPacStatusApp.exe`** compatibility copy, **`ProxyPacUpdater.exe`**, **`config.default.json`**, and **`CHANGELOG.md`** at the archive root. The legacy-named copy lets existing installations update once; it starts `ProxyManagerApp.exe`.
 
 ---
 
