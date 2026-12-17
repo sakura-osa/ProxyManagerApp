@@ -4,6 +4,7 @@
 
 ### Fixed
 - "DNS Leak Check" dialog layout.
+- z-index adjustment for popup dialogs
 
 ## [v0.0.6] - 2026-12-17
 
