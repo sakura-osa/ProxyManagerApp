@@ -39,15 +39,18 @@
 - macOS: "Refresh status" menu item. The menu already refreshes the status every time it opens and after every action; the refresh buttons in the main window remain.
 
 ## [v0.0.4] - 2026-12-15
+
 ### Added
 - Japanese translation.
 
 
 ## [v0.0.3] - 2026-12-14
 
+### Added
+- macOS: added a floating window option to the tray menu, which shows the current proxy
+
 ## [v0.0.2] - 2026-12-14
 
-### Added
 ### Fixed
 - fix: macOS: app crashed at launch after the custom icons were added.
 
