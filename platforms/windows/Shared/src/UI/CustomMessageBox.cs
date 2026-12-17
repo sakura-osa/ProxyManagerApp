@@ -56,7 +56,6 @@ public class CustomMessageBox : Form
         {
             Text = Strings.Button_OK,
             Width = 60,
-            Height = 28,
             Anchor = AnchorStyles.Bottom,
             DialogResult = DialogResult.OK
         };

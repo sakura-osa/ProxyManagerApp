@@ -77,6 +77,10 @@ dotnet publish ProxyPacUpdater/ProxyPacUpdater.csproj `
 
 **ARM64:** use `-r win-arm64` and matching `-o` folders.
 
+For the local `.\publish_local.ps1` workflow, the script builds first, then requests administrator access for deployment.
+It asks the running app to exit cleanly, waits for its processes to stop, and force-stops any remaining app/updater
+processes before replacing their executables.
+
 Copy runtime files next to the app exe:
 
 ```powershell

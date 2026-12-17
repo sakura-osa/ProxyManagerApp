@@ -140,7 +140,7 @@ partial class AboutDialog
 
         btnClose.AutoSize = true;
         btnClose.Anchor = AnchorStyles.Right;
-        btnClose.MinimumSize = new Size(88, 28);
+        btnClose.MinimumSize = new Size(88, 0);
         btnClose.Name = "btnClose";
         btnClose.Text = "OK";
         btnClose.UseVisualStyleBackColor = true;

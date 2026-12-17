@@ -1,4 +1,5 @@
 ﻿// namespace ProxyManagerApp.src.App;
+using Shared.Utils;
 
 partial class SettingsDialog
 {
@@ -240,7 +241,7 @@ partial class SettingsDialog
         // 
         btnSave.Location = new Point(3, 3);
         btnSave.Name = "btnSave";
-        btnSave.Size = new Size(150, 46);
+        btnSave.Size = new Size(150, UiFont.StandardButtonHeight);
         btnSave.TabIndex = 4;
         btnSave.Text = "Save";
         btnSave.UseVisualStyleBackColor = true;
@@ -250,7 +251,7 @@ partial class SettingsDialog
         // 
         btnCancel.Location = new Point(159, 3);
         btnCancel.Name = "btnCancel";
-        btnCancel.Size = new Size(150, 46);
+        btnCancel.Size = new Size(150, UiFont.StandardButtonHeight);
         btnCancel.TabIndex = 5;
         btnCancel.Text = "Cancel";
         btnCancel.UseVisualStyleBackColor = true;

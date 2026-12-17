@@ -57,7 +57,7 @@ internal sealed class DnsLeakProgressDialog : Form
         {
             Text = Localization.Get("Button_Cancel"),
             AutoSize = true,
-            MinimumSize = new Size(100, 32),
+            MinimumSize = new Size(100, 0),
             DialogResult = DialogResult.Cancel,
             Margin = new Padding(0),
             Anchor = AnchorStyles.Right,

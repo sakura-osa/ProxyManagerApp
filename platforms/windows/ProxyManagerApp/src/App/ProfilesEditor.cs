@@ -106,7 +106,7 @@ internal sealed class ProfilesEditor : UserControl
             WrapContents = false,
             Margin = new Padding(0, Dp(8), 0, 0),
         };
-        btnTest.MinimumSize = new Size(Dp(150), Dp(32));
+        btnTest.MinimumSize = new Size(Dp(150), 0);
         btnTest.Margin = new Padding(0, 0, Dp(14), 0);
         lblStatus.Margin = new Padding(0, Dp(7), 0, 0);
         testRow.Controls.Add(btnTest);
@@ -124,7 +124,7 @@ internal sealed class ProfilesEditor : UserControl
         };
         foreach (var b in new[] { btnAdd, btnDelete })
         {
-            b.MinimumSize = new Size(Dp(84), Dp(32));
+            b.MinimumSize = new Size(Dp(84), 0);
             b.Margin = new Padding(0, 0, Dp(8), 0);
             leftButtons.Controls.Add(b);
         }

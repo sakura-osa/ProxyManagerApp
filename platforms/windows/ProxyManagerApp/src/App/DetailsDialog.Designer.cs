@@ -1,5 +1,6 @@
 ﻿
 using Shared.Lang;
+using Shared.Utils;
 
 partial class DetailsDialog
 {
@@ -128,7 +129,7 @@ partial class DetailsDialog
         okButton.Location = new Point(735, 593);
         okButton.Margin = new Padding(6, 7, 6, 7);
         okButton.Name = "okButton";
-        okButton.Size = new Size(162, 53);
+        okButton.Size = new Size(162, UiFont.StandardButtonHeight);
         okButton.TabIndex = 24;
         okButton.Text = "&OK";
         // 

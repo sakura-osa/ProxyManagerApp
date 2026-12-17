@@ -168,20 +168,20 @@ internal sealed class DnsLeakWebDialog : Form
 
         _close.Text = Localization.Get("DnsLeak_Close");
         _close.AutoSize = true;
-        _close.MinimumSize = new Size(Dp(88), Dp(28));
+        _close.MinimumSize = new Size(Dp(88), 0);
         _close.Margin = new Padding(Dp(6), 0, 0, 0);
         _close.Enabled = false;
         _close.Click += (_, _) => Close();
 
         _cancel.Text = Localization.Get("Button_Cancel");
         _cancel.AutoSize = true;
-        _cancel.MinimumSize = new Size(Dp(88), Dp(28));
+        _cancel.MinimumSize = new Size(Dp(88), 0);
         _cancel.Margin = new Padding(Dp(6), 0, 0, 0);
         _cancel.Click += (_, _) => { CancelCheck(); Close(); };
 
         _openBrowser.Text = Localization.Get("DnsLeak_OpenInteractive");
         _openBrowser.AutoSize = true;
-        _openBrowser.MinimumSize = new Size(Dp(140), Dp(28));
+        _openBrowser.MinimumSize = new Size(Dp(140), 0);
         _openBrowser.Margin = new Padding(Dp(6), 0, 0, 0);
         _openBrowser.Click += (_, _) => DnsLeakChecker.OpenInteractiveTest();
 

@@ -93,7 +93,7 @@ public partial class SettingsDialog : Form, ILanguageAware
         foreach (var b in new[] { btnCancel, btnSave })
         {
             b.AutoSize = false;
-            b.Size = new Size(Dp(96), Dp(30));
+            b.Size = new Size(Dp(96), Dp(UiFont.StandardButtonHeight));
             b.Margin = new Padding(Dp(8), 0, 0, 0);
             footer.Controls.Add(b);
         }
