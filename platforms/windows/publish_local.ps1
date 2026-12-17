@@ -81,7 +81,9 @@ if (-not (Test-IsAdministrator)) {
             "-DeployOnly"
         )
         $elevatedProcess = Start-Process -FilePath $powerShellPath -ArgumentList $arguments `
-            -WorkingDirectory $ScriptDir -Verb RunAs -Wait -PassThru -ErrorAction Stop
+            -WorkingDirectory $ScriptDir -Verb RunAs -PassThru -ErrorAction Stop
+        # Start-Process -Wait also waits for descendants, including the app launched after deployment.
+        $elevatedProcess.WaitForExit()
     }
     catch {
         throw "Local deployment requires administrator access to stop the running app and update $InstallDir. $($_.Exception.Message)"
