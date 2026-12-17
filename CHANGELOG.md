@@ -55,5 +55,6 @@
 - fix: macOS: app crashed at launch after the custom icons were added.
 
 ## [v0.0.1] - 2026-12-13
+
 ### Added
 - Initial checkins.
