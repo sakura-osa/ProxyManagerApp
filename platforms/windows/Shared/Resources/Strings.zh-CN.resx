@@ -133,7 +133,7 @@
     <value>查看日志</value>
   </data>
   <data name="About_OpenConfig" xml:space="preserve">
-    <value>打开配置文件</value>
+    <value>打开配置文件夹</value>
   </data>
   <data name="About_ReleaseNotes" xml:space="preserve">
     <value>发行说明</value>

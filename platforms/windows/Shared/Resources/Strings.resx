@@ -29,7 +29,7 @@
     <value>Show logs</value>
   </data>
   <data name="About_OpenConfig" xml:space="preserve">
-    <value>Open config file</value>
+    <value>Open config folder</value>
   </data>
   <data name="About_ReleaseNotes" xml:space="preserve">
     <value>Release notes</value>

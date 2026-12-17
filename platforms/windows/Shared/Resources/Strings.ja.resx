@@ -48,7 +48,7 @@
     <value>ログを表示</value>
   </data>
   <data name="About_OpenConfig" xml:space="preserve">
-    <value>設定ファイルを開く</value>
+    <value>設定フォルダを開く</value>
   </data>
   <data name="About_ReleaseNotes" xml:space="preserve">
     <value>リリースノート</value>

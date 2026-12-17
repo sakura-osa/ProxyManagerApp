@@ -50,7 +50,7 @@ They are stored as `DnsLeakBlacklist` and `DnsLeakTestUrl` under `App` in `confi
 
 `%AppData%\ProxyManager\config.json` holds settings and profiles; `state.json` holds window position and counters.
 A `portable.flag` next to the exe keeps the data next to the program.
-Use **About > Open config file** to open `config.json` in its associated editor.
+Use **About > Open config folder** to open the folder containing `config.json` and `state.json`.
 
 ## License
 

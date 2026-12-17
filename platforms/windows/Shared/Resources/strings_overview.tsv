@@ -8,7 +8,7 @@ About_ProductName	Product Name	产品名称	產品名稱	製品名
 About_TargetFramework	TargetFramework	目标平台	目標平台	ターゲットフレームワーク
 About_Version	Version	版本	版本	バージョン
 About_ShowLogs	Show logs	查看日志	檢視記錄	ログを表示
-About_OpenConfig	Open config file	打开配置文件	開啟設定檔	設定ファイルを開く
+About_OpenConfig	Open config folder	打开配置文件夹	開啟設定資料夾	設定フォルダを開く
 About_ReleaseNotes	Release notes	发行说明	版本說明	リリースノート
 AppName	ProxyManagerApp	ProxyManagerApp	ProxyManagerApp	ProxyManagerApp
 Button_Cancel	Cancel	取消	取消	キャンセル

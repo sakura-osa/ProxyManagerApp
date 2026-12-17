@@ -40,7 +40,7 @@
     <value>檢視記錄</value>
   </data>
   <data name="About_OpenConfig" xml:space="preserve">
-    <value>開啟設定檔</value>
+    <value>開啟設定資料夾</value>
   </data>
   <data name="About_ReleaseNotes" xml:space="preserve">
     <value>版本說明</value>

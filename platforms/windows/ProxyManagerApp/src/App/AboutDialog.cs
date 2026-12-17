@@ -33,7 +33,7 @@ partial class AboutDialog : Form, ILanguageAware
         btnClose.Text = Strings.Button_OK;
         SetLink(lnkReleaseNotes, Strings.About_ReleaseNotes, "release-notes");
         SetLink(lnkShowLogs, Strings.About_ShowLogs, "show-logs");
-        SetLink(lnkOpenConfig, Strings.About_OpenConfig, "open-config");
+        SetLink(lnkOpenConfig, Strings.About_OpenConfig, "open-config-folder");
         FillDetailsText();
     }
 
@@ -77,8 +77,8 @@ partial class AboutDialog : Form, ILanguageAware
             case "show-logs":
                 OpenLogFile();
                 break;
-            case "open-config":
-                OpenConfigFile();
+            case "open-config-folder":
+                OpenConfigFolder();
                 break;
         }
     }
@@ -102,21 +102,20 @@ partial class AboutDialog : Form, ILanguageAware
         }
     }
 
-    private void OpenConfigFile()
+    private void OpenConfigFolder()
     {
         try
         {
             ConfigManager.Save();
             ConfigManager.Flush();
-            string configPath = ConfigPaths.ConfigFile;
-            if (!File.Exists(configPath))
-                throw new FileNotFoundException("The configuration file was not created.", configPath);
+            string dataDirectory = ConfigPaths.DataDir;
+            Directory.CreateDirectory(dataDirectory);
 
-            Process.Start(new ProcessStartInfo(configPath) { UseShellExecute = true });
+            Process.Start(new ProcessStartInfo(dataDirectory) { UseShellExecute = true });
         }
         catch (Exception ex)
         {
-            Exception("Could not open the configuration file.", ex);
+            Exception("Could not open the configuration folder.", ex);
             MessageBox.Show(this, ex.Message, Strings.Title_Error, MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
