@@ -30,6 +30,7 @@ internal static class Program
         Test("external edit reloads; bad edit is rejected and keeps old settings", ExternalEdit);
         Test("concurrent saves never produce a corrupt file", ConcurrentSaves);
         Test("profile validator", Validator);
+        Test("profile with PAC + manual can be applied in either mode", ProfileModes);
         Test("update checksum parse/verify", Checksum);
         Test("dns original-state parsing (dhcp vs static)", DnsParsing);
         Test("token can be set, changed and cleared", TokenRoundTrip);
@@ -403,6 +404,25 @@ internal static class Program
         Check(ProfileValidator.Validate(new ProxyProfile { Name = "x", PacUrl = "http://a/b.pac", Dns = "300.1.1.1" }) != null, "dns");
         Check(ProfileValidator.ValidateId("auto_hosted-2") == null, "id ok");
         Check(ProfileValidator.ValidateId("bad id!") != null, "id chars");
+    }
+
+    private static void ProfileModes()
+    {
+        var both = new ProxyProfile { Name = "x", PacUrl = "http://a/b.pac", ManualProxy = "127.0.0.1:7890" };
+        both.Normalize();
+        Check(both.HasPac && both.HasManual, "both set");
+        Eq(ProxyMode.Pac, both.ResolveMode(null), "no preference: PAC wins");
+        Eq(ProxyMode.Manual, both.ResolveMode(ProxyMode.Manual), "manual honoured when available");
+        Eq("127.0.0.1:7890", both.EndpointFor(ProxyMode.Manual), "manual endpoint");
+        Eq("http://a/b.pac", both.EndpointFor(ProxyMode.Pac), "pac endpoint");
+
+        var pacOnly = new ProxyProfile { Name = "x", PacUrl = "http://a/b.pac" };
+        pacOnly.Normalize();
+        Eq(ProxyMode.Pac, pacOnly.ResolveMode(ProxyMode.Manual), "unsupported preference falls back");
+
+        var manualOnly = new ProxyProfile { Name = "x", ManualProxy = "127.0.0.1:7890" };
+        manualOnly.Normalize();
+        Eq(ProxyMode.Manual, manualOnly.ResolveMode(ProxyMode.Pac), "manual-only falls back to manual");
     }
 
     private static void SemVerFixture()

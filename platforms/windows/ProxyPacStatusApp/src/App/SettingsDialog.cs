@@ -26,7 +26,8 @@ public partial class SettingsDialog : Form, ILanguageAware
     private readonly Label labelDnsBlacklist = new();
     private readonly Label labelDnsTestUrl = new();
     private readonly TextBox txtDnsBlacklist = new();
-    private readonly TextBox txtDnsTestUrl = new();
+    // Editable drop-down: pick a known test site or type a custom URL.
+    private readonly ComboBox cmbDnsTestUrl = new() { DropDownStyle = ComboBoxStyle.DropDown };
     private readonly ComboBox cmbLanguage = new();
     private readonly TextBox txtBypass = new()
     {
@@ -300,7 +301,8 @@ public partial class SettingsDialog : Form, ILanguageAware
         labelDnsBlacklist.Text = Strings.Settings_DnsLeakBlacklist;
         labelDnsTestUrl.Text = Strings.Settings_DnsLeakTestUrl;
         AddLabeled(dnsGrid, labelDnsBlacklist, txtDnsBlacklist);
-        AddLabeled(dnsGrid, labelDnsTestUrl, txtDnsTestUrl);
+        foreach (var site in DnsLeakSites.All) cmbDnsTestUrl.Items.Add(site.Name);
+        AddLabeled(dnsGrid, labelDnsTestUrl, cmbDnsTestUrl);
         dnsBox.Controls.Add(dnsGrid);
 
         var host = new TableLayoutPanel
@@ -494,6 +496,9 @@ public partial class SettingsDialog : Form, ILanguageAware
                 : DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
             txtGitHubRepo!.Text = UpdaterSettings.GitHubRepository;
             txtGitHubToken!.Text = UpdaterSettings.GitHubToken ?? "";
+            txtGitHubRepo.TextChanged -= GitHubRepo_TextChanged;
+            txtGitHubRepo.TextChanged += GitHubRepo_TextChanged;
+            _ = CheckAndToggleGitHubTokenVisibilityAsync();
 
             var bypass = ConfigManager.Current.BypassDomains;
             if (bypass == null || bypass.Count == 0)
@@ -501,12 +506,44 @@ public partial class SettingsDialog : Form, ILanguageAware
             txtBypass.Text = string.Join(Environment.NewLine, bypass);
 
             txtDnsBlacklist.Text = AppSettings.DnsLeakBlacklist;
-            txtDnsTestUrl.Text = AppSettings.DnsLeakTestUrl;
+            cmbDnsTestUrl.Text = DnsLeakSites.TextForUrl(AppSettings.DnsLeakTestUrl);
         }
         finally
         {
             _suppressLangEvent = false;
         }
+    }
+
+
+    private void GitHubRepo_TextChanged(object? sender, EventArgs e)
+    {
+        _ = CheckAndToggleGitHubTokenVisibilityAsync();
+    }
+
+    private async Task CheckAndToggleGitHubTokenVisibilityAsync()
+    {
+        string repo = (txtGitHubRepo?.Text ?? "").Trim().Trim('/');
+        bool show = true; // default show until we know it is public
+        if (repo.Length > 0 && System.Text.RegularExpressions.Regex.IsMatch(repo, @"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"))
+        {
+            try
+            {
+                using var client = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(8) };
+                client.DefaultRequestHeaders.UserAgent.ParseAdd("ProxyManagerApp");
+                client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
+                var resp = await client.GetAsync($"https://api.github.com/repos/{repo}");
+                // 200 without auth => public; 404/401/403 => treat as private (show PAT)
+                if (resp.StatusCode == System.Net.HttpStatusCode.OK)
+                    show = false;
+            }
+            catch { /* keep show = true */ }
+        }
+        if (IsDisposed || !IsHandleCreated) return;
+        void apply() {
+            if (label3 != null) label3.Visible = show;
+            if (txtGitHubToken != null) txtGitHubToken.Visible = show;
+        }
+        if (InvokeRequired) BeginInvoke(apply); else apply();
     }
 
     private void RefreshDefaultProfileCombo() =>
@@ -563,14 +600,14 @@ public partial class SettingsDialog : Form, ILanguageAware
             return;
         }
 
-        var dnsTestUrl = txtDnsTestUrl.Text.Trim();
+        var dnsTestUrl = DnsLeakSites.UrlForText(cmbDnsTestUrl.Text);
         if (dnsTestUrl.Length > 0 &&
             !(Uri.TryCreate(dnsTestUrl, UriKind.Absolute, out var dnsUri) &&
               (dnsUri.Scheme == Uri.UriSchemeHttp || dnsUri.Scheme == Uri.UriSchemeHttps)))
         {
             tabControl.SelectedTab = tabGeneral;
             MessageBox.Show(this, Strings.Msg_DnsLeakUrlFormat, Strings.Title_Error, MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            txtDnsTestUrl.Focus();
+            cmbDnsTestUrl.Focus();
             return;
         }
 

@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using Microsoft.Win32;
 using Shared.Lang;
 using Shared.Settings;
+using Shared.Utils;
 using static Shared.Logging.Logger;
 
 /// <summary>
@@ -18,19 +19,29 @@ public static class ProxyManager
 
     private static int _generation;
 
+
+    /// <summary>ProxyEnable is REG_DWORD; GetValue may box it as int (common) or long.</summary>
+    private static bool IsProxyEnableOn(object? value) =>
+        value is int i && i == 1
+        || value is long l && l == 1
+        || value is uint ui && ui == 1
+        || (value is not null && int.TryParse(value.ToString(), out var n) && n == 1);
+
     private sealed record RegistrySnapshot(
         string? AutoConfigUrl,
         object? ProxyEnable,
         object? ProxyServer,
         object? ProxyOverride);
 
-    public static void ApplyProfile(ProxyProfile profile)
+    public static void ApplyProfile(ProxyProfile profile, ProxyMode? preferred = null)
     {
         var invalid = ProfileValidator.Validate(profile);
         if (invalid != null)
             throw new InvalidOperationException(string.Format(Localization.Get("Msg_ProfileInvalidFormat"), profile?.Name, invalid));
 
-        if (profile.IsPac)
+        var mode = profile.ResolveMode(preferred);
+        Info($"ApplyProfile: name={profile.Name}, preferred={preferred}, resolved={mode}, pac={profile.PacUrl}, manual={profile.ManualProxy}");
+        if (mode == ProxyMode.Pac)
             ApplyPac(profile);
         else
             ApplyManual(profile);
@@ -41,7 +52,7 @@ public static class ProxyManager
 
     private static void ApplyPac(ProxyProfile profile)
     {
-        string pacUrl = profile.ResolvedEndpoint();
+        string pacUrl = profile.EndpointFor(ProxyMode.Pac);
         string bypass = CurrentBypass();
         int gen = Interlocked.Increment(ref _generation);
 
@@ -60,6 +71,9 @@ public static class ProxyManager
             throw;
         }
 
+        if (!WinInetProxyUtils.SetPacUrl(pacUrl, bypass))
+            Warn($"WinInet SetPacUrl returned false for {pacUrl}; registry was written anyway");
+
         NotifyProxySettingsChanged();
         Info($"PAC enabled: {profile.Name} ({pacUrl})");
         RunWinHttpAndDns(gen, profile, bypassList: bypass);
@@ -67,19 +81,50 @@ public static class ProxyManager
 
     private static void ApplyManual(ProxyProfile profile)
     {
-        string endpoint = profile.ResolvedEndpoint();
-        string bypass = CurrentBypass();
-        int gen = Interlocked.Increment(ref _generation);
+        string endpoint = profile.EndpointFor(ProxyMode.Manual);
+        if (string.IsNullOrWhiteSpace(endpoint))
+            throw new InvalidOperationException(Localization.Get("Msg_ManualProxyRegistryMismatch"));
 
+        string bypass = CurrentBypass();
+        if (bypass.IndexOf("<local>", StringComparison.OrdinalIgnoreCase) < 0)
+            bypass = string.IsNullOrEmpty(bypass) ? "<local>" : bypass + ";<local>";
+
+        int gen = Interlocked.Increment(ref _generation);
         var before = ReadRaw();
+
         try
         {
+            // 1) Apply through WinINet; continue to the registry fallback if the native call fails.
+            bool winInetOk;
+            try
+            {
+                winInetOk = WinInetProxyUtils.SetManualProxy(endpoint, bypass);
+            }
+            catch (Exception ex)
+            {
+                Exception("WinInet SetManualProxy failed; continuing with registry fallback", ex);
+                winInetOk = false;
+            }
+
+            if (!winInetOk)
+                Warn($"WinInet SetManualProxy failed for {endpoint}; applying registry fallback");
+
+            // 2) Keep the standard per-user proxy values synchronized.
             WriteRegistryManual(endpoint, bypass);
+
+            // 3) Notify once
+            NotifyProxySettingsChanged();
+
             var after = ReadRaw();
-            bool enableOk = after.ProxyEnable is int pe && pe == 1;
-            string? server = after.ProxyServer as string;
-            if (!enableOk || !ManualServerMatches(server, endpoint))
-                throw new InvalidOperationException(Localization.Get("Msg_ManualProxyRegistryMismatch"));
+            bool registryOk = IsProxyEnableOn(after.ProxyEnable)
+                              && ManualServerMatches(after.ProxyServer as string, endpoint);
+            if (!registryOk)
+            {
+                throw new InvalidOperationException(
+                    $"{Localization.Get("Msg_ManualProxyRegistryMismatch")} (server={after.ProxyServer}, enable={after.ProxyEnable}, expected={endpoint})");
+            }
+
+            Info($"Manual proxy enabled: {profile.Name} ({endpoint}) winInetOk={winInetOk} server={after.ProxyServer}");
         }
         catch
         {
@@ -88,8 +133,6 @@ public static class ProxyManager
             throw;
         }
 
-        NotifyProxySettingsChanged();
-        Info($"Manual proxy enabled: {profile.Name} ({endpoint})");
         RunWinHttpAndDns(gen, profile, forceWinHttp: endpoint, bypassList: bypass);
     }
 
@@ -104,7 +147,7 @@ public static class ProxyManager
             var after = ReadRaw();
             if (!string.IsNullOrWhiteSpace(after.AutoConfigUrl))
                 throw new InvalidOperationException(Localization.Get("Msg_PacRegistryNotCleared"));
-            if (after.ProxyEnable is int pe && pe == 1)
+            if (IsProxyEnableOn(after.ProxyEnable))
                 throw new InvalidOperationException(Localization.Get("Msg_ProxyEnableRegistryNotCleared"));
         }
         catch
@@ -113,6 +156,9 @@ public static class ProxyManager
             NotifyProxySettingsChanged();
             throw;
         }
+
+        if (!WinInetProxyUtils.ClearProxy())
+            Warn("WinInet ClearProxy returned false; registry was cleared anyway");
 
         NotifyProxySettingsChanged();
         Info("Proxy disabled (PAC + manual cleared)");
@@ -146,12 +192,27 @@ public static class ProxyManager
 
     private static void WriteRegistryManual(string hostPort, string bypass)
     {
+        if (string.IsNullOrWhiteSpace(hostPort))
+            throw new InvalidOperationException(Localization.Get("Msg_ManualProxyRegistryMismatch"));
+
+        string server = hostPort.Trim();
+        // Normalize "host:port" only (strip accidental schemes)
+        if (server.Contains("://", StringComparison.Ordinal))
+        {
+            if (Uri.TryCreate(server, UriKind.Absolute, out var u) && !string.IsNullOrEmpty(u.Host))
+                server = u.IsDefaultPort ? u.Host : $"{u.Host}:{u.Port}";
+        }
+
         using var key = Registry.CurrentUser.CreateSubKey(KeyPath, writable: true)
                         ?? throw new InvalidOperationException(Localization.Get("Msg_InternetSettingsRegistryUnavailable"));
-        key.DeleteValue("AutoConfigURL", throwOnMissingValue: false);
-        key.SetValue("ProxyServer", hostPort, RegistryValueKind.String);
+
+        // Remove PAC URL entirely (empty string can leave Settings in a mixed state)
+        try { key.DeleteValue("AutoConfigURL"); } catch { /* missing */ }
+
+        key.SetValue("ProxyServer", server, RegistryValueKind.String);
+        key.SetValue("ProxyOverride", bypass ?? "", RegistryValueKind.String);
         key.SetValue("ProxyEnable", 1, RegistryValueKind.DWord);
-        key.SetValue("ProxyOverride", bypass, RegistryValueKind.String);
+        key.Flush();
     }
 
     private static void ClearRegistry()
@@ -159,7 +220,10 @@ public static class ProxyManager
         using var key = Registry.CurrentUser.CreateSubKey(KeyPath, writable: true)
                         ?? throw new InvalidOperationException(Localization.Get("Msg_InternetSettingsRegistryUnavailable"));
         key.DeleteValue("AutoConfigURL", throwOnMissingValue: false);
+        key.SetValue("AutoConfigURL", "", RegistryValueKind.String);
         key.SetValue("ProxyEnable", 0, RegistryValueKind.DWord);
+        key.DeleteValue("ProxyServer", throwOnMissingValue: false);
+        key.SetValue("ProxyServer", "", RegistryValueKind.String);
     }
 
     private static void TryRestore(RegistrySnapshot s)
@@ -173,6 +237,7 @@ public static class ProxyManager
             else key.SetValue("AutoConfigURL", s.AutoConfigUrl, RegistryValueKind.String);
 
             if (s.ProxyEnable is int i) key.SetValue("ProxyEnable", i, RegistryValueKind.DWord);
+            else if (s.ProxyEnable is long ll) key.SetValue("ProxyEnable", (int)ll, RegistryValueKind.DWord);
             if (s.ProxyServer is string ps) key.SetValue("ProxyServer", ps, RegistryValueKind.String);
             else if (s.ProxyServer == null) key.DeleteValue("ProxyServer", throwOnMissingValue: false);
             if (s.ProxyOverride is string po) key.SetValue("ProxyOverride", po, RegistryValueKind.String);

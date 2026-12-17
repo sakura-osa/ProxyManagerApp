@@ -1,0 +1,346 @@
+import Foundation
+
+// MARK: - Test sites
+
+/// How a DNS leak test site can be driven without a browser.
+enum DnsLeakEngine {
+    /// No usable API: the page is only loaded in the in-app web view or opened in the browser.
+    case none
+    /// bash.ws: GET /id, resolve N.{id}.bash.ws, GET /dnsleak/test/{id}?json.
+    case bashWs
+    /// dnscheck.tools: watch wss://ws.dnscheck.tools/watch/{id}, resolve names containing {id}.
+    case dnsCheckTools
+    /// ipleak.net: GET https://{40 chars}.ipleak.net/dnsdetect/ returns the resolver that asked.
+    case ipLeak
+}
+
+struct DnsLeakSite: Identifiable {
+    let id: String
+    let name: String
+    let url: String
+    let engine: DnsLeakEngine
+}
+
+/// Catalog behind the "Test URL" picker. The stored setting stays a plain URL.
+enum DnsLeakSites {
+    static let customID = "custom"
+
+    static let all: [DnsLeakSite] = [
+        DnsLeakSite(id: "browserleaks", name: "BrowserLeaks", url: "https://browserleaks.com/dns", engine: .none),
+        DnsLeakSite(id: "ipleak", name: "ipleak.net", url: "https://ipleak.net/", engine: .ipLeak),
+        DnsLeakSite(id: "dnscheck", name: "dnscheck.tools", url: "https://dnscheck.tools/", engine: .dnsCheckTools),
+        DnsLeakSite(id: "dnsleaktest-com", name: "DNSLeakTest.com", url: "https://www.dnsleaktest.com/", engine: .none),
+        DnsLeakSite(id: "dnsleaktest-org", name: "dnsleaktest.org", url: "https://dnsleaktest.org/dns-leak-test", engine: .none),
+        DnsLeakSite(id: "dnsleak-com", name: "DNSLeak.com", url: "https://dnsleak.com/", engine: .none),
+        DnsLeakSite(id: "bashws", name: "bash.ws", url: "https://bash.ws/dnsleak", engine: .bashWs),
+    ]
+
+    private static func normalize(_ url: String) -> String {
+        var s = url.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        while s.hasSuffix("/") { s.removeLast() }
+        return s
+    }
+
+    static func find(url: String) -> DnsLeakSite? {
+        let n = normalize(url)
+        guard !n.isEmpty else { return nil }
+        return all.first { normalize($0.url) == n }
+    }
+
+    /// Sites the quick check tries, in order: the selected one when it has an API, then the other API-backed sites.
+    /// ipleak.net goes last because it needs a direct (proxy-free) connection.
+    /// The selected page is still what the web view loads and what "open in browser" opens.
+    static func quickCheckOrder(forURL url: String) -> [DnsLeakSite] {
+        var order: [DnsLeakSite] = []
+        if let site = find(url: url), site.engine != .none { order.append(site) }
+        for engine in [DnsLeakEngine.bashWs, .dnsCheckTools, .ipLeak] where !order.contains(where: { $0.engine == engine }) {
+            if let site = all.first(where: { $0.engine == engine }) { order.append(site) }
+        }
+        return order
+    }
+}
+
+// MARK: - Detection
+
+struct DnsResolver {
+    let ip: String
+    let country: String
+    let org: String
+}
+
+enum DnsLeakError: LocalizedError {
+    case message(String)
+    var errorDescription: String? {
+        switch self {
+        case .message(let m): return m
+        }
+    }
+}
+
+/// A DNS leak test makes this machine resolve unique host names; the site's authoritative DNS server records
+/// which resolver asked. The lookups use the system resolver on purpose (that is what is being tested), never the proxy.
+enum DnsLeakEngines {
+    static func detect(site: DnsLeakSite) async throws -> [DnsResolver] {
+        try await withTimeout(15) { () async throws -> [DnsResolver] in
+            switch site.engine {
+            case .dnsCheckTools: return try await dnsCheckTools()
+            case .ipLeak: return try await ipLeak()
+            case .bashWs, .none: return try await bashWs()
+            }
+        }
+    }
+
+    // MARK: bash.ws
+
+    private static func bashWs() async throws -> [DnsResolver] {
+        let id = try await fetchText("https://bash.ws/id", session: .shared)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !id.isEmpty, id.count <= 32, id.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber) }) else {
+            throw DnsLeakError.message("bash.ws returned an invalid test id.")
+        }
+
+        await resolve((1...10).map { "\($0).\(id).bash.ws" })
+
+        for _ in 0..<3 {
+            let data = try await fetchData("https://bash.ws/dnsleak/test/\(id)?json", session: .shared)
+            let found = parseBashWs(data)
+            if !found.isEmpty { return found }
+            try await Task.sleep(nanoseconds: 1_000_000_000) // the server may still be collecting the queries
+        }
+        return []
+    }
+
+    private static func parseBashWs(_ data: Data) -> [DnsResolver] {
+        guard let items = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else { return [] }
+        return items.compactMap { item in
+            guard string(item["type"]) == "dns" else { return nil }
+            let ip = string(item["ip"])
+            guard !ip.isEmpty else { return nil }
+            let name = string(item["country_name"])
+            let code = string(item["country"])
+            let country = (!name.isEmpty && !code.isEmpty && code.count <= 3) ? "\(name) (\(code))" : name
+            return DnsResolver(ip: ip, country: country, org: string(item["asn"]))
+        }
+    }
+
+    // MARK: dnscheck.tools
+
+    /// dnscheck.tools streams every DNS query that carries our id over a WebSocket; the source address of each
+    /// query is the resolver in use. The names mirror what the site's own page requests.
+    private static func dnsCheckTools() async throws -> [DnsResolver] {
+        let id = String(UInt32.random(in: 0x1000_0000...0xffff_ffff), radix: 16)
+        guard let url = URL(string: "wss://ws.dnscheck.tools/watch/\(id)") else {
+            throw DnsLeakError.message("Invalid dnscheck.tools address.")
+        }
+
+        let socket = URLSession.shared.webSocketTask(with: url)
+        socket.resume()
+        defer { socket.cancel(with: .goingAway, reason: nil) }
+
+        // The pong proves the socket is open, so no query can be missed.
+        try await withCheckedThrowingContinuation { (c: CheckedContinuation<Void, Error>) in
+            socket.sendPing { error in
+                if let error { c.resume(throwing: error) } else { c.resume() }
+            }
+        }
+
+        let collector = AddressCollector()
+        let reader = Task {
+            while !Task.isCancelled {
+                guard let message = try? await socket.receive() else { return }
+                var data: Data?
+                switch message {
+                case .string(let text): data = text.data(using: .utf8)
+                case .data(let d): data = d
+                @unknown default: break
+                }
+                if let data,
+                   let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+                    let ip = string(object["remoteIp"])
+                    if !ip.isEmpty { await collector.add(ip) }
+                }
+            }
+        }
+        defer { reader.cancel() }
+
+        await resolve(["a", "b", "c", "d"].map { "\($0).\(id)-nxdomain.test.dnscheck.tools" })
+        try await Task.sleep(nanoseconds: 2_000_000_000) // let the last notifications arrive
+
+        return await geo(await collector.all())
+    }
+
+    // MARK: ipleak.net
+
+    /// ipleak.net answers https://{40 chars}.ipleak.net/dnsdetect/ with the address of the resolver that looked the
+    /// name up. The request must not go through the proxy, otherwise the proxy would do the lookup.
+    private static func ipLeak() async throws -> [DnsResolver] {
+        let config = URLSessionConfiguration.ephemeral
+        config.connectionProxyDictionary = [:]   // empty = no proxy
+        config.timeoutIntervalForRequest = 15
+        let direct = URLSession(configuration: config)
+
+        var ips: [String] = []
+        try await withThrowingTaskGroup(of: String?.self) { group in
+            for _ in 0..<3 {
+                group.addTask {
+                    let body = try await fetchText("https://\(makeSession()).ipleak.net/dnsdetect/", session: direct)
+                    return extractIP(body)
+                }
+            }
+            for try await ip in group {
+                if let ip, !ips.contains(ip) { ips.append(ip) }
+            }
+        }
+        return await geo(ips)
+    }
+
+    private static func makeSession() -> String {
+        let alphabet = Array("abcdefghijklmnopqrstuvwxyz0123456789")
+        return String((0..<40).map { _ in alphabet.randomElement()! })
+    }
+
+    /// The response is a bare address; a JSON object with an "ip" field is accepted as well.
+    private static func extractIP(_ body: String) -> String? {
+        let text = body.trimmingCharacters(in: .whitespacesAndNewlines)
+        if isIP(text) { return text }
+        if let data = text.data(using: .utf8),
+           let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+            let ip = string(object["ip"])
+            return isIP(ip) ? ip : nil
+        }
+        return nil
+    }
+
+    private static func isIP(_ s: String) -> Bool {
+        var v4 = in_addr()
+        var v6 = in6_addr()
+        return inet_pton(AF_INET, s, &v4) == 1 || inet_pton(AF_INET6, s, &v6) == 1
+    }
+
+    // MARK: helpers
+
+    /// Resolves each name with the system resolver. NXDOMAIN and similar failures are expected and ignored.
+    private static func resolve(_ hosts: [String]) async {
+        await withTaskGroup(of: Void.self) { group in
+            for host in hosts {
+                group.addTask { await lookup(host) }
+            }
+        }
+    }
+
+    /// getaddrinfo blocks and cannot be interrupted, so it runs on a dispatch queue and cancelling the task
+    /// (or the timeout) simply stops waiting for it.
+    private static func lookup(_ host: String) async {
+        let gate = ResumeOnce()
+        await withTaskCancellationHandler {
+            await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
+                gate.set(c)
+                DispatchQueue.global(qos: .userInitiated).async {
+                    var hints = addrinfo()
+                    hints.ai_socktype = SOCK_STREAM
+                    var result: UnsafeMutablePointer<addrinfo>?
+                    if getaddrinfo(host, nil, &hints, &result) == 0, let result {
+                        freeaddrinfo(result)
+                    }
+                    gate.finish()
+                }
+            }
+        } onCancel: {
+            gate.finish()
+        }
+    }
+
+    /// Country and network owner of each resolver address (ipinfo.io, no key); order is kept.
+    private static func geo(_ ips: [String]) async -> [DnsResolver] {
+        await withTaskGroup(of: (Int, DnsResolver).self) { group in
+            for (index, ip) in ips.enumerated() {
+                group.addTask { (index, await geoOne(ip)) }
+            }
+            var found: [(Int, DnsResolver)] = []
+            for await item in group { found.append(item) }
+            return found.sorted { $0.0 < $1.0 }.map { $0.1 }
+        }
+    }
+
+    private static func geoOne(_ ip: String) async -> DnsResolver {
+        guard let data = try? await fetchData("https://ipinfo.io/\(ip)/json", session: .shared),
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            return DnsResolver(ip: ip, country: "", org: "")
+        }
+        return DnsResolver(ip: ip, country: countryName(string(object["country"])), org: string(object["org"]))
+    }
+
+    private static func countryName(_ code: String) -> String {
+        let upper = code.uppercased()
+        guard upper.count == 2,
+              let name = Locale(identifier: "en_US").localizedString(forRegionCode: upper) else { return code }
+        return "\(name) (\(upper))"
+    }
+
+    private static func string(_ value: Any?) -> String {
+        if let s = value as? String { return s }
+        if let n = value as? NSNumber { return n.stringValue }
+        return ""
+    }
+
+    private static func fetchData(_ urlString: String, session: URLSession) async throws -> Data {
+        guard let url = URL(string: urlString) else { throw DnsLeakError.message("Invalid URL: \(urlString)") }
+        var request = URLRequest(url: url)
+        request.setValue(AppBrand.name, forHTTPHeaderField: "User-Agent")
+        request.timeoutInterval = 20
+        let (data, response) = try await session.data(for: request)
+        if let status = (response as? HTTPURLResponse)?.statusCode, status != 200 {
+            throw DnsLeakError.message(L10n.t("dns_http_error") + "\(status)")
+        }
+        return data
+    }
+
+    private static func fetchText(_ urlString: String, session: URLSession) async throws -> String {
+        String(decoding: try await fetchData(urlString, session: session), as: UTF8.self)
+    }
+
+    private static func withTimeout<T>(_ seconds: Double, _ operation: @escaping () async throws -> T) async throws -> T {
+        try await withThrowingTaskGroup(of: T.self) { group in
+            group.addTask { try await operation() }
+            group.addTask {
+                try await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+                throw DnsLeakError.message("Timed out after \(Int(seconds)) s")
+            }
+            defer { group.cancelAll() }
+            return try await group.next()!
+        }
+    }
+}
+
+private actor AddressCollector {
+    private var ips: [String] = []
+    func add(_ ip: String) { if !ips.contains(ip) { ips.append(ip) } }
+    func all() -> [String] { ips }
+}
+
+/// Resumes a continuation exactly once, from whichever of "work finished" or "cancelled" happens first.
+private final class ResumeOnce: @unchecked Sendable {
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<Void, Never>?
+    private var done = false
+
+    func set(_ c: CheckedContinuation<Void, Never>) {
+        lock.lock()
+        if done {
+            lock.unlock()
+            c.resume()
+        } else {
+            continuation = c
+            lock.unlock()
+        }
+    }
+
+    func finish() {
+        lock.lock()
+        let c = continuation
+        continuation = nil
+        done = true
+        lock.unlock()
+        c?.resume()
+    }
+}

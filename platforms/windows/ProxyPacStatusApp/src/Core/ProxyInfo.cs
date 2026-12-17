@@ -28,7 +28,10 @@ public static class ProxyInfo
 
             var pac = key?.GetValue("AutoConfigURL") as string;
             var proxyServer = key?.GetValue("ProxyServer") as string;
-            var proxyEnable = key?.GetValue("ProxyEnable") is int i && i == 1;
+            var pe = key?.GetValue("ProxyEnable");
+            var proxyEnable = pe is int i && i == 1
+                || pe is long l && l == 1
+                || (pe is not null && int.TryParse(pe.ToString(), out var n) && n == 1);
             bool hasPac = !string.IsNullOrWhiteSpace(pac);
 
             if (hasPac && proxyEnable)

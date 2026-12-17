@@ -5,7 +5,7 @@ public interface IAppViewAdapter : IDisposable
     void ApplyEnablePac(bool enabled);
     void ApplyAlwaysOnTop(bool onTop);
     void ApplyFloatingVisible(bool visible);
-    void ApplyDefaultProfile(string profileId);
+    void ApplyDefaultProfile(string profileId, ProxyMode mode);
     void ApplyAutoCheck(bool enabled);
     void UpdateProxyStatus(ProxyStatus status);
     void ShowPacChanged(string? oldUrl, string? newUrl);
@@ -17,7 +17,7 @@ public interface IAppViewAdapter : IDisposable
     event Action ToggleAlwaysOnTopRequested;
     event Action ToggleFloatingRequested;
     event Action ToggleAutoCheckRequested;
-    event Action<string> DefaultProfileSelected;
+    event Action<string, ProxyMode> DefaultProfileSelected;
     event Action DisablePacRequested;
     event Action CheckUpdateRequested;
     event Action DnsLeakCheckRequested;

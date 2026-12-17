@@ -10,6 +10,9 @@ public sealed class AppSection
 
     public string DefaultProfileId { get; set; } = "";
 
+    /// <summary>Mode chosen for the selected profile: "pac", "manual" or empty (profile decides).</summary>
+    public string DefaultProfileMode { get; set; } = "";
+
     // Log configuration
     public string LogLevel { get; set; } = "Info";
 

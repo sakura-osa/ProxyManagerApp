@@ -265,10 +265,10 @@ enum L10n {
             .japanese: "結果にブラックリスト地域はありません"
         ],
         "dns_test_running": [
-            .english: "Loading browserleaks DNS page…",
-            .simplifiedChinese: "正在加载 browserleaks DNS 页面…",
-            .traditionalChinese: "正在載入 browserleaks DNS 頁面…",
-            .japanese: "browserleaks DNS ページを読み込み中…"
+            .english: "Loading DNS test page…",
+            .simplifiedChinese: "正在加载 DNS 测试页面…",
+            .traditionalChinese: "正在載入 DNS 測試頁面…",
+            .japanese: "DNS テストページを読み込み中…"
         ],
         "section_auto": [
             .english: "Automatic (PAC)",
@@ -641,6 +641,36 @@ enum L10n {
             .simplifiedChinese: "如果结果中出现黑名单国家或地区，则报告为可能泄漏。",
             .traditionalChinese: "如果結果中出現黑名單國家或地區，則會回報可能洩漏。",
             .japanese: "結果にブラックリスト対象の国または地域が含まれる場合、DNSリークの可能性があると判定します。"
+        ],
+        "dns_test_cancelled": [
+            .english: "Test stopped.",
+            .simplifiedChinese: "测试已停止。",
+            .traditionalChinese: "測試已停止。",
+            .japanese: "テストを停止しました。"
+        ],
+        "dns_test_timeout": [
+            .english: "The test page did not finish loading in time. Try another test site.",
+            .simplifiedChinese: "测试页面未能在规定时间内加载完成。请尝试其他测试网站。",
+            .traditionalChinese: "測試頁面未能在時限內載入完成。請嘗試其他測試網站。",
+            .japanese: "テストページの読み込みが時間内に完了しませんでした。別のテストサイトをお試しください。"
+        ],
+        "dns_custom_url": [
+            .english: "Custom URL…",
+            .simplifiedChinese: "自定义网址…",
+            .traditionalChinese: "自訂網址…",
+            .japanese: "カスタムURL…"
+        ],
+        "dns_check_source": [
+            .english: "Checked via %@",
+            .simplifiedChinese: "检测来源：%@",
+            .traditionalChinese: "檢測來源：%@",
+            .japanese: "チェック元：%@"
+        ],
+        "dns_no_resolvers": [
+            .english: "%@ did not report any DNS resolver.",
+            .simplifiedChinese: "%@ 未报告任何 DNS 解析器。",
+            .traditionalChinese: "%@ 未回報任何 DNS 解析器。",
+            .japanese: "%@ はDNSリゾルバーを報告しませんでした。"
         ],
         "dns_test_url": [
             .english: "Test URL",

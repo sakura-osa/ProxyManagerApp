@@ -19,10 +19,10 @@
     <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
 
     <!-- Version comes only from platforms/windows/Directory.Build.props → repo root VERSION -->
-    <Company>Greatever Corp</Company>
+    <Company>Sakura</Company>
     <Product>ProxyManagerApp</Product>
     <Description>Cross-platform proxy manager for Windows</Description>
-    <Copyright>© 2026 Greatever Corp</Copyright>
+    <Copyright>© 2026 Sakura</Copyright>
     <Configuration Condition="'$(Configuration)'==''">Release</Configuration>
     <ApplicationIcon>src\Resources\icons\app.ico</ApplicationIcon>
   </PropertyGroup>
@@ -48,6 +48,7 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="System.Management" Version="8.0.0" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
     <ProjectReference Include="..\Shared\Shared.csproj" />
     <ProjectReference Include="..\ProxyPacUpdater\ProxyPacUpdater.csproj" />
     <Compile Include="src\*.cs" />
@@ -65,4 +66,11 @@
       <LastGenOutput>Resources.Designer.cs</LastGenOutput>
     </EmbeddedResource>
   </ItemGroup>
+  <!-- WinForms-only: WebView2 package also ships a WPF assembly that pulls WindowsBase 5.0 and conflicts on net10. -->
+  <Target Name="RemoveWebView2Wpf" AfterTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <ReferencePath Remove="@(ReferencePath)" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Wpf'" />
+    </ItemGroup>
+  </Target>
 </Project>
+

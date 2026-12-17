@@ -54,7 +54,8 @@ windows. It is off by default.
 ## Menu bar
 
 The menu mirrors the Windows tray menu: profiles (PAC, then Manual), **Off**, **Proxy Details…**, **DNS Leak Check…**,
-**Check for Updates…**, **Auto Check Updates**, **Settings…**, About and Quit. While the proxy is off, **Turn On "<profile>"**
+**Show Floating Window**, **Always on Top**, **Check for Updates…**, **Auto Check Updates**, **Settings…**, About and Quit.
+The status refreshes whenever the menu opens, so there is no separate refresh item. While the proxy is off, **Turn On "<profile>"**
 re-enables the profile applied last (the Windows double-click toggle).
 
 DNS: before a profile changes DNS for the first time, the original servers (or "automatic") are recorded; **Off** restores

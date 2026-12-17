@@ -13,7 +13,7 @@ struct ContentView: View {
             HStack {
                 Image(nsImage: IconStore.appIcon(pointSize: 26))
                     .frame(width: 26, height: 26)
-                Text(L10n.t("app_name")).font(.headline)
+                Text("\(L10n.t("app_name"))(v\(AppSettings.appVersion))").font(.headline)
                 Spacer()
                 Text(manager.activeSummary)
                     .font(.subheadline)
@@ -439,6 +439,8 @@ struct StatusTab: View {
 
 struct GeneralTab: View {
     @ObservedObject private var settings = AppSettings.shared
+    @State private var repoIsPrivate: Bool? = nil
+    @State private var checkingRepo = false
 
     var body: some View {
         Form {
@@ -483,11 +485,13 @@ struct GeneralTab: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
 
-                SecureField(L10n.t("github_token"), text: $settings.githubToken)
-                    .textFieldStyle(.roundedBorder)
-                Text(L10n.t("github_token_help"))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                if repoIsPrivate != false {
+                    SecureField(L10n.t("github_token"), text: $settings.githubToken)
+                        .textFieldStyle(.roundedBorder)
+                    Text(L10n.t("github_token_help"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
 
                 HStack {
                     Text("\(L10n.t("current_version")): \(AppSettings.appVersion)")
@@ -507,5 +511,41 @@ struct GeneralTab: View {
         }
         .formStyle(.grouped)
         .padding(.top, 4)
+        .onAppear { Task { await checkRepoPrivacy() } }
+        .onChange(of: settings.githubRepo) { _ in Task { await checkRepoPrivacy() } }
+    }
+
+    private func checkRepoPrivacy() async {
+        let repo = settings.githubRepo.trimmingCharacters(in: .whitespacesAndNewlines)
+        if repo.isEmpty {
+            await MainActor.run { repoIsPrivate = nil }
+            return
+        }
+        await MainActor.run { checkingRepo = true }
+        defer { Task { @MainActor in checkingRepo = false } }
+        // Probe GitHub API without token: public repos return 200 with private=false; private return 404.
+        guard let url = URL(string: "https://api.github.com/repos/\(repo)") else {
+            await MainActor.run { repoIsPrivate = nil }
+            return
+        }
+        var req = URLRequest(url: url)
+        req.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+        req.setValue("ProxyManagerApp/\(AppSettings.appVersion)", forHTTPHeaderField: "User-Agent")
+        req.timeoutInterval = 8
+        do {
+            let (_, resp) = try await URLSession.shared.data(for: req)
+            if let http = resp as? HTTPURLResponse {
+                if http.statusCode == 200 {
+                    // Could parse JSON for "private", but 200 without auth implies public (or we have no token and it succeeded).
+                    await MainActor.run { repoIsPrivate = false }
+                } else if http.statusCode == 404 || http.statusCode == 401 || http.statusCode == 403 {
+                    await MainActor.run { repoIsPrivate = true }
+                } else {
+                    await MainActor.run { repoIsPrivate = nil }
+                }
+            }
+        } catch {
+            await MainActor.run { repoIsPrivate = nil }
+        }
     }
 }

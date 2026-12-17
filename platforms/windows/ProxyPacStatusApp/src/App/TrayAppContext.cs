@@ -74,6 +74,8 @@ public partial class TrayAppContext : ApplicationContext
         );
     }
 
+    private bool dnsLeakRunning;
+
     private async void RunDnsLeakCheck()
     {
         if (!AppSettings.EnablePac && !RegistryUtils.IsProxyConfigured(out _, out _, out _))
@@ -88,21 +90,19 @@ public partial class TrayAppContext : ApplicationContext
             return;
         }
 
-        view.ShowNotification(Localization.Get("DnsLeak_Title"), Localization.Get("DnsLeak_Running"));
-
-        DnsLeakChecker.Result result;
+        if (dnsLeakRunning) return;
+        dnsLeakRunning = true;
         try
         {
-            result = await Task.Run(() => DnsLeakChecker.RunAsync(AppSettings.DnsLeakBlacklist));
+            // Same approach as macOS Settings / floating: load selected URL via embedded browser
+            // (WebView2 uses the system proxy / PAC) and scrape the page.
+            using var web = new DnsLeakWebDialog();
+            web.ShowDialog();
         }
-        catch (Exception ex)
+        finally
         {
-            MessageBox.Show(ex.Message, Localization.Get("DnsLeak_Title"), MessageBoxButtons.OK, MessageBoxIcon.Error);
-            return;
+            dnsLeakRunning = false;
         }
-
-        using var dialog = new DnsLeakResultDialog(result);
-        dialog.ShowDialog();
     }
 
     private void LaunchUpdater(bool forceShow)
@@ -215,13 +215,14 @@ public partial class TrayAppContext : ApplicationContext
             pacUrl = WinInetProxyUtils.GetSystemPacUrl();
 
         string matchKey = !string.IsNullOrWhiteSpace(pacUrl) ? pacUrl! : (proxyServer ?? "");
+        var matchMode = !string.IsNullOrWhiteSpace(pacUrl) ? ProxyMode.Pac : ProxyMode.Manual;
 
         if (regEnabled && !confEnabled)
         {
             string profileId = AppSettings.DefaultProfileId;
             if (!string.IsNullOrWhiteSpace(matchKey))
             {
-                var matchedId = GetProfileIdByEndpoint(matchKey);
+                var matchedId = GetProfileIdByEndpoint(matchKey, matchMode);
                 if (!string.IsNullOrEmpty(matchedId)) profileId = matchedId;
             }
             AppSettings.DefaultProfileId = profileId;
@@ -235,7 +236,7 @@ public partial class TrayAppContext : ApplicationContext
             string profileId = AppSettings.DefaultProfileId;
             if (!string.IsNullOrWhiteSpace(matchKey))
             {
-                var matchedId = GetProfileIdByEndpoint(matchKey);
+                var matchedId = GetProfileIdByEndpoint(matchKey, matchMode);
                 if (!string.IsNullOrEmpty(matchedId)) profileId = matchedId;
             }
             AppSettings.DefaultProfileId = profileId;
@@ -246,17 +247,19 @@ public partial class TrayAppContext : ApplicationContext
 
         if (!string.IsNullOrWhiteSpace(matchKey))
         {
-            var profileId = GetProfileIdByEndpoint(matchKey);
+            var profileId = GetProfileIdByEndpoint(matchKey, matchMode);
             if (!string.IsNullOrEmpty(profileId) &&
                 !string.Equals(profileId, AppSettings.DefaultProfileId, StringComparison.Ordinal))
                 AppSettings.DefaultProfileId = profileId;
         }
     }
 
-    private string GetProfileIdByEndpoint(string endpoint) =>
-        ProxyProfileManager.FindIdByEndpoint(endpoint) ?? string.Empty;
+    private string GetProfileIdByEndpoint(string endpoint, ProxyMode? mode = null) =>
+        (mode is { } m
+            ? ProxyProfileManager.FindIdByEndpoint(endpoint, m)
+            : ProxyProfileManager.FindIdByEndpoint(endpoint)) ?? string.Empty;
 
-    private string GetProfileIdByPacURL(string pacUrl) => GetProfileIdByEndpoint(pacUrl);
+    private string GetProfileIdByPacURL(string pacUrl) => GetProfileIdByEndpoint(pacUrl, ProxyMode.Pac);
 
     private void ApplyAllOptionsFromSettings()
     {
@@ -265,7 +268,7 @@ public partial class TrayAppContext : ApplicationContext
         view.ApplyFloatingVisible(AppSettings.ShowFloatingForm);
         view.ApplyAutoCheck(UpdaterSettings.AutoCheckEnabled);
         var profileId = AppSettings.DefaultProfileId;
-        if (profileId != null) view.ApplyDefaultProfile(profileId);
+        if (profileId != null) view.ApplyDefaultProfile(profileId, ProxyProfileManager.DefaultMode);
     }
 
     private void RefreshStatusFromSystem()
@@ -282,9 +285,14 @@ public partial class TrayAppContext : ApplicationContext
         string? matchKey = !string.IsNullOrWhiteSpace(pacUrl) ? pacUrl : snap.ProxyServer;
         if (regEnabled && !string.IsNullOrWhiteSpace(matchKey))
         {
-            var matched = GetProfileIdByEndpoint(matchKey);
+            // The registry tells which mode is live, so the profile is matched against that mode's endpoint.
+            var liveMode = !string.IsNullOrWhiteSpace(pacUrl) ? ProxyMode.Pac : ProxyMode.Manual;
+            var matched = ProxyProfileManager.FindIdByEndpoint(matchKey, liveMode);
             if (!string.IsNullOrEmpty(matched))
+            {
                 AppSettings.DefaultProfileId = matched;
+                AppSettings.DefaultProfileMode = liveMode;
+            }
         }
 
         var profile = ProxyProfileManager.DefaultProfile;
@@ -293,7 +301,7 @@ public partial class TrayAppContext : ApplicationContext
         {
             display = !string.IsNullOrWhiteSpace(pacUrl)
                 ? pacUrl
-                : (snap.ProxyServer ?? profile?.ResolvedEndpoint());
+                : (snap.ProxyServer ?? profile?.EndpointFor(ProxyProfileManager.DefaultMode));
         }
 
         var status = new ProxyStatus { PacUrl = display, State = snap.State };
@@ -304,6 +312,8 @@ public partial class TrayAppContext : ApplicationContext
         lastPacUrl = status.PacUrl;
         view.UpdateProxyStatus(status);
         view.ApplyEnablePac(regEnabled);
+        if (!string.IsNullOrEmpty(AppSettings.DefaultProfileId))
+            view.ApplyDefaultProfile(AppSettings.DefaultProfileId, ProxyProfileManager.DefaultMode);
     }
 
     private void RefreshStatus() => RefreshStatusFromSystem();
@@ -325,30 +335,35 @@ public partial class TrayAppContext : ApplicationContext
 
     private void ToggleEnablePac() => SwitchAsync(!AppSettings.EnablePac);
 
-    private void SelectProfileAsync(string id)
+    private void SelectProfileAsync(string id, ProxyMode mode)
     {
         AppSettings.DefaultProfileId = id;
-        SwitchAsync(true);
+        AppSettings.DefaultProfileMode = mode;
+        // Pass mode explicitly so Apply cannot fall back to NaturalMode (PAC) if settings lag.
+        SwitchAsync(true, mode);
     }
 
-    private async void SwitchAsync(bool desired)
+    private async void SwitchAsync(bool desired, ProxyMode? forceMode = null)
     {
         if (Interlocked.CompareExchange(ref _toggleBusy, 1, 0) != 0)
             return;
 
         view.ApplyEnablePac(desired);
+        var pendingMode = forceMode ?? ProxyProfileManager.DefaultMode;
         view.UpdateProxyStatus(new ProxyStatus
         {
-            PacUrl = desired ? ProxyProfileManager.DefaultProfile?.ResolvedEndpoint() : null,
+            PacUrl = desired ? ProxyProfileManager.DefaultProfile?.EndpointFor(pendingMode) : null,
             State = desired
-                ? (ProxyProfileManager.DefaultProfile is { IsPac: false } ? PacState.Manual : PacState.Enabled)
+                ? (pendingMode == ProxyMode.Manual ? PacState.Manual : PacState.Enabled)
                 : PacState.Disabled
         });
 
         string? error = null;
         try
         {
-            error = await Task.Run(() => desired ? EnablePacCore() : DisablePacCore());
+            // Capture mode for the worker thread — do not re-read AppSettings inside Task.Run.
+            var modeForApply = forceMode ?? AppSettings.DefaultProfileMode;
+            error = await Task.Run(() => desired ? EnablePacCore(modeForApply) : DisablePacCore());
         }
         catch (Exception ex)
         {
@@ -394,7 +409,7 @@ public partial class TrayAppContext : ApplicationContext
         ApplyAllOptionsFromSettings();
     }
 
-    private string? EnablePacCore()
+    private string? EnablePacCore(ProxyMode? preferredMode = null)
     {
         try
         {
@@ -402,7 +417,8 @@ public partial class TrayAppContext : ApplicationContext
             if (profile == null)
                 return Localization.Get("Msg_NoProfileAvailable");
 
-            try { ProxyManager.ApplyProfile(profile); }
+            var mode = preferredMode ?? AppSettings.DefaultProfileMode;
+            try { ProxyManager.ApplyProfile(profile, mode); }
             catch (Exception ex)
             {
                 Exception("Apply proxy failed", ex);
