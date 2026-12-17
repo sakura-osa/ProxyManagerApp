@@ -6,7 +6,7 @@ namespace Shared.Utils
 {
     /// <summary>
     /// WinINet system proxy — structured like v2rayN's ProxySettingWindows.
-    /// One call per connection: FLAGS + FLAGS_UI + PROXY_SERVER [+ PROXY_BYPASS].
+    /// One call per connection: FLAGS + proxy settings.
     /// </summary>
     public static class WinInetProxyUtils
     {
@@ -18,8 +18,6 @@ namespace Shared.Utils
         private const int INTERNET_PER_CONN_PROXY_SERVER = 2;
         private const int INTERNET_PER_CONN_PROXY_BYPASS = 3;
         private const int INTERNET_PER_CONN_AUTOCONFIG_URL = 4;
-        private const int INTERNET_PER_CONN_FLAGS_UI = 10;
-
         private const int PROXY_TYPE_DIRECT = 0x00000001;
         private const int PROXY_TYPE_PROXY = 0x00000002;
         private const int PROXY_TYPE_AUTO_PROXY_URL = 0x00000004;
@@ -119,13 +117,13 @@ namespace Shared.Utils
 
         /// <summary>
         /// type 1 = no proxy, 2 = named proxy, 4 = PAC URL.
-        /// Includes both runtime and UI flags so Windows Settings reflects the active proxy state.
+        /// Uses the WinINet per-connection option layout used by V2rayN.
         /// </summary>
         private static bool SetConnectionProxy(string? connectionName, int type, string? strProxy, string? exceptions)
         {
-            int optionCount = 2;
-            if (type is 2 or 4)
-                optionCount = string.IsNullOrEmpty(exceptions) ? 3 : 4;
+            int optionCount = (type is 2 or 4)
+                ? (string.IsNullOrEmpty(exceptions) ? 2 : 3)
+                : 1;
 
             int flags = PROXY_TYPE_DIRECT;
             int payloadOption = INTERNET_PER_CONN_FLAGS;
@@ -143,8 +141,6 @@ namespace Shared.Utils
             var options = new InternetConnectionOption[optionCount];
             options[0].m_Option = INTERNET_PER_CONN_FLAGS;
             options[0].m_Value.m_Int = flags;
-            options[1].m_Option = INTERNET_PER_CONN_FLAGS_UI;
-            options[1].m_Value.m_Int = flags;
 
             IntPtr proxyPtr = IntPtr.Zero;
             IntPtr bypassPtr = IntPtr.Zero;
@@ -154,16 +150,16 @@ namespace Shared.Utils
 
             try
             {
-                if (type is 2 or 4)
+                if (optionCount > 1)
                 {
                     proxyPtr = Marshal.StringToHGlobalAuto(strProxy ?? "");
-                    options[2].m_Option = payloadOption;
-                    options[2].m_Value.m_StringPtr = proxyPtr;
-                    if (optionCount > 3)
+                    options[1].m_Option = payloadOption;
+                    options[1].m_Value.m_StringPtr = proxyPtr;
+                    if (optionCount > 2)
                     {
                         bypassPtr = Marshal.StringToHGlobalAuto(exceptions ?? "");
-                        options[3].m_Option = INTERNET_PER_CONN_PROXY_BYPASS;
-                        options[3].m_Value.m_StringPtr = bypassPtr;
+                        options[2].m_Option = INTERNET_PER_CONN_PROXY_BYPASS;
+                        options[2].m_Value.m_StringPtr = bypassPtr;
                     }
                 }
 
@@ -192,10 +188,16 @@ namespace Shared.Utils
                     listPtr,
                     list.dwSize);
 
+                int error = ok ? 0 : Marshal.GetLastWin32Error();
                 if (ok)
                 {
                     InternetSetOption(IntPtr.Zero, INTERNET_OPTION_SETTINGS_CHANGED, IntPtr.Zero, 0);
                     InternetSetOption(IntPtr.Zero, INTERNET_OPTION_REFRESH, IntPtr.Zero, 0);
+                }
+                else
+                {
+                    System.Diagnostics.Debug.WriteLine(
+                        $"InternetSetOption PER_CONNECTION failed: error={error}");
                 }
 
                 return ok;

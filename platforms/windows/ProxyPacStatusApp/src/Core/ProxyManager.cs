@@ -94,12 +94,22 @@ public static class ProxyManager
 
         try
         {
-            // 1) WinINet once — owns live state + Connections blob (what Settings/Control Panel show)
-            bool winInetOk = WinInetProxyUtils.SetManualProxy(endpoint, bypass);
-            if (!winInetOk)
-                Warn($"WinInet SetManualProxy returned false for {endpoint} (GetLastError may be in debug output)");
+            // 1) Apply through WinINet; continue to the registry fallback if the native call fails.
+            bool winInetOk;
+            try
+            {
+                winInetOk = WinInetProxyUtils.SetManualProxy(endpoint, bypass);
+            }
+            catch (Exception ex)
+            {
+                Exception("WinInet SetManualProxy failed; continuing with registry fallback", ex);
+                winInetOk = false;
+            }
 
-            // 2) Registry once — backup for tools that only read ProxyEnable/ProxyServer
+            if (!winInetOk)
+                Warn($"WinInet SetManualProxy failed for {endpoint}; applying registry fallback");
+
+            // 2) Keep the standard per-user proxy values synchronized.
             WriteRegistryManual(endpoint, bypass);
 
             // 3) Notify once
