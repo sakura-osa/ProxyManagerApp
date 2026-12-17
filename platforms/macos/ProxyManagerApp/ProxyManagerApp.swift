@@ -175,7 +175,11 @@ struct MenuBarView: View {
 
             Button {
                 // Windows parity: API check + result card; optional open browser. Do not open Settings tab.
-                DnsLeakChecker.runFromTray(proxyActive: manager.activePreset != "none")
+                let proxyActive = manager.activePreset != "none"
+                dismiss()
+                DispatchQueue.main.async {
+                    DnsLeakChecker.runFromTray(proxyActive: proxyActive)
+                }
             } label: {
                 menuRow(title: L10n.t("run_dns_test"), systemImage: "dot.radiowaves.left.and.right", checked: false)
             }
@@ -200,7 +204,10 @@ struct MenuBarView: View {
             Divider().padding(.vertical, 4)
 
             Button {
-                MenuActions.checkForUpdates()
+                dismiss()
+                DispatchQueue.main.async {
+                    MenuActions.checkForUpdates()
+                }
             } label: {
                 menuRow(title: L10n.t("check_update"), systemImage: "arrow.triangle.2.circlepath", checked: false)
             }
@@ -252,15 +259,18 @@ struct MenuBarView: View {
     }
 
     private func openMain(tab: String?) {
-        NSApp.activate(ignoringOtherApps: true)
-        openWindow(id: "main")
-        if let tab {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
-                NotificationCenter.default.post(
-                    name: .openSettingsTab,
-                    object: nil,
-                    userInfo: ["tab": tab]
-                )
+        dismiss()
+        DispatchQueue.main.async {
+            NSApp.activate(ignoringOtherApps: true)
+            openWindow(id: "main")
+            if let tab {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+                    NotificationCenter.default.post(
+                        name: .openSettingsTab,
+                        object: nil,
+                        userInfo: ["tab": tab]
+                    )
+                }
             }
         }
     }
@@ -341,7 +351,7 @@ struct AboutView: View {
                     .buttonStyle(.link)
                 Button(L10n.t("show_logs"), action: openLogs)
                     .buttonStyle(.link)
-                Button(L10n.t("open_config_file"), action: openConfigFile)
+                Button(L10n.t("open_config_folder"), action: openConfigFolder)
                     .buttonStyle(.link)
             }
             .frame(maxWidth: .infinity)
@@ -403,12 +413,12 @@ struct AboutView: View {
         }
     }
 
-    private func openConfigFile() {
+    private func openConfigFolder() {
         manager.saveConfigNow()
-        let configURL = ConfigStore.configURL
-        if !FileManager.default.fileExists(atPath: configURL.path)
-            || !NSWorkspace.shared.open(configURL) {
-            presentOpenError(title: "config_open_error_title", message: "config_open_error_message")
+        let directoryURL = ConfigStore.dataDirectory
+        if !FileManager.default.fileExists(atPath: directoryURL.path)
+            || !NSWorkspace.shared.open(directoryURL) {
+            presentOpenError(title: "config_folder_open_error_title", message: "config_folder_open_error_message")
         }
     }
 

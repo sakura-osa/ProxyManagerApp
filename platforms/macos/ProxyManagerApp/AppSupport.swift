@@ -654,23 +654,23 @@ enum L10n {
             .traditionalChinese: "檢視記錄",
             .japanese: "ログを表示"
         ],
-        "open_config_file": [
-            .english: "Open Config File",
-            .simplifiedChinese: "打开配置文件",
-            .traditionalChinese: "開啟設定檔",
-            .japanese: "設定ファイルを開く"
+        "open_config_folder": [
+            .english: "Open Config Folder",
+            .simplifiedChinese: "打开配置文件夹",
+            .traditionalChinese: "開啟設定資料夾",
+            .japanese: "設定フォルダを開く"
         ],
-        "config_open_error_title": [
-            .english: "Unable to Open Config File",
-            .simplifiedChinese: "无法打开配置文件",
-            .traditionalChinese: "無法開啟設定檔",
-            .japanese: "設定ファイルを開けません"
+        "config_folder_open_error_title": [
+            .english: "Unable to Open Config Folder",
+            .simplifiedChinese: "无法打开配置文件夹",
+            .traditionalChinese: "無法開啟設定資料夾",
+            .japanese: "設定フォルダを開けません"
         ],
-        "config_open_error_message": [
-            .english: "The configuration file could not be created or opened.",
-            .simplifiedChinese: "无法创建或打开配置文件。",
-            .traditionalChinese: "無法建立或開啟設定檔。",
-            .japanese: "設定ファイルを作成または開けませんでした。"
+        "config_folder_open_error_message": [
+            .english: "The configuration folder could not be created or opened.",
+            .simplifiedChinese: "无法创建或打开配置文件夹。",
+            .traditionalChinese: "無法建立或開啟設定資料夾。",
+            .japanese: "設定フォルダを作成または開けませんでした。"
         ],
         "logs_open_error_title": [
             .english: "Unable to Open Log File",
