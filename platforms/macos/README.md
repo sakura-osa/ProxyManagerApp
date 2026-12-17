@@ -82,8 +82,9 @@ While the proxy is off, the profile applied last keeps supplying the artwork. Ea
 32 px file (Retina). If artwork cannot be loaded the app falls back to a tinted SF Symbol and logs one line
 (`IconStore: ...`) instead of failing.
 
-Files live in `ProxyManagerApp/Resources` (`icons/...`, `AppIcon.icns`). `build_app.sh` copies them to
-`ProxyManagerApp.app/Contents/Resources`, verifies every expected file and fails the build if one is missing.
+Icons live in `ProxyManagerApp/Resources` (`icons/...`, `AppIcon.icns`). `build_app.sh` copies them and the
+repository-root `CHANGELOG.md` to `ProxyManagerApp.app/Contents/Resources`, verifies required resources, and fails
+the build if one is missing. About > Release Notes opens this bundled copy.
 
 **Do not declare SwiftPM `resources:` in `Package.swift` and do not use `Bundle.module`.** SwiftPM's generated accessor
 calls `fatalError` at launch when its resource bundle is not found, and a hand-assembled `.app` never contains it.

@@ -337,6 +337,8 @@ struct AboutView: View {
             Divider()
 
             HStack(spacing: 16) {
+                Button(L10n.t("release_notes"), action: openReleaseNotes)
+                    .buttonStyle(.link)
                 Button(L10n.t("show_logs"), action: openLogs)
                     .buttonStyle(.link)
                 Button(L10n.t("open_config_file"), action: openConfigFile)
@@ -360,6 +362,32 @@ struct AboutView: View {
         } message: {
             Text(openErrorMessage)
         }
+    }
+
+    private func openReleaseNotes() {
+        guard let url = releaseNotesURL(),
+              NSWorkspace.shared.open(url) else {
+            presentOpenError(
+                title: "release_notes_open_error_title",
+                message: "release_notes_open_error_message"
+            )
+            return
+        }
+    }
+
+    private func releaseNotesURL() -> URL? {
+        if let bundledURL = Bundle.main.url(forResource: "CHANGELOG", withExtension: "md") {
+            return bundledURL
+        }
+
+        // SwiftPM debug runs do not bundle resources; open the repository's shared source file instead.
+        let repositoryRoot = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let sourceURL = repositoryRoot.appendingPathComponent("CHANGELOG.md")
+        return FileManager.default.fileExists(atPath: sourceURL.path) ? sourceURL : nil
     }
 
     private func openLogs() {

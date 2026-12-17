@@ -26,7 +26,7 @@ Part of the unified [ProxyManagerApp](../../README.md) product; the macOS counte
 
 Download `ProxyManagerApp-win-x64.zip` (or `-win-arm64.zip`) from the latest GitHub Release, extract it and run
 `ProxyManagerApp.exe`. The folder contains the app, a temporary `ProxyPacStatusApp.exe` compatibility copy for existing installations,
-`ProxyPacUpdater.exe`, `config.default.json` and `CHANGELOG.md`.
+`ProxyPacUpdater.exe`, `config.default.json` and `CHANGELOG.md` (copied from the repository-root changelog).
 
 ## Build
 

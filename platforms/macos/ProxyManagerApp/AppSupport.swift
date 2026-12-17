@@ -636,6 +636,18 @@ enum L10n {
             .traditionalChinese: "在選單列切換 PAC 與手動代理、DNS 及旁路規則。",
             .japanese: "メニューバーからPACプロキシと手動プロキシ、DNS、バイパスルールを切り替えます。"
         ],
+        "release_notes_open_error_title": [
+            .english: "Unable to Open Release Notes",
+            .simplifiedChinese: "无法打开发行说明",
+            .traditionalChinese: "無法開啟版本說明",
+            .japanese: "リリースノートを開けません"
+        ],
+        "release_notes_open_error_message": [
+            .english: "The release notes file could not be found or opened.",
+            .simplifiedChinese: "找不到或无法打开发行说明文件。",
+            .traditionalChinese: "找不到或無法開啟版本說明檔案。",
+            .japanese: "リリースノートファイルが見つからないか、開けませんでした。"
+        ],
         "show_logs": [
             .english: "Show Logs",
             .simplifiedChinese: "查看日志",

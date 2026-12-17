@@ -160,6 +160,10 @@ verify_bundle_icons() {
             missing=1
         fi
     done
+    if [[ ! -s "$RESOURCES_DST/CHANGELOG.md" ]]; then
+        echo "ERROR: missing release notes in bundle: ${RESOURCES_DST#"$APP_DIR"/}/CHANGELOG.md" >&2
+        missing=1
+    fi
     local plist_icon
     plist_icon="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIconFile' "$CONTENTS/Info.plist" 2>/dev/null || true)"
     if [[ "$plist_icon" != "AppIcon" ]]; then
@@ -182,11 +186,16 @@ if [[ ! -d "$RESOURCES_SRC/icons" || ! -f "$RESOURCES_SRC/AppIcon.icns" ]]; then
 fi
 mkdir -p "$RESOURCES_DST"
 cp -R "$RESOURCES_SRC/." "$RESOURCES_DST/"
-if ! verify_bundle_icons; then
-    echo "ERROR: icon verification failed; refusing to produce an app that would show no icons." >&2
+if [[ ! -s "$ROOT/../../CHANGELOG.md" ]]; then
+    echo "ERROR: repository-root CHANGELOG.md not found or empty." >&2
     exit 1
 fi
-echo "    icons verified"
+cp "$ROOT/../../CHANGELOG.md" "$RESOURCES_DST/CHANGELOG.md"
+if ! verify_bundle_icons; then
+    echo "ERROR: resource verification failed; refusing to produce an incomplete app bundle." >&2
+    exit 1
+fi
+echo "    icons and release notes verified"
 
 echo "==> Ad-hoc codesign…"
 codesign --force --deep --sign - "$APP_DIR" 2>/dev/null || true

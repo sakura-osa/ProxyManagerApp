@@ -1,6 +1,7 @@
 $ErrorActionPreference = "Stop"
 
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$ChangelogPath = Join-Path $ScriptDir "..\..\CHANGELOG.md"
 $TargetFramework = "net10.0-windows"
 $BaseOutputDir = Join-Path $PSScriptRoot "Release\$TargetFramework"
 $Runtimes = @(
@@ -15,6 +16,10 @@ $VersionPath = Join-Path $ScriptDir "..\..\VERSION"
 
 if (-not (Test-Path $VersionPath)) {
     throw "VERSION file not found: $VersionPath"
+}
+
+if (-not (Test-Path $ChangelogPath)) {
+    throw "Root CHANGELOG.md not found: $ChangelogPath"
 }
 
 $RELEASE_VERSION = (Get-Content $VersionPath -Raw).Trim()
@@ -72,10 +77,9 @@ foreach ($AppName in $AppNames) {
     $PublishDir = Join-Path $BaseOutputDir "$CurrentRuntime\publish"
     $AliasSource = Join-Path $PublishDir "$AppName.exe"
     $AliasTarget = Join-Path $InstallDir "$AppName.exe"
-    $DocSource = "CHANGELOG.md"
     $DocTarget = Join-Path $InstallDir "CHANGELOG.md"
     Copy-Item $AliasSource -Destination $AliasTarget -Force
-    Copy-Item $DocSource -Destination $DocTarget -Force
+    Copy-Item $ChangelogPath -Destination $DocTarget -Force
     Write-Host "Deployed: $AliasTarget"
 }
 

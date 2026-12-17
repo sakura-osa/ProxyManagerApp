@@ -34,11 +34,11 @@ platforms/windows/
 ├── Shared.Tests/          # Console test harness (also checks the shared fixtures)
 ├── publish.ps1            # Local publish of one project / runtime
 ├── publish_local.ps1      # Local publish of both apps for both runtimes
-├── CHANGELOG.md           # Historical notes of the standalone Windows app (v2.x)
 └── DEVELOPER.md           # This file
 ```
 
-Release workflow, version file and release notes live at the repository root (`.github/workflows`, `VERSION`, `CHANGELOG.md`).
+The shared release workflow, version file, and single source of release notes live at the repository root
+(`.github/workflows`, `VERSION`, and `CHANGELOG.md`). Windows packages copy that root changelog beside the app and updater.
 
 | Project | Role |
 |---------|------|
@@ -81,7 +81,7 @@ Copy runtime files next to the app exe:
 
 ```powershell
 Copy-Item ProxyManagerApp\config.default.json .\publish\app\win-x64\ -Force
-Copy-Item CHANGELOG.md .\publish\app\win-x64\ -Force
+Copy-Item ..\..\CHANGELOG.md .\publish\app\win-x64\ -Force
 Copy-Item .\publish\updater\win-x64\ProxyPacUpdater.exe .\publish\app\win-x64\ -Force
 Copy-Item .\publish\app\win-x64\ProxyManagerApp.exe .\publish\app\win-x64\ProxyPacStatusApp.exe -Force
 ```

@@ -140,7 +140,7 @@ partial class AboutDialog
 
         btnClose.AutoSize = true;
         btnClose.Anchor = AnchorStyles.Right;
-        btnClose.MinimumSize = new Size(78, 28);
+        btnClose.MinimumSize = new Size(88, 28);
         btnClose.Name = "btnClose";
         btnClose.Text = "OK";
         btnClose.UseVisualStyleBackColor = true;
@@ -149,8 +149,8 @@ partial class AboutDialog
         rootLayout.Controls.Add(footerLayout, 0, 3);
 
         AcceptButton = btnClose;
-        AutoScaleDimensions = new SizeF(7F, 15F);
-        AutoScaleMode = AutoScaleMode.Font;
+        AutoScaleDimensions = new SizeF(96F, 96F);
+        AutoScaleMode = AutoScaleMode.Dpi;
         CancelButton = btnClose;
         ClientSize = new Size(480, 230);
         Controls.Add(rootLayout);
