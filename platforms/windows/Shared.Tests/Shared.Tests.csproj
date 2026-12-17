@@ -17,6 +17,7 @@
     <Compile Include="..\Shared\Resources\Strings.Designer.cs" />
     <Compile Include="..\Shared\src\Utils\Crypter.cs" />
     <Compile Include="..\Shared\src\Utils\TextHelper.cs" />
+    <Compile Include="..\Shared\src\Utils\WinInetProxyUtils.cs" />
     <Compile Include="..\Shared\src\Update\UpdateChecksum.cs" />
     <Compile Include="..\Shared\src\Update\SemVer.cs" />
     <Compile Include="..\Shared\src\Update\ReleaseAssets.cs" />
