@@ -725,13 +725,16 @@
   <data name="Tab_General" xml:space="preserve">
     <value>一般</value>
   </data>
+  <data name="Tab_Network" xml:space="preserve">
+    <value>代理與網路</value>
+  </data>
 
   <data name="Tab_Profiles" xml:space="preserve">
     <value>代理設定</value>
   </data>
 
   <data name="Tab_Updater" xml:space="preserve">
-    <value>更新選項</value>
+    <value>更新</value>
   </data>
 
   <data name="Title_Error" xml:space="preserve">

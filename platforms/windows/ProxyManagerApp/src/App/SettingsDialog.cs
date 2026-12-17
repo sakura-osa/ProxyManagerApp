@@ -17,6 +17,7 @@ public partial class SettingsDialog : Form, ILanguageAware
     private bool _suppressLangEvent;
     private readonly bool _autoStartOnOpen;
 
+    private readonly TabPage _tabNetwork = new();
     private readonly TabPage _tabProfiles = new();
     private readonly ProfilesEditor _profilesEditor = new();
     private readonly Label labelDefaultProfile = new();
@@ -106,11 +107,13 @@ public partial class SettingsDialog : Form, ILanguageAware
         tabControl.Appearance = TabAppearance.Normal;
 
         BuildGeneralTab();
+        BuildNetworkTab();
         BuildProfilesTab();
         BuildUpdaterTab();
 
         tabControl.TabPages.Clear();
         tabControl.TabPages.Add(tabGeneral);
+        tabControl.TabPages.Add(_tabNetwork);
         tabControl.TabPages.Add(_tabProfiles);
         tabControl.TabPages.Add(tabUpdater);
 
@@ -206,15 +209,7 @@ public partial class SettingsDialog : Form, ILanguageAware
 
     private void BuildGeneralTab()
     {
-        cmbDefaultProfile.DropDownStyle = ComboBoxStyle.DropDownList;
         cmbLanguage.DropDownStyle = ComboBoxStyle.DropDownList;
-
-        // Row 1: Proxy | Window  (50:50)
-        var proxyBox = proxySection = Section(Localization.Get("Settings_Section_Proxy"));
-        var proxyGrid = InnerGrid();
-        AddCheck(proxyGrid, chkEnablePac);
-        AddLabeled(proxyGrid, labelDefaultProfile, cmbDefaultProfile);
-        proxyBox.Controls.Add(proxyGrid);
 
         var uiBox = windowSection = Section(Localization.Get("Settings_Section_Window"));
         var uiGrid = InnerGrid();
@@ -222,23 +217,6 @@ public partial class SettingsDialog : Form, ILanguageAware
         AddCheck(uiGrid, chkAlwaysOnTop);
         uiBox.Controls.Add(uiGrid);
 
-        var topRow = new TableLayoutPanel
-        {
-            Dock = DockStyle.Top,
-            AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            ColumnCount = 2,
-            RowCount = 1,
-            Margin = Padding.Empty,
-            Padding = Padding.Empty,
-        };
-        topRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-        topRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-        topRow.Controls.Add(proxyBox, 0, 0);
-        topRow.Controls.Add(uiBox, 1, 0);
-        uiBox.Margin = new Padding(Dp(6), 0, 0, Dp(8));
-
-        // Row 2: System full width
         var systemBox = systemSection = Section(Localization.Get("Settings_Section_System"));
         systemBox.Dock = DockStyle.Top;
         systemBox.Margin = new Padding(0, 0, 0, Dp(8));
@@ -247,10 +225,35 @@ public partial class SettingsDialog : Form, ILanguageAware
         AddLabeled(systemGrid, labelLanguage, cmbLanguage);
         systemBox.Controls.Add(systemGrid);
 
-        // Row 3: Bypass full width — textarea fills the group
+        var host = new TableLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            ColumnCount = 1,
+            Padding = Padding.Empty,
+            Margin = Padding.Empty,
+        };
+        host.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        host.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        host.Controls.Add(uiBox, 0, 0);
+        host.Controls.Add(systemBox, 0, 1);
+        PrepareTab(tabGeneral, host);
+    }
+
+    private void BuildNetworkTab()
+    {
+        cmbDefaultProfile.DropDownStyle = ComboBoxStyle.DropDownList;
+
+        var proxyBox = proxySection = Section(Localization.Get("Settings_Section_Proxy"));
+        var proxyGrid = InnerGrid();
+        AddCheck(proxyGrid, chkEnablePac);
+        AddLabeled(proxyGrid, labelDefaultProfile, cmbDefaultProfile);
+        proxyBox.Controls.Add(proxyGrid);
+
         var bypassBox = bypassSection = Section(Localization.Get("Settings_Section_Bypass"));
         bypassBox.Dock = DockStyle.Top;
-        bypassBox.Margin = Padding.Empty;
+        bypassBox.Margin = new Padding(0, 0, 0, Dp(8));
         bypassBox.AutoSize = true;
 
         var bypassInner = new TableLayoutPanel
@@ -318,18 +321,16 @@ public partial class SettingsDialog : Form, ILanguageAware
         host.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         host.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         host.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        host.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        host.Controls.Add(topRow, 0, 0);
-        host.Controls.Add(systemBox, 0, 1);
+        host.Controls.Add(proxyBox, 0, 0);
+        host.Controls.Add(bypassBox, 0, 1);
         host.Controls.Add(dnsBox, 0, 2);
-        host.Controls.Add(bypassBox, 0, 3);
 
-        PrepareTab(tabGeneral, host);
+        _tabNetwork.Name = "tabNetwork";
+        PrepareTab(_tabNetwork, host);
 
-        // Ensure bypass textbox stretches to tab width after layout.
-        tabGeneral.Layout += (_, _) =>
+        _tabNetwork.Layout += (_, _) =>
         {
-            int avail = Math.Max(Dp(200), tabGeneral.ClientSize.Width - Dp(40));
+            int avail = Math.Max(Dp(200), _tabNetwork.ClientSize.Width - Dp(40));
             txtBypass.Width = avail;
         };
     }
@@ -402,6 +403,7 @@ public partial class SettingsDialog : Form, ILanguageAware
     {
         this.Text = Strings.Settings_Title;
         tabGeneral.Text = Strings.Tab_General;
+        _tabNetwork.Text = Localization.Get("Tab_Network");
         _tabProfiles.Text = Strings.Tab_Profiles;
         tabUpdater.Text = Strings.Tab_Updater;
         chkAutoUpdate.Text = Strings.Settings_AutomaticallyUpdate;
@@ -611,7 +613,7 @@ public partial class SettingsDialog : Form, ILanguageAware
             !(Uri.TryCreate(dnsTestUrl, UriKind.Absolute, out var dnsUri) &&
               (dnsUri.Scheme == Uri.UriSchemeHttp || dnsUri.Scheme == Uri.UriSchemeHttps)))
         {
-            tabControl.SelectedTab = tabGeneral;
+            tabControl.SelectedTab = _tabNetwork;
             MessageBox.Show(this, Strings.Msg_DnsLeakUrlFormat, Strings.Title_Error, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             cmbDnsTestUrl.Focus();
             return;

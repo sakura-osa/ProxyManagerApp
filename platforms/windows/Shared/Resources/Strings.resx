@@ -67,6 +67,9 @@
   <data name="Tab_General" xml:space="preserve">
     <value>General</value>
   </data>
+  <data name="Tab_Network" xml:space="preserve">
+    <value>Proxy &amp; Network</value>
+  </data>
   <data name="Settings_AutomaticallyUpdate" xml:space="preserve">
     <value>Automatically Update</value>
   </data>
@@ -166,7 +169,7 @@
     <value>Settings</value>
   </data>
   <data name="Tab_Updater" xml:space="preserve">
-    <value>Updater</value>
+    <value>Updates</value>
   </data>
   <data name="Settings_EnablePac" xml:space="preserve">
     <value>Enable Proxy</value>

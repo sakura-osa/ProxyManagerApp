@@ -180,8 +180,9 @@ Settings_Section_Window	Window	窗口	窗口	ウィンドウ
 Settings_ShowFloating	Show Floating Bar	显示浮动工具栏	顯示浮動工具列	フローティングバーを表示
 Settings_Title	Settings	设置	設定	設定
 Tab_General	General	常规	一般	一般
+Tab_Network	Proxy & Network	代理和网络	代理與網路	プロキシとネットワーク
 Tab_Profiles	Profiles	代理配置	代理設定	プロファイル
-Tab_Updater	Updater	更新选项	更新選項	アップデーター
+Tab_Updater	Updates	更新	更新	更新
 Title_Error	Error	错误	錯誤	エラー
 Title_PermissionDenied	Permission Denied	权限不足	權限不足	権限がありません
 Title_Update	Update	更新	更新	更新

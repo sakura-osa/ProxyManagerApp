@@ -34,7 +34,7 @@ Default branch: **`master`**.
 | Test PAC URL in the profile editor | yes | yes (new) | Same checks: http(s) URL, HTTP status, `FindProxyForURL` present, timeout |
 | Quick on/off of the last profile | tray double-click | "Turn On" row in the menu (new) | Selecting a profile also makes it the default / last profile on both |
 | Menu items | Off, Proxy Details, DNS Leak Check, floating window, Always on Top, Check for Updates, Auto Check Updates, Settings, About | same set and order | Order: selection, tools, view, updates, Settings / About, Exit |
-| DNS leak blacklist and test site | Settings > General > DNS leak check (drop-down of sites, or a custom URL), also `DnsLeakBlacklist` / `DnsLeakTestUrl` in `config.json` | Settings > DNS Leak (picker) | Same site list, settings and defaults |
+| DNS leak blacklist and test site | Settings > Proxy & Network > DNS leak check (drop-down of sites, or a custom URL), also `DnsLeakBlacklist` / `DnsLeakTestUrl` in `config.json` | Settings > DNS Leak (picker) | Same site list, settings and defaults |
 | Admin prompt cancelled / command failed | n/a (registry) | reports it (cancel vs. error text), stops at the first failing command, keeps the last-applied profile unchanged (new) | |
 | Automatic check at most daily | yes | yes (new) | |
 | Release notes before install | yes (WebView2) | yes (new, plain text) | |
