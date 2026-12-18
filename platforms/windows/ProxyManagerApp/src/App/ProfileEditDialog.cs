@@ -19,11 +19,6 @@ internal sealed class ProfileEditDialog : Form
     private readonly Button btnSave = new() { AutoSize = true };
     private readonly Button btnCancel = new() { AutoSize = true, DialogResult = DialogResult.Cancel };
     private readonly Label lblStatus = new() { AutoSize = true, UseMnemonic = false };
-    private readonly Label hintId = new() { AutoSize = true, UseMnemonic = false };
-    private readonly Label hintPac = new() { AutoSize = true, UseMnemonic = false };
-    private readonly Label hintManual = new() { AutoSize = true, UseMnemonic = false };
-    private readonly Label hintWinHttp = new() { AutoSize = true, UseMnemonic = false };
-    private readonly Label hintDns = new() { AutoSize = true, UseMnemonic = false };
     private string? automaticWinHttp;
     private string? automaticDns;
     private bool testingPac;
@@ -45,7 +40,7 @@ internal sealed class ProfileEditDialog : Form
         MinimizeBox = false;
         MaximizeBox = false;
         AutoScaleMode = AutoScaleMode.Dpi;
-        ClientSize = new Size(Dp(600), Dp(470));
+        ClientSize = new Size(Dp(600), Dp(360));
 
         txtId.Text = id;
         txtId.ReadOnly = !isNew;
@@ -61,14 +56,14 @@ internal sealed class ProfileEditDialog : Form
         fields.ColumnCount = 2;
         fields.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Dp(120)));
         fields.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        fields.Padding = new Padding(0, 0, Dp(4), 0);
+        fields.Padding = Padding.Empty;
 
-        AddField(Strings.Profile_Field_Id, txtId, hintId);
-        AddField(Strings.Profile_Field_Name, txtName, null);
-        AddField(Localization.Get("Profile_Field_PacUrlFull"), txtPacUrl, hintPac);
-        AddField(Localization.Get("Profile_Field_ManualProxy"), txtManualProxy, hintManual);
-        AddField(Strings.Profile_Field_WinHttp, txtWinHttpProxy, hintWinHttp);
-        AddField(Strings.Profile_Field_Dns, txtDns, hintDns);
+        AddField(Strings.Profile_Field_Id, txtId);
+        AddField(Strings.Profile_Field_Name, txtName);
+        AddField(Localization.Get("Profile_Field_PacUrlFull"), txtPacUrl);
+        AddField(Localization.Get("Profile_Field_ManualProxy"), txtManualProxy);
+        AddField(Strings.Profile_Field_WinHttp, txtWinHttpProxy);
+        AddField(Strings.Profile_Field_Dns, txtDns);
 
         var testArea = new FlowLayoutPanel
         {
@@ -80,8 +75,8 @@ internal sealed class ProfileEditDialog : Form
         };
         btnTest.Text = Strings.Profile_TestPac;
         btnTest.MinimumSize = new Size(Dp(120), 0);
-        btnTest.Margin = new Padding(0, Dp(4), 0, Dp(2));
-        lblStatus.MaximumSize = new Size(Dp(440), 0);
+        btnTest.Margin = new Padding(0, Dp(2), 0, Dp(2));
+        lblStatus.MaximumSize = new Size(Dp(430), 0);
         lblStatus.Margin = new Padding(0);
         testArea.Controls.Add(btnTest);
         testArea.Controls.Add(lblStatus);
@@ -92,9 +87,6 @@ internal sealed class ProfileEditDialog : Form
         scroll.SizeChanged += (_, _) =>
         {
             fields.Width = Math.Max(Dp(300), scroll.ClientSize.Width - Dp(4));
-            int hintWidth = Math.Max(Dp(120), fields.ClientSize.Width - Dp(130));
-            foreach (var hint in new[] { hintId, hintPac, hintManual, hintWinHttp, hintDns })
-                hint.MaximumSize = new Size(hintWidth, 0);
         };
 
         btnSave.Text = Strings.Button_Save;
@@ -118,7 +110,7 @@ internal sealed class ProfileEditDialog : Form
             AutoSize = true,
             FlowDirection = FlowDirection.RightToLeft,
             WrapContents = false,
-            Margin = new Padding(0, Dp(4), 0, 0),
+            Margin = new Padding(0, Dp(2), 0, 0),
         };
         btnSave.Margin = new Padding(Dp(8), 0, 0, 0);
         btnCancel.Margin = new Padding(0);
@@ -130,7 +122,7 @@ internal sealed class ProfileEditDialog : Form
             Dock = DockStyle.Fill,
             ColumnCount = 1,
             RowCount = 2,
-            Padding = new Padding(Dp(12)),
+            Padding = new Padding(Dp(8)),
         };
         root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
@@ -144,7 +136,7 @@ internal sealed class ProfileEditDialog : Form
         UiFont.ApplyTo(this);
     }
 
-    private void AddField(string labelText, TextBox input, Label? hint)
+    private void AddField(string labelText, TextBox input)
     {
         var label = new Label
         {
@@ -160,15 +152,6 @@ internal sealed class ProfileEditDialog : Form
         int row = AddRow();
         fields.Controls.Add(label, 0, row);
         fields.Controls.Add(input, 1, row);
-
-        if (hint == null)
-            return;
-
-        hint.ForeColor = SystemColors.GrayText;
-        hint.Margin = new Padding(0, Dp(1), 0, 0);
-        row = AddRow();
-        fields.Controls.Add(new Panel { Margin = Padding.Empty }, 0, row);
-        fields.Controls.Add(hint, 1, row);
     }
 
     private void AddControlRow(Control control)
@@ -180,9 +163,8 @@ internal sealed class ProfileEditDialog : Form
 
     private int AddRow()
     {
-        int row = fields.RowCount++;
         fields.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        return row;
+        return fields.RowCount++;
     }
 
     private void SaveProfile()
