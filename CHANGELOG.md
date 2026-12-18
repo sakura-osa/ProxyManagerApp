@@ -23,6 +23,7 @@
 - Windows build scripts reorganized…
 
 ### Fixed
+- macOS: Start at login now shows registration errors and required approval beside the setting.
 - macOS: DNS Leak Check dialog layout
 - macOS: dialogs and tray/menu-bar no longer fight for focus
 - macOS: PAC can be tested from proxy settings

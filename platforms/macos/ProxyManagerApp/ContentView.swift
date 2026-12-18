@@ -561,6 +561,12 @@ struct GeneralTab: View {
                     get: { settings.launchAtLogin },
                     set: { settings.launchAtLogin = $0 }
                 ))
+                if !settings.launchAtLoginMessage.isEmpty {
+                    Text(settings.launchAtLoginMessage)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .textSelection(.enabled)
+                }
             }
 
             Section {
