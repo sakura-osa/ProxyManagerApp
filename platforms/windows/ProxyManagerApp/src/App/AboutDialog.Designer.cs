@@ -106,7 +106,7 @@ partial class AboutDialog
         rtb.ReadOnly = true;
         rtb.ScrollBars = RichTextBoxScrollBars.None;
         rtb.TabStop = false;
-        rtb.Height = 54;
+        rtb.Height = 72;
         rootLayout.Controls.Add(rtb, 0, 2);
 
         linksLayout.AutoSize = true;
@@ -152,7 +152,7 @@ partial class AboutDialog
         AutoScaleDimensions = new SizeF(96F, 96F);
         AutoScaleMode = AutoScaleMode.Dpi;
         CancelButton = btnClose;
-        ClientSize = new Size(480, 230);
+        ClientSize = new Size(480, 250);
         Controls.Add(rootLayout);
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
