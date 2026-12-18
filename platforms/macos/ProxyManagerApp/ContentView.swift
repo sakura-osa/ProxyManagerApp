@@ -208,6 +208,7 @@ struct ProxiesTab: View {
                     .lineLimit(3)
             }
             HStack {
+                Spacer()
                 Button(manager.activePreset == "none" ? L10n.t("enable_proxy") : L10n.t("disable_proxy")) {
                     if manager.activePreset == "none" {
                         if let profile = selectedProfile ?? manager.lastAppliedProfile {
@@ -221,7 +222,6 @@ struct ProxiesTab: View {
                 .buttonStyle(.borderedProminent)
                 .disabled(manager.isBusy ||
                           (manager.activePreset == "none" && selectedProfile == nil && manager.lastAppliedProfile == nil))
-                Spacer()
             }
         }
         .padding()
