@@ -40,7 +40,7 @@ internal sealed class ProfileEditDialog : Form
         MinimizeBox = false;
         MaximizeBox = false;
         AutoScaleMode = AutoScaleMode.Dpi;
-        ClientSize = new Size(Dp(600), Dp(360));
+        ClientSize = new Size(Dp(600), Dp(270));
 
         txtId.Text = id;
         txtId.ReadOnly = !isNew;
@@ -54,7 +54,7 @@ internal sealed class ProfileEditDialog : Form
         fields.AutoSize = true;
         fields.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         fields.ColumnCount = 2;
-        fields.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Dp(120)));
+        fields.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Dp(150)));
         fields.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         fields.Padding = Padding.Empty;
 
