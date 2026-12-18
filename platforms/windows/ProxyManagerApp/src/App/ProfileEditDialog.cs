@@ -45,7 +45,7 @@ internal sealed class ProfileEditDialog : Form
         MinimizeBox = false;
         MaximizeBox = false;
         AutoScaleMode = AutoScaleMode.Dpi;
-        ClientSize = new Size(Dp(650), Dp(550));
+        ClientSize = new Size(Dp(600), Dp(470));
 
         txtId.Text = id;
         txtId.ReadOnly = !isNew;
@@ -59,9 +59,9 @@ internal sealed class ProfileEditDialog : Form
         fields.AutoSize = true;
         fields.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         fields.ColumnCount = 2;
-        fields.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Dp(150)));
+        fields.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Dp(120)));
         fields.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        fields.Padding = new Padding(0, 0, Dp(8), 0);
+        fields.Padding = new Padding(0, 0, Dp(4), 0);
 
         AddField(Strings.Profile_Field_Id, txtId, hintId);
         AddField(Strings.Profile_Field_Name, txtName, null);
@@ -79,9 +79,9 @@ internal sealed class ProfileEditDialog : Form
             Margin = Padding.Empty,
         };
         btnTest.Text = Strings.Profile_TestPac;
-        btnTest.MinimumSize = new Size(Dp(150), 0);
+        btnTest.MinimumSize = new Size(Dp(120), 0);
         btnTest.Margin = new Padding(0, Dp(4), 0, Dp(2));
-        lblStatus.MaximumSize = new Size(Dp(460), 0);
+        lblStatus.MaximumSize = new Size(Dp(440), 0);
         lblStatus.Margin = new Padding(0);
         testArea.Controls.Add(btnTest);
         testArea.Controls.Add(lblStatus);
@@ -92,7 +92,7 @@ internal sealed class ProfileEditDialog : Form
         scroll.SizeChanged += (_, _) =>
         {
             fields.Width = Math.Max(Dp(300), scroll.ClientSize.Width - Dp(4));
-            int hintWidth = Math.Max(Dp(120), fields.ClientSize.Width - Dp(160));
+            int hintWidth = Math.Max(Dp(120), fields.ClientSize.Width - Dp(130));
             foreach (var hint in new[] { hintId, hintPac, hintManual, hintWinHttp, hintDns })
                 hint.MaximumSize = new Size(hintWidth, 0);
         };
@@ -118,7 +118,7 @@ internal sealed class ProfileEditDialog : Form
             AutoSize = true,
             FlowDirection = FlowDirection.RightToLeft,
             WrapContents = false,
-            Margin = new Padding(0, Dp(8), 0, 0),
+            Margin = new Padding(0, Dp(4), 0, 0),
         };
         btnSave.Margin = new Padding(Dp(8), 0, 0, 0);
         btnCancel.Margin = new Padding(0);
@@ -130,7 +130,7 @@ internal sealed class ProfileEditDialog : Form
             Dock = DockStyle.Fill,
             ColumnCount = 1,
             RowCount = 2,
-            Padding = new Padding(Dp(16)),
+            Padding = new Padding(Dp(12)),
         };
         root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
@@ -149,13 +149,14 @@ internal sealed class ProfileEditDialog : Form
         var label = new Label
         {
             Text = labelText,
-            AutoSize = true,
+            AutoSize = false,
             UseMnemonic = false,
-            Anchor = AnchorStyles.Left | AnchorStyles.Top,
-            Margin = new Padding(0, Dp(8), Dp(10), 0),
+            TextAlign = ContentAlignment.MiddleLeft,
+            Dock = DockStyle.Fill,
+            Margin = new Padding(0, Dp(4), Dp(8), Dp(4)),
         };
         input.Dock = DockStyle.Fill;
-        input.Margin = new Padding(0, Dp(5), 0, 0);
+        input.Margin = new Padding(0, Dp(4), 0, Dp(4));
         int row = AddRow();
         fields.Controls.Add(label, 0, row);
         fields.Controls.Add(input, 1, row);
@@ -164,7 +165,7 @@ internal sealed class ProfileEditDialog : Form
             return;
 
         hint.ForeColor = SystemColors.GrayText;
-        hint.Margin = new Padding(0, Dp(2), 0, 0);
+        hint.Margin = new Padding(0, Dp(1), 0, 0);
         row = AddRow();
         fields.Controls.Add(new Panel { Margin = Padding.Empty }, 0, row);
         fields.Controls.Add(hint, 1, row);

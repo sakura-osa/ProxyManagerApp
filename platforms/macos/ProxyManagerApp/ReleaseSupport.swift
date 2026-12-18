@@ -195,6 +195,13 @@ enum ProfileValidator {
         return isIPAddress(host) || isHostName(host)
     }
 
+    static func dnsIPDefault(forManualProxy endpoint: String) -> String? {
+        let trimmed = endpoint.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard isHostPort(trimmed), let colon = trimmed.lastIndex(of: ":") else { return nil }
+        let host = String(trimmed[..<colon]).trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
+        return isIPAddress(host) ? host : nil
+    }
+
     static func isIPAddress(_ text: String) -> Bool {
         IPv4Address(text) != nil || IPv6Address(text) != nil
     }

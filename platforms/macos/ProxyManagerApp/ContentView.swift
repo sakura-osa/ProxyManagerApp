@@ -292,6 +292,7 @@ private struct ProxyProfileEditor: View {
     @State private var pacTestMessage = ""
     @State private var pacTestColor: Color = .secondary
     @State private var isTestingPac = false
+    @State private var automaticDnsDefault: String?
     let onSave: (ProxyProfile) -> Void
 
     var body: some View {
@@ -350,7 +351,36 @@ private struct ProxyProfileEditor: View {
         }
         .padding(20)
         .frame(width: 440)
-        .onChange(of: profile.endpoint) { _ in pacTestMessage = "" }
+        .onChange(of: profile.endpoint) { _ in
+            pacTestMessage = ""
+            updateDnsDefault()
+        }
+        .onChange(of: profile.kind) { _ in updateDnsDefault() }
+        .onChange(of: profile.dnsServer) { value in
+            if let automaticDnsDefault,
+               value.trimmingCharacters(in: .whitespacesAndNewlines) != automaticDnsDefault {
+                self.automaticDnsDefault = nil
+            }
+        }
+        .onAppear { updateDnsDefault() }
+    }
+
+    private func updateDnsDefault() {
+        let current = profile.dnsServer.trimmingCharacters(in: .whitespacesAndNewlines)
+        let next = profile.kind == .manual
+            ? ProfileValidator.dnsIPDefault(forManualProxy: profile.endpoint)
+            : nil
+        let followsDefault = current.isEmpty
+            || (automaticDnsDefault != nil && current == automaticDnsDefault)
+        guard followsDefault else {
+            automaticDnsDefault = nil
+            return
+        }
+        automaticDnsDefault = next
+        let nextValue = next ?? ""
+        if profile.dnsServer != nextValue {
+            profile.dnsServer = nextValue
+        }
     }
 
     @MainActor
