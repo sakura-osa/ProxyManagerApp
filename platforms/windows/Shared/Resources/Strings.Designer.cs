@@ -1123,6 +1123,15 @@ namespace Shared.Resources {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to Add profile.
+        /// </summary>
+        public static string Profile_AddTitle {
+            get {
+                return ResourceManager.GetString("Profile_AddTitle", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Delete.
         /// </summary>
         public static string Profile_Delete {
@@ -1146,6 +1155,24 @@ namespace Shared.Resources {
         public static string Profile_DeleteTitle {
             get {
                 return ResourceManager.GetString("Profile_DeleteTitle", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Edit.
+        /// </summary>
+        public static string Profile_Edit {
+            get {
+                return ResourceManager.GetString("Profile_Edit", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Edit profile.
+        /// </summary>
+        public static string Profile_EditTitle {
+            get {
+                return ResourceManager.GetString("Profile_EditTitle", resourceCulture);
             }
         }
 
@@ -1686,6 +1713,15 @@ namespace Shared.Resources {
         public static string Tab_General {
             get {
                 return ResourceManager.GetString("Tab_General", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Proxy &amp; Network.
+        /// </summary>
+        public static string Tab_Network {
+            get {
+                return ResourceManager.GetString("Tab_Network", resourceCulture);
             }
         }
 
