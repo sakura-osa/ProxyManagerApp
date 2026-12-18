@@ -483,26 +483,30 @@ struct StatusTab: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                statusSection(title: L10n.t("section_status_auto"), lines: autoLines)
-                statusSection(title: L10n.t("section_status_manual"), lines: manualLines)
-                statusSection(title: L10n.t("section_status_other"), lines: otherLines)
+        VStack(spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    statusSection(title: L10n.t("section_status_auto"), lines: autoLines)
+                    statusSection(title: L10n.t("section_status_manual"), lines: manualLines)
+                    statusSection(title: L10n.t("section_status_other"), lines: otherLines)
 
-                if !manager.lastMessage.isEmpty {
-                    Text(manager.lastMessage)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-
-                HStack {
-                    Spacer()
-                    Button(L10n.t("refresh")) {
-                        Task { await manager.refreshStatus() }
+                    if !manager.lastMessage.isEmpty {
+                        Text(manager.lastMessage)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
                     }
                 }
+                .padding()
             }
-            .padding()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+            HStack {
+                Spacer()
+                Button(L10n.t("refresh")) {
+                    Task { await manager.refreshStatus() }
+                }
+            }
+            .padding([.horizontal, .bottom])
         }
     }
 
