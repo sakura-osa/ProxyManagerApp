@@ -1,11 +1,23 @@
 # Changelog
 
-## [v0.0.7] - 2026-12-17
+## [v0.0.7] - 2026-12-18
+
+### Added
+- About dialogs: direct link to open the config folder (Windows and macOS)…
+- Windows: profile editing moved into a dedicated Profile Edit dialog…
+- Windows: `ProfileValidator.GetManualProxyDefaults`…
+
+### Changed
+- Windows Settings UI: Network settings extracted into their own tab…
+- Proxy off / enable wording refreshed…
+- Windows build scripts reorganized…
 
 ### Fixed
-- macOS: "DNS Leak Check" dialog layout.
-- macOS: z-index adjustment for popup dialogs
-- macOS: allow to test PAC in proxy settings.
+- macOS: DNS Leak Check dialog layout
+- macOS: dialogs and tray/menu-bar no longer fight for focus
+- macOS: PAC can be tested from proxy settings
+- Minor string and layout polish…
+
 
 ## [v0.0.6] - 2026-12-17
 
