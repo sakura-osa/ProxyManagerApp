@@ -18,7 +18,6 @@
 - macOS: PAC can be tested from proxy settings
 - Minor string and layout polish…
 
-
 ## [v0.0.6] - 2026-12-17
 
 ### Added
