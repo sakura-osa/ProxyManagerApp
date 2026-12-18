@@ -273,7 +273,7 @@ public partial class SettingsDialog : Form, ILanguageAware
 
         txtBypass.Dock = DockStyle.Top;
         txtBypass.Height = Dp(104);
-        txtBypass.MinimumSize = new Size(Dp(200), Dp(104));
+        txtBypass.MinimumSize = new Size(Dp(200), Dp(118));
         txtBypass.Font = new Font(FontFamily.GenericMonospace, 9f);
         txtBypass.Margin = new Padding(0);
         txtBypass.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top;
