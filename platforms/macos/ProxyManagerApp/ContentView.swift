@@ -483,52 +483,63 @@ struct StatusTab: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    statusSection(title: L10n.t("section_status_auto"), lines: autoLines)
-                    statusSection(title: L10n.t("section_status_manual"), lines: manualLines)
-                    statusSection(title: L10n.t("section_status_other"), lines: otherLines)
-
-                    if !manager.lastMessage.isEmpty {
-                        Text(manager.lastMessage)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                .padding()
+        VStack(spacing: 12) {
+            statusSection(title: L10n.t("section_status_auto"), lines: autoLines)
+            statusSection(title: L10n.t("section_status_manual"), lines: manualLines)
+            GeometryReader { _ in
+                statusSection(
+                    title: L10n.t("section_status_other"),
+                    lines: otherLines,
+                    scrollable: true
+                )
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-
+            if !manager.lastMessage.isEmpty {
+                Text(manager.lastMessage)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
             HStack {
                 Spacer()
                 Button(L10n.t("refresh")) {
                     Task { await manager.refreshStatus() }
                 }
             }
-            .padding([.horizontal, .bottom])
         }
+        .padding()
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     @ViewBuilder
-    private func statusSection(title: String, lines: [String]) -> some View {
+    private func statusSection(title: String, lines: [String], scrollable: Bool = false) -> some View {
         GroupBox(title) {
+            if scrollable {
+                ScrollView {
+                    statusLines(lines)
+                }
+            } else {
+                statusLines(lines)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: scrollable ? .infinity : nil, alignment: .top)
+    }
+
+    @ViewBuilder
+    private func statusLines(_ lines: [String]) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
             if lines.isEmpty {
                 Text("—")
                     .font(.system(.caption, design: .monospaced))
                     .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
             } else {
-                VStack(alignment: .leading, spacing: 2) {
-                    ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
-                        Text(line)
-                            .font(.system(.caption, design: .monospaced))
-                            .textSelection(.enabled)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
+                ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                    Text(line)
+                        .font(.system(.caption, design: .monospaced))
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
