@@ -177,6 +177,7 @@ struct ProxiesTab: View {
             }
             .tableStyle(.inset(alternatesRowBackgrounds: true))
             HStack {
+                Spacer()
                 Button(L10n.t("apply")) {
                     if let selectedID { manager.applyProfile(id: selectedID) }
                     WindowFocus.retainSettingsWindow()
@@ -199,7 +200,6 @@ struct ProxiesTab: View {
                 Button(L10n.t("delete"), role: .destructive) {
                     profileToDelete = selectedProfile
                 }.disabled(selectedProfile == nil)
-                Spacer()
             }
             if !pacTestMessage.isEmpty {
                 Text(pacTestMessage)
