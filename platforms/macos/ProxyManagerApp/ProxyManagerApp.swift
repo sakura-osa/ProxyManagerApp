@@ -124,12 +124,12 @@ struct MenuBarView: View {
 
             Divider()
 
-            // Windows parity: the tray double-click turns the default profile on/off. Off is always listed below.
+            // Windows parity: tray double-click toggles the default profile; Disable Proxy is always listed below.
             if manager.activePreset == "none", let last = manager.lastAppliedProfile {
                 Button {
                     manager.applyProfile(id: last.id)
                 } label: {
-                    menuRow(title: L10n.f("turn_on_format", manager.localizedName(for: last)),
+                    menuRow(title: L10n.f("enable_profile_format", manager.localizedName(for: last)),
                             systemImage: "power.circle", checked: false)
                 }
                 .buttonStyle(.plain)
@@ -159,7 +159,7 @@ struct MenuBarView: View {
             Button {
                 manager.unsetAll()
             } label: {
-                menuRow(title: L10n.t("unset_all_proxies"), systemImage: "xmark.circle",
+                menuRow(title: L10n.t("disable_proxy"), systemImage: "xmark.circle",
                         checked: manager.activePreset == "none", destructive: true)
             }
             .buttonStyle(.plain)

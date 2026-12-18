@@ -54,11 +54,11 @@ enum L10n {
             .traditionalChinese: "代理詳情…",
             .japanese: "プロキシ詳細…"
         ],
-        "turn_on_format": [
-            .english: "Turn On “%@”",
+        "enable_profile_format": [
+            .english: "Enable “%@”",
             .simplifiedChinese: "启用“%@”",
             .traditionalChinese: "啟用「%@」",
-            .japanese: "「%@」をオンにする"
+            .japanese: "「%@」を有効にする"
         ],
         "proxy_error_apply_failed": [
             .english: "Could not apply proxy settings.",
@@ -306,11 +306,11 @@ enum L10n {
             .traditionalChinese: "清除全部",
             .japanese: "すべて解除"
         ],
-        "unset_all_proxies": [
-            .english: "Off",
-            .simplifiedChinese: "关闭",
-            .traditionalChinese: "關閉",
-            .japanese: "オフ"
+        "disable_proxy": [
+            .english: "Disable Proxy",
+            .simplifiedChinese: "停用代理",
+            .traditionalChinese: "停用代理",
+            .japanese: "プロキシを無効にする"
         ],
         "about": [
             .english: "About…",

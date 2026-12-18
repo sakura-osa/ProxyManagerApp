@@ -235,7 +235,7 @@
   </data>
 
   <data name="Menu_ProxyOff" xml:space="preserve">
-    <value>オフ</value>
+    <value>プロキシを無効にする</value>
   </data>
 
   <data name="Menu_Section_Manual" xml:space="preserve">

@@ -457,7 +457,7 @@
     <value>超时</value>
   </data>
   <data name="Menu_ProxyOff" xml:space="preserve">
-    <value>关闭</value>
+    <value>停用代理</value>
   </data>
   <data name="Tab_Profiles" xml:space="preserve">
     <value>代理配置</value>

@@ -227,7 +227,7 @@
   </data>
 
   <data name="Menu_ProxyOff" xml:space="preserve">
-    <value>關閉</value>
+    <value>停用代理</value>
   </data>
 
   <data name="Menu_Section_Manual" xml:space="preserve">

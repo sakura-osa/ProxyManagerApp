@@ -67,7 +67,7 @@ final class ProxyManager: ObservableObject {
         "builtin-auto-paid": "auto_paid"
     ]
 
-    /// The profile applied last: what the quick "Turn On" menu row enables (Windows "default profile").
+    /// The profile applied last: what the quick Enable menu row applies (Windows "default profile").
     var lastAppliedProfile: ProxyProfile? {
         guard let id = UserDefaults.standard.string(forKey: "lastAppliedProfileId") else { return nil }
         return profiles.first(where: { $0.id == id })
@@ -237,7 +237,7 @@ final class ProxyManager: ObservableObject {
         case .pac:
             applied = setAutoProxy(profile.endpoint, dnsIP: profile.dnsServer.isEmpty ? nil : profile.dnsServer)
         }
-        // A cancelled or failed apply must not become the "last profile" (Turn On row, floating pill, icon folder).
+        // A cancelled or failed apply must not become the last profile (Enable row, floating pill, icon folder).
         if applied {
             UserDefaults.standard.set(profile.id, forKey: "lastAppliedProfileId")
         }
