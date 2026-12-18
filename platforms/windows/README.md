@@ -40,7 +40,7 @@ See [`DEVELOPER.md`](DEVELOPER.md) for publishing, configuration storage and tro
 
 ## Configuration
 
-**Settings > General > DNS leak check** sets the blacklist (comma-separated countries or regions that make the check report a
+**Settings > Proxy & Network > DNS leak check** sets the blacklist (comma-separated countries or regions that make the check report a
 leak, default `cn, jp, china, japan`) and the test site. The **Test URL** drop-down lists BrowserLeaks (default),
 ipleak.net, dnscheck.tools, DNSLeakTest.com, dnsleaktest.org, DNSLeak.com and bash.ws; a custom URL can be typed instead.
 The selected page is what the interactive test opens. The quick check asks the selected site for the DNS resolvers it saw
@@ -50,7 +50,7 @@ They are stored as `DnsLeakBlacklist` and `DnsLeakTestUrl` under `App` in `confi
 
 `%AppData%\ProxyManager\config.json` holds settings and profiles; `state.json` holds window position and counters.
 A `portable.flag` next to the exe keeps the data next to the program.
-Use **About > Open config file** to open `config.json` in its associated editor.
+Use **About > Open config folder** to open the folder containing `config.json` and `state.json`.
 
 ## License
 

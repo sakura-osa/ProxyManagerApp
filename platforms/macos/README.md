@@ -39,7 +39,9 @@ lipo -archs ProxyManagerApp.app/Contents/MacOS/ProxyManagerApp    # must list ar
 
 **About > Show Logs** opens the persistent app log at `~/Library/Logs/ProxyManagerApp.log` (rotated at 5 MiB,
 with three archives). Entries are also mirrored to macOS Unified Logging.
-**About > Open Config File** opens the app's `config.json` in its associated editor.
+**About > Open Config Folder** opens `~/Library/Application Support/ProxyManagerApp/`.
+Proxy profiles and their active endpoints are stored in `profiles.json`; `config.json` contains legacy defaults
+used only when the built-in profile list is first created.
 
 If Gatekeeper blocks the ad-hoc signature:
 
@@ -102,6 +104,8 @@ Open **Settings…** from the menu bar, then use the **Proxies** tab.
 - The initial profile list is created once. Deleted initial profiles do not reappear after restart.
 
 Data lives in `~/Library/Application Support/ProxyManagerApp/` (`profiles.json`, `config.json`, `bypass.json`, `state.json`).
+`profiles.json` is the source of truth for configured proxy profiles. The legacy `PROXY_*` and `SERVER_DXP4800`
+values in `config.json` are used to seed built-in profiles only when `profiles.json` does not yet exist.
 Files from the older `ProxySwitcher` folder are imported on first launch.
 
 ## Updates

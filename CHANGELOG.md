@@ -1,5 +1,12 @@
 # Changelog
 
+## [v0.0.7] - 2026-12-17
+
+### Fixed
+- macOS: "DNS Leak Check" dialog layout.
+- macOS: z-index adjustment for popup dialogs
+- macOS: allow to test PAC in proxy settings.
+
 ## [v0.0.6] - 2026-12-17
 
 ### Added

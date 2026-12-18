@@ -41,7 +41,23 @@ if (-not $DeployOnly) {
         Write-Host "=== Publishing for runtime: $runtime ===" -ForegroundColor Cyan
         foreach ($AppName in $AppNames) {
             Write-Host "`n--- Publishing $AppName for $runtime ---"
-            & "$ScriptDir\publish.ps1" -ProjectPath "$ScriptDir\$AppName\$AppName.csproj" -Version $RELEASE_VERSION -Runtime $runtime
+            $ProjectPath = Join-Path $ScriptDir "$AppName\$AppName.csproj"
+            dotnet publish $ProjectPath `
+                -c Release `
+                -r $runtime `
+                /p:PublishSingleFile=true `
+                /p:SelfContained=true `
+                /p:PublishTrimmed=false `
+                /p:IncludeNativeLibrariesForSelfExtract=true `
+                /p:DebugType=None `
+                /p:DebugSymbols=false `
+                /p:PublishReadyToRun=false `
+                /p:Version=$RELEASE_VERSION `
+                -o $PublishDir
+
+            if ($LASTEXITCODE -ne 0) {
+                throw "Publish failed for $AppName ($runtime)"
+            }
         }
     }
 }

@@ -499,11 +499,12 @@ private enum DNSLeakCheckWindow {
             return
         }
         let newWindow = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 500, height: 340),
-            styleMask: [.titled, .closable],
+            contentRect: NSRect(x: 0, y: 0, width: 560, height: 500),
+            styleMask: [.titled, .closable, .resizable],
             backing: .buffered,
             defer: false
         )
+        newWindow.contentMinSize = NSSize(width: 500, height: 460)
         newWindow.title = L10n.t("dns_alert_title")
         newWindow.contentView = NSHostingView(rootView: DNSLeakCheckDialogView())
         newWindow.center()
@@ -530,9 +531,6 @@ private struct DNSLeakCheckDialogView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(L10n.t("dns_alert_title"))
-                .font(.title3.weight(.semibold))
-
             if finished {
                 resultBanner
             } else {

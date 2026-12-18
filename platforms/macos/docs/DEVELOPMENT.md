@@ -57,11 +57,15 @@ ProxyManagerApp/
     └── Info.plist                # Used when assembling the .app
 ```
 
-Runtime config (not in git):
+Runtime data (not in git):
 
 ```text
-~/Library/Application Support/ProxyManagerApp/config.json
+~/Library/Application Support/ProxyManagerApp/
 ```
+
+`profiles.json` stores the proxy profiles and their endpoints used by the app. `config.json` stores legacy
+defaults used only when the built-in profiles are first created; `bypass.json` stores bypass domains and
+`state.json` stores DNS restore/startup state.
 
 Legacy files from `~/Library/Application Support/ProxySwitcher/` and tokens from the old Keychain service are
 migrated on first launch.
@@ -107,18 +111,19 @@ After changing endpoints or presets, exercise **Apply** in the Proxies tab and c
 
 ## 4. Configuration (runtime)
 
-Endpoints mirror the original shell script / `config/common.sh`:
+The app's proxy profiles are persisted in `profiles.json`; edit them in **Settings > Proxies**. The old
+`config.json` fields below remain for compatibility and are used to seed the built-in profiles only when
+`profiles.json` is first created:
 
 | Setting | Role |
 |---------|------|
 | `PROXY_PORT` | Port for HTTP/HTTPS/SOCKS presets |
 | `SERVER_DXP4800` | Host serving `m.pac` / `h.pac` / `p.pac` / `x.pac` / `tun.pac` |
 | `PROXY_HOSTED` / `PROXY_PAID` / `PROXY_MIXED` / `PROXY_FALLBACK` | Manual proxy hosts |
-| `DEFAULT_DNS_IP` | DNS restored on unset (script default `192.168.79.1`) |
+| `DEFAULT_DNS_IP` | Deprecated; DNS restore now uses the saved state in `state.json` |
 
-`HOSTED_MAC` HTTP host is **fixed** at `192.168.79.5` (same as `proxy_mgr.sh`).
-
-Edit in **Endpoints** tab → **Save Config**.
+`HOSTED_MAC` HTTP host is **fixed** at `192.168.79.5` (same as `proxy_mgr.sh`). Once profiles exist, their
+stored endpoints are authoritative; changing these legacy defaults does not rewrite existing profiles.
 
 ---
 

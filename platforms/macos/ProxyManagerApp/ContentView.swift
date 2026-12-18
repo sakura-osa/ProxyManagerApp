@@ -174,6 +174,9 @@ struct ProxiesTab: View {
     @EnvironmentObject var manager: ProxyManager
     @State private var selectedID: String?
     @State private var editingProfile: ProxyProfile?
+    @State private var pacTestMessage = ""
+    @State private var pacTestColor: Color = .secondary
+    @State private var isTestingPac = false
     private var selectedProfile: ProxyProfile? { manager.profiles.first { $0.id == selectedID } }
 
     var body: some View {
@@ -203,13 +206,29 @@ struct ProxiesTab: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .disabled(selectedProfile == nil || manager.isBusy)
+                Button(L10n.t("profile_test_pac")) {
+                    Task { await testSelectedPac() }
+                }
+                .disabled(selectedProfile?.kind != .pac || manager.isBusy || isTestingPac)
+                if isTestingPac {
+                    ProgressView().controlSize(.small)
+                }
                 Button(L10n.t("add")) { editingProfile = .make() }
-                Button(L10n.t("edit")) { editingProfile = selectedProfile }
+                Button(L10n.t("edit")) {
+                    pacTestMessage = ""
+                    editingProfile = selectedProfile
+                }
                     .disabled(selectedProfile == nil)
                 Button(L10n.t("delete"), role: .destructive) {
                     if let selectedID { manager.deleteProfile(id: selectedID); self.selectedID = nil }
                 }.disabled(selectedProfile == nil)
                 Spacer()
+            }
+            if !pacTestMessage.isEmpty {
+                Text(pacTestMessage)
+                    .font(.caption)
+                    .foregroundStyle(pacTestColor)
+                    .lineLimit(3)
             }
             HStack {
                 Button(role: .destructive) {
@@ -241,6 +260,28 @@ struct ProxiesTab: View {
         .onAppear {
             if manager.activePreset != "none" { selectedID = manager.activePreset }
         }
+        .onChange(of: selectedID) { _ in pacTestMessage = "" }
+    }
+
+    @MainActor
+    private func testSelectedPac() async {
+        guard let profile = selectedProfile, profile.kind == .pac else { return }
+        let testedProfileID = profile.id
+        isTestingPac = true
+        pacTestColor = .secondary
+        pacTestMessage = L10n.t("profile_test_testing")
+        let outcome = await PacTester.test(profile.endpoint)
+        guard selectedID == testedProfileID else {
+            isTestingPac = false
+            return
+        }
+        pacTestMessage = outcome.message
+        switch outcome {
+        case .ok: pacTestColor = .green
+        case .notPAC: pacTestColor = .orange
+        default: pacTestColor = .red
+        }
+        isTestingPac = false
     }
 }
 
@@ -251,6 +292,7 @@ private struct ProxyProfileEditor: View {
     @State private var pacTestMessage = ""
     @State private var pacTestColor: Color = .secondary
     @State private var isTestingPac = false
+    @State private var automaticDnsDefault: String?
     let onSave: (ProxyProfile) -> Void
 
     var body: some View {
@@ -309,7 +351,36 @@ private struct ProxyProfileEditor: View {
         }
         .padding(20)
         .frame(width: 440)
-        .onChange(of: profile.endpoint) { _ in pacTestMessage = "" }
+        .onChange(of: profile.endpoint) { _ in
+            pacTestMessage = ""
+            updateDnsDefault()
+        }
+        .onChange(of: profile.kind) { _ in updateDnsDefault() }
+        .onChange(of: profile.dnsServer) { value in
+            if let automaticDnsDefault,
+               value.trimmingCharacters(in: .whitespacesAndNewlines) != automaticDnsDefault {
+                self.automaticDnsDefault = nil
+            }
+        }
+        .onAppear { updateDnsDefault() }
+    }
+
+    private func updateDnsDefault() {
+        let current = profile.dnsServer.trimmingCharacters(in: .whitespacesAndNewlines)
+        let next = profile.kind == .manual
+            ? ProfileValidator.dnsIPDefault(forManualProxy: profile.endpoint)
+            : nil
+        let followsDefault = current.isEmpty
+            || (automaticDnsDefault != nil && current == automaticDnsDefault)
+        guard followsDefault else {
+            automaticDnsDefault = nil
+            return
+        }
+        automaticDnsDefault = next
+        let nextValue = next ?? ""
+        if profile.dnsServer != nextValue {
+            profile.dnsServer = nextValue
+        }
     }
 
     @MainActor

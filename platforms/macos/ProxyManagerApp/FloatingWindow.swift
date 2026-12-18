@@ -116,7 +116,7 @@ struct FloatingStatusView: View {
                 }
             }
             Divider()
-            Button(L10n.t("unset_all_proxies")) {
+            Button(L10n.t("disable_proxy")) {
                 manager.unsetAll()
             }
             Button(L10n.t("run_dns_test")) {

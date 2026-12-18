@@ -40,7 +40,7 @@
     <value>檢視記錄</value>
   </data>
   <data name="About_OpenConfig" xml:space="preserve">
-    <value>開啟設定檔</value>
+    <value>開啟設定資料夾</value>
   </data>
   <data name="About_ReleaseNotes" xml:space="preserve">
     <value>版本說明</value>
@@ -227,7 +227,7 @@
   </data>
 
   <data name="Menu_ProxyOff" xml:space="preserve">
-    <value>關閉</value>
+    <value>停用代理</value>
   </data>
 
   <data name="Menu_Section_Manual" xml:space="preserve">
@@ -485,7 +485,15 @@
   <data name="Profile_Add" xml:space="preserve">
     <value>新增</value>
   </data>
-
+  <data name="Profile_Edit" xml:space="preserve">
+    <value>編輯</value>
+  </data>
+  <data name="Profile_AddTitle" xml:space="preserve">
+    <value>新增代理設定檔</value>
+  </data>
+  <data name="Profile_EditTitle" xml:space="preserve">
+    <value>編輯代理設定檔</value>
+  </data>
   <data name="Profile_Delete" xml:space="preserve">
     <value>刪除</value>
   </data>
@@ -527,7 +535,7 @@
   </data>
 
   <data name="Profile_Hint_Dns" xml:space="preserve">
-    <value>可选 IP 位址。留空 = 不修改 DNS。</value>
+    <value>手動代理主機為 IP 位址時，預設填入該 IP。可修改；留空 = 不修改 DNS。</value>
   </data>
 
   <data name="Profile_Hint_Id" xml:space="preserve">
@@ -543,7 +551,7 @@
   </data>
 
   <data name="Profile_Hint_WinHttp" xml:space="preserve">
-    <value>可选 host:port。留空 = 使用 Windows（IE）代理。</value>
+    <value>設定手動代理後，預設使用其位址。可修改；留空 = 使用 Windows（IE）代理。</value>
   </data>
 
   <data name="Profile_NewName" xml:space="preserve">
@@ -725,13 +733,16 @@
   <data name="Tab_General" xml:space="preserve">
     <value>一般</value>
   </data>
+  <data name="Tab_Network" xml:space="preserve">
+    <value>代理與網路</value>
+  </data>
 
   <data name="Tab_Profiles" xml:space="preserve">
     <value>代理設定</value>
   </data>
 
   <data name="Tab_Updater" xml:space="preserve">
-    <value>更新選項</value>
+    <value>更新</value>
   </data>
 
   <data name="Title_Error" xml:space="preserve">

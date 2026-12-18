@@ -110,7 +110,7 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
         profilesOffSeparator = new ToolStripSeparator { Visible = false };
         profilesEndSeparator = new ToolStripSeparator();
 
-        // Keep the PAC/manual profiles visible like macOS, with Off after the profile groups.
+        // Keep the PAC/manual profiles visible like macOS, with Disable Proxy after the profile groups.
         menu.Items.Add(offItem);
         menu.Items.Insert(0, profilesOffSeparator);
         menu.Items.Add(profilesEndSeparator);

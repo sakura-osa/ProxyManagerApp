@@ -133,7 +133,7 @@
     <value>查看日志</value>
   </data>
   <data name="About_OpenConfig" xml:space="preserve">
-    <value>打开配置文件</value>
+    <value>打开配置文件夹</value>
   </data>
   <data name="About_ReleaseNotes" xml:space="preserve">
     <value>发行说明</value>
@@ -164,6 +164,9 @@
   </data>
   <data name="Tab_General" xml:space="preserve">
     <value>常规</value>
+  </data>
+  <data name="Tab_Network" xml:space="preserve">
+    <value>代理和网络</value>
   </data>
   <data name="Settings_AutomaticallyUpdate" xml:space="preserve">
     <value>自动更新</value>
@@ -250,7 +253,7 @@
     <value>设置</value>
   </data>
   <data name="Tab_Updater" xml:space="preserve">
-    <value>更新选项</value>
+    <value>更新</value>
   </data>
   <data name="Settings_EnablePac" xml:space="preserve">
     <value>启用代理</value>
@@ -393,6 +396,15 @@
   <data name="Profile_Add" xml:space="preserve">
     <value>添加</value>
   </data>
+  <data name="Profile_Edit" xml:space="preserve">
+    <value>编辑</value>
+  </data>
+  <data name="Profile_AddTitle" xml:space="preserve">
+    <value>添加代理配置</value>
+  </data>
+  <data name="Profile_EditTitle" xml:space="preserve">
+    <value>编辑代理配置</value>
+  </data>
   <data name="Profile_Delete" xml:space="preserve">
     <value>删除</value>
   </data>
@@ -418,10 +430,10 @@
     <value>保存后不可更改。</value>
   </data>
   <data name="Profile_Hint_WinHttp" xml:space="preserve">
-    <value>可选 host:port。留空 = 使用 Windows（IE）代理。</value>
+    <value>填写手动代理后默认使用其地址。可修改；留空 = 使用 Windows（IE）代理。</value>
   </data>
   <data name="Profile_Hint_Dns" xml:space="preserve">
-    <value>可选 IP 地址。留空 = 不修改 DNS。</value>
+    <value>手动代理主机为 IP 地址时默认填入该 IP。可修改；留空 = 不修改 DNS。</value>
   </data>
   <data name="Profile_DeleteConfirm" xml:space="preserve">
     <value>删除配置“{0}”？</value>
@@ -454,7 +466,7 @@
     <value>超时</value>
   </data>
   <data name="Menu_ProxyOff" xml:space="preserve">
-    <value>关闭</value>
+    <value>停用代理</value>
   </data>
   <data name="Tab_Profiles" xml:space="preserve">
     <value>代理配置</value>
