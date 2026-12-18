@@ -485,7 +485,15 @@
   <data name="Profile_Add" xml:space="preserve">
     <value>新增</value>
   </data>
-
+  <data name="Profile_Edit" xml:space="preserve">
+    <value>編輯</value>
+  </data>
+  <data name="Profile_AddTitle" xml:space="preserve">
+    <value>新增代理設定檔</value>
+  </data>
+  <data name="Profile_EditTitle" xml:space="preserve">
+    <value>編輯代理設定檔</value>
+  </data>
   <data name="Profile_Delete" xml:space="preserve">
     <value>刪除</value>
   </data>
@@ -527,7 +535,7 @@
   </data>
 
   <data name="Profile_Hint_Dns" xml:space="preserve">
-    <value>可选 IP 位址。留空 = 不修改 DNS。</value>
+    <value>手動代理主機為 IP 位址時，預設填入該 IP。可修改；留空 = 不修改 DNS。</value>
   </data>
 
   <data name="Profile_Hint_Id" xml:space="preserve">
@@ -543,7 +551,7 @@
   </data>
 
   <data name="Profile_Hint_WinHttp" xml:space="preserve">
-    <value>可选 host:port。留空 = 使用 Windows（IE）代理。</value>
+    <value>設定手動代理後，預設使用其位址。可修改；留空 = 使用 Windows（IE）代理。</value>
   </data>
 
   <data name="Profile_NewName" xml:space="preserve">

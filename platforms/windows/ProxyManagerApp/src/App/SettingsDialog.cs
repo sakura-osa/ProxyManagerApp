@@ -337,7 +337,7 @@ public partial class SettingsDialog : Form, ILanguageAware
 
     private void BuildProfilesTab()
     {
-        // Profiles editor must fill the tab so the list + form fields are visible.
+        // The profile table fills the tab; profile details open in a separate dialog.
         _tabProfiles.Name = "tabProfiles";
         PrepareTab(_tabProfiles, _profilesEditor, pad: 10, fill: true);
         _profilesEditor.ProfilesChanged += RefreshDefaultProfileCombo;

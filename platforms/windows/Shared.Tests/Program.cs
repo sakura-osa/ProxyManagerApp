@@ -30,6 +30,7 @@ internal static class Program
         Test("external edit reloads; bad edit is rejected and keeps old settings", ExternalEdit);
         Test("concurrent saves never produce a corrupt file", ConcurrentSaves);
         Test("profile validator", Validator);
+        Test("manual proxy defaults for WinHTTP and DNS", ManualProxyDefaults);
         Test("profile with PAC + manual can be applied in either mode", ProfileModes);
         Test("update checksum parse/verify", Checksum);
         Test("dns original-state parsing (dhcp vs static)", DnsParsing);
@@ -404,6 +405,24 @@ internal static class Program
         Check(ProfileValidator.Validate(new ProxyProfile { Name = "x", PacUrl = "http://a/b.pac", Dns = "300.1.1.1" }) != null, "dns");
         Check(ProfileValidator.ValidateId("auto_hosted-2") == null, "id ok");
         Check(ProfileValidator.ValidateId("bad id!") != null, "id chars");
+    }
+
+    private static void ManualProxyDefaults()
+    {
+        var ipv4 = ProfileValidator.GetManualProxyDefaults(" 192.168.1.4:7890 ");
+        Eq("192.168.1.4:7890", ipv4.WinHttpProxy, "WinHTTP uses manual endpoint");
+        Eq("192.168.1.4", ipv4.Dns, "DNS uses manual IPv4 host");
+
+        var hostname = ProfileValidator.GetManualProxyDefaults("proxy.example:7890");
+        Eq("proxy.example:7890", hostname.WinHttpProxy, "WinHTTP uses hostname endpoint");
+        Check(hostname.Dns == null, "hostname does not become DNS IP");
+
+        var ipv6 = ProfileValidator.GetManualProxyDefaults("[2001:db8::1]:7890");
+        Eq("[2001:db8::1]:7890", ipv6.WinHttpProxy, "WinHTTP keeps bracketed IPv6 endpoint");
+        Eq("2001:db8::1", ipv6.Dns, "DNS uses unbracketed IPv6 host");
+
+        var invalid = ProfileValidator.GetManualProxyDefaults("not-a-proxy");
+        Check(invalid.WinHttpProxy == null && invalid.Dns == null, "invalid endpoint has no defaults");
     }
 
     private static void ProfileModes()

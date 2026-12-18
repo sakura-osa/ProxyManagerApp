@@ -493,7 +493,15 @@
   <data name="Profile_Add" xml:space="preserve">
     <value>追加</value>
   </data>
-
+  <data name="Profile_Edit" xml:space="preserve">
+    <value>編集</value>
+  </data>
+  <data name="Profile_AddTitle" xml:space="preserve">
+    <value>プロファイルを追加</value>
+  </data>
+  <data name="Profile_EditTitle" xml:space="preserve">
+    <value>プロファイルを編集</value>
+  </data>
   <data name="Profile_Delete" xml:space="preserve">
     <value>削除</value>
   </data>
@@ -535,7 +543,7 @@
   </data>
 
   <data name="Profile_Hint_Dns" xml:space="preserve">
-    <value>任意の IP アドレス。空の場合は DNS を変更しません。</value>
+    <value>手動プロキシのホストが IP アドレスの場合、その IP が既定値になります。変更できます。空欄の場合 DNS は変更されません。</value>
   </data>
 
   <data name="Profile_Hint_Id" xml:space="preserve">
@@ -551,7 +559,7 @@
   </data>
 
   <data name="Profile_Hint_WinHttp" xml:space="preserve">
-    <value>任意の host:port。空の場合は Windows (IE) プロキシを使用。</value>
+    <value>手動プロキシを設定すると、そのアドレスが既定値になります。変更できます。空欄の場合は Windows (IE) プロキシを使用します。</value>
   </data>
 
   <data name="Profile_NewName" xml:space="preserve">

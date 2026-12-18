@@ -329,6 +329,15 @@
   <data name="Profile_Add" xml:space="preserve">
     <value>Add</value>
   </data>
+  <data name="Profile_Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="Profile_AddTitle" xml:space="preserve">
+    <value>Add profile</value>
+  </data>
+  <data name="Profile_EditTitle" xml:space="preserve">
+    <value>Edit profile</value>
+  </data>
   <data name="Profile_Delete" xml:space="preserve">
     <value>Delete</value>
   </data>
@@ -354,10 +363,10 @@
     <value>Fixed after saving.</value>
   </data>
   <data name="Profile_Hint_WinHttp" xml:space="preserve">
-    <value>Optional host:port. Empty = use the Windows (IE) proxy.</value>
+    <value>Defaults to the manual proxy address when set. Change to override; empty = use the Windows (IE) proxy.</value>
   </data>
   <data name="Profile_Hint_Dns" xml:space="preserve">
-    <value>Optional IP address. Empty = DNS is not changed.</value>
+    <value>Defaults to the manual proxy IP when its host is an IP address. Change to override; empty = DNS is not changed.</value>
   </data>
   <data name="Profile_DeleteConfirm" xml:space="preserve">
     <value>Delete profile "{0}"?</value>

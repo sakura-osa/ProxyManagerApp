@@ -46,6 +46,16 @@ public static class ProfileValidator
         return null;
     }
 
+    public static (string? WinHttpProxy, string? Dns) GetManualProxyDefaults(string? manualProxy)
+    {
+        string value = manualProxy?.Trim() ?? "";
+        if (!IsHostPort(value))
+            return (null, null);
+
+        string host = value[..value.LastIndexOf(':')].Trim().Trim('[', ']');
+        return (value, IPAddress.TryParse(host, out _) ? host : null);
+    }
+
     private static bool IsHostPort(string s)
     {
         int i = s.LastIndexOf(':');
