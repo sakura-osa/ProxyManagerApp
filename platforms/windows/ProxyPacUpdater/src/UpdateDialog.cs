@@ -47,6 +47,7 @@ public partial class UpdateDialog : Form, ILanguageAware
         chkAuto.Text = Strings.Update_EnableAutoCheck;
         btnUpdate.Text = Strings.Update_UpdateNow;
         btnConfirm.Text = Strings.Button_OK;
+        lblCurrentVersion.Text = $"{Strings.About_Version} {_result.CurrentVersion}";
         lblVersion.Text = string.Format(Localization.Get("Update_NewReleaseFormat"), _result.LatestVersion);
         if (_webViewReady && !string.IsNullOrEmpty(_latestNotes))
             RenderMarkdownSplit(_latestNotes, _changelogNotes ?? "");
