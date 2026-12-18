@@ -32,8 +32,7 @@ platforms/windows/
 ├── ProxyPacUpdater/       # Updater UI + silent update (ProxyPacUpdater.exe)
 ├── Shared/                # Lang, settings, IPC, UiFont, logging, update helpers
 ├── Shared.Tests/          # Console test harness (also checks the shared fixtures)
-├── publish.ps1            # Local publish of one project / runtime
-├── publish_local.ps1      # Local publish of both apps for both runtimes
+├── build_app.ps1          # Local build and deployment for both runtimes
 └── DEVELOPER.md           # This file
 ```
 
@@ -77,7 +76,7 @@ dotnet publish ProxyPacUpdater/ProxyPacUpdater.csproj `
 
 **ARM64:** use `-r win-arm64` and matching `-o` folders.
 
-For the local `.\publish_local.ps1` workflow, the script builds first, then requests administrator access for deployment.
+For the local `.\build_app.ps1` workflow, the script builds first, then requests administrator access for deployment.
 It asks the running app to exit cleanly, waits for its processes to stop, and force-stops any remaining app/updater
 processes before replacing their executables.
 
@@ -178,7 +177,7 @@ Do not tag from this folder. Use the repository-level flow:
 The workflow publishes `ProxyManagerApp-win-x64.zip` and `ProxyManagerApp-win-arm64.zip` (each with a `.sha256`) next to the macOS asset.
 Run **Actions → Release → Run workflow** for a build-only dry run (nothing is published).
 
-For a local build of both runtimes use `.\publish_local.ps1` (reads `../../VERSION`).
+For a local build of both runtimes use `.\build_app.ps1` (reads `../../VERSION` and invokes `dotnet publish` directly).
 
 ---
 
