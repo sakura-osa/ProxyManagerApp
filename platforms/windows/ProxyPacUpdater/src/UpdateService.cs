@@ -109,7 +109,8 @@ public static class UpdateService
             if (forceShowDialog)
             {
                 MessageBox.Show(
-                    Strings.Msg_AlreadyUpToDate,
+                    UpdateMessageFormatter.AlreadyUpToDate(
+                        result?.CurrentVersion ?? VersionHelper.GetCurrentVersion()),
                     Strings.Title_Update,
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Information

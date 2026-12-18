@@ -38,6 +38,7 @@ internal static class Program
         Test("semver comparison matches shared fixture", SemVerFixture);
         Test("release asset names follow the contract", AssetNames);
         Test("release json: asset, checksum, prerelease handling", ReleaseJson);
+        Test("up-to-date update message includes current version", UpToDateMessageIncludesCurrentVersion);
         Test("bypass CIDR expands to WinINET wildcards", BypassExpansion);
         Test("RTF escaping preserves Unicode text", RtfUnicode);
         Test("DNS leak blacklist setting defaults and round-trips", DnsBlacklistSetting);
@@ -493,6 +494,16 @@ internal static class Program
         Eq(0L, ReleaseParser.Parse(ReleasePayload("v0.1.4", withChecksum: false), "o/r", zip, "0.1.3").ChecksumAssetId, "missing checksum reported as 0");
         Check(Throws(() => ReleaseParser.Parse(ReleasePayload("v0.1.4", withZip: false), "o/r", zip, "0.1.3")), "missing zip throws");
         Check(Throws(() => ReleaseParser.Parse(ReleasePayload("nightly"), "o/r", zip, "0.1.3")), "non-version tag throws");
+    }
+
+    private static void UpToDateMessageIncludesCurrentVersion()
+    {
+        const string currentVersion = "0.1.3";
+        Eq(
+            $"{Shared.Lang.Strings.Msg_AlreadyUpToDate}{Environment.NewLine}{Shared.Lang.Strings.About_Version} {currentVersion}",
+            UpdateMessageFormatter.AlreadyUpToDate(currentVersion),
+            "up-to-date message includes localized version label and current version"
+        );
     }
 
     private static void BypassExpansion()
