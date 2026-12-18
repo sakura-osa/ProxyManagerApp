@@ -1,5 +1,15 @@
 # Changelog
 
+## [v0.0.8] - 2026-12-18
+
+### Added
+- macOS: confirmation before deleting a proxy profile.
+
+### Changed
+- macOS: replaced the separate proxy-unset actions with one Enable Proxy / Disable Proxy button. Enabling applies the selected profile, or the last-used profile when none is selected.
+- macOS: removed the app/version, current-proxy, and refresh header from Settings.
+- macOS: standardized custom UI action-button alignment.
+
 ## [v0.0.7] - 2026-12-18
 
 ### Added

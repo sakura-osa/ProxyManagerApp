@@ -9,56 +9,29 @@ struct ContentView: View {
     private static let tabOrder = ["proxies", "bypass", "status", "dnsleak", "general"]
 
     var body: some View {
-        VStack(spacing: 0) {
-            HStack {
-                Image(nsImage: IconStore.appIcon(pointSize: 26))
-                    .frame(width: 26, height: 26)
-                Text("\(L10n.t("app_name"))(v\(AppSettings.appVersion))").font(.headline)
-                Spacer()
-                Text(manager.activeSummary)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                if manager.isBusy {
-                    ProgressView().controlSize(.small).padding(.leading, 6)
-                }
-                Button {
-                    Task { await manager.refreshStatus() }
-                } label: {
-                    Image(systemName: "arrow.clockwise")
-                }
-                .buttonStyle(.borderless)
-                .accessibilityLabel(L10n.t("refresh"))
-            }
-            .padding(.horizontal)
-            .padding(.vertical, 10)
-            .background(.bar)
+        TabView(selection: $selectedTab) {
+            ProxiesTab()
+                .tabItem { Label(L10n.t("tab_proxies"), systemImage: "network") }
+                .tag("proxies")
 
-            Divider()
+            BypassTab()
+                .tabItem { Label(L10n.t("tab_bypass"), systemImage: "shield") }
+                .tag("bypass")
 
-            TabView(selection: $selectedTab) {
-                ProxiesTab()
-                    .tabItem { Label(L10n.t("tab_proxies"), systemImage: "network") }
-                    .tag("proxies")
+            StatusTab()
+                .tabItem { Label(L10n.t("tab_status"), systemImage: "list.bullet.rectangle") }
+                .tag("status")
 
-                BypassTab()
-                    .tabItem { Label(L10n.t("tab_bypass"), systemImage: "shield") }
-                    .tag("bypass")
+            DNSLeakTab()
+                .tabItem { Label(L10n.t("tab_dnsleak"), systemImage: "dot.radiowaves.left.and.right") }
+                .tag("dnsleak")
 
-                StatusTab()
-                    .tabItem { Label(L10n.t("tab_status"), systemImage: "list.bullet.rectangle") }
-                    .tag("status")
-
-                DNSLeakTab()
-                    .tabItem { Label(L10n.t("tab_dnsleak"), systemImage: "dot.radiowaves.left.and.right") }
-                    .tag("dnsleak")
-
-                GeneralTab()
-                    .tabItem { Label(L10n.t("tab_general"), systemImage: "gearshape") }
-                    .tag("general")
-            }
-            .padding(.top, 4)
-            .id(settings.language)
+            GeneralTab()
+                .tabItem { Label(L10n.t("tab_general"), systemImage: "gearshape") }
+                .tag("general")
         }
+        .padding(.top, 4)
+        .id(settings.language)
         .frame(minWidth: 540, idealWidth: 620, minHeight: 520, idealHeight: 680)
         .environmentObject(manager)
         .onAppear {
@@ -88,9 +61,8 @@ struct UpdateControls: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if let onCheckForUpdates {
-                HStack(alignment: .top, spacing: 16) {
+                VStack(alignment: .leading, spacing: 8) {
                     updateStatus
-                        .frame(maxWidth: .infinity, alignment: .leading)
                     HStack(spacing: 8) {
                         Button(L10n.t("check_update"), action: onCheckForUpdates)
                             .disabled(settings.isCheckingUpdate)
@@ -174,6 +146,7 @@ struct ProxiesTab: View {
     @EnvironmentObject var manager: ProxyManager
     @State private var selectedID: String?
     @State private var editingProfile: ProxyProfile?
+    @State private var profileToDelete: ProxyProfile?
     @State private var pacTestMessage = ""
     @State private var pacTestColor: Color = .secondary
     @State private var isTestingPac = false
@@ -220,7 +193,7 @@ struct ProxiesTab: View {
                 }
                     .disabled(selectedProfile == nil)
                 Button(L10n.t("delete"), role: .destructive) {
-                    if let selectedID { manager.deleteProfile(id: selectedID); self.selectedID = nil }
+                    profileToDelete = selectedProfile
                 }.disabled(selectedProfile == nil)
                 Spacer()
             }
@@ -231,18 +204,19 @@ struct ProxiesTab: View {
                     .lineLimit(3)
             }
             HStack {
-                Button(role: .destructive) {
-                    manager.unsetAll()
-                    WindowFocus.retainSettingsWindow()
-                } label: { Label(L10n.t("unset_all"), systemImage: "xmark.circle") }
-                Button(L10n.t("unset_manual")) {
-                    manager.unsetHTTPProxy()
-                    WindowFocus.retainSettingsWindow()
-                }
-                Button(L10n.t("unset_pac")) {
-                    manager.unsetAutoProxy()
+                Button(manager.activePreset == "none" ? L10n.t("enable_proxy") : L10n.t("disable_proxy")) {
+                    if manager.activePreset == "none" {
+                        if let profile = selectedProfile ?? manager.lastAppliedProfile {
+                            manager.applyProfile(id: profile.id)
+                        }
+                    } else {
+                        manager.unsetAll()
+                    }
                     WindowFocus.retainSettingsWindow()
                 }
+                .buttonStyle(.borderedProminent)
+                .disabled(manager.isBusy ||
+                          (manager.activePreset == "none" && selectedProfile == nil && manager.lastAppliedProfile == nil))
                 Spacer()
             }
         }
@@ -255,6 +229,24 @@ struct ProxiesTab: View {
                     manager.addProfile(updated)
                 }
                 selectedID = updated.id
+            }
+        }
+        .confirmationDialog(
+            L10n.t("delete_profile_confirmation"),
+            isPresented: Binding(
+                get: { profileToDelete != nil },
+                set: { if !$0 { profileToDelete = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
+            Button(L10n.t("delete"), role: .destructive) {
+                guard let profileToDelete else { return }
+                manager.deleteProfile(id: profileToDelete.id)
+                if selectedID == profileToDelete.id { selectedID = nil }
+                self.profileToDelete = nil
+            }
+            Button(L10n.t("cancel"), role: .cancel) {
+                profileToDelete = nil
             }
         }
         .onAppear {
@@ -330,7 +322,6 @@ private struct ProxyProfileEditor: View {
                     .foregroundStyle(.red)
             }
             HStack {
-                Spacer()
                 Button(L10n.t("cancel")) { dismiss() }
                 Button(L10n.t("save")) {
                     profile.name = profile.name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -585,10 +576,9 @@ struct GeneralTab: View {
                         .foregroundStyle(.secondary)
                 }
 
-                HStack {
+                VStack(alignment: .leading, spacing: 8) {
                     Text("\(L10n.t("current_version")): \(AppSettings.appVersion)")
                         .foregroundStyle(.secondary)
-                    Spacer()
                     Button(L10n.t("check_update")) {
                         Task { await settings.checkForUpdates(silent: false) }
                     }

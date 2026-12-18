@@ -300,17 +300,23 @@ enum L10n {
             .traditionalChinese: "套用",
             .japanese: "適用"
         ],
-        "unset_all": [
-            .english: "Unset All",
-            .simplifiedChinese: "清除全部",
-            .traditionalChinese: "清除全部",
-            .japanese: "すべて解除"
+        "enable_proxy": [
+            .english: "Enable Proxy",
+            .simplifiedChinese: "启用代理",
+            .traditionalChinese: "啟用代理",
+            .japanese: "プロキシを有効にする"
         ],
         "disable_proxy": [
             .english: "Disable Proxy",
             .simplifiedChinese: "停用代理",
             .traditionalChinese: "停用代理",
             .japanese: "プロキシを無効にする"
+        ],
+        "delete_profile_confirmation": [
+            .english: "Delete the selected proxy profile?",
+            .simplifiedChinese: "要删除所选代理配置吗？",
+            .traditionalChinese: "要刪除所選代理設定檔嗎？",
+            .japanese: "選択したプロキシプロファイルを削除しますか？"
         ],
         "about": [
             .english: "About…",
@@ -341,18 +347,6 @@ enum L10n {
             .simplifiedChinese: "当前未启用代理。请先设置代理再进行 DNS 泄漏测试。",
             .traditionalChinese: "目前未啟用代理。請先設定代理再進行 DNS 洩漏測試。",
             .japanese: "プロキシが有効になっていません。DNSリークテストを実行する前に、プロキシを設定してください。"
-        ],
-        "unset_manual": [
-            .english: "Unset Manual",
-            .simplifiedChinese: "清除手动",
-            .traditionalChinese: "清除手動",
-            .japanese: "手動プロキシを解除"
-        ],
-        "unset_pac": [
-            .english: "Unset PAC",
-            .simplifiedChinese: "清除 PAC",
-            .traditionalChinese: "清除 PAC",
-            .japanese: "PACプロキシを解除"
         ],
         "settings": [
             .english: "Settings…",

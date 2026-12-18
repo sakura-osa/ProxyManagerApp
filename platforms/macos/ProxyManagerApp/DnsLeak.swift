@@ -63,8 +63,6 @@ struct DNSLeakTab: View {
                         }
                     }
 
-                    Spacer()
-
                     Button(L10n.t("open_in_browser")) {
                         if let url = URL(string: settings.dnsLeakTestURL) {
                             NSWorkspace.shared.open(url)
@@ -574,7 +572,6 @@ private struct DNSLeakCheckDialogView: View {
                 Button(L10n.t("open_in_browser")) {
                     DnsLeakChecker.openInteractiveTest()
                 }
-                Spacer()
                 if !finished {
                     Button(L10n.t("cancel")) {
                         timeoutTask?.cancel()

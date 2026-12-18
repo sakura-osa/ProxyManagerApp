@@ -354,7 +354,7 @@ struct AboutView: View {
                 Button(L10n.t("open_config_folder"), action: openConfigFolder)
                     .buttonStyle(.link)
             }
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, alignment: .leading)
 
             Divider()
 

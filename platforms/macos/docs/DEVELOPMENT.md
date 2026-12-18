@@ -144,7 +144,7 @@ There is no automated unit-test target yet. Use the checklist below before mergi
 2. **Proxies** tab: select a PAC row → **Apply** → enter password **once**.
 3. Confirm Status shows Auto enabled + expected PAC URL; DNS host matches script rules.
 4. Select a Manual row → **Apply** — PAC off, HTTP/HTTPS/SOCKS on.
-5. **Unset All** — proxies off, DNS = `DEFAULT_DNS_IP`.
+5. In **Proxies**, **Enable Proxy** applies the selected profile (or last-used profile if none is selected); **Disable Proxy** turns off all proxy settings.
 6. Confirm Settings window **stays open** and regains focus after the password dialog.
 
 ### 5.3 Tray
