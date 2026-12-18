@@ -8,7 +8,7 @@
 ### Changed
 - macOS: replaced the separate proxy-unset actions with one Enable Proxy / Disable Proxy button. Enabling applies the selected profile, or the last-used profile when none is selected.
 - macOS: removed the app/version, current-proxy, and refresh header from Settings.
-- macOS: standardized custom UI action-button alignment.
+- macOS: right-aligned settings and About action buttons, with labels and status text left-aligned (excluding proxy-profile table controls).
 
 ## [v0.0.7] - 2026-12-18
 

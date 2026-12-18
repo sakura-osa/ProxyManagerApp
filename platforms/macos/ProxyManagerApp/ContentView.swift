@@ -61,8 +61,9 @@ struct UpdateControls: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if let onCheckForUpdates {
-                VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .top, spacing: 16) {
                     updateStatus
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     HStack(spacing: 8) {
                         Button(L10n.t("check_update"), action: onCheckForUpdates)
                             .disabled(settings.isCheckingUpdate)
@@ -76,6 +77,7 @@ struct UpdateControls: View {
             }
 
             HStack(spacing: 12) {
+                Spacer(minLength: 0)
                 if settings.isUpdateAvailable, settings.downloadAssetURL != nil {
                     Button(L10n.t("update_install")) {
                         Task { await settings.installUpdate() }
@@ -128,6 +130,7 @@ struct UpdateControls: View {
             if let skipped = settings.skippedVersionText {
                 HStack(spacing: 8) {
                     Text("\(L10n.t("update_skipped_label")) \(skipped)")
+                    Spacer(minLength: 0)
                     Button(L10n.t("update_clear_skip")) {
                         settings.clearSkippedVersion()
                     }
@@ -137,6 +140,7 @@ struct UpdateControls: View {
                 .foregroundStyle(.secondary)
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -302,6 +306,12 @@ private struct ProxyProfileEditor: View {
             }
             if profile.kind == .pac {
                 HStack(spacing: 8) {
+                    if !pacTestMessage.isEmpty {
+                        Text(pacTestMessage)
+                            .font(.caption)
+                            .foregroundStyle(pacTestColor)
+                    }
+                    Spacer(minLength: 0)
                     Button(L10n.t("profile_test_pac")) {
                         Task { await testPac() }
                     }
@@ -309,12 +319,8 @@ private struct ProxyProfileEditor: View {
                     if isTestingPac {
                         ProgressView().controlSize(.small)
                     }
-                    if !pacTestMessage.isEmpty {
-                        Text(pacTestMessage)
-                            .font(.caption)
-                            .foregroundStyle(pacTestColor)
-                    }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             if let problem = validationError {
                 Text(problem)
@@ -322,6 +328,7 @@ private struct ProxyProfileEditor: View {
                     .foregroundStyle(.red)
             }
             HStack {
+                Spacer()
                 Button(L10n.t("cancel")) { dismiss() }
                 Button(L10n.t("save")) {
                     profile.name = profile.name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -433,6 +440,7 @@ struct BypassTab: View {
             }
 
             HStack {
+                Spacer()
                 Button(L10n.t("apply_bypass")) {
                     manager.applyBypass()
                     WindowFocus.retainSettingsWindow()
@@ -442,7 +450,6 @@ struct BypassTab: View {
                 Button(L10n.t("reset_defaults")) {
                     manager.bypassDomains = ProxyManager.defaultBypassDomains
                 }
-                Spacer()
             }
         }
         .padding()
@@ -488,8 +495,11 @@ struct StatusTab: View {
                         .foregroundStyle(.secondary)
                 }
 
-                Button(L10n.t("refresh")) {
-                    Task { await manager.refreshStatus() }
+                HStack {
+                    Spacer()
+                    Button(L10n.t("refresh")) {
+                        Task { await manager.refreshStatus() }
+                    }
                 }
             }
             .padding()
@@ -576,9 +586,10 @@ struct GeneralTab: View {
                         .foregroundStyle(.secondary)
                 }
 
-                VStack(alignment: .leading, spacing: 8) {
+                HStack {
                     Text("\(L10n.t("current_version")): \(AppSettings.appVersion)")
                         .foregroundStyle(.secondary)
+                    Spacer()
                     Button(L10n.t("check_update")) {
                         Task { await settings.checkForUpdates(silent: false) }
                     }

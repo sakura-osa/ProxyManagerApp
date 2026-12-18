@@ -347,6 +347,7 @@ struct AboutView: View {
             Divider()
 
             HStack(spacing: 16) {
+                Spacer()
                 Button(L10n.t("release_notes"), action: openReleaseNotes)
                     .buttonStyle(.link)
                 Button(L10n.t("show_logs"), action: openLogs)
@@ -354,7 +355,7 @@ struct AboutView: View {
                 Button(L10n.t("open_config_folder"), action: openConfigFolder)
                     .buttonStyle(.link)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .trailing)
 
             Divider()
 

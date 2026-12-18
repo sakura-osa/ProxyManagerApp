@@ -50,6 +50,7 @@ struct DNSLeakTab: View {
 
             Section {
                 HStack(spacing: 10) {
+                    Spacer(minLength: 0)
                     Button(L10n.t("run_dns_test")) {
                         startTest()
                     }
@@ -569,6 +570,7 @@ private struct DNSLeakCheckDialogView: View {
             Spacer(minLength: 0)
 
             HStack {
+                Spacer()
                 Button(L10n.t("open_in_browser")) {
                     DnsLeakChecker.openInteractiveTest()
                 }
