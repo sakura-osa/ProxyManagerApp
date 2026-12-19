@@ -59,12 +59,11 @@ partial class DetailsDialog
         tableLayoutPanel.Margin = new Padding(6, 7, 6, 7);
         tableLayoutPanel.Name = "tableLayoutPanel";
         tableLayoutPanel.RowCount = 5;
-        tableLayoutPanel.RowStyles.Add(new RowStyle(SizeType.Percent, 8F));
-        tableLayoutPanel.RowStyles.Add(new RowStyle(SizeType.Percent, 8F));
-        tableLayoutPanel.RowStyles.Add(new RowStyle(SizeType.Percent, 8F));
-        tableLayoutPanel.RowStyles.Add(new RowStyle(SizeType.Percent, 66F));
-        tableLayoutPanel.RowStyles.Add(new RowStyle(SizeType.Percent, 10F));
-        tableLayoutPanel.RowStyles.Add(new RowStyle(SizeType.Absolute, 20F));
+        tableLayoutPanel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        tableLayoutPanel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        tableLayoutPanel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        tableLayoutPanel.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+        tableLayoutPanel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         tableLayoutPanel.Size = new Size(903, 653);
         tableLayoutPanel.TabIndex = 0;
         // 
@@ -139,7 +138,7 @@ partial class DetailsDialog
         rtbDetails.Location = new Point(3, 159);
         rtbDetails.Name = "rtbDetails";
         rtbDetails.ReadOnly = true;
-        rtbDetails.Size = new Size(894, 396);
+        rtbDetails.Dock = DockStyle.Fill;
         rtbDetails.TabIndex = 30;
         rtbDetails.Text = "";
         // 
