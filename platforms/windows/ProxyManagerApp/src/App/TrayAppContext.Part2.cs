@@ -124,7 +124,8 @@ public partial class TrayAppContext
             if (result == null || !result.HasUpdate)
             {
                 MessageBox.Show(
-                    Strings.Msg_AlreadyUpToDate,
+                    UpdateMessageFormatter.AlreadyUpToDate(
+                        result?.CurrentVersion ?? VersionHelper.GetCurrentVersion()),
                     Strings.Title_Update,
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Information

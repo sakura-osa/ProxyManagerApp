@@ -7,6 +7,7 @@ using Shared.Lang;
 partial class UpdateDialog
 {
     private WebView2 notesView;
+    private Label lblCurrentVersion;
     private Label lblVersion;
     private CheckBox chkSkip;
     private CheckBox chkAuto;
@@ -19,6 +20,7 @@ partial class UpdateDialog
 
     private void InitializeComponent()
     {
+        lblCurrentVersion = new Label();
         lblVersion = new Label();
         chkSkip = new CheckBox();
         chkAuto = new CheckBox();
@@ -33,8 +35,11 @@ partial class UpdateDialog
         btnRestart.Visible = false;
         btnExit.Visible = false;
 
+        lblCurrentVersion.AutoSize = true;
+        lblCurrentVersion.Location = new Point(12, 9);
+
         lblVersion.AutoSize = true;
-        lblVersion.Location = new Point(12, 9);
+        lblVersion.Location = new Point(12, 29);
 
         chkSkip.Text = Strings.Update_SkipThisVersion;
         chkSkip.Location = new Point(12, 225);
@@ -64,14 +69,14 @@ partial class UpdateDialog
 
         notesView = new WebView2
         {
-            Location = new Point(12, 35),
-            Size = new Size(460, 180),
+            Location = new Point(12, 55),
+            Size = new Size(460, 160),
             Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
         };
 
         Controls.AddRange(new Control[]
         {
-    lblVersion, notesView, chkSkip, chkAuto, btnUpdate, btnConfirm
+    lblCurrentVersion, lblVersion, notesView, chkSkip, chkAuto, btnUpdate, btnConfirm
         });
 
         Text = Strings.Update_DialogTitle;

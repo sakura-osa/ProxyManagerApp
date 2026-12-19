@@ -1,5 +1,15 @@
 # Changelog
 
+## [v0.0.8] - 2026-12-18
+
+### Added
+- macOS: confirmation before deleting a proxy profile.
+
+### Changed
+- macOS: replaced the separate proxy-unset actions with one Enable Proxy / Disable Proxy button. Enabling applies the selected profile, or the last-used profile when none is selected.
+- macOS: removed the app/version, current-proxy, and refresh header from Settings.
+- macOS: right-aligned Settings and About action buttons, with inline labels and status text left-aligned.
+
 ## [v0.0.7] - 2026-12-18
 
 ### Added
@@ -13,6 +23,7 @@
 - Windows build scripts reorganized…
 
 ### Fixed
+- macOS: Start at login now shows registration errors and required approval beside the setting.
 - macOS: DNS Leak Check dialog layout
 - macOS: dialogs and tray/menu-bar no longer fight for focus
 - macOS: PAC can be tested from proxy settings

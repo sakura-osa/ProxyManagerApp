@@ -354,7 +354,7 @@ struct AboutView: View {
                 Button(L10n.t("open_config_folder"), action: openConfigFolder)
                     .buttonStyle(.link)
             }
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, alignment: .center)
 
             Divider()
 
@@ -367,6 +367,7 @@ struct AboutView: View {
         }
         .padding(24)
         .frame(width: 440)
+        .fixedSize(horizontal: false, vertical: true)
         .alert(openErrorTitle, isPresented: $isOpenErrorPresented) {
             Button(L10n.t("ok"), role: .cancel) {}
         } message: {

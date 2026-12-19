@@ -22,6 +22,7 @@
     <Compile Include="..\Shared\src\Update\ReleaseAssets.cs" />
     <Compile Include="..\Shared\src\Update\ReleaseParser.cs" />
     <Compile Include="..\Shared\src\Update\UpdateCheckResult.cs" />
+    <Compile Include="..\Shared\src\Update\UpdateMessageFormatter.cs" />
     <EmbeddedResource Include="..\Shared\Resources\Strings.resx">
       <LogicalName>Shared.Resources.Strings.resources</LogicalName>
     </EmbeddedResource>

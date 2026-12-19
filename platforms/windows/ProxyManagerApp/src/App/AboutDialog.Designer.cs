@@ -50,7 +50,7 @@ partial class AboutDialog
         rootLayout.ColumnCount = 1;
         rootLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
         rootLayout.Dock = DockStyle.Fill;
-        rootLayout.Padding = new Padding(18);
+        rootLayout.Padding = new Padding(10);
         rootLayout.RowCount = 4;
         for (int i = 0; i < rootLayout.RowCount; i++)
             rootLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
@@ -139,7 +139,8 @@ partial class AboutDialog
         footerLayout.Controls.Add(linksLayout, 0, 0);
 
         btnClose.AutoSize = true;
-        btnClose.Anchor = AnchorStyles.Right;
+
+        btnClose.Anchor = AnchorStyles.Right | AnchorStyles.Bottom;
         btnClose.MinimumSize = new Size(88, 0);
         btnClose.Name = "btnClose";
         btnClose.Text = "OK";

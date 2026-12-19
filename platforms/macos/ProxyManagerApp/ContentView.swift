@@ -9,56 +9,29 @@ struct ContentView: View {
     private static let tabOrder = ["proxies", "bypass", "status", "dnsleak", "general"]
 
     var body: some View {
-        VStack(spacing: 0) {
-            HStack {
-                Image(nsImage: IconStore.appIcon(pointSize: 26))
-                    .frame(width: 26, height: 26)
-                Text("\(L10n.t("app_name"))(v\(AppSettings.appVersion))").font(.headline)
-                Spacer()
-                Text(manager.activeSummary)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                if manager.isBusy {
-                    ProgressView().controlSize(.small).padding(.leading, 6)
-                }
-                Button {
-                    Task { await manager.refreshStatus() }
-                } label: {
-                    Image(systemName: "arrow.clockwise")
-                }
-                .buttonStyle(.borderless)
-                .accessibilityLabel(L10n.t("refresh"))
-            }
-            .padding(.horizontal)
-            .padding(.vertical, 10)
-            .background(.bar)
+        TabView(selection: $selectedTab) {
+            ProxiesTab()
+                .tabItem { Label(L10n.t("tab_proxies"), systemImage: "network") }
+                .tag("proxies")
 
-            Divider()
+            BypassTab()
+                .tabItem { Label(L10n.t("tab_bypass"), systemImage: "shield") }
+                .tag("bypass")
 
-            TabView(selection: $selectedTab) {
-                ProxiesTab()
-                    .tabItem { Label(L10n.t("tab_proxies"), systemImage: "network") }
-                    .tag("proxies")
+            StatusTab()
+                .tabItem { Label(L10n.t("tab_status"), systemImage: "list.bullet.rectangle") }
+                .tag("status")
 
-                BypassTab()
-                    .tabItem { Label(L10n.t("tab_bypass"), systemImage: "shield") }
-                    .tag("bypass")
+            DNSLeakTab()
+                .tabItem { Label(L10n.t("tab_dnsleak"), systemImage: "dot.radiowaves.left.and.right") }
+                .tag("dnsleak")
 
-                StatusTab()
-                    .tabItem { Label(L10n.t("tab_status"), systemImage: "list.bullet.rectangle") }
-                    .tag("status")
-
-                DNSLeakTab()
-                    .tabItem { Label(L10n.t("tab_dnsleak"), systemImage: "dot.radiowaves.left.and.right") }
-                    .tag("dnsleak")
-
-                GeneralTab()
-                    .tabItem { Label(L10n.t("tab_general"), systemImage: "gearshape") }
-                    .tag("general")
-            }
-            .padding(.top, 4)
-            .id(settings.language)
+            GeneralTab()
+                .tabItem { Label(L10n.t("tab_general"), systemImage: "gearshape") }
+                .tag("general")
         }
+        .padding(.top, 4)
+        .id(settings.language)
         .frame(minWidth: 540, idealWidth: 620, minHeight: 520, idealHeight: 680)
         .environmentObject(manager)
         .onAppear {
@@ -104,6 +77,7 @@ struct UpdateControls: View {
             }
 
             HStack(spacing: 12) {
+                Spacer(minLength: 0)
                 if settings.isUpdateAvailable, settings.downloadAssetURL != nil {
                     Button(L10n.t("update_install")) {
                         Task { await settings.installUpdate() }
@@ -156,6 +130,7 @@ struct UpdateControls: View {
             if let skipped = settings.skippedVersionText {
                 HStack(spacing: 8) {
                     Text("\(L10n.t("update_skipped_label")) \(skipped)")
+                    Spacer(minLength: 0)
                     Button(L10n.t("update_clear_skip")) {
                         settings.clearSkippedVersion()
                     }
@@ -165,6 +140,7 @@ struct UpdateControls: View {
                 .foregroundStyle(.secondary)
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -174,6 +150,7 @@ struct ProxiesTab: View {
     @EnvironmentObject var manager: ProxyManager
     @State private var selectedID: String?
     @State private var editingProfile: ProxyProfile?
+    @State private var profileToDelete: ProxyProfile?
     @State private var pacTestMessage = ""
     @State private var pacTestColor: Color = .secondary
     @State private var isTestingPac = false
@@ -200,6 +177,7 @@ struct ProxiesTab: View {
             }
             .tableStyle(.inset(alternatesRowBackgrounds: true))
             HStack {
+                Spacer()
                 Button(L10n.t("apply")) {
                     if let selectedID { manager.applyProfile(id: selectedID) }
                     WindowFocus.retainSettingsWindow()
@@ -220,9 +198,8 @@ struct ProxiesTab: View {
                 }
                     .disabled(selectedProfile == nil)
                 Button(L10n.t("delete"), role: .destructive) {
-                    if let selectedID { manager.deleteProfile(id: selectedID); self.selectedID = nil }
+                    profileToDelete = selectedProfile
                 }.disabled(selectedProfile == nil)
-                Spacer()
             }
             if !pacTestMessage.isEmpty {
                 Text(pacTestMessage)
@@ -231,19 +208,20 @@ struct ProxiesTab: View {
                     .lineLimit(3)
             }
             HStack {
-                Button(role: .destructive) {
-                    manager.unsetAll()
-                    WindowFocus.retainSettingsWindow()
-                } label: { Label(L10n.t("unset_all"), systemImage: "xmark.circle") }
-                Button(L10n.t("unset_manual")) {
-                    manager.unsetHTTPProxy()
-                    WindowFocus.retainSettingsWindow()
-                }
-                Button(L10n.t("unset_pac")) {
-                    manager.unsetAutoProxy()
-                    WindowFocus.retainSettingsWindow()
-                }
                 Spacer()
+                Button(manager.activePreset == "none" ? L10n.t("enable_proxy") : L10n.t("disable_proxy")) {
+                    if manager.activePreset == "none" {
+                        if let profile = selectedProfile ?? manager.lastAppliedProfile {
+                            manager.applyProfile(id: profile.id)
+                        }
+                    } else {
+                        manager.unsetAll()
+                    }
+                    WindowFocus.retainSettingsWindow()
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(manager.isBusy ||
+                          (manager.activePreset == "none" && selectedProfile == nil && manager.lastAppliedProfile == nil))
             }
         }
         .padding()
@@ -255,6 +233,24 @@ struct ProxiesTab: View {
                     manager.addProfile(updated)
                 }
                 selectedID = updated.id
+            }
+        }
+        .confirmationDialog(
+            L10n.t("delete_profile_confirmation"),
+            isPresented: Binding(
+                get: { profileToDelete != nil },
+                set: { if !$0 { profileToDelete = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
+            Button(L10n.t("delete"), role: .destructive) {
+                guard let profileToDelete else { return }
+                manager.deleteProfile(id: profileToDelete.id)
+                if selectedID == profileToDelete.id { selectedID = nil }
+                self.profileToDelete = nil
+            }
+            Button(L10n.t("cancel"), role: .cancel) {
+                profileToDelete = nil
             }
         }
         .onAppear {
@@ -310,6 +306,12 @@ private struct ProxyProfileEditor: View {
             }
             if profile.kind == .pac {
                 HStack(spacing: 8) {
+                    if !pacTestMessage.isEmpty {
+                        Text(pacTestMessage)
+                            .font(.caption)
+                            .foregroundStyle(pacTestColor)
+                    }
+                    Spacer(minLength: 0)
                     Button(L10n.t("profile_test_pac")) {
                         Task { await testPac() }
                     }
@@ -317,12 +319,8 @@ private struct ProxyProfileEditor: View {
                     if isTestingPac {
                         ProgressView().controlSize(.small)
                     }
-                    if !pacTestMessage.isEmpty {
-                        Text(pacTestMessage)
-                            .font(.caption)
-                            .foregroundStyle(pacTestColor)
-                    }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             if let problem = validationError {
                 Text(problem)
@@ -442,6 +440,7 @@ struct BypassTab: View {
             }
 
             HStack {
+                Spacer()
                 Button(L10n.t("apply_bypass")) {
                     manager.applyBypass()
                     WindowFocus.retainSettingsWindow()
@@ -451,7 +450,6 @@ struct BypassTab: View {
                 Button(L10n.t("reset_defaults")) {
                     manager.bypassDomains = ProxyManager.defaultBypassDomains
                 }
-                Spacer()
             }
         }
         .padding()
@@ -485,45 +483,63 @@ struct StatusTab: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                statusSection(title: L10n.t("section_status_auto"), lines: autoLines)
-                statusSection(title: L10n.t("section_status_manual"), lines: manualLines)
-                statusSection(title: L10n.t("section_status_other"), lines: otherLines)
-
-                if !manager.lastMessage.isEmpty {
-                    Text(manager.lastMessage)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-
+        VStack(spacing: 12) {
+            statusSection(title: L10n.t("section_status_auto"), lines: autoLines)
+            statusSection(title: L10n.t("section_status_manual"), lines: manualLines)
+            GeometryReader { _ in
+                statusSection(
+                    title: L10n.t("section_status_other"),
+                    lines: otherLines,
+                    scrollable: true
+                )
+            }
+            if !manager.lastMessage.isEmpty {
+                Text(manager.lastMessage)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            HStack {
+                Spacer()
                 Button(L10n.t("refresh")) {
                     Task { await manager.refreshStatus() }
                 }
             }
-            .padding()
         }
+        .padding()
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     @ViewBuilder
-    private func statusSection(title: String, lines: [String]) -> some View {
+    private func statusSection(title: String, lines: [String], scrollable: Bool = false) -> some View {
         GroupBox(title) {
+            if scrollable {
+                ScrollView {
+                    statusLines(lines)
+                }
+            } else {
+                statusLines(lines)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: scrollable ? .infinity : nil, alignment: .top)
+    }
+
+    @ViewBuilder
+    private func statusLines(_ lines: [String]) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
             if lines.isEmpty {
                 Text("—")
                     .font(.system(.caption, design: .monospaced))
                     .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
             } else {
-                VStack(alignment: .leading, spacing: 2) {
-                    ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
-                        Text(line)
-                            .font(.system(.caption, design: .monospaced))
-                            .textSelection(.enabled)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
+                ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                    Text(line)
+                        .font(.system(.caption, design: .monospaced))
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -560,6 +576,12 @@ struct GeneralTab: View {
                     get: { settings.launchAtLogin },
                     set: { settings.launchAtLogin = $0 }
                 ))
+                if !settings.launchAtLoginMessage.isEmpty {
+                    Text(settings.launchAtLoginMessage)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .textSelection(.enabled)
+                }
             }
 
             Section {

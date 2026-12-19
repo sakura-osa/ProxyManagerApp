@@ -300,17 +300,23 @@ enum L10n {
             .traditionalChinese: "套用",
             .japanese: "適用"
         ],
-        "unset_all": [
-            .english: "Unset All",
-            .simplifiedChinese: "清除全部",
-            .traditionalChinese: "清除全部",
-            .japanese: "すべて解除"
+        "enable_proxy": [
+            .english: "Enable Proxy",
+            .simplifiedChinese: "启用代理",
+            .traditionalChinese: "啟用代理",
+            .japanese: "プロキシを有効にする"
         ],
         "disable_proxy": [
             .english: "Disable Proxy",
             .simplifiedChinese: "停用代理",
             .traditionalChinese: "停用代理",
             .japanese: "プロキシを無効にする"
+        ],
+        "delete_profile_confirmation": [
+            .english: "Delete the selected proxy profile?",
+            .simplifiedChinese: "要删除所选代理配置吗？",
+            .traditionalChinese: "要刪除所選代理設定檔嗎？",
+            .japanese: "選択したプロキシプロファイルを削除しますか？"
         ],
         "about": [
             .english: "About…",
@@ -342,18 +348,6 @@ enum L10n {
             .traditionalChinese: "目前未啟用代理。請先設定代理再進行 DNS 洩漏測試。",
             .japanese: "プロキシが有効になっていません。DNSリークテストを実行する前に、プロキシを設定してください。"
         ],
-        "unset_manual": [
-            .english: "Unset Manual",
-            .simplifiedChinese: "清除手动",
-            .traditionalChinese: "清除手動",
-            .japanese: "手動プロキシを解除"
-        ],
-        "unset_pac": [
-            .english: "Unset PAC",
-            .simplifiedChinese: "清除 PAC",
-            .traditionalChinese: "清除 PAC",
-            .japanese: "PACプロキシを解除"
-        ],
         "settings": [
             .english: "Settings…",
             .simplifiedChinese: "设置…",
@@ -383,6 +377,12 @@ enum L10n {
             .simplifiedChinese: "开机时启动",
             .traditionalChinese: "開機時啟動",
             .japanese: "ログイン時に起動"
+        ],
+        "login_item_requires_approval": [
+            .english: "Allow this app in System Settings > General > Login Items.",
+            .simplifiedChinese: "请在“系统设置”>“通用”>“登录项”中允许此应用。",
+            .traditionalChinese: "請在「系統設定」>「一般」>「登入項目」中允許此 App。",
+            .japanese: "システム設定 > 一般 > ログイン項目でこのアプリを許可してください。"
         ],
         "auto_update": [
             .english: "Auto-check updates",
@@ -1256,20 +1256,26 @@ final class AppSettings: ObservableObject {
     }
 
     // MARK: Login item (macOS 13+)
+    @Published var launchAtLoginMessage = ""
+
     var launchAtLogin: Bool {
         get {
             SMAppService.mainApp.status == .enabled
         }
         set {
+            launchAtLoginMessage = ""
             do {
                 if newValue {
                     try SMAppService.mainApp.register()
+                    if SMAppService.mainApp.status == .requiresApproval {
+                        launchAtLoginMessage = L10n.t("login_item_requires_approval")
+                    }
                 } else {
                     try SMAppService.mainApp.unregister()
                 }
                 objectWillChange.send()
             } catch {
-                updateMessage = L10n.t("update_login_item_error") + error.localizedDescription
+                launchAtLoginMessage = L10n.t("update_login_item_error") + error.localizedDescription
             }
         }
     }

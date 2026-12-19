@@ -50,6 +50,7 @@ struct DNSLeakTab: View {
 
             Section {
                 HStack(spacing: 10) {
+                    Spacer(minLength: 0)
                     Button(L10n.t("run_dns_test")) {
                         startTest()
                     }
@@ -62,8 +63,6 @@ struct DNSLeakTab: View {
                             stopTest(message: L10n.t("dns_test_cancelled"))
                         }
                     }
-
-                    Spacer()
 
                     Button(L10n.t("open_in_browser")) {
                         if let url = URL(string: settings.dnsLeakTestURL) {
@@ -571,10 +570,10 @@ private struct DNSLeakCheckDialogView: View {
             Spacer(minLength: 0)
 
             HStack {
+                Spacer()
                 Button(L10n.t("open_in_browser")) {
                     DnsLeakChecker.openInteractiveTest()
                 }
-                Spacer()
                 if !finished {
                     Button(L10n.t("cancel")) {
                         timeoutTask?.cancel()
