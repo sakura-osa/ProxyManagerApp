@@ -1,4 +1,14 @@
 # Changelog
+## [v0.0.10] - 2026-12-20
+
+### Changed
+- macOS: the Start at Login toggle now reflects the app’s login-item registration independently of privileged-helper approval.
+- macOS: `build_app.sh` now installs the app to `/Applications/ProxyManagerApp.app` and applies `root:wheel` ownership. CI and release builds skip installation.
+- Updated macOS setup and developer documentation.
+
+### Fixed
+- macOS: stale helper setup errors and guidance now clear when registration or approval succeeds.
+- macOS: the Settings window no longer ends up behind other windows after closing the System Settings approval window.
 
 ## [v0.0.9] - 2026-12-20
 
