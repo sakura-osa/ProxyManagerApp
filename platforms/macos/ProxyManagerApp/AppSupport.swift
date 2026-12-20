@@ -126,11 +126,11 @@ enum L10n {
             .traditionalChinese: "需要批准。請開啟「登入項目」設定並允許輔助工具。",
             .japanese: "承認が必要です。「ログイン項目」の設定でヘルパーを許可してください。"
         ],
-        "privileged_helper_approval_instructions": [
-            .english: "In System Settings > General > Login Items & Extensions, enable ProxyManagerApp under Allow in the Background. Return here; the status will update.",
-            .simplifiedChinese: "请在“系统设置 > 通用 > 登录项与扩展”中，在“允许在后台运行”下启用 ProxyManagerApp。然后返回此处，状态会更新。",
-            .traditionalChinese: "請在「系統設定 > 一般 > 登入項目與延伸功能」中，於「允許在背景執行」下啟用 ProxyManagerApp。然後返回此處，狀態會更新。",
-            .japanese: "「システム設定 > 一般 > ログイン項目と機能拡張」の「バックグラウンドでの実行を許可」で ProxyManagerApp を有効にしてください。戻ると状態が更新されます。"
+        "privileged_helper_setup_steps": [
+            .english: "Complete these two steps in order:\n1. Quit the app. Put ProxyManagerApp.app directly in /Applications, run `sudo chown -R root:wheel /Applications/ProxyManagerApp.app` in Terminal, then open the copy in /Applications.\n2. Click Register Helper. If macOS requests approval, enable ProxyManagerApp under System Settings > General > Login Items & Extensions > Allow in the Background. The approval screen opens automatically; return here afterward to confirm the status.",
+            .simplifiedChinese: "请按顺序完成以下两步：\n1. 退出应用。将 ProxyManagerApp.app 放在 /Applications 中，在终端运行 `sudo chown -R root:wheel /Applications/ProxyManagerApp.app`，然后打开 /Applications 中的应用。\n2. 点击“注册辅助工具”。如果 macOS 要求批准，请在“系统设置 > 通用 > 登录项与扩展 > 允许在后台运行”中启用 ProxyManagerApp。系统会自动打开批准页面；完成后返回此处确认状态。",
+            .traditionalChinese: "請依序完成以下兩個步驟：\n1. 結束 App。將 ProxyManagerApp.app 放在 /Applications 中，在終端機執行 `sudo chown -R root:wheel /Applications/ProxyManagerApp.app`，然後開啟 /Applications 中的 App。\n2. 按一下「註冊輔助工具」。如果 macOS 要求批准，請在「系統設定 > 一般 > 登入項目與延伸功能 > 允許在背景執行」中啟用 ProxyManagerApp。系統會自動開啟批准頁面；完成後返回此處確認狀態。",
+            .japanese: "次の 2 つの手順を順番に行ってください:\n1. アプリを終了します。ProxyManagerApp.app を /Applications に置き、ターミナルで `sudo chown -R root:wheel /Applications/ProxyManagerApp.app` を実行し、/Applications 内のアプリを開きます。\n2. 「ヘルパーを登録」をクリックします。macOS が承認を求めた場合は、「システム設定 > 一般 > ログイン項目と機能拡張 > バックグラウンドでの実行を許可」で ProxyManagerApp を有効にします。承認ページは自動で開きます。完了後ここに戻って状態を確認してください。"
         ],
         "privileged_helper_ready": [
             .english: "Registered and running. Proxy and DNS changes will not prompt for your password.",
@@ -145,10 +145,10 @@ enum L10n {
             .japanese: "このアプリビルドではヘルパーサービスを利用できません。"
         ],
         "privileged_helper_install_location": [
-            .english: "Close the app, then run `sudo chown -R root:wheel /Applications/ProxyManagerApp.app` in Terminal. Reopen the app and register the helper.",
-            .simplifiedChinese: "请先退出应用，然后在终端运行 `sudo chown -R root:wheel /Applications/ProxyManagerApp.app`。重新打开应用并注册辅助工具。",
-            .traditionalChinese: "請先結束 App，然後在終端機執行 `sudo chown -R root:wheel /Applications/ProxyManagerApp.app`。重新開啟 App 並註冊輔助工具。",
-            .japanese: "アプリを終了し、ターミナルで `sudo chown -R root:wheel /Applications/ProxyManagerApp.app` を実行してください。その後アプリを開き直してヘルパーを登録してください。"
+            .english: "Step 1 is incomplete. Quit ProxyManagerApp, move ProxyManagerApp.app directly into /Applications, and run `sudo chown -R root:wheel /Applications/ProxyManagerApp.app` in Terminal. Reopen /Applications/ProxyManagerApp.app, then continue with Step 2: click Register Helper.",
+            .simplifiedChinese: "步骤 1 尚未完成。请退出 ProxyManagerApp，将 ProxyManagerApp.app 放在 /Applications 中，然后在终端运行 `sudo chown -R root:wheel /Applications/ProxyManagerApp.app`。重新打开 /Applications/ProxyManagerApp.app，再继续步骤 2：点击“注册辅助工具”。",
+            .traditionalChinese: "步驟 1 尚未完成。請結束 ProxyManagerApp，將 ProxyManagerApp.app 放在 /Applications 中，然後在終端機執行 `sudo chown -R root:wheel /Applications/ProxyManagerApp.app`。重新開啟 /Applications/ProxyManagerApp.app，再繼續步驟 2：按一下「註冊輔助工具」。",
+            .japanese: "手順 1 が完了していません。ProxyManagerApp を終了し、ProxyManagerApp.app を /Applications に置いてから、ターミナルで `sudo chown -R root:wheel /Applications/ProxyManagerApp.app` を実行してください。/Applications/ProxyManagerApp.app を開き直し、手順 2 の「ヘルパーを登録」をクリックしてください。"
         ],
         "privileged_helper_registration_failed": [
             .english: "macOS could not register the privileged helper. Keep the app in /Applications and check Login Items & Extensions approval.",

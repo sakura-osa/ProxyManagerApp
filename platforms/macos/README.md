@@ -126,14 +126,17 @@ Releases are produced by the repository-level workflow; see [`../../docs/RELEASE
 
 ## Privileges
 
-Changing system proxy and DNS settings uses a root LaunchDaemon. In **Settings > General > Privileged Helper**, register
-the helper once. Then open **System Settings > General > Login Items & Extensions** and enable **ProxyManagerApp** under
-**Allow in the Background**. Return to the app and confirm its helper status says **Registered and running**. After it is
-enabled, proxy switches and DNS changes do not prompt for a password. The helper accepts only validated
-`networksetup` operations from this app; it does not execute arbitrary shell commands. Keep the app in the root-owned
-`/Applications` folder so the system daemon can access it before login and verify the app's installation.
-If Finder copied the bundle with your account as its owner, quit the app and run
-`sudo chown -R root:wheel /Applications/ProxyManagerApp.app`, then reopen it and register the helper.
+Changing system proxy and DNS settings uses a root LaunchDaemon. Complete helper setup in this order:
+
+1. Install `ProxyManagerApp.app` directly in `/Applications`. Before opening it, make the app bundle root-owned:
+   quit the app, then run `sudo chown -R root:wheel /Applications/ProxyManagerApp.app` in Terminal. Reopen the copy
+   from `/Applications`. A build opened from the source directory cannot register the helper.
+2. In **Settings > General > Privileged Helper**, click **Register Helper**. If macOS requires approval, the app opens
+   **System Settings > General > Login Items & Extensions**; enable **ProxyManagerApp** under **Allow in the Background**
+   and return to the app. Confirm the status says **Registered and running**.
+
+After setup, proxy switches and DNS changes do not prompt for a password. The helper accepts only validated
+`networksetup` operations from this app; it does not execute arbitrary shell commands.
 
 ## License
 

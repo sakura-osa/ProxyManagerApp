@@ -82,8 +82,8 @@ open /Applications/ProxyManagerApp.app
 ```
 
 In the app, open **Settings → General → Privileged Helper** and choose **Register Helper**. If macOS requests approval,
-enable **ProxyManagerApp** under **System Settings → General → Login Items & Extensions → Allow in the Background**.
-The helper status should then show **Registered and running**.
+the app opens **System Settings → General → Login Items & Extensions**; enable **ProxyManagerApp** under
+**Allow in the Background**, then return to the app. The helper status should show **Registered and running**.
 
 ## Project resources
 
