@@ -129,7 +129,11 @@ stored endpoints are authoritative; changing these legacy defaults does not rewr
 
 ## 5. Testing
 
-There is no automated unit-test target yet. Use the checklist below before merging or tagging.
+Run the focused privileged-command validator tests, then use the checklist below for the macOS UI and system integration:
+
+```bash
+swift test --package-path platforms/macos
+```
 
 ### 5.1 Smoke (no network change)
 
@@ -138,14 +142,16 @@ There is no automated unit-test target yet. Use the checklist below before mergi
 3. Switch **General → Language** (en / 简体中文 / 繁體中文) — labels update.
 4. **Status** tab → **Refresh** — shows Auto/HTTP/HTTPS/SOCKS/Bypass/DNS lines.
 
-### 5.2 Proxy switch (requires admin password once per action)
+### 5.2 Proxy switch (helper setup required once)
 
-1. Fill real endpoints in **Endpoints** → Save.
-2. **Proxies** tab: select a PAC row → **Apply** → enter password **once**.
-3. Confirm Status shows Auto enabled + expected PAC URL; DNS host matches script rules.
-4. Select a Manual row → **Apply** — PAC off, HTTP/HTTPS/SOCKS on.
-5. In **Proxies**, **Enable Proxy** applies the selected profile (or last-used profile if none is selected); **Disable Proxy** turns off all proxy settings.
-6. Confirm Settings window **stays open** and regains focus after the password dialog.
+1. Move the app to `/Applications`.
+2. **General → Privileged Helper → Register Helper**; approve the service in **System Settings → General → Login Items & Extensions** if requested.
+3. Confirm the helper status is **Ready**.
+4. Fill real endpoints in **Endpoints** → Save.
+5. **Proxies** tab: select a PAC row → **Apply**; no password prompt should appear.
+6. Confirm Status shows Auto enabled + expected PAC URL; DNS host matches script rules.
+7. Select a Manual row → **Apply** — PAC off, HTTP/HTTPS/SOCKS on.
+8. In **Proxies**, **Enable Proxy** applies the selected profile (or last-used profile if none is selected); **Disable Proxy** turns off all proxy settings.
 
 ### 5.3 Tray
 
@@ -270,7 +276,7 @@ The UI links to the **release page** for download (browser session / existing Gi
 |---------|---------------------|
 | `SwiftUIMacros.StateMacro` not found | Only CLT installed → install Xcode, fix `xcode-select` |
 | `build_app.sh` cannot find binary | Clean `.build/` and re-run the build |
-| Many password dialogs | Old build — rebuild from current `master` (batched elevation) |
+| Proxy changes fail with helper not ready | Register the helper in General and approve it in System Settings → General → Login Items & Extensions |
 | Window sinks after Apply | Rebuild if on an old commit (focus reclaim) |
 | Update check 404 | Private repo without PAT, or no release yet |
 | Update check 401/403 | Bad/expired token or missing `repo` scope |

@@ -60,5 +60,5 @@ Default branch: **`master`**.
 3. **Traditional Chinese on Windows.** macOS ships en, zh-Hans and zh-Hant; Windows ships en and zh-CN.
 4. **Floating pill on macOS has no Settings/Details entry** (they need SwiftUI's `openWindow`); use the menu-bar popover.
 5. **Executable naming.** Renaming the Windows executables and the macOS SwiftPM product needs a coordinated updater change.
-6. **macOS apply/unset still block the main thread** while the administrator prompt is open (status refresh no longer does).
+6. **macOS apply/unset still block the main thread** while network settings are changed (status refresh no longer does).
 7. **macOS manual profiles with an empty DNS** still use the proxy host as DNS (legacy); Windows leaves DNS unchanged.

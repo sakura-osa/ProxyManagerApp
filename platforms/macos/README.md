@@ -65,7 +65,7 @@ The status refreshes whenever the menu opens, so there is no separate refresh it
 re-enables the profile applied last (the Windows double-click toggle).
 
 DNS: before a profile changes DNS for the first time, the original servers (or "automatic") are recorded; **Off** restores
-exactly that. If the administrator prompt is cancelled, nothing is changed and the app says so.
+exactly that. Register and approve the privileged helper in General before changing proxy or DNS settings.
 
 ## Icons
 
@@ -124,7 +124,11 @@ Releases are produced by the repository-level workflow; see [`../../docs/RELEASE
 
 ## Privileges
 
-Changing system proxy settings requires an administrator password (once per action; commands are batched).
+Changing system proxy and DNS settings uses a root LaunchDaemon. In **Settings > General > Privileged Helper**, register
+the helper once and approve it in **System Settings > General > Login Items & Extensions** if macOS asks. After it is
+enabled, proxy switches and DNS changes do not prompt for a password. The helper accepts only validated
+`networksetup` operations from this app; it does not execute arbitrary shell commands. Keep the app in the root-owned
+`/Applications` folder so the system daemon can access it before login and verify the app's installation.
 
 ## License
 

@@ -252,58 +252,17 @@ final class ProxyManager: ObservableObject {
         NetworkSetup.run(launchPath, args)
     }
 
-    private func shellEscape(_ s: String) -> String {
-        s.replacingOccurrences(of: "\\", with: "\\\\")
-            .replacingOccurrences(of: "\"", with: "\\\"")
-            .replacingOccurrences(of: "$", with: "\\$")
-            .replacingOccurrences(of: "`", with: "\\`")
-    }
-
-    /// Runs a shell script with administrator rights. Returns nil on success, otherwise the error text
-    /// (osascript reports "User canceled. (-128)" when the authorization prompt is dismissed).
-    private func runElevatedScript(_ script: String) -> String? {
-        let process = Process()
-        let pipe = Pipe()
-        process.standardOutput = pipe
-        process.standardError = pipe
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
-        let escaped = script
-            .replacingOccurrences(of: "\\", with: "\\\\")
-            .replacingOccurrences(of: "\"", with: "\\\"")
-        process.arguments = ["-e", "do shell script \"\(escaped)\" with administrator privileges"]
-        do {
-            try process.run()
-            process.waitUntilExit()
-        } catch {
-            return error.localizedDescription
-        }
-        let data = pipe.fileHandleForReading.readDataToEndOfFile()
-        WindowFocus.retainSettingsWindow()
-        guard process.terminationStatus == 0 else {
-            let output = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            return output.isEmpty ? "osascript exited with status \(process.terminationStatus)." : output
-        }
-        return nil
-    }
-
-    /// Runs the commands as one `&&` chain: the first failing command stops the rest and is reported, so an
-    /// early failure can no longer hide behind a later command that succeeded. On failure the user is told
-    /// (cancelling the prompt gets its own short message) and the status is re-read, because part of the
-    /// change may have been applied. Returns false so callers never announce a switch that did not happen.
-    private func runElevatedCommands(_ commands: [String]) -> Bool {
-        guard let error = runElevatedScript(commands.joined(separator: " && ")) else {
+    /// Runs a validated command batch through the root helper. It stops at the first failed command.
+    private func runPrivilegedCommands(_ commands: [[String]]) -> Bool {
+        guard let error = PrivilegedHelperClient.execute(commands) else {
             return true
         }
         let detail = error.trimmingCharacters(in: .whitespacesAndNewlines)
         AppLog.error("Proxy change failed: \(detail)")
-        if detail.contains("(-128)") {   // errAEUserCanceled: the authorization prompt was dismissed
-            notify(L10n.t("error"), L10n.t("proxy_error_cancelled"))
-        } else {
-            notify(
-                L10n.t("error"),
-                detail.isEmpty ? L10n.t("proxy_error_apply_failed") : "\(L10n.t("proxy_error_apply_failed"))\n\(detail)"
-            )
-        }
+        notify(
+            L10n.t("error"),
+            detail.isEmpty ? L10n.t("proxy_error_apply_failed") : "\(L10n.t("proxy_error_apply_failed"))\n\(detail)"
+        )
         Task { await refreshStatus() }
         return false
     }
@@ -328,15 +287,11 @@ final class ProxyManager: ObservableObject {
         }
     }
 
-    private func restoreDNSCommands(for services: [String]) -> [String] {
+    private func restoreDNSCommands(for services: [String]) -> [[String]] {
         let backup = ConfigStore.loadState().dnsBackup ?? [:]
-        return services.compactMap { service -> String? in
+        return services.compactMap { service -> [String]? in
             guard let original = backup[service] else { return nil }
-            let svc = shellEscape(service)
-            let servers = original.isEmpty
-                ? "Empty"
-                : original.map { server -> String in "\"" + shellEscape(server) + "\"" }.joined(separator: " ")
-            return "/usr/sbin/networksetup -setdnsservers \"" + svc + "\" " + servers
+            return ["-setdnsservers", service] + (original.isEmpty ? ["Empty"] : original)
         }
     }
 
@@ -359,43 +314,37 @@ final class ProxyManager: ObservableObject {
         UNUserNotificationCenter.current().add(req)
     }
 
-    private func bypassCommands(for services: [String]) -> [String] {
+    private func bypassCommands(for services: [String]) -> [[String]] {
         let domains = bypassDomains
             .filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
-            .map { shellEscape($0) }
         guard !domains.isEmpty else { return [] }
         return services.map { service in
-            let svc = shellEscape(service)
-            return "/usr/sbin/networksetup -setproxybypassdomains \"\(svc)\" \(domains.map { "\"\($0)\"" }.joined(separator: " "))"
+            ["-setproxybypassdomains", service] + domains
         }
     }
 
-    private func unsetManualCommands(for services: [String]) -> [String] {
+    private func unsetManualCommands(for services: [String]) -> [[String]] {
         services.flatMap { service -> [String] in
-            let svc = shellEscape(service)
             return [
-                "/usr/sbin/networksetup -setwebproxystate \"\(svc)\" off",
-                "/usr/sbin/networksetup -setsecurewebproxystate \"\(svc)\" off",
-                "/usr/sbin/networksetup -setsocksfirewallproxystate \"\(svc)\" off"
+                ["-setwebproxystate", service, "off"],
+                ["-setsecurewebproxystate", service, "off"],
+                ["-setsocksfirewallproxystate", service, "off"]
             ]
         }
     }
 
-    private func unsetAutoCommands(for services: [String]) -> [String] {
+    private func unsetAutoCommands(for services: [String]) -> [[String]] {
         services.flatMap { service -> [String] in
-            let svc = shellEscape(service)
             return [
-                "/usr/sbin/networksetup -setautoproxystate \"\(svc)\" off",
-                "/usr/sbin/networksetup -setproxyautodiscovery \"\(svc)\" off"
+                ["-setautoproxystate", service, "off"],
+                ["-setproxyautodiscovery", service, "off"]
             ]
         }
     }
 
-    private func setDNSCommands(for services: [String], ip: String) -> [String] {
-        let ipEsc = shellEscape(ip)
+    private func setDNSCommands(for services: [String], ip: String) -> [[String]] {
         return services.map { service in
-            let svc = shellEscape(service)
-            return "/usr/sbin/networksetup -setdnsservers \"\(svc)\" \"\(ipEsc)\""
+            ["-setdnsservers", service, ip]
         }
     }
 
@@ -415,25 +364,22 @@ final class ProxyManager: ObservableObject {
             notify(L10n.t("error"), L10n.t("proxy_error_no_services"))
             return false
         }
-        let hostEsc = shellEscape(host)
-        let portEsc = shellEscape(port)
-        var cmds: [String] = []
+        var cmds: [[String]] = []
         cmds += bypassCommands(for: services)
         cmds += unsetAutoCommands(for: services)
         for service in services {
-            let svc = shellEscape(service)
             cmds += [
-                "/usr/sbin/networksetup -setwebproxy \"\(svc)\" \"\(hostEsc)\" \"\(portEsc)\"",
-                "/usr/sbin/networksetup -setwebproxystate \"\(svc)\" on",
-                "/usr/sbin/networksetup -setsecurewebproxy \"\(svc)\" \"\(hostEsc)\" \"\(portEsc)\"",
-                "/usr/sbin/networksetup -setsecurewebproxystate \"\(svc)\" on",
-                "/usr/sbin/networksetup -setsocksfirewallproxy \"\(svc)\" \"\(hostEsc)\" \"\(portEsc)\"",
-                "/usr/sbin/networksetup -setsocksfirewallproxystate \"\(svc)\" on"
+                ["-setwebproxy", service, host, port],
+                ["-setwebproxystate", service, "on"],
+                ["-setsecurewebproxy", service, host, port],
+                ["-setsecurewebproxystate", service, "on"],
+                ["-setsocksfirewallproxy", service, host, port],
+                ["-setsocksfirewallproxystate", service, "on"]
             ]
         }
         backupDNSIfNeeded(for: services)
         cmds += setDNSCommands(for: services, ip: dnsIP ?? host)
-        guard runElevatedCommands(cmds) else { return false }
+        guard runPrivilegedCommands(cmds) else { return false }
         AppLog.info("Enabled manual proxy on \(services.count) network service(s)")
         let hp = "\(host):\(port)"
         if let profile = profiles.first(where: { $0.kind == .manual && $0.endpoint == hp }) {
@@ -461,22 +407,20 @@ final class ProxyManager: ObservableObject {
             notify(L10n.t("error"), L10n.t("proxy_error_no_services"))
             return false
         }
-        let pacEsc = shellEscape(pacURL)
-        var cmds: [String] = []
+        var cmds: [[String]] = []
         cmds += bypassCommands(for: services)
         cmds += unsetManualCommands(for: services)
         for service in services {
-            let svc = shellEscape(service)
             cmds += [
-                "/usr/sbin/networksetup -setautoproxyurl \"\(svc)\" \"\(pacEsc)\"",
-                "/usr/sbin/networksetup -setautoproxystate \"\(svc)\" on"
+                ["-setautoproxyurl", service, pacURL],
+                ["-setautoproxystate", service, "on"]
             ]
         }
         if let dns = dnsIP {
             backupDNSIfNeeded(for: services)
             cmds += setDNSCommands(for: services, ip: dns)
         }
-        guard runElevatedCommands(cmds) else { return false }
+        guard runPrivilegedCommands(cmds) else { return false }
         AppLog.info("Enabled PAC proxy on \(services.count) network service(s)")
         if let profile = profiles.first(where: { $0.kind == .pac && $0.endpoint == pacURL }) {
             activePreset = profile.id
@@ -496,7 +440,7 @@ final class ProxyManager: ObservableObject {
         let services = activeServices()
         var cmds = unsetManualCommands(for: services)
         if resetDNS { cmds += restoreDNSCommands(for: services) }
-        guard !cmds.isEmpty, runElevatedCommands(cmds) else { return }
+        guard !cmds.isEmpty, runPrivilegedCommands(cmds) else { return }
         if resetDNS { clearDNSBackup(for: services) }
         Task { await refreshStatus() }
     }
@@ -507,7 +451,7 @@ final class ProxyManager: ObservableObject {
         let services = activeServices()
         var cmds = unsetAutoCommands(for: services)
         if resetDNS { cmds += restoreDNSCommands(for: services) }
-        guard !cmds.isEmpty, runElevatedCommands(cmds) else { return }
+        guard !cmds.isEmpty, runPrivilegedCommands(cmds) else { return }
         if resetDNS { clearDNSBackup(for: services) }
         Task { await refreshStatus() }
     }
@@ -516,11 +460,11 @@ final class ProxyManager: ObservableObject {
         isBusy = true
         defer { isBusy = false }
         let services = activeServices()
-        var cmds: [String] = []
+        var cmds: [[String]] = []
         cmds += unsetAutoCommands(for: services)
         cmds += unsetManualCommands(for: services)
         cmds += restoreDNSCommands(for: services)
-        guard !cmds.isEmpty, runElevatedCommands(cmds) else { return }
+        guard !cmds.isEmpty, runPrivilegedCommands(cmds) else { return }
         clearDNSBackup(for: services)
         AppLog.info("Disabled proxy settings on \(services.count) network service(s)")
         activePreset = "none"
@@ -537,7 +481,7 @@ final class ProxyManager: ObservableObject {
         defer { isBusy = false }
         let services = activeServices()
         let cmds = bypassCommands(for: services)
-        guard !cmds.isEmpty, runElevatedCommands(cmds) else { return }
+        guard !cmds.isEmpty, runPrivilegedCommands(cmds) else { return }
         Task { await refreshStatus() }
     }
 

@@ -66,11 +66,59 @@ enum L10n {
             .traditionalChinese: "無法套用代理設定。",
             .japanese: "プロキシ設定を適用できませんでした。"
         ],
-        "proxy_error_cancelled": [
-            .english: "Administrator authorization was cancelled. Nothing was changed.",
-            .simplifiedChinese: "已取消管理员授权，未做任何更改。",
-            .traditionalChinese: "已取消管理員授權，未做任何變更。",
-            .japanese: "管理者承認がキャンセルされました。変更はありません。"
+        "privileged_helper_title": [
+            .english: "Privileged Helper",
+            .simplifiedChinese: "特权辅助工具",
+            .traditionalChinese: "特權輔助工具",
+            .japanese: "特権ヘルパー"
+        ],
+        "privileged_helper_description": [
+            .english: "Register the helper once, then proxy and DNS changes run without a password prompt. Keep the app in the root-owned /Applications folder and approve it in Login Items & Extensions if macOS asks.",
+            .simplifiedChinese: "注册一次辅助工具后，切换代理和 DNS 时不再要求输入密码。请将应用放在 root 所有的 /Applications 文件夹中，并按 macOS 提示在“登录项与扩展”中批准。",
+            .traditionalChinese: "註冊一次輔助工具後，切換代理和 DNS 時不再要求輸入密碼。請將 App 放在 root 擁有的 /Applications 資料夾中，並依 macOS 提示在「登入項目與延伸功能」中批准。",
+            .japanese: "ヘルパーを一度登録すると、プロキシと DNS の変更時にパスワードを求められません。アプリを root 所有の /Applications に置き、macOS の指示に従ってログイン項目と機能拡張で承認してください。"
+        ],
+        "privileged_helper_register": [
+            .english: "Register Helper",
+            .simplifiedChinese: "注册辅助工具",
+            .traditionalChinese: "註冊輔助工具",
+            .japanese: "ヘルパーを登録"
+        ],
+        "privileged_helper_registering": [
+            .english: "Registering…",
+            .simplifiedChinese: "正在注册…",
+            .traditionalChinese: "正在註冊…",
+            .japanese: "登録中…"
+        ],
+        "privileged_helper_open_settings": [
+            .english: "Open Login Items Settings",
+            .simplifiedChinese: "打开“登录项”设置",
+            .traditionalChinese: "開啟「登入項目」設定",
+            .japanese: "ログイン項目の設定を開く"
+        ],
+        "privileged_helper_not_installed": [
+            .english: "Not registered. Register the helper here before changing proxies.",
+            .simplifiedChinese: "尚未注册。请先在此注册辅助工具，再切换代理。",
+            .traditionalChinese: "尚未註冊。請先在此註冊輔助工具，再切換代理。",
+            .japanese: "未登録です。プロキシを変更する前に、ここでヘルパーを登録してください。"
+        ],
+        "privileged_helper_approval_required": [
+            .english: "Approval required. Open Login Items Settings and allow the helper.",
+            .simplifiedChinese: "需要批准。请打开“登录项”设置并允许辅助工具。",
+            .traditionalChinese: "需要批准。請開啟「登入項目」設定並允許輔助工具。",
+            .japanese: "承認が必要です。「ログイン項目」の設定でヘルパーを許可してください。"
+        ],
+        "privileged_helper_ready": [
+            .english: "Ready. Proxy and DNS changes will not prompt for your password.",
+            .simplifiedChinese: "已就绪。切换代理和 DNS 时不会要求输入密码。",
+            .traditionalChinese: "已就緒。切換代理和 DNS 時不會要求輸入密碼。",
+            .japanese: "準備完了。プロキシと DNS の変更時にパスワードは求められません。"
+        ],
+        "privileged_helper_unavailable": [
+            .english: "Helper service is unavailable in this app build.",
+            .simplifiedChinese: "此应用版本中无法使用辅助工具服务。",
+            .traditionalChinese: "此 App 版本中無法使用輔助工具服務。",
+            .japanese: "このアプリビルドではヘルパーサービスを利用できません。"
         ],
         "status_dns_automatic": [
             .english: "(automatic)",
