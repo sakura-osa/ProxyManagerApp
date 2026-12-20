@@ -1649,7 +1649,9 @@ final class AppSettings: ObservableObject {
 @MainActor
 enum WindowFocus {
     private static var shouldRefreshAfterSystemSettings = false
+    private static var shouldReturnToExistingSettingsWindow = false
     private static var didActivateSystemSettings = false
+    private static var didBringSettingsWindowForward = false
     private static var systemSettingsObserver: NSObjectProtocol?
 
     private static let systemSettingsBundleIdentifier = "com.apple.systempreferences"
@@ -1657,6 +1659,10 @@ enum WindowFocus {
     static func prepareForSystemSettings() {
         stopObservingSystemSettings()
         shouldRefreshAfterSystemSettings = true
+        didBringSettingsWindowForward = false
+        shouldReturnToExistingSettingsWindow = NSApp.windows.contains {
+            $0.title == AppBrand.name && $0.isVisible
+        }
 
         systemSettingsObserver = NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didActivateApplicationNotification,
@@ -1672,8 +1678,13 @@ enum WindowFocus {
     }
 
     static func refreshStatusAfterSystemSettings() {
-        guard shouldRefreshAfterSystemSettings, didActivateSystemSettings else { return }
         refreshSystemStatus()
+        guard shouldRefreshAfterSystemSettings, didActivateSystemSettings else { return }
+        bringExistingSettingsWindowToFront()
+        stopObservingSystemSettings()
+        shouldRefreshAfterSystemSettings = false
+        shouldReturnToExistingSettingsWindow = false
+        didBringSettingsWindowForward = false
     }
 
     private static func handleApplicationActivation(_ bundleIdentifier: String?) {
@@ -1682,9 +1693,12 @@ enum WindowFocus {
             didActivateSystemSettings = true
         } else if didActivateSystemSettings {
             refreshSystemStatus()
+            bringExistingSettingsWindowToFront()
             if bundleIdentifier == Bundle.main.bundleIdentifier {
                 stopObservingSystemSettings()
                 shouldRefreshAfterSystemSettings = false
+                shouldReturnToExistingSettingsWindow = false
+                didBringSettingsWindowForward = false
             }
         }
     }
@@ -1700,6 +1714,20 @@ enum WindowFocus {
             self.systemSettingsObserver = nil
         }
         didActivateSystemSettings = false
+    }
+
+    private static func bringExistingSettingsWindowToFront() {
+        guard shouldReturnToExistingSettingsWindow,
+              !didBringSettingsWindowForward,
+              let window = NSApp.windows.first(where: {
+                  $0.title == AppBrand.name && $0.isVisible
+              })
+        else {
+            return
+        }
+        didBringSettingsWindowForward = true
+        NSApp.activate(ignoringOtherApps: true)
+        window.makeKeyAndOrderFront(nil)
     }
 
     /// Re-focus Settings only if it is already visible.
