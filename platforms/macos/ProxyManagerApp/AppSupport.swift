@@ -1664,11 +1664,15 @@ enum WindowFocus {
     static func restoreMainWindowAfterSystemSettings() {
         guard shouldRestoreMainWindow else { return }
         shouldRestoreMainWindow = false
-        NSApp.activate(ignoringOtherApps: true)
         if let openMainWindow {
             openMainWindow()
-        } else if let window = NSApp.windows.first(where: { $0.title == AppBrand.name }) {
-            window.makeKeyAndOrderFront(nil)
+        }
+        bringMainWindowToFront()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+            bringMainWindowToFront()
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+            bringMainWindowToFront()
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
             NotificationCenter.default.post(
@@ -1677,6 +1681,13 @@ enum WindowFocus {
                 userInfo: ["tab": "general"]
             )
         }
+    }
+
+    private static func bringMainWindowToFront() {
+        NSApp.activate(ignoringOtherApps: true)
+        guard let window = NSApp.windows.first(where: { $0.title == AppBrand.name }) else { return }
+        window.collectionBehavior.insert(.moveToActiveSpace)
+        window.makeKeyAndOrderFront(nil)
     }
 
     /// Re-focus Settings only if it is already visible.
