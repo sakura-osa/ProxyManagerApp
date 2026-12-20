@@ -144,7 +144,7 @@ swift test --package-path platforms/macos
 
 ### 5.2 Proxy switch (helper setup required once)
 
-1. Move the app to `/Applications`.
+1. Move the app to `/Applications`. If it is user-owned, quit it and run `sudo chown -R root:wheel /Applications/ProxyManagerApp.app`.
 2. **General → Privileged Helper → Register Helper**; approve the service in **System Settings → General → Login Items & Extensions** if requested.
 3. Confirm the helper status is **Ready**.
 4. Fill real endpoints in **Endpoints** → Save.

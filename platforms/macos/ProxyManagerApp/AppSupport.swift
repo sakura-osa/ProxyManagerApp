@@ -121,10 +121,10 @@ enum L10n {
             .japanese: "このアプリビルドではヘルパーサービスを利用できません。"
         ],
         "privileged_helper_install_location": [
-            .english: "Move ProxyManagerApp.app to the root-owned /Applications folder, open that copy, and register the helper again.",
-            .simplifiedChinese: "请将 ProxyManagerApp.app 移至 root 所有的 /Applications 文件夹，打开该副本，然后重新注册辅助工具。",
-            .traditionalChinese: "請將 ProxyManagerApp.app 移至 root 擁有的 /Applications 資料夾，開啟該副本，然後重新註冊輔助工具。",
-            .japanese: "ProxyManagerApp.app を root 所有の /Applications フォルダに移動し、そのコピーを開いてからヘルパーを再登録してください。"
+            .english: "Close the app, then run `sudo chown -R root:wheel /Applications/ProxyManagerApp.app` in Terminal. Reopen the app and register the helper.",
+            .simplifiedChinese: "请先退出应用，然后在终端运行 `sudo chown -R root:wheel /Applications/ProxyManagerApp.app`。重新打开应用并注册辅助工具。",
+            .traditionalChinese: "請先結束 App，然後在終端機執行 `sudo chown -R root:wheel /Applications/ProxyManagerApp.app`。重新開啟 App 並註冊輔助工具。",
+            .japanese: "アプリを終了し、ターミナルで `sudo chown -R root:wheel /Applications/ProxyManagerApp.app` を実行してください。その後アプリを開き直してヘルパーを登録してください。"
         ],
         "privileged_helper_registration_failed": [
             .english: "macOS could not register the privileged helper. Keep the app in /Applications and check Login Items & Extensions approval.",

@@ -43,7 +43,9 @@ private final class PrivilegedHelperService: NSObject, NSXPCListenerDelegate, Pr
             .deletingLastPathComponent()
             .deletingLastPathComponent()
         return clientURL == appBundleURL
+            && appBundleURL.deletingLastPathComponent().path == "/Applications"
             && isRootProtected(path: appBundleURL.path)
+            && isRootProtected(path: appBundleURL.appendingPathComponent("Contents/MacOS/ProxyManagerApp").path)
             && isRootProtected(path: helperURL.path)
     }
 
@@ -78,7 +80,7 @@ private final class PrivilegedHelperService: NSObject, NSXPCListenerDelegate, Pr
             var metadata = stat()
             guard lstat(current.path, &metadata) == 0,
                   metadata.st_uid == 0,
-                  (metadata.st_mode & mode_t(S_IWGRP | S_IWOTH)) == 0
+                  (metadata.st_mode & mode_t(current.path == "/Applications" ? S_IWOTH : S_IWGRP | S_IWOTH)) == 0
             else { return false }
         }
         return true

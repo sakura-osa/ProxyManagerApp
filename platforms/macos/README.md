@@ -129,6 +129,8 @@ the helper once and approve it in **System Settings > General > Login Items & Ex
 enabled, proxy switches and DNS changes do not prompt for a password. The helper accepts only validated
 `networksetup` operations from this app; it does not execute arbitrary shell commands. Keep the app in the root-owned
 `/Applications` folder so the system daemon can access it before login and verify the app's installation.
+If Finder copied the bundle with your account as its owner, quit the app and run
+`sudo chown -R root:wheel /Applications/ProxyManagerApp.app`, then reopen it and register the helper.
 
 ## License
 

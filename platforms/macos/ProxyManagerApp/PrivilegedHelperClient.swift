@@ -35,19 +35,35 @@ enum PrivilegedHelperClient {
 
     static var installationProblem: String? {
         let bundleURL = Bundle.main.bundleURL.standardizedFileURL.resolvingSymlinksInPath()
+        guard bundleURL.deletingLastPathComponent().path == "/Applications" else {
+            return L10n.t("privileged_helper_install_location")
+        }
+        let protectedPaths = [
+            bundleURL.path,
+            bundleURL.appendingPathComponent("Contents/MacOS/ProxyManagerApp").path,
+            bundleURL.appendingPathComponent("Contents/Library/LaunchServices/ProxyManagerPrivilegedHelper").path
+        ]
+        for path in protectedPaths where !isRootProtected(path: path) {
+            return L10n.t("privileged_helper_install_location")
+        }
+        return nil
+    }
+
+    private static func isRootProtected(path: String) -> Bool {
+        let resolvedPath = URL(fileURLWithPath: path).standardizedFileURL.resolvingSymlinksInPath()
         var current = URL(fileURLWithPath: "/")
-        for component in bundleURL.pathComponents.dropFirst() {
+        for component in resolvedPath.pathComponents.dropFirst() {
             current.appendPathComponent(component)
             guard let attributes = try? FileManager.default.attributesOfItem(atPath: current.path),
                   let owner = attributes[.ownerAccountID] as? NSNumber,
                   owner.intValue == 0,
                   let permissions = attributes[.posixPermissions] as? NSNumber,
-                  (permissions.intValue & 0o022) == 0
+                  (permissions.intValue & (current.path == "/Applications" ? 0o002 : 0o022)) == 0
             else {
-                return L10n.t("privileged_helper_install_location")
+                return false
             }
         }
-        return nil
+        return true
     }
 
     static func openApprovalSettings() {
