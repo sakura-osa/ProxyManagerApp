@@ -1044,6 +1044,12 @@ enum L10n {
             .traditionalChinese: "更新失敗：",
             .japanese: "アップデートに失敗しました："
         ],
+        "update_authorization_failed": [
+            .english: "The installer could not start with administrator authorization (or authorization was canceled). The app was left running.",
+            .simplifiedChinese: "安装程序无法通过管理员授权启动（或授权已取消）。应用仍在运行。",
+            .traditionalChinese: "安裝程式無法透過管理員授權啟動（或授權已取消）。App 仍在執行。",
+            .japanese: "管理者認証でインストーラーを起動できませんでした（または認証がキャンセルされました）。アプリは起動したままです。"
+        ],
         "update_notification_title": [
             .english: "ProxyManagerApp update available",
             .simplifiedChinese: "ProxyManagerApp 有可用更新",
@@ -1553,6 +1559,17 @@ final class AppSettings: ObservableObject {
             }
             let staging = FileManager.default.temporaryDirectory
                 .appendingPathComponent("\(AppBrand.name)-staged-\(UUID().uuidString).app", isDirectory: true)
+            let installerReady = workDirectory.appendingPathComponent("installer-ready")
+            let updateLog = AppLog.logFileURL
+                .deletingLastPathComponent()
+                .appendingPathComponent("update-install.log")
+            try FileManager.default.createDirectory(
+                at: updateLog.deletingLastPathComponent(),
+                withIntermediateDirectories: true
+            )
+            if !FileManager.default.fileExists(atPath: updateLog.path) {
+                _ = FileManager.default.createFile(atPath: updateLog.path, contents: nil)
+            }
 
             let stageCopy = Process()
             stageCopy.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
@@ -1563,23 +1580,57 @@ final class AppSettings: ObservableObject {
 
             let pid = ProcessInfo.processInfo.processIdentifier
             let command = """
+            set -u
             pid=\(pid)
             target=\(shellQuoted(destination.path))
             staged=\(shellQuoted(staging.path))
+            ready=\(shellQuoted(installerReady.path))
+            log=\(shellQuoted(updateLog.path))
+            # Signal only after any required administrator authorization is granted.
+            if ! /usr/bin/touch "$ready"; then exit 1; fi
+            exec >> "$log" 2>&1
+            echo "Starting update install for version \(shellQuoted(downloadedVersion))"
             while /bin/kill -0 "$pid" 2>/dev/null; do /bin/sleep 0.2; done
+            launch_app() {
+                if [ "$(/usr/bin/id -u)" -eq 0 ]; then
+                    console_user=$(/usr/bin/stat -f '%Su' /dev/console)
+                    console_uid=$(/usr/bin/id -u "$console_user" 2>/dev/null || echo 0)
+                    if [ "$console_uid" -gt 0 ] && [ "$console_user" != "loginwindow" ]; then
+                        /bin/launchctl asuser "$console_uid" /usr/bin/sudo -u "$console_user" /usr/bin/open "$target"
+                    else
+                        /usr/bin/open "$target"
+                    fi
+                else
+                    /usr/bin/open "$target"
+                fi
+            }
             backup="${target}.backup.$$"
-            if ! /bin/mv "$target" "$backup"; then exit 1; fi
-            if /usr/bin/ditto "$staged" "$target"; then
-                /bin/rm -rf "$backup" "$staged"
-                /usr/bin/open "$target"
-            else
-                /bin/mv "$backup" "$target"
+            if ! /bin/mv "$target" "$backup"; then
+                echo "Could not move the existing app bundle to its backup location."
+                launch_app
                 exit 1
             fi
+            if /usr/bin/ditto "$staged" "$target" &&
+               { [ "${target%/*}" != "/Applications" ] || /usr/sbin/chown -R root:wheel "$target"; } &&
+               [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$target/Contents/Info.plist")" = \(shellQuoted(downloadedVersion)) ]; then
+                /bin/rm -rf "$backup" "$staged"
+                echo "Installed version \(shellQuoted(downloadedVersion))."
+            else
+                echo "Install verification failed; restoring the previous app."
+                /bin/rm -rf "$target"
+                if ! /bin/mv "$backup" "$target"; then
+                    echo "ERROR: could not restore the previous app bundle."
+                    exit 1
+                fi
+                launch_app
+                exit 1
+            fi
+            launch_app
             """
 
             let installer = Process()
-            let needsElevation = !FileManager.default.isWritableFile(atPath: destination.deletingLastPathComponent().path)
+            let needsElevation = !FileManager.default.isWritableFile(atPath: destination.path)
+                || !FileManager.default.isWritableFile(atPath: destination.deletingLastPathComponent().path)
             if needsElevation {
                 installer.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
                 let escapedCommand = command
@@ -1593,6 +1644,14 @@ final class AppSettings: ObservableObject {
             installer.standardOutput = FileHandle.nullDevice
             installer.standardError = FileHandle.nullDevice
             try installer.run()
+
+            while installer.isRunning && !FileManager.default.fileExists(atPath: installerReady.path) {
+                try await Task.sleep(nanoseconds: 100_000_000)
+            }
+            guard FileManager.default.fileExists(atPath: installerReady.path) else {
+                installer.waitUntilExit()
+                throw UpdateError.installerAuthorizationFailed
+            }
 
             updateMessage = "\(L10n.t("update_installing"))\(downloadedVersion)\(L10n.t("update_restart_notice"))"
             NSApp.terminate(nil)
@@ -1626,6 +1685,7 @@ final class AppSettings: ObservableObject {
         case invalidVersion(String)
         case installLocationNotWritable
         case installFromReadOnlyVolume
+        case installerAuthorizationFailed
         case checksumMissing
         case checksumMismatch
 
@@ -1637,6 +1697,7 @@ final class AppSettings: ObservableObject {
             case .invalidVersion(let version): return L10n.t("update_invalid_version") + version
             case .installLocationNotWritable: return L10n.t("update_install_location")
             case .installFromReadOnlyVolume: return L10n.t("update_read_only_volume")
+            case .installerAuthorizationFailed: return L10n.t("update_authorization_failed")
             case .checksumMissing: return L10n.t("update_checksum_missing")
             case .checksumMismatch: return L10n.t("update_checksum_mismatch")
             }
