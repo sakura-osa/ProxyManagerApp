@@ -1649,21 +1649,42 @@ final class AppSettings: ObservableObject {
 @MainActor
 enum WindowFocus {
     private static var shouldRestoreMainWindow = false
+    private static var didActivateSystemSettings = false
     private static var openMainWindow: (() -> Void)?
+    private static var systemSettingsObserver: NSObjectProtocol?
+
+    private static let systemSettingsBundleIdentifier = "com.apple.systempreferences"
 
     static func registerMainWindowOpener(_ opener: @escaping () -> Void) {
         openMainWindow = opener
     }
 
     static func prepareForSystemSettings() {
+        stopObservingSystemSettings()
         shouldRestoreMainWindow = NSApp.windows.contains {
             $0.title == AppBrand.name && $0.isVisible
+        }
+        guard shouldRestoreMainWindow else { return }
+
+        systemSettingsObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification,
+            object: nil,
+            queue: .main
+        ) { notification in
+            let bundleIdentifier = (notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?
+                .bundleIdentifier
+            Task { @MainActor in
+                handleApplicationActivation(bundleIdentifier)
+            }
         }
     }
 
     static func restoreMainWindowAfterSystemSettings() {
         guard shouldRestoreMainWindow else { return }
         shouldRestoreMainWindow = false
+        stopObservingSystemSettings()
+        AppSettings.shared.refreshLaunchAtLoginStatus()
+        AppSettings.shared.refreshPrivilegedHelperStatus()
         if let openMainWindow {
             openMainWindow()
         }
@@ -1681,6 +1702,23 @@ enum WindowFocus {
                 userInfo: ["tab": "general"]
             )
         }
+    }
+
+    private static func handleApplicationActivation(_ bundleIdentifier: String?) {
+        guard shouldRestoreMainWindow, let bundleIdentifier else { return }
+        if bundleIdentifier == systemSettingsBundleIdentifier {
+            didActivateSystemSettings = true
+        } else if didActivateSystemSettings {
+            restoreMainWindowAfterSystemSettings()
+        }
+    }
+
+    private static func stopObservingSystemSettings() {
+        if let systemSettingsObserver {
+            NSWorkspace.shared.notificationCenter.removeObserver(systemSettingsObserver)
+            self.systemSettingsObserver = nil
+        }
+        didActivateSystemSettings = false
     }
 
     private static func bringMainWindowToFront() {
