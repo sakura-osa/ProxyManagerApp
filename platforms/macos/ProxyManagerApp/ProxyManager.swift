@@ -324,7 +324,7 @@ final class ProxyManager: ObservableObject {
     }
 
     private func unsetManualCommands(for services: [String]) -> [[String]] {
-        services.flatMap { service -> [String] in
+        services.flatMap { service -> [[String]] in
             return [
                 ["-setwebproxystate", service, "off"],
                 ["-setsecurewebproxystate", service, "off"],
@@ -334,7 +334,7 @@ final class ProxyManager: ObservableObject {
     }
 
     private func unsetAutoCommands(for services: [String]) -> [[String]] {
-        services.flatMap { service -> [String] in
+        services.flatMap { service -> [[String]] in
             return [
                 ["-setautoproxystate", service, "off"],
                 ["-setproxyautodiscovery", service, "off"]
