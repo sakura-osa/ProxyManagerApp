@@ -126,11 +126,11 @@ enum L10n {
             .traditionalChinese: "需要批准。請開啟「登入項目」設定並允許輔助工具。",
             .japanese: "承認が必要です。「ログイン項目」の設定でヘルパーを許可してください。"
         ],
-        "privileged_helper_approval_instructions": [
-            .english: "In System Settings > General > Login Items & Extensions, enable ProxyManagerApp under Allow in the Background. Return here; the status will update.",
-            .simplifiedChinese: "请在“系统设置 > 通用 > 登录项与扩展”中，在“允许在后台运行”下启用 ProxyManagerApp。然后返回此处，状态会更新。",
-            .traditionalChinese: "請在「系統設定 > 一般 > 登入項目與延伸功能」中，於「允許在背景執行」下啟用 ProxyManagerApp。然後返回此處，狀態會更新。",
-            .japanese: "「システム設定 > 一般 > ログイン項目と機能拡張」の「バックグラウンドでの実行を許可」で ProxyManagerApp を有効にしてください。戻ると状態が更新されます。"
+        "privileged_helper_setup_steps": [
+            .english: "Complete these two steps in order:\n1. Open ProxyManagerApp.app from /Applications. The source build script installs it there and applies the required ownership. For downloaded builds, quit the app, move it directly into /Applications, run `sudo chown -R root:wheel /Applications/ProxyManagerApp.app`, then reopen it.\n2. Click Register Helper. If macOS requests approval, enable ProxyManagerApp under System Settings > General > Login Items & Extensions > Allow in the Background. The approval screen opens automatically; return here afterward to confirm the status.",
+            .simplifiedChinese: "请按顺序完成以下两步：\n1. 从 /Applications 打开 ProxyManagerApp.app。源码构建脚本会自动安装到该位置并设置所需所有权。对于下载版本，请退出应用，将其直接放入 /Applications，运行 `sudo chown -R root:wheel /Applications/ProxyManagerApp.app`，然后重新打开。\n2. 点击“注册辅助工具”。如果 macOS 要求批准，请在“系统设置 > 通用 > 登录项与扩展 > 允许在后台运行”中启用 ProxyManagerApp。系统会自动打开批准页面；完成后返回此处确认状态。",
+            .traditionalChinese: "請依序完成以下兩個步驟：\n1. 從 /Applications 開啟 ProxyManagerApp.app。原始碼建置腳本會自動安裝至該位置並設定所需擁有權。對於下載版本，請結束 App，將其直接放入 /Applications，執行 `sudo chown -R root:wheel /Applications/ProxyManagerApp.app`，然後重新開啟。\n2. 按一下「註冊輔助工具」。如果 macOS 要求批准，請在「系統設定 > 一般 > 登入項目與延伸功能 > 允許在背景執行」中啟用 ProxyManagerApp。系統會自動開啟批准頁面；完成後返回此處確認狀態。",
+            .japanese: "次の 2 つの手順を順番に行ってください:\n1. /Applications から ProxyManagerApp.app を開きます。ソースからのビルドスクリプトは、ここにアプリをインストールし、必要な所有権を設定します。ダウンロード版の場合は、アプリを終了して /Applications に直接移動し、`sudo chown -R root:wheel /Applications/ProxyManagerApp.app` を実行してから開き直してください。\n2. 「ヘルパーを登録」をクリックします。macOS が承認を求めた場合は、「システム設定 > 一般 > ログイン項目と機能拡張 > バックグラウンドでの実行を許可」で ProxyManagerApp を有効にします。承認ページは自動で開きます。完了後ここに戻って状態を確認してください。"
         ],
         "privileged_helper_ready": [
             .english: "Registered and running. Proxy and DNS changes will not prompt for your password.",
@@ -145,10 +145,10 @@ enum L10n {
             .japanese: "このアプリビルドではヘルパーサービスを利用できません。"
         ],
         "privileged_helper_install_location": [
-            .english: "Close the app, then run `sudo chown -R root:wheel /Applications/ProxyManagerApp.app` in Terminal. Reopen the app and register the helper.",
-            .simplifiedChinese: "请先退出应用，然后在终端运行 `sudo chown -R root:wheel /Applications/ProxyManagerApp.app`。重新打开应用并注册辅助工具。",
-            .traditionalChinese: "請先結束 App，然後在終端機執行 `sudo chown -R root:wheel /Applications/ProxyManagerApp.app`。重新開啟 App 並註冊輔助工具。",
-            .japanese: "アプリを終了し、ターミナルで `sudo chown -R root:wheel /Applications/ProxyManagerApp.app` を実行してください。その後アプリを開き直してヘルパーを登録してください。"
+            .english: "Step 1 is incomplete. Quit ProxyManagerApp, move ProxyManagerApp.app directly into /Applications, and run `sudo chown -R root:wheel /Applications/ProxyManagerApp.app` in Terminal. Reopen /Applications/ProxyManagerApp.app, then continue with Step 2: click Register Helper.",
+            .simplifiedChinese: "步骤 1 尚未完成。请退出 ProxyManagerApp，将 ProxyManagerApp.app 放在 /Applications 中，然后在终端运行 `sudo chown -R root:wheel /Applications/ProxyManagerApp.app`。重新打开 /Applications/ProxyManagerApp.app，再继续步骤 2：点击“注册辅助工具”。",
+            .traditionalChinese: "步驟 1 尚未完成。請結束 ProxyManagerApp，將 ProxyManagerApp.app 放在 /Applications 中，然後在終端機執行 `sudo chown -R root:wheel /Applications/ProxyManagerApp.app`。重新開啟 /Applications/ProxyManagerApp.app，再繼續步驟 2：按一下「註冊輔助工具」。",
+            .japanese: "手順 1 が完了していません。ProxyManagerApp を終了し、ProxyManagerApp.app を /Applications に置いてから、ターミナルで `sudo chown -R root:wheel /Applications/ProxyManagerApp.app` を実行してください。/Applications/ProxyManagerApp.app を開き直し、手順 2 の「ヘルパーを登録」をクリックしてください。"
         ],
         "privileged_helper_registration_failed": [
             .english: "macOS could not register the privileged helper. Keep the app in /Applications and check Login Items & Extensions approval.",
@@ -461,12 +461,6 @@ enum L10n {
             .simplifiedChinese: "开机时启动",
             .traditionalChinese: "開機時啟動",
             .japanese: "ログイン時に起動"
-        ],
-        "login_item_requires_approval": [
-            .english: "Allow this app in System Settings > General > Login Items.",
-            .simplifiedChinese: "请在“系统设置”>“通用”>“登录项”中允许此应用。",
-            .traditionalChinese: "請在「系統設定」>「一般」>「登入項目」中允許此 App。",
-            .japanese: "システム設定 > 一般 > ログイン項目でこのアプリを許可してください。"
         ],
         "auto_update": [
             .english: "Auto-check updates",
@@ -1314,6 +1308,7 @@ final class AppSettings: ObservableObject {
     @Published var dnsLeakTestURL: String {
         didSet { defaults.set(dnsLeakTestURL, forKey: "dnsLeakTestURL") }
     }
+    @Published private(set) var privilegedHelperStatus = PrivilegedHelperClient.status
 
     private let defaults = UserDefaults.standard
 
@@ -1337,31 +1332,44 @@ final class AppSettings: ObservableObject {
         defaultTab = defaults.string(forKey: "defaultTab") ?? "proxies"
         dnsLeakBlacklist = defaults.string(forKey: "dnsLeakBlacklist") ?? "cn, jp, china, japan"
         dnsLeakTestURL = defaults.string(forKey: "dnsLeakTestURL") ?? "https://browserleaks.com/dns"
+        refreshLaunchAtLoginStatus()
     }
 
     // MARK: Login item (macOS 13+)
     @Published var launchAtLoginMessage = ""
+    @Published private(set) var launchAtLoginRegistered = false
 
     var launchAtLogin: Bool {
-        get {
-            SMAppService.mainApp.status == .enabled
-        }
+        get { launchAtLoginRegistered }
         set {
             launchAtLoginMessage = ""
             do {
                 if newValue {
                     try SMAppService.mainApp.register()
-                    if SMAppService.mainApp.status == .requiresApproval {
-                        launchAtLoginMessage = L10n.t("login_item_requires_approval")
-                    }
                 } else {
                     try SMAppService.mainApp.unregister()
                 }
-                objectWillChange.send()
+                refreshLaunchAtLoginStatus()
             } catch {
-                launchAtLoginMessage = L10n.t("update_login_item_error") + error.localizedDescription
+                refreshLaunchAtLoginStatus()
+                if !launchAtLoginRegistered {
+                    launchAtLoginMessage = L10n.t("update_login_item_error") + error.localizedDescription
+                }
             }
         }
+    }
+
+    func refreshLaunchAtLoginStatus() {
+        let status = SMAppService.mainApp.status
+        // Requires approval is still a successfully registered login item; helper approval is separate.
+        launchAtLoginRegistered = status == .enabled || status == .requiresApproval
+        if launchAtLoginRegistered {
+            launchAtLoginMessage = ""
+        }
+    }
+
+    func refreshPrivilegedHelperStatus() {
+        privilegedHelperStatus = PrivilegedHelperClient.status
     }
 
     // MARK: GitHub releases
@@ -1636,24 +1644,116 @@ final class AppSettings: ObservableObject {
     }
 }
 
-// MARK: - Keep Settings window in front after privileged actions
+// MARK: - Settings window focus
 
+@MainActor
 enum WindowFocus {
+    private static var shouldRefreshAfterSystemSettings = false
+    private static var shouldReturnToExistingSettingsWindow = false
+    private static var didActivateSystemSettings = false
+    private static var didBringSettingsWindowForward = false
+    private static var systemSettingsObserver: NSObjectProtocol?
+
+    private static let systemSettingsBundleIdentifier = "com.apple.systempreferences"
+
+    static func prepareForSystemSettings() {
+        stopObservingSystemSettings()
+        shouldRefreshAfterSystemSettings = true
+        didBringSettingsWindowForward = false
+        shouldReturnToExistingSettingsWindow = NSApp.windows.contains {
+            $0.title == AppBrand.name && $0.isVisible
+        }
+
+        systemSettingsObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification,
+            object: nil,
+            queue: .main
+        ) { notification in
+            let bundleIdentifier = (notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?
+                .bundleIdentifier
+            Task { @MainActor in
+                handleApplicationActivation(bundleIdentifier)
+            }
+        }
+    }
+
+    static func refreshStatusAfterSystemSettings() {
+        refreshSystemStatus()
+        guard shouldRefreshAfterSystemSettings, didActivateSystemSettings else { return }
+        bringExistingSettingsWindowToFront()
+        stopObservingSystemSettings()
+        shouldRefreshAfterSystemSettings = false
+        shouldReturnToExistingSettingsWindow = false
+        didBringSettingsWindowForward = false
+    }
+
+    private static func handleApplicationActivation(_ bundleIdentifier: String?) {
+        guard shouldRefreshAfterSystemSettings, let bundleIdentifier else { return }
+        if bundleIdentifier == systemSettingsBundleIdentifier {
+            didActivateSystemSettings = true
+        } else if didActivateSystemSettings {
+            refreshSystemStatus()
+            bringExistingSettingsWindowToFront()
+            if bundleIdentifier == Bundle.main.bundleIdentifier {
+                stopObservingSystemSettings()
+                shouldRefreshAfterSystemSettings = false
+                shouldReturnToExistingSettingsWindow = false
+                didBringSettingsWindowForward = false
+            }
+        }
+    }
+
+    private static func refreshSystemStatus() {
+        AppSettings.shared.refreshLaunchAtLoginStatus()
+        AppSettings.shared.refreshPrivilegedHelperStatus()
+    }
+
+    private static func stopObservingSystemSettings() {
+        if let systemSettingsObserver {
+            NSWorkspace.shared.notificationCenter.removeObserver(systemSettingsObserver)
+            self.systemSettingsObserver = nil
+        }
+        didActivateSystemSettings = false
+    }
+
+    private static func bringExistingSettingsWindowToFront() {
+        guard shouldReturnToExistingSettingsWindow,
+              !didBringSettingsWindowForward,
+              let window = NSApp.windows.first(where: {
+                  $0.title == AppBrand.name && $0.isVisible
+              })
+        else {
+            return
+        }
+        didBringSettingsWindowForward = true
+        NSApp.activate(ignoringOtherApps: true)
+        window.makeKeyAndOrderFront(nil)
+    }
+
     /// Re-focus Settings only if it is already visible.
     /// Must not open Settings when the user applied a proxy from the tray.
     static func retainSettingsWindow() {
-        let raise: () -> Void = {
-            let visible = NSApp.windows.filter { w in
-                let titleMatch = (w.title == AppBrand.name || w.title.localizedCaseInsensitiveContains("Settings"))
-                return titleMatch && w.isVisible
-            }
-            guard !visible.isEmpty else { return }
-            NSApp.activate(ignoringOtherApps: true)
-            visible.forEach { $0.makeKeyAndOrderFront(nil) }
+        raiseVisibleSettingsWindows()
+        scheduleSettingsWindowRaise(afterNanoseconds: 400_000_000)
+        scheduleSettingsWindowRaise(afterNanoseconds: 1_000_000_000)
+    }
+
+    private static func scheduleSettingsWindowRaise(afterNanoseconds delay: UInt64) {
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: delay)
+            raiseVisibleSettingsWindows()
         }
-        DispatchQueue.main.async(execute: raise)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4, execute: raise)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0, execute: raise)
+    }
+
+    private static func raiseVisibleSettingsWindows() {
+        let visible = NSApp.windows.filter { window in
+            let titleMatch = window.title == AppBrand.name
+                || window.title.localizedCaseInsensitiveContains("Settings")
+            return titleMatch && window.isVisible
+        }
+        guard !visible.isEmpty else { return }
+        NSApp.activate(ignoringOtherApps: true)
+        visible.forEach { $0.makeKeyAndOrderFront(nil) }
     }
 }
 

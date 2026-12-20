@@ -9,8 +9,19 @@ extension Notification.Name {
 /// System Settings scene and the main window share the same UI.
 typealias SettingsView = ContentView
 
+@MainActor
+final class ProxyManagerAppDelegate: NSObject, NSApplicationDelegate {
+    func applicationDidBecomeActive(_ notification: Notification) {
+        AppSettings.shared.refreshLaunchAtLoginStatus()
+        AppSettings.shared.refreshPrivilegedHelperStatus()
+        WindowFocus.refreshStatusAfterSystemSettings()
+    }
+}
+
 @main
 struct ProxyManagerApp: App {
+    @NSApplicationDelegateAdaptor(ProxyManagerAppDelegate.self) private var appDelegate
+
     init() {
         let notificationCenter = UNUserNotificationCenter.current()
         notificationCenter.delegate = AppNotificationDelegate.shared

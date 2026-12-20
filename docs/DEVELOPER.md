@@ -141,14 +141,14 @@ cd platforms/macos
 # Prefer full .app for realistic login item / notifications
 chmod +x build_app.sh
 ./build_app.sh
-open ProxyManagerApp.app
+open /Applications/ProxyManagerApp.app
 
 # Verify universal binary
 lipo -archs ProxyManagerApp.app/Contents/MacOS/ProxyManagerApp
 # expect: arm64 x86_64
 
 # Gatekeeper (first open)
-xattr -cr ProxyManagerApp.app && open ProxyManagerApp.app
+xattr -cr /Applications/ProxyManagerApp.app && open /Applications/ProxyManagerApp.app
 ```
 
 Version resolution (`version.env.sh` / `build_app.sh`):

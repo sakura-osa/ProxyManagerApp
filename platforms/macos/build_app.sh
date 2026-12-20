@@ -19,6 +19,7 @@ DISPLAY_NAME="ProxyManagerApp"
 APP_VERSION="${APP_VERSION:-0.0.0}"
 BUILD_DIR="$ROOT/.build"
 APP_DIR="$ROOT/$BUNDLE_NAME.app"
+INSTALL_APP="/Applications/$BUNDLE_NAME.app"
 CONTENTS="$APP_DIR/Contents"
 MACOS="$CONTENTS/MacOS"
 MACOS_TARGET="apple-macosx13.0"
@@ -227,12 +228,29 @@ codesign --force --sign - --identifier "$HELPER_ID" "$CONTENTS/Library/LaunchSer
 codesign --force --sign - "$APP_DIR"
 codesign --verify --deep --strict "$APP_DIR"
 
+if [[ "${SKIP_INSTALL:-0}" == "1" ]]; then
+    echo "==> Skipping installation to /Applications (SKIP_INSTALL=1)"
+else
+    echo "==> Installing $BUNDLE_NAME.app in /Applications…"
+    if ! sudo -v; then
+        echo "ERROR: administrator authorization is required to install the app in /Applications." >&2
+        exit 1
+    fi
+    sudo /bin/cp -R -f "$APP_DIR" /Applications/
+    sudo /usr/sbin/chown -R root:wheel "$INSTALL_APP"
+    codesign --verify --deep --strict "$INSTALL_APP"
+fi
+
 echo ""
 echo "Done."
-echo "  App bundle : $APP_DIR"
+echo "  Build output: $BUNDLE_NAME.app"
 echo "  Version    : $APP_VERSION"
 echo "  Architectures: $(lipo -archs "$MACOS/$APP_NAME")"
-echo "  Launch with: open \"$APP_DIR\""
-echo ""
-echo "If Gatekeeper blocks it:"
-echo "  xattr -cr \"$APP_DIR\" && open \"$APP_DIR\""
+if [[ "${SKIP_INSTALL:-0}" == "1" ]]; then
+    echo "  Launch with: open \"$BUNDLE_NAME.app\""
+    echo "  Gatekeeper : xattr -cr \"$BUNDLE_NAME.app\""
+else
+    echo "  Installed  : /Applications/$BUNDLE_NAME.app"
+    echo "  Launch with: open \"/Applications/$BUNDLE_NAME.app\""
+    echo "  Gatekeeper : xattr -cr \"/Applications/$BUNDLE_NAME.app\""
+fi

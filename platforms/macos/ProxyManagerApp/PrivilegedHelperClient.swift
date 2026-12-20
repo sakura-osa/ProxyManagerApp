@@ -66,7 +66,9 @@ enum PrivilegedHelperClient {
         return true
     }
 
+    @MainActor
     static func openApprovalSettings() {
+        WindowFocus.prepareForSystemSettings()
         SMAppService.openSystemSettingsLoginItems()
     }
 
