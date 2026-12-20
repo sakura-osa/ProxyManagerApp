@@ -5,7 +5,7 @@ Native macOS 13+ menu-bar app for managing system proxy settings. Part of the un
 
 - Universal app supporting Apple Silicon (arm64) and Intel (x86_64)
 - User-defined Manual and PAC proxy profiles (add, edit, rename, delete), validated before they are saved or applied
-- Initial profiles reproduce the former Mixed, Hosted, Hosted Mac, Paid, and TUN presets
+- Includes Mixed, Hosted, Hosted Mac, Paid, and TUN starter profiles
 - Settings and menu-bar UI use the same profile collection
 - Optional per-profile DNS server; no behavior depends on profile names or PAC filenames
 - Bypass domain editor (saved between launches), live status, DNS leak test, and language settings
@@ -108,7 +108,7 @@ Open **Settings…** from the menu bar, then use the **Proxies** tab.
 Data lives in `~/Library/Application Support/ProxyManagerApp/` (`profiles.json`, `config.json`, `bypass.json`, `state.json`).
 `profiles.json` is the source of truth for configured proxy profiles. The legacy `PROXY_*` and `SERVER_DXP4800`
 values in `config.json` are used to seed built-in profiles only when `profiles.json` does not yet exist.
-Files from the older `ProxySwitcher` folder are imported on first launch.
+Supported settings and credentials from earlier app versions are imported on first launch; source files are left untouched.
 
 ## Updates
 

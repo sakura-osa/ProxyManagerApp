@@ -67,8 +67,7 @@ Runtime data (not in git):
 defaults used only when the built-in profiles are first created; `bypass.json` stores bypass domains and
 `state.json` stores DNS restore/startup state.
 
-Legacy files from `~/Library/Application Support/ProxySwitcher/` and tokens from the old Keychain service are
-migrated on first launch.
+Supported settings and credentials from earlier app versions are migrated on first launch; source files are left untouched.
 
 ---
 

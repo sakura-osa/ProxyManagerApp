@@ -34,7 +34,7 @@ See `shared/schema/profile-config.schema.json`.
 
 ## Config safety (target both platforms)
 
-Ported from Windows ProxyManager v2.2:
+Configuration safety guarantees:
 
 - SchemaVersion + ordered migrators
 - Atomic write + rolling backups
