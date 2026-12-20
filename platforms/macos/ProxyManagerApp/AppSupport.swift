@@ -462,12 +462,6 @@ enum L10n {
             .traditionalChinese: "開機時啟動",
             .japanese: "ログイン時に起動"
         ],
-        "login_item_requires_approval": [
-            .english: "Allow this app in System Settings > General > Login Items & Extensions > Allow in the Background. Return here; the toggle updates automatically.",
-            .simplifiedChinese: "请在“系统设置 > 通用 > 登录项与扩展 > 允许在后台运行”中允许此应用。返回此处后，开关会自动更新。",
-            .traditionalChinese: "請在「系統設定 > 一般 > 登入項目與延伸功能 > 允許在背景執行」中允許此 App。返回此處後，開關會自動更新。",
-            .japanese: "「システム設定 > 一般 > ログイン項目と機能拡張 > バックグラウンドでの実行を許可」でこのアプリを許可してください。戻るとトグルが自動更新されます。"
-        ],
         "auto_update": [
             .english: "Auto-check updates",
             .simplifiedChinese: "自动检查更新",
@@ -1342,10 +1336,10 @@ final class AppSettings: ObservableObject {
 
     // MARK: Login item (macOS 13+)
     @Published var launchAtLoginMessage = ""
-    @Published private(set) var launchAtLoginEnabled = false
+    @Published private(set) var launchAtLoginRegistered = false
 
     var launchAtLogin: Bool {
-        get { launchAtLoginEnabled }
+        get { launchAtLoginRegistered }
         set {
             launchAtLoginMessage = ""
             do {
@@ -1355,14 +1349,9 @@ final class AppSettings: ObservableObject {
                     try SMAppService.mainApp.unregister()
                 }
                 refreshLaunchAtLoginStatus()
-                if SMAppService.mainApp.status == .requiresApproval {
-                    SMAppService.openSystemSettingsLoginItems()
-                }
             } catch {
                 refreshLaunchAtLoginStatus()
-                if SMAppService.mainApp.status == .requiresApproval {
-                    SMAppService.openSystemSettingsLoginItems()
-                } else {
+                if !launchAtLoginRegistered {
                     launchAtLoginMessage = L10n.t("update_login_item_error") + error.localizedDescription
                 }
             }
@@ -1371,12 +1360,9 @@ final class AppSettings: ObservableObject {
 
     func refreshLaunchAtLoginStatus() {
         let status = SMAppService.mainApp.status
-        launchAtLoginEnabled = status == .enabled
-        if status == .enabled {
-            launchAtLoginMessage = ""
-        } else if status == .requiresApproval {
-            launchAtLoginMessage = L10n.t("login_item_requires_approval")
-        } else if launchAtLoginMessage == L10n.t("login_item_requires_approval") {
+        // Requires approval is still a successfully registered login item; helper approval is separate.
+        launchAtLoginRegistered = status == .enabled || status == .requiresApproval
+        if launchAtLoginRegistered {
             launchAtLoginMessage = ""
         }
     }
