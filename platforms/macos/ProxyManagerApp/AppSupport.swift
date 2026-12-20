@@ -1648,23 +1648,15 @@ final class AppSettings: ObservableObject {
 
 @MainActor
 enum WindowFocus {
-    private static var shouldRestoreMainWindow = false
+    private static var shouldRefreshAfterSystemSettings = false
     private static var didActivateSystemSettings = false
-    private static var openMainWindow: (() -> Void)?
     private static var systemSettingsObserver: NSObjectProtocol?
 
     private static let systemSettingsBundleIdentifier = "com.apple.systempreferences"
 
-    static func registerMainWindowOpener(_ opener: @escaping () -> Void) {
-        openMainWindow = opener
-    }
-
     static func prepareForSystemSettings() {
         stopObservingSystemSettings()
-        shouldRestoreMainWindow = NSApp.windows.contains {
-            $0.title == AppBrand.name && $0.isVisible
-        }
-        guard shouldRestoreMainWindow else { return }
+        shouldRefreshAfterSystemSettings = true
 
         systemSettingsObserver = NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didActivateApplicationNotification,
@@ -1679,38 +1671,27 @@ enum WindowFocus {
         }
     }
 
-    static func restoreMainWindowAfterSystemSettings() {
-        guard shouldRestoreMainWindow else { return }
-        shouldRestoreMainWindow = false
-        stopObservingSystemSettings()
-        AppSettings.shared.refreshLaunchAtLoginStatus()
-        AppSettings.shared.refreshPrivilegedHelperStatus()
-        if let openMainWindow {
-            openMainWindow()
-        }
-        bringMainWindowToFront()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
-            bringMainWindowToFront()
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
-            bringMainWindowToFront()
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
-            NotificationCenter.default.post(
-                name: .openSettingsTab,
-                object: nil,
-                userInfo: ["tab": "general"]
-            )
-        }
+    static func refreshStatusAfterSystemSettings() {
+        guard shouldRefreshAfterSystemSettings, didActivateSystemSettings else { return }
+        refreshSystemStatus()
     }
 
     private static func handleApplicationActivation(_ bundleIdentifier: String?) {
-        guard shouldRestoreMainWindow, let bundleIdentifier else { return }
+        guard shouldRefreshAfterSystemSettings, let bundleIdentifier else { return }
         if bundleIdentifier == systemSettingsBundleIdentifier {
             didActivateSystemSettings = true
         } else if didActivateSystemSettings {
-            restoreMainWindowAfterSystemSettings()
+            refreshSystemStatus()
+            if bundleIdentifier == Bundle.main.bundleIdentifier {
+                stopObservingSystemSettings()
+                shouldRefreshAfterSystemSettings = false
+            }
         }
+    }
+
+    private static func refreshSystemStatus() {
+        AppSettings.shared.refreshLaunchAtLoginStatus()
+        AppSettings.shared.refreshPrivilegedHelperStatus()
     }
 
     private static func stopObservingSystemSettings() {
@@ -1719,13 +1700,6 @@ enum WindowFocus {
             self.systemSettingsObserver = nil
         }
         didActivateSystemSettings = false
-    }
-
-    private static func bringMainWindowToFront() {
-        NSApp.activate(ignoringOtherApps: true)
-        guard let window = NSApp.windows.first(where: { $0.title == AppBrand.name }) else { return }
-        window.collectionBehavior.insert(.moveToActiveSpace)
-        window.makeKeyAndOrderFront(nil)
     }
 
     /// Re-focus Settings only if it is already visible.

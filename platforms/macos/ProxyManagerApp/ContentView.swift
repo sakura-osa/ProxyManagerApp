@@ -3,7 +3,6 @@ import AppKit
 
 struct ContentView: View {
     @EnvironmentObject var manager: ProxyManager
-    @Environment(\.openWindow) private var openWindow
     @ObservedObject private var settings = AppSettings.shared
     @State private var selectedTab: String = "proxies"
 
@@ -36,9 +35,6 @@ struct ContentView: View {
         .frame(minWidth: 540, idealWidth: 620, minHeight: 520, idealHeight: 680)
         .environmentObject(manager)
         .onAppear {
-            WindowFocus.registerMainWindowOpener {
-                openWindow(id: "main")
-            }
             NSApp.activate(ignoringOtherApps: true)
             let pref = settings.defaultTab
             if Self.tabOrder.contains(pref) {

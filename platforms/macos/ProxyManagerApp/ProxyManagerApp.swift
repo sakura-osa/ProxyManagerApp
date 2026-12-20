@@ -14,7 +14,7 @@ final class ProxyManagerAppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidBecomeActive(_ notification: Notification) {
         AppSettings.shared.refreshLaunchAtLoginStatus()
         AppSettings.shared.refreshPrivilegedHelperStatus()
-        WindowFocus.restoreMainWindowAfterSystemSettings()
+        WindowFocus.refreshStatusAfterSystemSettings()
     }
 }
 
