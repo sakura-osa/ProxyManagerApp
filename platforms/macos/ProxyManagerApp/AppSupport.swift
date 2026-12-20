@@ -66,11 +66,95 @@ enum L10n {
             .traditionalChinese: "無法套用代理設定。",
             .japanese: "プロキシ設定を適用できませんでした。"
         ],
-        "proxy_error_cancelled": [
-            .english: "Administrator authorization was cancelled. Nothing was changed.",
-            .simplifiedChinese: "已取消管理员授权，未做任何更改。",
-            .traditionalChinese: "已取消管理員授權，未做任何變更。",
-            .japanese: "管理者承認がキャンセルされました。変更はありません。"
+        "proxy_verified": [
+            .english: "Proxy settings applied and verified.",
+            .simplifiedChinese: "代理设置已应用并验证。",
+            .traditionalChinese: "代理設定已套用並驗證。",
+            .japanese: "プロキシ設定を適用し、確認しました。"
+        ],
+        "proxy_disable_verified": [
+            .english: "Proxy settings are off and restored settings were verified.",
+            .simplifiedChinese: "代理设置已关闭，恢复的设置已验证。",
+            .traditionalChinese: "代理設定已關閉，還原的設定已驗證。",
+            .japanese: "プロキシ設定をオフにし、復元された設定を確認しました。"
+        ],
+        "proxy_change_in_progress": [
+            .english: "Applying proxy settings and checking the result…",
+            .simplifiedChinese: "正在应用代理设置并检查结果…",
+            .traditionalChinese: "正在套用代理設定並檢查結果…",
+            .japanese: "プロキシ設定を適用して結果を確認しています…"
+        ],
+        "privileged_helper_title": [
+            .english: "Privileged Helper",
+            .simplifiedChinese: "特权辅助工具",
+            .traditionalChinese: "特權輔助工具",
+            .japanese: "特権ヘルパー"
+        ],
+        "privileged_helper_description": [
+            .english: "Register the helper once, then proxy and DNS changes run without a password prompt. Keep the app in the root-owned /Applications folder and approve it in Login Items & Extensions if macOS asks.",
+            .simplifiedChinese: "注册一次辅助工具后，切换代理和 DNS 时不再要求输入密码。请将应用放在 root 所有的 /Applications 文件夹中，并按 macOS 提示在“登录项与扩展”中批准。",
+            .traditionalChinese: "註冊一次輔助工具後，切換代理和 DNS 時不再要求輸入密碼。請將 App 放在 root 擁有的 /Applications 資料夾中，並依 macOS 提示在「登入項目與延伸功能」中批准。",
+            .japanese: "ヘルパーを一度登録すると、プロキシと DNS の変更時にパスワードを求められません。アプリを root 所有の /Applications に置き、macOS の指示に従ってログイン項目と機能拡張で承認してください。"
+        ],
+        "privileged_helper_register": [
+            .english: "Register Helper",
+            .simplifiedChinese: "注册辅助工具",
+            .traditionalChinese: "註冊輔助工具",
+            .japanese: "ヘルパーを登録"
+        ],
+        "privileged_helper_registering": [
+            .english: "Registering…",
+            .simplifiedChinese: "正在注册…",
+            .traditionalChinese: "正在註冊…",
+            .japanese: "登録中…"
+        ],
+        "privileged_helper_open_settings": [
+            .english: "Open Login Items Settings",
+            .simplifiedChinese: "打开“登录项”设置",
+            .traditionalChinese: "開啟「登入項目」設定",
+            .japanese: "ログイン項目の設定を開く"
+        ],
+        "privileged_helper_not_installed": [
+            .english: "Not registered. Register the helper here before changing proxies.",
+            .simplifiedChinese: "尚未注册。请先在此注册辅助工具，再切换代理。",
+            .traditionalChinese: "尚未註冊。請先在此註冊輔助工具，再切換代理。",
+            .japanese: "未登録です。プロキシを変更する前に、ここでヘルパーを登録してください。"
+        ],
+        "privileged_helper_approval_required": [
+            .english: "Approval required. Open Login Items Settings and allow the helper.",
+            .simplifiedChinese: "需要批准。请打开“登录项”设置并允许辅助工具。",
+            .traditionalChinese: "需要批准。請開啟「登入項目」設定並允許輔助工具。",
+            .japanese: "承認が必要です。「ログイン項目」の設定でヘルパーを許可してください。"
+        ],
+        "privileged_helper_approval_instructions": [
+            .english: "In System Settings > General > Login Items & Extensions, enable ProxyManagerApp under Allow in the Background. Return here; the status will update.",
+            .simplifiedChinese: "请在“系统设置 > 通用 > 登录项与扩展”中，在“允许在后台运行”下启用 ProxyManagerApp。然后返回此处，状态会更新。",
+            .traditionalChinese: "請在「系統設定 > 一般 > 登入項目與延伸功能」中，於「允許在背景執行」下啟用 ProxyManagerApp。然後返回此處，狀態會更新。",
+            .japanese: "「システム設定 > 一般 > ログイン項目と機能拡張」の「バックグラウンドでの実行を許可」で ProxyManagerApp を有効にしてください。戻ると状態が更新されます。"
+        ],
+        "privileged_helper_ready": [
+            .english: "Registered and running. Proxy and DNS changes will not prompt for your password.",
+            .simplifiedChinese: "已注册并运行。切换代理和 DNS 时不会要求输入密码。",
+            .traditionalChinese: "已註冊並執行。切換代理和 DNS 時不會要求輸入密碼。",
+            .japanese: "登録済み・実行中です。プロキシと DNS の変更時にパスワードは求められません。"
+        ],
+        "privileged_helper_unavailable": [
+            .english: "Helper service is unavailable in this app build.",
+            .simplifiedChinese: "此应用版本中无法使用辅助工具服务。",
+            .traditionalChinese: "此 App 版本中無法使用輔助工具服務。",
+            .japanese: "このアプリビルドではヘルパーサービスを利用できません。"
+        ],
+        "privileged_helper_install_location": [
+            .english: "Close the app, then run `sudo chown -R root:wheel /Applications/ProxyManagerApp.app` in Terminal. Reopen the app and register the helper.",
+            .simplifiedChinese: "请先退出应用，然后在终端运行 `sudo chown -R root:wheel /Applications/ProxyManagerApp.app`。重新打开应用并注册辅助工具。",
+            .traditionalChinese: "請先結束 App，然後在終端機執行 `sudo chown -R root:wheel /Applications/ProxyManagerApp.app`。重新開啟 App 並註冊輔助工具。",
+            .japanese: "アプリを終了し、ターミナルで `sudo chown -R root:wheel /Applications/ProxyManagerApp.app` を実行してください。その後アプリを開き直してヘルパーを登録してください。"
+        ],
+        "privileged_helper_registration_failed": [
+            .english: "macOS could not register the privileged helper. Keep the app in /Applications and check Login Items & Extensions approval.",
+            .simplifiedChinese: "macOS 无法注册特权辅助工具。请将应用放在 /Applications 中，并检查“登录项与扩展”中的批准状态。",
+            .traditionalChinese: "macOS 無法註冊特權輔助工具。請將 App 放在 /Applications 中，並檢查「登入項目與延伸功能」中的批准狀態。",
+            .japanese: "macOS が特権ヘルパーを登録できませんでした。アプリを /Applications に置き、ログイン項目と機能拡張の承認状態を確認してください。"
         ],
         "status_dns_automatic": [
             .english: "(automatic)",

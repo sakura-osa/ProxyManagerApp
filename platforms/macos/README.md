@@ -5,7 +5,7 @@ Native macOS 13+ menu-bar app for managing system proxy settings. Part of the un
 
 - Universal app supporting Apple Silicon (arm64) and Intel (x86_64)
 - User-defined Manual and PAC proxy profiles (add, edit, rename, delete), validated before they are saved or applied
-- Initial profiles reproduce the former Mixed, Hosted, Hosted Mac, Paid, and TUN presets
+- Includes Mixed, Hosted, Hosted Mac, Paid, and TUN starter profiles
 - Settings and menu-bar UI use the same profile collection
 - Optional per-profile DNS server; no behavior depends on profile names or PAC filenames
 - Bypass domain editor (saved between launches), live status, DNS leak test, and language settings
@@ -65,7 +65,9 @@ The status refreshes whenever the menu opens, so there is no separate refresh it
 re-enables the profile applied last (the Windows double-click toggle).
 
 DNS: before a profile changes DNS for the first time, the original servers (or "automatic") are recorded; **Off** restores
-exactly that. If the administrator prompt is cancelled, nothing is changed and the app says so.
+exactly that. Register and approve the privileged helper in General before changing proxy or DNS settings.
+Switching a profile runs in the background. The app verifies the resulting system proxy settings before confirming success;
+if the applied state does not match, it reports an error and refreshes the Status view.
 
 ## Icons
 
@@ -106,7 +108,7 @@ Open **Settings…** from the menu bar, then use the **Proxies** tab.
 Data lives in `~/Library/Application Support/ProxyManagerApp/` (`profiles.json`, `config.json`, `bypass.json`, `state.json`).
 `profiles.json` is the source of truth for configured proxy profiles. The legacy `PROXY_*` and `SERVER_DXP4800`
 values in `config.json` are used to seed built-in profiles only when `profiles.json` does not yet exist.
-Files from the older `ProxySwitcher` folder are imported on first launch.
+Supported settings and credentials from earlier app versions are imported on first launch; source files are left untouched.
 
 ## Updates
 
@@ -124,7 +126,14 @@ Releases are produced by the repository-level workflow; see [`../../docs/RELEASE
 
 ## Privileges
 
-Changing system proxy settings requires an administrator password (once per action; commands are batched).
+Changing system proxy and DNS settings uses a root LaunchDaemon. In **Settings > General > Privileged Helper**, register
+the helper once. Then open **System Settings > General > Login Items & Extensions** and enable **ProxyManagerApp** under
+**Allow in the Background**. Return to the app and confirm its helper status says **Registered and running**. After it is
+enabled, proxy switches and DNS changes do not prompt for a password. The helper accepts only validated
+`networksetup` operations from this app; it does not execute arbitrary shell commands. Keep the app in the root-owned
+`/Applications` folder so the system daemon can access it before login and verify the app's installation.
+If Finder copied the bundle with your account as its owner, quit the app and run
+`sudo chown -R root:wheel /Applications/ProxyManagerApp.app`, then reopen it and register the helper.
 
 ## License
 

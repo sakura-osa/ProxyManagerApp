@@ -16,7 +16,7 @@
 ├──────────────────────────┬──────────────────────────────┤
 │ platforms/windows        │ platforms/macos              │
 │ .NET 10 WinForms tray    │ SwiftUI MenuBarExtra         │
-│ Registry + WinHTTP       │ networksetup + osascript     │
+│ Registry + WinHTTP       │ networksetup + privileged XPC │
 │ DPAPI token              │ Keychain token               │
 │ Floating bar (optional)  │ DNS leak tab                 │
 └──────────────────────────┴──────────────────────────────┘
@@ -34,7 +34,7 @@ See `shared/schema/profile-config.schema.json`.
 
 ## Config safety (target both platforms)
 
-Ported from Windows ProxyManager v2.2:
+Configuration safety guarantees:
 
 - SchemaVersion + ordered migrators
 - Atomic write + rolling backups

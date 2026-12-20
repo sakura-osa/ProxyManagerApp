@@ -11,7 +11,7 @@ Related docs:
 | [ARCHITECTURE.md](./ARCHITECTURE.md) | Monorepo layout, shared profile model |
 | [VERSIONING.md](./VERSIONING.md) | Single product version (`VERSION` + tags) |
 | [RELEASE.md](./RELEASE.md) | Short release checklist |
-| [MIGRATION.md](./MIGRATION.md) | Legacy repos → this monorepo |
+| [MIGRATION.md](./MIGRATION.md) | Configuration and upgrade compatibility |
 
 ---
 
@@ -31,9 +31,8 @@ ProxyManagerApp/
 │   ├── schema/profile-config.schema.json
 │   └── scripts/
 │       ├── bump-version.sh
-│       └── import-platforms.sh
 ├── platforms/
-│   ├── windows/                    # .NET 10 WinForms tray (from ProxyManager)
+│   ├── windows/                    # .NET 10 WinForms tray app
 │   │   ├── Directory.Build.props   # reads ../../VERSION
 │   │   ├── ProxyManager.sln
 │   │   ├── ProxyManagerApp/

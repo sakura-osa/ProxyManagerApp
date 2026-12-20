@@ -13,6 +13,8 @@ APP_NAME="ProxyManagerApp"
 SOURCE_TARGET="ProxyManagerApp"
 BUNDLE_NAME="ProxyManagerApp"
 BUNDLE_ID="com.sakura-osa.ProxyManagerApp"   # must match ReleaseContract.bundleId (checked by shared/scripts/check_release.py)
+HELPER_NAME="ProxyManagerPrivilegedHelper"
+HELPER_ID="com.sakura-osa.ProxyManagerApp.PrivilegedHelper"
 DISPLAY_NAME="ProxyManagerApp"
 APP_VERSION="${APP_VERSION:-0.0.0}"
 BUILD_DIR="$ROOT/.build"
@@ -50,43 +52,55 @@ echo "==> Building release binaries for arm64 and x86_64…"
 cd "$ROOT"
 
 build_arch() {
-    local arch="$1"
+    local product="$1"
+    local arch="$2"
     local triple="${arch}-${MACOS_TARGET}"
     local scratch_path="$BUILD_DIR/$arch"
     local bin_path
 
-    echo "==> Building $arch ($triple)…" >&2
-    bin_path=$(swift build -c release --product "$APP_NAME" --triple "$triple" --scratch-path "$scratch_path" --show-bin-path)
+    echo "==> Building $product $arch ($triple)…" >&2
+    bin_path=$(swift build -c release --product "$product" --triple "$triple" --scratch-path "$scratch_path" --show-bin-path)
 
     # Do not rely on set -e inside command substitution: Bash suppresses errexit
     # when this function is invoked through $(...), so propagate build failures explicitly.
-    if ! swift build -c release --product "$APP_NAME" --triple "$triple" --scratch-path "$scratch_path" >&2; then
-        echo "ERROR: $arch build failed; refusing to package stale or incomplete binaries." >&2
+    if ! swift build -c release --product "$product" --triple "$triple" --scratch-path "$scratch_path" >&2; then
+        echo "ERROR: $product $arch build failed; refusing to package stale or incomplete binaries." >&2
         return 1
     fi
 
-    if [[ ! -x "$bin_path/$APP_NAME" ]]; then
-        echo "ERROR: expected $arch binary not found: $bin_path/$APP_NAME" >&2
+    if [[ ! -x "$bin_path/$product" ]]; then
+        echo "ERROR: expected $product $arch binary not found: $bin_path/$product" >&2
         return 1
     fi
 
-    printf '%s\n' "$bin_path/$APP_NAME"
+    printf '%s\n' "$bin_path/$product"
 }
 
-ARM64_BINARY=$(build_arch arm64)
-X86_64_BINARY=$(build_arch x86_64)
+ARM64_BINARY=$(build_arch "$APP_NAME" arm64)
+X86_64_BINARY=$(build_arch "$APP_NAME" x86_64)
+HELPER_ARM64_BINARY=$(build_arch "$HELPER_NAME" arm64)
+HELPER_X86_64_BINARY=$(build_arch "$HELPER_NAME" x86_64)
 
-echo "==> Creating universal binary…"
+echo "==> Creating universal app and helper binaries…"
 # Start from a clean bundle so stale files (and the legacy ProxySwitcher.app) never leak into a release.
 rm -rf "$APP_DIR" "$ROOT/ProxySwitcher.app"
-mkdir -p "$MACOS"
+mkdir -p "$MACOS" "$CONTENTS/Library/LaunchServices" "$CONTENTS/Library/LaunchDaemons"
 lipo -create "$ARM64_BINARY" "$X86_64_BINARY" -output "$MACOS/$APP_NAME"
 chmod +x "$MACOS/$APP_NAME"
+lipo -create "$HELPER_ARM64_BINARY" "$HELPER_X86_64_BINARY" -output "$CONTENTS/Library/LaunchServices/$HELPER_NAME"
+chmod +x "$CONTENTS/Library/LaunchServices/$HELPER_NAME"
+cp "$ROOT/PrivilegedHelper/$HELPER_ID.plist" "$CONTENTS/Library/LaunchDaemons/$HELPER_ID.plist"
 
 ARCHS=$(lipo -archs "$MACOS/$APP_NAME")
 echo "    architectures: $ARCHS"
 if [[ "$ARCHS" != *arm64* || "$ARCHS" != *x86_64* ]]; then
     echo "ERROR: universal binary is missing a required architecture: $ARCHS" >&2
+    exit 1
+fi
+HELPER_ARCHS=$(lipo -archs "$CONTENTS/Library/LaunchServices/$HELPER_NAME")
+echo "    helper architectures: $HELPER_ARCHS"
+if [[ "$HELPER_ARCHS" != *arm64* || "$HELPER_ARCHS" != *x86_64* ]]; then
+    echo "ERROR: universal helper is missing a required architecture: $HELPER_ARCHS" >&2
     exit 1
 fi
 
@@ -164,6 +178,17 @@ verify_bundle_icons() {
         echo "ERROR: missing release notes in bundle: ${RESOURCES_DST#"$APP_DIR"/}/CHANGELOG.md" >&2
         missing=1
     fi
+    if [[ ! -x "$CONTENTS/Library/LaunchServices/$HELPER_NAME" ]]; then
+        echo "ERROR: privileged helper is missing or not executable." >&2
+        missing=1
+    fi
+    if [[ ! -s "$CONTENTS/Library/LaunchDaemons/$HELPER_ID.plist" ]]; then
+        echo "ERROR: privileged helper launch daemon plist is missing." >&2
+        missing=1
+    elif [[ "$(/usr/libexec/PlistBuddy -c 'Print :Label' "$CONTENTS/Library/LaunchDaemons/$HELPER_ID.plist" 2>/dev/null || true)" != "$HELPER_ID" ]]; then
+        echo "ERROR: privileged helper launch daemon label does not match $HELPER_ID." >&2
+        missing=1
+    fi
     local plist_icon
     plist_icon="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIconFile' "$CONTENTS/Info.plist" 2>/dev/null || true)"
     if [[ "$plist_icon" != "AppIcon" ]]; then
@@ -198,7 +223,9 @@ fi
 echo "    icons and release notes verified"
 
 echo "==> Ad-hoc codesign…"
-codesign --force --deep --sign - "$APP_DIR" 2>/dev/null || true
+codesign --force --sign - --identifier "$HELPER_ID" "$CONTENTS/Library/LaunchServices/$HELPER_NAME"
+codesign --force --sign - "$APP_DIR"
+codesign --verify --deep --strict "$APP_DIR"
 
 echo ""
 echo "Done."

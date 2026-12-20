@@ -28,6 +28,8 @@ final class ProxyManager: ObservableObject {
     @Published var statusLines: [String] = [L10n.t("status_loading")]
     @Published var isBusy = false
     @Published var lastMessage = ""
+    @Published var proxyChangeMessage = ""
+    @Published var proxyChangeFailed = false
     private var statusGeneration = 0
     @Published var bypassDomains: [String] = ProxyManager.defaultBypassDomains {
         didSet { saveBypass() }
@@ -230,123 +232,61 @@ final class ProxyManager: ObservableObject {
             notify(L10n.t("error"), "\(localizedName(for: profile)): \(problem)")
             return
         }
-        let applied: Bool
+        let request: ProxyChangeRequest
         switch profile.kind {
         case .manual:
-            applied = setHTTPProxy(profile.endpoint, dnsIP: profile.dnsServer.isEmpty ? nil : profile.dnsServer)
+            request = .manual(profile.endpoint, dnsIP: profile.dnsServer.isEmpty ? nil : profile.dnsServer)
         case .pac:
-            applied = setAutoProxy(profile.endpoint, dnsIP: profile.dnsServer.isEmpty ? nil : profile.dnsServer)
+            request = .pac(profile.endpoint, dnsIP: profile.dnsServer.isEmpty ? nil : profile.dnsServer)
         }
-        // A cancelled or failed apply must not become the last profile (Enable row, floating pill, icon folder).
-        if applied {
-            UserDefaults.standard.set(profile.id, forKey: "lastAppliedProfileId")
-        }
+        startProxyChange(request, appliedProfileID: profile.id)
     }
 
     func activeServices() -> [String] {
         NetworkSetup.activeServices()
     }
 
-    @discardableResult
-    private func run(_ launchPath: String, _ args: [String]) -> String {
-        NetworkSetup.run(launchPath, args)
-    }
+    private func startProxyChange(_ request: ProxyChangeRequest, appliedProfileID: String? = nil) {
+        guard !isBusy else { return }
+        isBusy = true
+        proxyChangeFailed = false
+        proxyChangeMessage = L10n.t("proxy_change_in_progress")
+        Task { [weak self] in
+            guard let self else { return }
+            let bypassDomains = self.bypassDomains
+            let result = await Task.detached(priority: .userInitiated) {
+                ProxyChangeExecutor.execute(request, bypassDomains: bypassDomains)
+            }.value
+            self.statusGeneration += 1
+            self.applyStatus(result.snapshots)
+            self.isBusy = false
 
-    private func shellEscape(_ s: String) -> String {
-        s.replacingOccurrences(of: "\\", with: "\\\\")
-            .replacingOccurrences(of: "\"", with: "\\\"")
-            .replacingOccurrences(of: "$", with: "\\$")
-            .replacingOccurrences(of: "`", with: "\\`")
-    }
+            if let error = result.error {
+                self.proxyChangeFailed = true
+                self.proxyChangeMessage = "\(L10n.t("proxy_error_apply_failed")) \(error)"
+                AppLog.error("Proxy change failed verification: \(error)")
+                self.notify(
+                    L10n.t("error"),
+                    "\(L10n.t("proxy_error_apply_failed"))\n\(error)"
+                )
+                return
+            }
 
-    /// Runs a shell script with administrator rights. Returns nil on success, otherwise the error text
-    /// (osascript reports "User canceled. (-128)" when the authorization prompt is dismissed).
-    private func runElevatedScript(_ script: String) -> String? {
-        let process = Process()
-        let pipe = Pipe()
-        process.standardOutput = pipe
-        process.standardError = pipe
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
-        let escaped = script
-            .replacingOccurrences(of: "\\", with: "\\\\")
-            .replacingOccurrences(of: "\"", with: "\\\"")
-        process.arguments = ["-e", "do shell script \"\(escaped)\" with administrator privileges"]
-        do {
-            try process.run()
-            process.waitUntilExit()
-        } catch {
-            return error.localizedDescription
+            if let appliedProfileID {
+                UserDefaults.standard.set(appliedProfileID, forKey: "lastAppliedProfileId")
+            }
+            self.proxyChangeMessage = request.successMessage
+            switch request {
+            case .manual(let endpoint, _):
+                self.notify(L10n.t("proxy_switched"), "\(L10n.t("proxy_verified"))\n\(endpoint)")
+            case .pac(let url, _):
+                self.notify(L10n.t("proxy_switched"), "\(L10n.t("proxy_verified"))\n\(url)")
+            case .disableAll:
+                self.notify(L10n.t("proxy_cleared"), L10n.t("proxy_disable_verified"))
+            case .disableManual, .disableAuto, .setBypass:
+                self.notify(L10n.t("proxy_switched"), L10n.t("proxy_verified"))
+            }
         }
-        let data = pipe.fileHandleForReading.readDataToEndOfFile()
-        WindowFocus.retainSettingsWindow()
-        guard process.terminationStatus == 0 else {
-            let output = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            return output.isEmpty ? "osascript exited with status \(process.terminationStatus)." : output
-        }
-        return nil
-    }
-
-    /// Runs the commands as one `&&` chain: the first failing command stops the rest and is reported, so an
-    /// early failure can no longer hide behind a later command that succeeded. On failure the user is told
-    /// (cancelling the prompt gets its own short message) and the status is re-read, because part of the
-    /// change may have been applied. Returns false so callers never announce a switch that did not happen.
-    private func runElevatedCommands(_ commands: [String]) -> Bool {
-        guard let error = runElevatedScript(commands.joined(separator: " && ")) else {
-            return true
-        }
-        let detail = error.trimmingCharacters(in: .whitespacesAndNewlines)
-        AppLog.error("Proxy change failed: \(detail)")
-        if detail.contains("(-128)") {   // errAEUserCanceled: the authorization prompt was dismissed
-            notify(L10n.t("error"), L10n.t("proxy_error_cancelled"))
-        } else {
-            notify(
-                L10n.t("error"),
-                detail.isEmpty ? L10n.t("proxy_error_apply_failed") : "\(L10n.t("proxy_error_apply_failed"))\n\(detail)"
-            )
-        }
-        Task { await refreshStatus() }
-        return false
-    }
-
-    // MARK: DNS backup / restore (same contract as the Windows DnsManager)
-    //
-    // Before this app changes the DNS of a service for the first time, the original servers are recorded
-    // (an empty list means "automatic"). Turning the proxy off puts exactly that back. Nothing is restored
-    // that this app did not change, and no address is hardcoded.
-
-    private func backupDNSIfNeeded(for services: [String]) {
-        var state = ConfigStore.loadState()
-        var backup = state.dnsBackup ?? [:]
-        var changed = false
-        for service in services where backup[service] == nil {
-            backup[service] = NetworkSetup.dnsServers(for: service)
-            changed = true
-        }
-        if changed {
-            state.dnsBackup = backup
-            ConfigStore.saveState(state)   // on disk before any change is made
-        }
-    }
-
-    private func restoreDNSCommands(for services: [String]) -> [String] {
-        let backup = ConfigStore.loadState().dnsBackup ?? [:]
-        return services.compactMap { service -> String? in
-            guard let original = backup[service] else { return nil }
-            let svc = shellEscape(service)
-            let servers = original.isEmpty
-                ? "Empty"
-                : original.map { server -> String in "\"" + shellEscape(server) + "\"" }.joined(separator: " ")
-            return "/usr/sbin/networksetup -setdnsservers \"" + svc + "\" " + servers
-        }
-    }
-
-    /// Forget the recorded originals once they have been restored.
-    private func clearDNSBackup(for services: [String]) {
-        var state = ConfigStore.loadState()
-        guard var backup = state.dnsBackup else { return }
-        for service in services { backup.removeValue(forKey: service) }
-        state.dnsBackup = backup.isEmpty ? nil : backup
-        ConfigStore.saveState(state)
     }
 
     private func notify(_ title: String, _ message: String) {
@@ -359,186 +299,40 @@ final class ProxyManager: ObservableObject {
         UNUserNotificationCenter.current().add(req)
     }
 
-    private func bypassCommands(for services: [String]) -> [String] {
-        let domains = bypassDomains
-            .filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
-            .map { shellEscape($0) }
-        guard !domains.isEmpty else { return [] }
-        return services.map { service in
-            let svc = shellEscape(service)
-            return "/usr/sbin/networksetup -setproxybypassdomains \"\(svc)\" \(domains.map { "\"\($0)\"" }.joined(separator: " "))"
-        }
-    }
-
-    private func unsetManualCommands(for services: [String]) -> [String] {
-        services.flatMap { service -> [String] in
-            let svc = shellEscape(service)
-            return [
-                "/usr/sbin/networksetup -setwebproxystate \"\(svc)\" off",
-                "/usr/sbin/networksetup -setsecurewebproxystate \"\(svc)\" off",
-                "/usr/sbin/networksetup -setsocksfirewallproxystate \"\(svc)\" off"
-            ]
-        }
-    }
-
-    private func unsetAutoCommands(for services: [String]) -> [String] {
-        services.flatMap { service -> [String] in
-            let svc = shellEscape(service)
-            return [
-                "/usr/sbin/networksetup -setautoproxystate \"\(svc)\" off",
-                "/usr/sbin/networksetup -setproxyautodiscovery \"\(svc)\" off"
-            ]
-        }
-    }
-
-    private func setDNSCommands(for services: [String], ip: String) -> [String] {
-        let ipEsc = shellEscape(ip)
-        return services.map { service in
-            let svc = shellEscape(service)
-            return "/usr/sbin/networksetup -setdnsservers \"\(svc)\" \"\(ipEsc)\""
-        }
-    }
-
     /// `dnsIP` is the profile's DNS server; when nil the proxy host doubles as DNS (legacy macOS behavior).
-    @discardableResult
-    func setHTTPProxy(_ hostPort: String, dnsIP: String? = nil) -> Bool {
-        guard ProfileValidator.isHostPort(hostPort), let colon = hostPort.lastIndex(of: ":") else {
+    func setHTTPProxy(_ hostPort: String, dnsIP: String? = nil) {
+        guard ProfileValidator.isHostPort(hostPort) else {
             notify(L10n.t("error"), L10n.t("proxy_error_invalid_address"))
-            return false
+            return
         }
-        let host = String(hostPort[..<colon]).trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
-        let port = String(hostPort[hostPort.index(after: colon)...])
-        isBusy = true
-        defer { isBusy = false }
-        let services = activeServices()
-        guard !services.isEmpty else {
-            notify(L10n.t("error"), L10n.t("proxy_error_no_services"))
-            return false
-        }
-        let hostEsc = shellEscape(host)
-        let portEsc = shellEscape(port)
-        var cmds: [String] = []
-        cmds += bypassCommands(for: services)
-        cmds += unsetAutoCommands(for: services)
-        for service in services {
-            let svc = shellEscape(service)
-            cmds += [
-                "/usr/sbin/networksetup -setwebproxy \"\(svc)\" \"\(hostEsc)\" \"\(portEsc)\"",
-                "/usr/sbin/networksetup -setwebproxystate \"\(svc)\" on",
-                "/usr/sbin/networksetup -setsecurewebproxy \"\(svc)\" \"\(hostEsc)\" \"\(portEsc)\"",
-                "/usr/sbin/networksetup -setsecurewebproxystate \"\(svc)\" on",
-                "/usr/sbin/networksetup -setsocksfirewallproxy \"\(svc)\" \"\(hostEsc)\" \"\(portEsc)\"",
-                "/usr/sbin/networksetup -setsocksfirewallproxystate \"\(svc)\" on"
-            ]
-        }
-        backupDNSIfNeeded(for: services)
-        cmds += setDNSCommands(for: services, ip: dnsIP ?? host)
-        guard runElevatedCommands(cmds) else { return false }
-        AppLog.info("Enabled manual proxy on \(services.count) network service(s)")
-        let hp = "\(host):\(port)"
-        if let profile = profiles.first(where: { $0.kind == .manual && $0.endpoint == hp }) {
-            activePreset = profile.id
-            activeSummary = "\(localizedName(for: profile)) (\(L10n.t("type_manual")))"
-        } else {
-            activePreset = "manual_custom"
-            activeSummary = "\(L10n.t("type_manual")) \(hp)"
-        }
-        notify(L10n.t("proxy_switched"), "HTTP/HTTPS/SOCKS → \(host):\(port)")
-        Task { await refreshStatus() }
-        return true
+        startProxyChange(.manual(hostPort, dnsIP: dnsIP))
     }
 
-    @discardableResult
-    func setAutoProxy(_ pacURL: String, dnsIP: String? = nil) -> Bool {
+    func setAutoProxy(_ pacURL: String, dnsIP: String? = nil) {
         guard !pacURL.isEmpty else {
             notify(L10n.t("error"), L10n.t("proxy_error_empty_pac"))
-            return false
+            return
         }
-        isBusy = true
-        defer { isBusy = false }
-        let services = activeServices()
-        guard !services.isEmpty else {
-            notify(L10n.t("error"), L10n.t("proxy_error_no_services"))
-            return false
-        }
-        let pacEsc = shellEscape(pacURL)
-        var cmds: [String] = []
-        cmds += bypassCommands(for: services)
-        cmds += unsetManualCommands(for: services)
-        for service in services {
-            let svc = shellEscape(service)
-            cmds += [
-                "/usr/sbin/networksetup -setautoproxyurl \"\(svc)\" \"\(pacEsc)\"",
-                "/usr/sbin/networksetup -setautoproxystate \"\(svc)\" on"
-            ]
-        }
-        if let dns = dnsIP {
-            backupDNSIfNeeded(for: services)
-            cmds += setDNSCommands(for: services, ip: dns)
-        }
-        guard runElevatedCommands(cmds) else { return false }
-        AppLog.info("Enabled PAC proxy on \(services.count) network service(s)")
-        if let profile = profiles.first(where: { $0.kind == .pac && $0.endpoint == pacURL }) {
-            activePreset = profile.id
-            activeSummary = "\(localizedName(for: profile)) (\(L10n.t("type_pac")))"
-        } else {
-            activePreset = "pac_custom"
-            activeSummary = "\(L10n.t("type_pac")) \(pacURL)"
-        }
-        notify(L10n.t("proxy_switched"), "PAC → \(pacURL)")
-        Task { await refreshStatus() }
-        return true
+        startProxyChange(.pac(pacURL, dnsIP: dnsIP))
     }
 
     func unsetHTTPProxy(resetDNS: Bool = true) {
-        isBusy = true
-        defer { isBusy = false }
-        let services = activeServices()
-        var cmds = unsetManualCommands(for: services)
-        if resetDNS { cmds += restoreDNSCommands(for: services) }
-        guard !cmds.isEmpty, runElevatedCommands(cmds) else { return }
-        if resetDNS { clearDNSBackup(for: services) }
-        Task { await refreshStatus() }
+        startProxyChange(.disableManual(resetDNS: resetDNS))
     }
 
     func unsetAutoProxy(resetDNS: Bool = true) {
-        isBusy = true
-        defer { isBusy = false }
-        let services = activeServices()
-        var cmds = unsetAutoCommands(for: services)
-        if resetDNS { cmds += restoreDNSCommands(for: services) }
-        guard !cmds.isEmpty, runElevatedCommands(cmds) else { return }
-        if resetDNS { clearDNSBackup(for: services) }
-        Task { await refreshStatus() }
+        startProxyChange(.disableAuto(resetDNS: resetDNS))
     }
 
     func unsetAll() {
-        isBusy = true
-        defer { isBusy = false }
-        let services = activeServices()
-        var cmds: [String] = []
-        cmds += unsetAutoCommands(for: services)
-        cmds += unsetManualCommands(for: services)
-        cmds += restoreDNSCommands(for: services)
-        guard !cmds.isEmpty, runElevatedCommands(cmds) else { return }
-        clearDNSBackup(for: services)
-        AppLog.info("Disabled proxy settings on \(services.count) network service(s)")
-        activePreset = "none"
-        activeSummary = L10n.t("no_proxy")
-        iconState = .disabled
-        notify(L10n.t("proxy_cleared"), L10n.t("proxy_all_disabled"))
-        Task { await refreshStatus() }
+        startProxyChange(.disableAll)
     }
 
     func unsetAllProxies() { unsetAll() }
 
     func applyBypass() {
-        isBusy = true
-        defer { isBusy = false }
-        let services = activeServices()
-        let cmds = bypassCommands(for: services)
-        guard !cmds.isEmpty, runElevatedCommands(cmds) else { return }
-        Task { await refreshStatus() }
+        guard !bypassDomains.allSatisfy({ $0.trimmingCharacters(in: .whitespaces).isEmpty }) else { return }
+        startProxyChange(.setBypass)
     }
 
     /// Reads the system state on a background thread, then publishes it on the main actor.
@@ -548,6 +342,10 @@ final class ProxyManager: ObservableObject {
         let snapshot = await Task.detached(priority: .userInitiated) { NetworkSetup.readStatus() }.value
         // A newer refresh started meanwhile: let that one publish instead of overwriting it with older data.
         guard generation == statusGeneration else { return }
+        applyStatus(snapshot)
+    }
+
+    private func applyStatus(_ snapshot: [NetworkServiceStatus]) {
         statusLines = renderStatusLines(snapshot)
         updateActive(from: snapshot)
     }
@@ -757,5 +555,249 @@ enum NetworkSetup {
     private static func value(after prefix: String, in text: String) -> String? {
         guard let line = text.components(separatedBy: .newlines).first(where: { $0.hasPrefix(prefix) }) else { return nil }
         return String(line.dropFirst(prefix.count)).trimmingCharacters(in: .whitespaces)
+    }
+}
+
+private enum ProxyChangeRequest: Sendable {
+    case manual(String, dnsIP: String?)
+    case pac(String, dnsIP: String?)
+    case disableManual(resetDNS: Bool)
+    case disableAuto(resetDNS: Bool)
+    case disableAll
+    case setBypass
+
+    var successMessage: String {
+        switch self {
+        case .manual, .pac:
+            return L10n.t("proxy_verified")
+        case .disableAll:
+            return L10n.t("proxy_disable_verified")
+        case .disableManual, .disableAuto, .setBypass:
+            return L10n.t("proxy_verified")
+        }
+    }
+}
+
+private struct ProxyChangeExecution: Sendable {
+    let error: String?
+    let snapshots: [NetworkServiceStatus]
+}
+
+private enum ProxyChangeExecutor {
+    static func execute(_ request: ProxyChangeRequest, bypassDomains: [String]) -> ProxyChangeExecution {
+        let services = NetworkSetup.activeServices()
+        guard !services.isEmpty else {
+            return ProxyChangeExecution(error: "No active network services were found.", snapshots: [])
+        }
+
+        var commands: [[String]] = []
+        var state = ConfigStore.loadState()
+        var dnsToRestore: [String: [String]] = [:]
+        var clearsDNSBackup = false
+
+        func backupDNSIfNeeded() {
+            var backup = state.dnsBackup ?? [:]
+            var changed = false
+            for service in services where backup[service] == nil {
+                backup[service] = NetworkSetup.dnsServers(for: service)
+                changed = true
+            }
+            if changed {
+                state.dnsBackup = backup
+                ConfigStore.saveState(state)
+            }
+        }
+
+        func restoreDNSCommands() -> [[String]] {
+            let backup = state.dnsBackup ?? [:]
+            dnsToRestore = backup.filter { services.contains($0.key) }
+            return dnsToRestore.map { entry in
+                ["-setdnsservers", entry.key] + (entry.value.isEmpty ? ["Empty"] : entry.value)
+            }
+        }
+
+        let domains = bypassDomains.filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+        switch request {
+        case .manual(let endpoint, let dnsIP):
+            guard ProfileValidator.isHostPort(endpoint), let colon = endpoint.lastIndex(of: ":") else {
+                return result(error: L10n.t("proxy_error_invalid_address"), services: services)
+            }
+            let host = String(endpoint[..<colon]).trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
+            let port = String(endpoint[endpoint.index(after: colon)...])
+            if !domains.isEmpty {
+                commands += services.map { ["-setproxybypassdomains", $0] + domains }
+            }
+            for service in services {
+                commands += [
+                    ["-setautoproxystate", service, "off"],
+                    ["-setproxyautodiscovery", service, "off"],
+                    ["-setwebproxy", service, host, port],
+                    ["-setwebproxystate", service, "on"],
+                    ["-setsecurewebproxy", service, host, port],
+                    ["-setsecurewebproxystate", service, "on"],
+                    ["-setsocksfirewallproxy", service, host, port],
+                    ["-setsocksfirewallproxystate", service, "on"]
+                ]
+            }
+            backupDNSIfNeeded()
+            commands += services.map { ["-setdnsservers", $0, dnsIP ?? host] }
+
+        case .pac(let url, let dnsIP):
+            guard !url.isEmpty else {
+                return result(error: L10n.t("proxy_error_empty_pac"), services: services)
+            }
+            if !domains.isEmpty {
+                commands += services.map { ["-setproxybypassdomains", $0] + domains }
+            }
+            for service in services {
+                commands += [
+                    ["-setwebproxystate", service, "off"],
+                    ["-setsecurewebproxystate", service, "off"],
+                    ["-setsocksfirewallproxystate", service, "off"],
+                    ["-setautoproxyurl", service, url],
+                    ["-setautoproxystate", service, "on"]
+                ]
+            }
+            if let dnsIP {
+                backupDNSIfNeeded()
+                commands += services.map { ["-setdnsservers", $0, dnsIP] }
+            }
+
+        case .disableManual(let resetDNS):
+            for service in services {
+                commands += [
+                    ["-setwebproxystate", service, "off"],
+                    ["-setsecurewebproxystate", service, "off"],
+                    ["-setsocksfirewallproxystate", service, "off"]
+                ]
+            }
+            if resetDNS {
+                commands += restoreDNSCommands()
+                clearsDNSBackup = true
+            }
+
+        case .disableAuto(let resetDNS):
+            for service in services {
+                commands += [
+                    ["-setautoproxystate", service, "off"],
+                    ["-setproxyautodiscovery", service, "off"]
+                ]
+            }
+            if resetDNS {
+                commands += restoreDNSCommands()
+                clearsDNSBackup = true
+            }
+
+        case .disableAll:
+            for service in services {
+                commands += [
+                    ["-setautoproxystate", service, "off"],
+                    ["-setproxyautodiscovery", service, "off"],
+                    ["-setwebproxystate", service, "off"],
+                    ["-setsecurewebproxystate", service, "off"],
+                    ["-setsocksfirewallproxystate", service, "off"]
+                ]
+            }
+            commands += restoreDNSCommands()
+            clearsDNSBackup = true
+
+        case .setBypass:
+            guard !domains.isEmpty else { return result(error: nil, services: services) }
+            commands = services.map { ["-setproxybypassdomains", $0] + domains }
+        }
+
+        if let error = PrivilegedHelperClient.execute(commands) {
+            return result(error: error, services: services)
+        }
+
+        var snapshots = services.map(NetworkSetup.readServiceStatus)
+        var verified = verify(request, snapshots: snapshots, services: services, domains: domains, dnsToRestore: dnsToRestore)
+        for _ in 0..<2 where !verified {
+            Thread.sleep(forTimeInterval: 0.25)
+            snapshots = services.map(NetworkSetup.readServiceStatus)
+            verified = verify(request, snapshots: snapshots, services: services, domains: domains, dnsToRestore: dnsToRestore)
+        }
+        guard verified else {
+            return ProxyChangeExecution(
+                error: "The system accepted the request, but refreshed network settings did not match the requested proxy configuration.",
+                snapshots: snapshots
+            )
+        }
+
+        if clearsDNSBackup {
+            var backup = state.dnsBackup ?? [:]
+            for service in services { backup.removeValue(forKey: service) }
+            state.dnsBackup = backup.isEmpty ? nil : backup
+            ConfigStore.saveState(state)
+        }
+        return ProxyChangeExecution(error: nil, snapshots: snapshots)
+    }
+
+    private static func result(error: String?, services: [String]) -> ProxyChangeExecution {
+        ProxyChangeExecution(error: error, snapshots: services.map(NetworkSetup.readServiceStatus))
+    }
+
+    private static func verify(
+        _ request: ProxyChangeRequest,
+        snapshots: [NetworkServiceStatus],
+        services: [String],
+        domains: [String],
+        dnsToRestore: [String: [String]]
+    ) -> Bool {
+        guard snapshots.map(\.name) == services else { return false }
+        switch request {
+        case .manual(let endpoint, let dnsIP):
+            guard let colon = endpoint.lastIndex(of: ":") else { return false }
+            let host = String(endpoint[..<colon]).trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
+            let port = String(endpoint[endpoint.index(after: colon)...])
+            let expectedDNS = dnsIP ?? host
+            return snapshots.allSatisfy { service in
+                !service.autoEnabled
+                    && ["http", "https", "socks"].allSatisfy { label in
+                        service.manual.contains {
+                            $0.label == label && $0.enabled && $0.server == host && $0.port == port
+                        }
+                    }
+                    && (!ProfileValidator.isIPAddress(expectedDNS) || service.dns == expectedDNS)
+                    && (domains.isEmpty || Set(service.bypass) == Set(domains))
+            }
+
+        case .pac(let url, let dnsIP):
+            return snapshots.allSatisfy { service in
+                service.autoEnabled
+                    && service.autoURL == url
+                    && service.manual.allSatisfy { !$0.enabled }
+                    && (dnsIP.map { !ProfileValidator.isIPAddress($0) || service.dns == $0 } ?? true)
+                    && (domains.isEmpty || Set(service.bypass) == Set(domains))
+            }
+
+        case .disableManual:
+            return snapshots.allSatisfy { service in
+                service.manual.allSatisfy { !$0.enabled } && restoredDNSMatches(service, dnsToRestore: dnsToRestore)
+            }
+
+        case .disableAuto:
+            return snapshots.allSatisfy { service in
+                !service.autoEnabled && restoredDNSMatches(service, dnsToRestore: dnsToRestore)
+            }
+
+        case .disableAll:
+            return snapshots.allSatisfy { service in
+                !service.autoEnabled
+                    && service.manual.allSatisfy { !$0.enabled }
+                    && restoredDNSMatches(service, dnsToRestore: dnsToRestore)
+            }
+
+        case .setBypass:
+            return snapshots.allSatisfy { Set($0.bypass) == Set(domains) }
+        }
+    }
+
+    private static func restoredDNSMatches(
+        _ service: NetworkServiceStatus,
+        dnsToRestore: [String: [String]]
+    ) -> Bool {
+        guard let expected = dnsToRestore[service.name] else { return true }
+        return service.dns == expected.joined(separator: ", ")
     }
 }

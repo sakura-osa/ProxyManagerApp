@@ -207,6 +207,11 @@ struct ProxiesTab: View {
                     .foregroundStyle(pacTestColor)
                     .lineLimit(3)
             }
+            if manager.isBusy {
+                Label(L10n.t("proxy_change_in_progress"), systemImage: "arrow.triangle.2.circlepath")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
             HStack {
                 Spacer()
                 Button(manager.activePreset == "none" ? L10n.t("enable_proxy") : L10n.t("disable_proxy")) {
@@ -222,6 +227,12 @@ struct ProxiesTab: View {
                 .buttonStyle(.borderedProminent)
                 .disabled(manager.isBusy ||
                           (manager.activePreset == "none" && selectedProfile == nil && manager.lastAppliedProfile == nil))
+            }
+            if !manager.proxyChangeMessage.isEmpty {
+                Text(manager.proxyChangeMessage)
+                    .font(.caption)
+                    .foregroundStyle(manager.proxyChangeFailed ? Color.red : Color.secondary)
+                    .textSelection(.enabled)
             }
         }
         .padding()
@@ -444,9 +455,9 @@ struct BypassTab: View {
                 Button(L10n.t("apply_bypass")) {
                     manager.applyBypass()
                     WindowFocus.retainSettingsWindow()
-                    Task { await manager.refreshStatus() }
                 }
                 .buttonStyle(.borderedProminent)
+                .disabled(manager.isBusy)
                 Button(L10n.t("reset_defaults")) {
                     manager.bypassDomains = ProxyManager.defaultBypassDomains
                 }
@@ -549,6 +560,9 @@ struct GeneralTab: View {
     @ObservedObject private var settings = AppSettings.shared
     @State private var repoIsPrivate: Bool? = nil
     @State private var checkingRepo = false
+    @State private var helperStatus = PrivilegedHelperClient.status
+    @State private var isRegisteringHelper = false
+    @State private var helperRegistrationError = ""
 
     var body: some View {
         Form {
@@ -580,6 +594,41 @@ struct GeneralTab: View {
                     Text(settings.launchAtLoginMessage)
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                        .textSelection(.enabled)
+                }
+            }
+
+            Section(L10n.t("privileged_helper_title")) {
+                Text(L10n.t("privileged_helper_description"))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Text(L10n.t(helperStatus.messageKey))
+                    .font(.caption)
+                    .foregroundStyle(helperStatus == .enabled ? Color.green : Color.secondary)
+                HStack {
+                    if helperStatus == .approvalRequired {
+                        Button(L10n.t("privileged_helper_open_settings")) {
+                            PrivilegedHelperClient.openApprovalSettings()
+                        }
+                    } else {
+                        Button(L10n.t(isRegisteringHelper ? "privileged_helper_registering" : "privileged_helper_register")) {
+                            registerPrivilegedHelper()
+                        }
+                        .disabled(isRegisteringHelper || helperStatus == .enabled || helperStatus == .unavailable)
+                    }
+                    if isRegisteringHelper {
+                        ProgressView().controlSize(.small)
+                    }
+                }
+                if helperStatus == .approvalRequired {
+                    Text(L10n.t("privileged_helper_approval_instructions"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                if !helperRegistrationError.isEmpty {
+                    Text(helperRegistrationError)
+                        .font(.caption)
+                        .foregroundStyle(.red)
                         .textSelection(.enabled)
                 }
             }
@@ -625,8 +674,29 @@ struct GeneralTab: View {
         }
         .formStyle(.grouped)
         .padding(.top, 4)
+        .onAppear { helperStatus = PrivilegedHelperClient.status }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            helperStatus = PrivilegedHelperClient.status
+        }
         .onAppear { Task { await checkRepoPrivacy() } }
         .onChange(of: settings.githubRepo) { _ in Task { await checkRepoPrivacy() } }
+    }
+
+    private func registerPrivilegedHelper() {
+        isRegisteringHelper = true
+        helperRegistrationError = ""
+        defer { isRegisteringHelper = false }
+        if let problem = PrivilegedHelperClient.installationProblem {
+            helperRegistrationError = problem
+            return
+        }
+        do {
+            try PrivilegedHelperClient.register()
+            helperStatus = PrivilegedHelperClient.status
+        } catch {
+            helperStatus = PrivilegedHelperClient.status
+            helperRegistrationError = "\(L10n.t("privileged_helper_registration_failed"))\n\(error.localizedDescription)"
+        }
     }
 
     private func checkRepoPrivacy() async {

@@ -1,5 +1,19 @@
 # Changelog
 
+## [v0.0.9] - 2026-12-20
+
+### Added
+- macOS: a privileged helper that applies proxy and DNS changes without prompting for an administrator password on every switch.
+- macOS Settings: helper registration status and guidance for allowing the helper to run in the background.
+
+### Changed
+- macOS proxy changes now run asynchronously, show progress, and verify the resulting network settings before reporting success.
+- Helper registration now explains the `/Applications` installation and ownership requirements and how to approve the helper in System Settings.
+
+### Fixed
+- macOS: corrected proxy command argument arrays that prevented the release build from compiling.
+- macOS: unregistered helpers are now reported as not registered, with a working registration path; improved guidance for registration permission errors.
+
 ## [v0.0.8] - 2026-12-18
 
 ### Added
