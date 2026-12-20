@@ -3,6 +3,7 @@ import AppKit
 
 struct ContentView: View {
     @EnvironmentObject var manager: ProxyManager
+    @Environment(\.openWindow) private var openWindow
     @ObservedObject private var settings = AppSettings.shared
     @State private var selectedTab: String = "proxies"
 
@@ -35,6 +36,9 @@ struct ContentView: View {
         .frame(minWidth: 540, idealWidth: 620, minHeight: 520, idealHeight: 680)
         .environmentObject(manager)
         .onAppear {
+            WindowFocus.registerMainWindowOpener {
+                openWindow(id: "main")
+            }
             NSApp.activate(ignoringOtherApps: true)
             let pref = settings.defaultTab
             if Self.tabOrder.contains(pref) {
@@ -560,7 +564,6 @@ struct GeneralTab: View {
     @ObservedObject private var settings = AppSettings.shared
     @State private var repoIsPrivate: Bool? = nil
     @State private var checkingRepo = false
-    @State private var helperStatus = PrivilegedHelperClient.status
     @State private var helperInstallationProblem = PrivilegedHelperClient.installationProblem
     @State private var isRegisteringHelper = false
     @State private var helperRegistrationError = ""
@@ -603,17 +606,17 @@ struct GeneralTab: View {
                 Text(L10n.t("privileged_helper_description"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                Text(L10n.t(helperStatus.messageKey))
+                Text(L10n.t(settings.privilegedHelperStatus.messageKey))
                     .font(.caption)
-                    .foregroundStyle(helperStatus == .enabled ? Color.green : Color.secondary)
-                if helperStatus != .enabled {
+                    .foregroundStyle(settings.privilegedHelperStatus == .enabled ? Color.green : Color.secondary)
+                if settings.privilegedHelperStatus != .enabled {
                     Text(L10n.t("privileged_helper_setup_steps"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .textSelection(.enabled)
                 }
                 HStack {
-                    if helperStatus == .approvalRequired {
+                    if settings.privilegedHelperStatus == .approvalRequired {
                         Button(L10n.t("privileged_helper_open_settings")) {
                             PrivilegedHelperClient.openApprovalSettings()
                         }
@@ -621,7 +624,8 @@ struct GeneralTab: View {
                         Button(L10n.t(isRegisteringHelper ? "privileged_helper_registering" : "privileged_helper_register")) {
                             registerPrivilegedHelper()
                         }
-                        .disabled(isRegisteringHelper || helperStatus == .enabled || helperStatus == .unavailable ||
+                        .disabled(isRegisteringHelper || settings.privilegedHelperStatus == .enabled ||
+                                  settings.privilegedHelperStatus == .unavailable ||
                                   helperInstallationProblem != nil)
                     }
                     if isRegisteringHelper {
@@ -681,6 +685,14 @@ struct GeneralTab: View {
             refreshHelperStatus()
             settings.refreshLaunchAtLoginStatus()
         }
+        .onChange(of: settings.privilegedHelperStatus) { status in
+            if status == .enabled || status == .approvalRequired {
+                helperInstallationProblem = nil
+                helperRegistrationError = ""
+            } else {
+                refreshHelperStatus()
+            }
+        }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             refreshHelperStatus()
             settings.refreshLaunchAtLoginStatus()
@@ -700,22 +712,22 @@ struct GeneralTab: View {
         do {
             try PrivilegedHelperClient.register()
             refreshHelperStatus()
-            if helperStatus == .approvalRequired {
+            if settings.privilegedHelperStatus == .approvalRequired {
                 PrivilegedHelperClient.openApprovalSettings()
             }
         } catch {
             refreshHelperStatus()
-            if helperStatus == .approvalRequired {
+            if settings.privilegedHelperStatus == .approvalRequired {
                 PrivilegedHelperClient.openApprovalSettings()
-            } else if helperStatus != .enabled {
+            } else if settings.privilegedHelperStatus != .enabled {
                 helperRegistrationError = "\(L10n.t("privileged_helper_registration_failed"))\n\(error.localizedDescription)"
             }
         }
     }
 
     private func refreshHelperStatus() {
-        helperStatus = PrivilegedHelperClient.status
-        if helperStatus == .enabled || helperStatus == .approvalRequired {
+        settings.refreshPrivilegedHelperStatus()
+        if settings.privilegedHelperStatus == .enabled || settings.privilegedHelperStatus == .approvalRequired {
             helperInstallationProblem = nil
             helperRegistrationError = ""
         } else {

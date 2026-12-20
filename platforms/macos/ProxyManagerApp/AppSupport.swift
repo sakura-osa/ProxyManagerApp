@@ -1308,6 +1308,7 @@ final class AppSettings: ObservableObject {
     @Published var dnsLeakTestURL: String {
         didSet { defaults.set(dnsLeakTestURL, forKey: "dnsLeakTestURL") }
     }
+    @Published private(set) var privilegedHelperStatus = PrivilegedHelperClient.status
 
     private let defaults = UserDefaults.standard
 
@@ -1365,6 +1366,10 @@ final class AppSettings: ObservableObject {
         if launchAtLoginRegistered {
             launchAtLoginMessage = ""
         }
+    }
+
+    func refreshPrivilegedHelperStatus() {
+        privilegedHelperStatus = PrivilegedHelperClient.status
     }
 
     // MARK: GitHub releases
@@ -1639,9 +1644,41 @@ final class AppSettings: ObservableObject {
     }
 }
 
-// MARK: - Keep Settings window in front after privileged actions
+// MARK: - Settings window focus
 
+@MainActor
 enum WindowFocus {
+    private static var shouldRestoreMainWindow = false
+    private static var openMainWindow: (() -> Void)?
+
+    static func registerMainWindowOpener(_ opener: @escaping () -> Void) {
+        openMainWindow = opener
+    }
+
+    static func prepareForSystemSettings() {
+        shouldRestoreMainWindow = NSApp.windows.contains {
+            $0.title == AppBrand.name && $0.isVisible
+        }
+    }
+
+    static func restoreMainWindowAfterSystemSettings() {
+        guard shouldRestoreMainWindow else { return }
+        shouldRestoreMainWindow = false
+        NSApp.activate(ignoringOtherApps: true)
+        if let openMainWindow {
+            openMainWindow()
+        } else if let window = NSApp.windows.first(where: { $0.title == AppBrand.name }) {
+            window.makeKeyAndOrderFront(nil)
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+            NotificationCenter.default.post(
+                name: .openSettingsTab,
+                object: nil,
+                userInfo: ["tab": "general"]
+            )
+        }
+    }
+
     /// Re-focus Settings only if it is already visible.
     /// Must not open Settings when the user applied a proxy from the tray.
     static func retainSettingsWindow() {
