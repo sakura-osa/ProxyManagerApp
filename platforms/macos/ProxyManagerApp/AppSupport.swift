@@ -463,10 +463,10 @@ enum L10n {
             .japanese: "ログイン時に起動"
         ],
         "login_item_requires_approval": [
-            .english: "Allow this app in System Settings > General > Login Items.",
-            .simplifiedChinese: "请在“系统设置”>“通用”>“登录项”中允许此应用。",
-            .traditionalChinese: "請在「系統設定」>「一般」>「登入項目」中允許此 App。",
-            .japanese: "システム設定 > 一般 > ログイン項目でこのアプリを許可してください。"
+            .english: "Allow this app in System Settings > General > Login Items & Extensions > Allow in the Background. Return here; the toggle updates automatically.",
+            .simplifiedChinese: "请在“系统设置 > 通用 > 登录项与扩展 > 允许在后台运行”中允许此应用。返回此处后，开关会自动更新。",
+            .traditionalChinese: "請在「系統設定 > 一般 > 登入項目與延伸功能 > 允許在背景執行」中允許此 App。返回此處後，開關會自動更新。",
+            .japanese: "「システム設定 > 一般 > ログイン項目と機能拡張 > バックグラウンドでの実行を許可」でこのアプリを許可してください。戻るとトグルが自動更新されます。"
         ],
         "auto_update": [
             .english: "Auto-check updates",
@@ -1337,30 +1337,47 @@ final class AppSettings: ObservableObject {
         defaultTab = defaults.string(forKey: "defaultTab") ?? "proxies"
         dnsLeakBlacklist = defaults.string(forKey: "dnsLeakBlacklist") ?? "cn, jp, china, japan"
         dnsLeakTestURL = defaults.string(forKey: "dnsLeakTestURL") ?? "https://browserleaks.com/dns"
+        refreshLaunchAtLoginStatus()
     }
 
     // MARK: Login item (macOS 13+)
     @Published var launchAtLoginMessage = ""
+    @Published private(set) var launchAtLoginEnabled = false
 
     var launchAtLogin: Bool {
-        get {
-            SMAppService.mainApp.status == .enabled
-        }
+        get { launchAtLoginEnabled }
         set {
             launchAtLoginMessage = ""
             do {
                 if newValue {
                     try SMAppService.mainApp.register()
-                    if SMAppService.mainApp.status == .requiresApproval {
-                        launchAtLoginMessage = L10n.t("login_item_requires_approval")
-                    }
                 } else {
                     try SMAppService.mainApp.unregister()
                 }
-                objectWillChange.send()
+                refreshLaunchAtLoginStatus()
+                if SMAppService.mainApp.status == .requiresApproval {
+                    SMAppService.openSystemSettingsLoginItems()
+                }
             } catch {
-                launchAtLoginMessage = L10n.t("update_login_item_error") + error.localizedDescription
+                refreshLaunchAtLoginStatus()
+                if SMAppService.mainApp.status == .requiresApproval {
+                    SMAppService.openSystemSettingsLoginItems()
+                } else {
+                    launchAtLoginMessage = L10n.t("update_login_item_error") + error.localizedDescription
+                }
             }
+        }
+    }
+
+    func refreshLaunchAtLoginStatus() {
+        let status = SMAppService.mainApp.status
+        launchAtLoginEnabled = status == .enabled
+        if status == .enabled {
+            launchAtLoginMessage = ""
+        } else if status == .requiresApproval {
+            launchAtLoginMessage = L10n.t("login_item_requires_approval")
+        } else if launchAtLoginMessage == L10n.t("login_item_requires_approval") {
+            launchAtLoginMessage = ""
         }
     }
 

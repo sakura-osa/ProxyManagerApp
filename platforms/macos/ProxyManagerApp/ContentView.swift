@@ -677,9 +677,13 @@ struct GeneralTab: View {
         }
         .formStyle(.grouped)
         .padding(.top, 4)
-        .onAppear { refreshHelperStatus() }
+        .onAppear {
+            refreshHelperStatus()
+            settings.refreshLaunchAtLoginStatus()
+        }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             refreshHelperStatus()
+            settings.refreshLaunchAtLoginStatus()
         }
         .onAppear { Task { await checkRepoPrivacy() } }
         .onChange(of: settings.githubRepo) { _ in Task { await checkRepoPrivacy() } }
