@@ -66,6 +66,24 @@ enum L10n {
             .traditionalChinese: "無法套用代理設定。",
             .japanese: "プロキシ設定を適用できませんでした。"
         ],
+        "proxy_verified": [
+            .english: "Proxy settings applied and verified.",
+            .simplifiedChinese: "代理设置已应用并验证。",
+            .traditionalChinese: "代理設定已套用並驗證。",
+            .japanese: "プロキシ設定を適用し、確認しました。"
+        ],
+        "proxy_disable_verified": [
+            .english: "Proxy settings are off and restored settings were verified.",
+            .simplifiedChinese: "代理设置已关闭，恢复的设置已验证。",
+            .traditionalChinese: "代理設定已關閉，還原的設定已驗證。",
+            .japanese: "プロキシ設定をオフにし、復元された設定を確認しました。"
+        ],
+        "proxy_change_in_progress": [
+            .english: "Applying proxy settings and checking the result…",
+            .simplifiedChinese: "正在应用代理设置并检查结果…",
+            .traditionalChinese: "正在套用代理設定並檢查結果…",
+            .japanese: "プロキシ設定を適用して結果を確認しています…"
+        ],
         "privileged_helper_title": [
             .english: "Privileged Helper",
             .simplifiedChinese: "特权辅助工具",
@@ -108,11 +126,17 @@ enum L10n {
             .traditionalChinese: "需要批准。請開啟「登入項目」設定並允許輔助工具。",
             .japanese: "承認が必要です。「ログイン項目」の設定でヘルパーを許可してください。"
         ],
+        "privileged_helper_approval_instructions": [
+            .english: "In System Settings > General > Login Items & Extensions, enable ProxyManagerApp under Allow in the Background. Return here; the status will update.",
+            .simplifiedChinese: "请在“系统设置 > 通用 > 登录项与扩展”中，在“允许在后台运行”下启用 ProxyManagerApp。然后返回此处，状态会更新。",
+            .traditionalChinese: "請在「系統設定 > 一般 > 登入項目與延伸功能」中，於「允許在背景執行」下啟用 ProxyManagerApp。然後返回此處，狀態會更新。",
+            .japanese: "「システム設定 > 一般 > ログイン項目と機能拡張」の「バックグラウンドでの実行を許可」で ProxyManagerApp を有効にしてください。戻ると状態が更新されます。"
+        ],
         "privileged_helper_ready": [
-            .english: "Ready. Proxy and DNS changes will not prompt for your password.",
-            .simplifiedChinese: "已就绪。切换代理和 DNS 时不会要求输入密码。",
-            .traditionalChinese: "已就緒。切換代理和 DNS 時不會要求輸入密碼。",
-            .japanese: "準備完了。プロキシと DNS の変更時にパスワードは求められません。"
+            .english: "Registered and running. Proxy and DNS changes will not prompt for your password.",
+            .simplifiedChinese: "已注册并运行。切换代理和 DNS 时不会要求输入密码。",
+            .traditionalChinese: "已註冊並執行。切換代理和 DNS 時不會要求輸入密碼。",
+            .japanese: "登録済み・実行中です。プロキシと DNS の変更時にパスワードは求められません。"
         ],
         "privileged_helper_unavailable": [
             .english: "Helper service is unavailable in this app build.",

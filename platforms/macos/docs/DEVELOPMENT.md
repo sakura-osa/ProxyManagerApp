@@ -145,13 +145,14 @@ swift test --package-path platforms/macos
 ### 5.2 Proxy switch (helper setup required once)
 
 1. Move the app to `/Applications`. If it is user-owned, quit it and run `sudo chown -R root:wheel /Applications/ProxyManagerApp.app`.
-2. **General → Privileged Helper → Register Helper**; approve the service in **System Settings → General → Login Items & Extensions** if requested.
-3. Confirm the helper status is **Ready**.
-4. Fill real endpoints in **Endpoints** → Save.
-5. **Proxies** tab: select a PAC row → **Apply**; no password prompt should appear.
-6. Confirm Status shows Auto enabled + expected PAC URL; DNS host matches script rules.
-7. Select a Manual row → **Apply** — PAC off, HTTP/HTTPS/SOCKS on.
-8. In **Proxies**, **Enable Proxy** applies the selected profile (or last-used profile if none is selected); **Disable Proxy** turns off all proxy settings.
+2. **General → Privileged Helper → Register Helper**.
+3. In **System Settings → General → Login Items & Extensions → Allow in the Background**, enable **ProxyManagerApp**.
+4. Return to General and confirm **Registered and running**.
+5. Fill real endpoints in **Endpoints** → Save.
+6. **Proxies** tab: select a PAC row → **Apply**; no password prompt should appear.
+7. Confirm the UI shows “Proxy settings applied and verified” and Status shows Auto enabled + expected PAC URL; DNS host matches script rules.
+8. Select a Manual row → **Apply** — PAC off, HTTP/HTTPS/SOCKS on.
+9. In **Proxies**, **Enable Proxy** applies the selected profile (or last-used profile if none is selected); **Disable Proxy** turns off all proxy settings.
 
 ### 5.3 Tray
 

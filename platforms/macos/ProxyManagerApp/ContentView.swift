@@ -207,6 +207,11 @@ struct ProxiesTab: View {
                     .foregroundStyle(pacTestColor)
                     .lineLimit(3)
             }
+            if manager.isBusy {
+                Label(L10n.t("proxy_change_in_progress"), systemImage: "arrow.triangle.2.circlepath")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
             HStack {
                 Spacer()
                 Button(manager.activePreset == "none" ? L10n.t("enable_proxy") : L10n.t("disable_proxy")) {
@@ -222,6 +227,12 @@ struct ProxiesTab: View {
                 .buttonStyle(.borderedProminent)
                 .disabled(manager.isBusy ||
                           (manager.activePreset == "none" && selectedProfile == nil && manager.lastAppliedProfile == nil))
+            }
+            if !manager.proxyChangeMessage.isEmpty {
+                Text(manager.proxyChangeMessage)
+                    .font(.caption)
+                    .foregroundStyle(manager.proxyChangeFailed ? Color.red : Color.secondary)
+                    .textSelection(.enabled)
             }
         }
         .padding()
@@ -444,9 +455,9 @@ struct BypassTab: View {
                 Button(L10n.t("apply_bypass")) {
                     manager.applyBypass()
                     WindowFocus.retainSettingsWindow()
-                    Task { await manager.refreshStatus() }
                 }
                 .buttonStyle(.borderedProminent)
+                .disabled(manager.isBusy)
                 Button(L10n.t("reset_defaults")) {
                     manager.bypassDomains = ProxyManager.defaultBypassDomains
                 }
@@ -608,6 +619,11 @@ struct GeneralTab: View {
                     if isRegisteringHelper {
                         ProgressView().controlSize(.small)
                     }
+                }
+                if helperStatus == .approvalRequired {
+                    Text(L10n.t("privileged_helper_approval_instructions"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
                 if !helperRegistrationError.isEmpty {
                     Text(helperRegistrationError)
