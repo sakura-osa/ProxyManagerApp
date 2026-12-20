@@ -1733,18 +1733,27 @@ enum WindowFocus {
     /// Re-focus Settings only if it is already visible.
     /// Must not open Settings when the user applied a proxy from the tray.
     static func retainSettingsWindow() {
-        let raise: () -> Void = {
-            let visible = NSApp.windows.filter { w in
-                let titleMatch = (w.title == AppBrand.name || w.title.localizedCaseInsensitiveContains("Settings"))
-                return titleMatch && w.isVisible
-            }
-            guard !visible.isEmpty else { return }
-            NSApp.activate(ignoringOtherApps: true)
-            visible.forEach { $0.makeKeyAndOrderFront(nil) }
+        raiseVisibleSettingsWindows()
+        scheduleSettingsWindowRaise(afterNanoseconds: 400_000_000)
+        scheduleSettingsWindowRaise(afterNanoseconds: 1_000_000_000)
+    }
+
+    private static func scheduleSettingsWindowRaise(afterNanoseconds delay: UInt64) {
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: delay)
+            raiseVisibleSettingsWindows()
         }
-        DispatchQueue.main.async(execute: raise)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4, execute: raise)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0, execute: raise)
+    }
+
+    private static func raiseVisibleSettingsWindows() {
+        let visible = NSApp.windows.filter { window in
+            let titleMatch = window.title == AppBrand.name
+                || window.title.localizedCaseInsensitiveContains("Settings")
+            return titleMatch && window.isVisible
+        }
+        guard !visible.isEmpty else { return }
+        NSApp.activate(ignoringOtherApps: true)
+        visible.forEach { $0.makeKeyAndOrderFront(nil) }
     }
 }
 

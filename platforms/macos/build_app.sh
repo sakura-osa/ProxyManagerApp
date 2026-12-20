@@ -243,15 +243,14 @@ fi
 
 echo ""
 echo "Done."
-echo "  App bundle : $APP_DIR"
+echo "  Build output: $BUNDLE_NAME.app"
 echo "  Version    : $APP_VERSION"
 echo "  Architectures: $(lipo -archs "$MACOS/$APP_NAME")"
 if [[ "${SKIP_INSTALL:-0}" == "1" ]]; then
-    echo "  Launch with: open \"$APP_DIR\""
+    echo "  Launch with: open \"$BUNDLE_NAME.app\""
+    echo "  Gatekeeper : xattr -cr \"$BUNDLE_NAME.app\""
 else
-    echo "  Installed  : $INSTALL_APP"
-    echo "  Launch with: open \"$INSTALL_APP\""
+    echo "  Installed  : /Applications/$BUNDLE_NAME.app"
+    echo "  Launch with: open \"/Applications/$BUNDLE_NAME.app\""
+    echo "  Gatekeeper : xattr -cr \"/Applications/$BUNDLE_NAME.app\""
 fi
-echo ""
-echo "If Gatekeeper blocks it:"
-echo "  xattr -cr \"$APP_DIR\" && open \"$APP_DIR\""
