@@ -670,12 +670,16 @@ struct GeneralTab: View {
         isRegisteringHelper = true
         helperRegistrationError = ""
         defer { isRegisteringHelper = false }
+        if let problem = PrivilegedHelperClient.installationProblem {
+            helperRegistrationError = problem
+            return
+        }
         do {
             try PrivilegedHelperClient.register()
             helperStatus = PrivilegedHelperClient.status
         } catch {
             helperStatus = PrivilegedHelperClient.status
-            helperRegistrationError = error.localizedDescription
+            helperRegistrationError = "\(L10n.t("privileged_helper_registration_failed"))\n\(error.localizedDescription)"
         }
     }
 

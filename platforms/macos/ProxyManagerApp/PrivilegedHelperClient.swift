@@ -33,6 +33,23 @@ enum PrivilegedHelperClient {
         try SMAppService.daemon(plistName: PrivilegedHelperConfiguration.servicePlistName).register()
     }
 
+    static var installationProblem: String? {
+        let bundleURL = Bundle.main.bundleURL.standardizedFileURL.resolvingSymlinksInPath()
+        var current = URL(fileURLWithPath: "/")
+        for component in bundleURL.pathComponents.dropFirst() {
+            current.appendPathComponent(component)
+            guard let attributes = try? FileManager.default.attributesOfItem(atPath: current.path),
+                  let owner = attributes[.ownerAccountID] as? NSNumber,
+                  owner.intValue == 0,
+                  let permissions = attributes[.posixPermissions] as? NSNumber,
+                  (permissions.intValue & 0o022) == 0
+            else {
+                return L10n.t("privileged_helper_install_location")
+            }
+        }
+        return nil
+    }
+
     static func openApprovalSettings() {
         SMAppService.openSystemSettingsLoginItems()
     }
