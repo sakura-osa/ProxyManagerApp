@@ -68,16 +68,11 @@ cd platforms/macos
 ```
 
 The app version is read from the repository-root `VERSION` file. The build is created at
-`platforms/macos/ProxyManagerApp.app`. Opening this build directly is suitable for UI testing, but **the privileged
-helper cannot be registered from the build directory**: it requires the app bundle, its executable, and helper to be
-root-owned directly under `/Applications`.
-
-To install and register the helper, copy the built app to `/Applications`, set its ownership, then open that installed
-copy:
+`platforms/macos/ProxyManagerApp.app`. The script also installs it at `/Applications/ProxyManagerApp.app` and sets
+the ownership required by the privileged helper; it prompts for administrator authorization during installation.
+Open the installed copy:
 
 ```bash
-sudo ditto ProxyManagerApp.app /Applications/ProxyManagerApp.app
-sudo chown -R root:wheel /Applications/ProxyManagerApp.app
 open /Applications/ProxyManagerApp.app
 ```
 

@@ -44,7 +44,7 @@ xcodebuild -version
 ```text
 ProxyManagerApp/
 ├── Package.swift                 # SwiftPM executable package
-├── build_app.sh                  # Universal release build → ProxyManagerApp.app
+├── build_app.sh                  # Universal build → ProxyManagerApp.app + /Applications install
 ├── README.md
 ├── LICENSE
 ├── docs/
@@ -86,7 +86,7 @@ open Package.swift          # Xcode
 1. Select the **ProxyManagerApp** scheme.
 2. Run (⌘R).
 
-Note: running the raw binary from Xcode/`swift run` can log harmless `linkd` / “missing main bundle identifier” messages. Prefer `./build_app.sh` + `open ProxyManagerApp.app` for realistic behavior (login item, notifications, bundle ID).
+Note: running the raw binary from Xcode/`swift run` can log harmless `linkd` / “missing main bundle identifier” messages. Prefer `./build_app.sh` + `open /Applications/ProxyManagerApp.app` for realistic behavior (login item, notifications, bundle ID). The build script prompts for administrator authorization, installs the app, and applies the ownership required by the privileged helper.
 
 ### Run via SwiftPM
 
@@ -143,8 +143,8 @@ swift test --package-path platforms/macos
 
 ### 5.2 Proxy switch (helper setup required once)
 
-1. Copy the build to `/Applications/ProxyManagerApp.app`, quit any running copy, and run
-   `sudo chown -R root:wheel /Applications/ProxyManagerApp.app` in Terminal. Open the copy from `/Applications`.
+1. Quit any running copy, run `./build_app.sh`, and approve its administrator prompt. The script installs the app
+   at `/Applications/ProxyManagerApp.app` and applies root ownership. Open that installed copy.
 2. In **General → Privileged Helper**, click **Register Helper**. If approval is required, the app opens
    **System Settings → General → Login Items & Extensions**; enable **ProxyManagerApp** under **Allow in the Background**.
 3. Return to General and confirm **Registered and running**. The helper setup instructions remain visible until registration or approval is complete.
@@ -184,7 +184,7 @@ Compare behavior with `proxy_mgr.sh` for the same preset names (`auto_mixed`, `h
 
 ```bash
 ./build_app.sh
-open ProxyManagerApp.app
+open /Applications/ProxyManagerApp.app
 ```
 
 The script builds two release binaries with these SwiftPM target triples:
@@ -201,13 +201,14 @@ lipo -archs ProxyManagerApp.app/Contents/MacOS/ProxyManagerApp
 # Must list: arm64 x86_64
 ```
 
-The script then assembles and ad-hoc signs `ProxyManagerApp.app` in the repository root.
+The script assembles and ad-hoc signs `ProxyManagerApp.app` in the repository root, then installs it at
+`/Applications/ProxyManagerApp.app` and sets `root:wheel` ownership. It asks for administrator authorization.
 
 Gatekeeper (first open):
 
 ```bash
-xattr -cr ProxyManagerApp.app
-open ProxyManagerApp.app
+xattr -cr /Applications/ProxyManagerApp.app
+open /Applications/ProxyManagerApp.app
 ```
 
 **Do not commit** `.build/`, `ProxyManagerApp.app/`, or `.DS_Store` (see `.gitignore`).
@@ -300,7 +301,7 @@ rm -rf .build ProxyManagerApp.app
 open Package.swift
 
 # Daily driver universal build
-./build_app.sh && open ProxyManagerApp.app
+./build_app.sh && open /Applications/ProxyManagerApp.app
 
 # Verify architectures
 lipo -archs ProxyManagerApp.app/Contents/MacOS/ProxyManagerApp
