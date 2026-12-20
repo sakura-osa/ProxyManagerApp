@@ -24,7 +24,7 @@ enum PrivilegedHelperClient {
         case .notRegistered: return .notRegistered
         case .requiresApproval: return .approvalRequired
         case .enabled: return .enabled
-        case .notFound: return .unavailable
+        case .notFound: return .notRegistered
         @unknown default: return .unavailable
         }
     }
