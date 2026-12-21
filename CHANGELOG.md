@@ -5,6 +5,8 @@
 - Tray / menu-bar icons are status-only on both platforms. Per-profile icon folders and the code that selected them were removed.
 - macOS status icons are monochrome template images so the menu bar tints them like other system items; status is differentiated by glyph shape.
 - Profile `icon` / `Icon` fields are deprecated and ignored. Existing config still loads; new seeds no longer write the field.
+- macOS: default tray icon size is 20 px (`IconStore.defaultTrayPointSize`); assets include `_20`, `_18`, and 32 px variants.
+- Manual proxy “on” uses a distinct glyph (`man_on`) from PAC (`pac_on`) on both platforms.
 
 ## [v0.0.10] - 2026-12-20
 

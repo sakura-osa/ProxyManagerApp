@@ -8,11 +8,12 @@ enum ProxyIconState: String, Equatable {
     case mixed      // PAC and manual proxy both on
     case unknown
 
-    /// Same artwork names as Windows `IconStore.FileName`. A working manual proxy is "on": on Windows it used to
-    /// fall through to "unknown" by accident, which made an active manual proxy look broken.
+    /// Artwork stem under `Resources/icons/`.
+    /// PAC and manual use different glyphs so the menu bar shows which kind is active.
     var fileStem: String {
         switch self {
-        case .enabled, .manual: return "pac_on"
+        case .enabled: return "pac_on"
+        case .manual: return "man_on"
         case .disabled: return "pac_off"
         case .mixed: return "pac_warn"
         case .unknown: return "pac_unknown"
@@ -22,7 +23,8 @@ enum ProxyIconState: String, Equatable {
     /// Used only when no artwork can be loaded, so the menu bar never goes blank.
     var systemSymbolName: String {
         switch self {
-        case .enabled, .manual: return "network"
+        case .enabled: return "network"
+        case .manual: return "server.rack"
         case .disabled: return "network.slash"
         case .mixed: return "exclamationmark.triangle.fill"
         case .unknown: return "questionmark.circle"
@@ -30,38 +32,44 @@ enum ProxyIconState: String, Equatable {
     }
 }
 
-/// Tray and app icons. Status is differentiated by glyph only (unified shared artwork).
+/// Tray and app icons. Status (and PAC vs manual) is differentiated by glyph.
 ///
 /// Artwork lives in `ProxyManagerApp/Resources` and is copied by `build_app.sh` into
 /// `<app>/Contents/Resources`:
 ///
-///     icons/pac_on.png                 shared (32 px, used on Retina)
-///     icons/pac_on_18.png              shared (18 px, used at 1x)
+///     icons/pac_on_20.png              preferred tray size (default)
+///     icons/pac_on_18.png              smaller tray size
+///     icons/pac_on.png                 32 px (Retina / fallback)
+///     icons/man_on_*.png               manual-proxy “on” (distinct from PAC)
 ///     icons/app.png, AppIcon.icns      application icon
 ///
 /// Resources are read from `Bundle.main` only. Never use SwiftPM resources / `Bundle.module` here:
 /// its accessor calls `fatalError` at launch when its resource bundle is missing.
 /// Every failure falls back to an SF Symbol template instead of crashing.
 enum IconStore {
-    private static let trayPointSize: CGFloat = 18
+    /// Default menu-bar icon point size. Change this to switch the preferred asset suffix
+    /// (`_20` for 20, `_18` for 18, etc.). Multi-representation images still include other sizes.
+    static var defaultTrayPointSize: CGFloat = 20
+
     private static let lock = NSLock()
     private static var cache: [String: NSImage] = [:]
     private static var reported: Set<String> = []
 
     // MARK: Public
 
-    static func trayIcon(state: ProxyIconState) -> NSImage {
-        cached("tray|\(state.fileStem)") {
-            if let image = loadStatusImage(stem: state.fileStem, pointSize: trayPointSize) {
+    static func trayIcon(state: ProxyIconState, pointSize: CGFloat = defaultTrayPointSize) -> NSImage {
+        let sizeKey = Int(pointSize.rounded())
+        return cached("tray|\(state.fileStem)|\(sizeKey)") {
+            if let image = loadStatusImage(stem: state.fileStem, pointSize: pointSize) {
                 return image
             }
             report("no artwork for \(state.fileStem); using a symbol")
-            return symbolImage(for: state, pointSize: trayPointSize)
+            return symbolImage(for: state, pointSize: pointSize)
         }
     }
 
     static func appIcon(pointSize: CGFloat = 32) -> NSImage {
-        cached("app|\(Int(pointSize))") {
+        return cached("app|\(Int(pointSize))") {
             let size = NSSize(width: pointSize, height: pointSize)
             // The bundle icon is multi-resolution; prefer it over the 32 px PNG.
             if let url = Bundle.main.url(forResource: "AppIcon", withExtension: "icns"),
@@ -88,15 +96,34 @@ enum IconStore {
         return nil
     }
 
-    /// One NSImage holding the 18 px and the 32 px artwork, so AppKit picks the sharper one per display.
+    /// File name candidates ordered for the requested point size.
+    /// Default tray size 20 prefers `_20.png`, then `_18.png`, then the 32 px base.
+    private static func fileNames(stem: String, pointSize: CGFloat) -> [String] {
+        let preferred = Int(pointSize.rounded())
+        var names: [String] = []
+        if preferred > 0 {
+            names.append("\(stem)_\(preferred).png")
+        }
+        for n in [20, 18, 32] where n != preferred {
+            if n == 32 {
+                names.append("\(stem).png")
+            } else {
+                names.append("\(stem)_\(n).png")
+            }
+        }
+        // De-dupe while preserving order
+        var seen = Set<String>()
+        return names.filter { seen.insert($0).inserted }
+    }
+
+    /// One NSImage holding the preferred size plus fallbacks, so AppKit can pick a sharp representation.
     /// Icons are monochrome masks marked as template images so the menu bar tints them like
-    /// system status items (adapts to light/dark wallpaper and accent). Status is still
-    /// differentiated by glyph shape (filled core / slash / warning triangle / question mark).
+    /// system status items. PAC vs manual and on/off/mixed/unknown differ by glyph shape.
     private static func makeImage(directory: URL, stem: String, pointSize: CGFloat) -> NSImage? {
         let size = NSSize(width: pointSize, height: pointSize)
         let image = NSImage(size: size)
         var found = 0
-        for name in ["\(stem)_18.png", "\(stem).png"] {
+        for name in fileNames(stem: stem, pointSize: pointSize) {
             let url = directory.appendingPathComponent(name)
             guard let data = try? Data(contentsOf: url), let rep = NSBitmapImageRep(data: data) else { continue }
             rep.size = size
@@ -156,8 +183,6 @@ enum IconStore {
             return NSImage(size: size)
         }
         let configured = symbol.withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: pointSize, weight: .regular)) ?? symbol
-        // Keep as template so the menu bar applies the same system tint as other status items.
-        // Status differentiation comes from the different SF Symbols (network / network.slash / etc.).
         configured.isTemplate = true
         configured.size = size
         return configured

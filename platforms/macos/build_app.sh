@@ -158,9 +158,9 @@ RESOURCES_DST="$CONTENTS/Resources"
 
 verify_bundle_icons() {
     local missing=0 stem suffix file
-    # Unified status icons only (per-profile auto_* folders were removed).
-    for stem in pac_on pac_off pac_warn pac_unknown; do
-        for suffix in "" "_18"; do
+    # Unified status icons (PAC + distinct manual "on"; sizes 18 / 20 / 32).
+    for stem in pac_on pac_off pac_warn pac_unknown man_on man_off; do
+        for suffix in "" "_18" "_20"; do
             file="$RESOURCES_DST/icons/${stem}${suffix}.png"
             if [[ ! -s "$file" ]]; then
                 echo "ERROR: missing icon in bundle: ${file#"$APP_DIR"/}" >&2

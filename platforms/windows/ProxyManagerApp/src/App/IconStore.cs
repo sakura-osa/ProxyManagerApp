@@ -3,7 +3,7 @@ using System.Reflection;
 /// <summary>
 /// Loads embedded status icons once and caches them. Icons are multi-size, so the size matching the
 /// current DPI is picked (crisp at 125%/150%/200%) instead of scaling one 128px bitmap.
-/// Status only: per-profile icon folders were removed; tray/floating bar share one unified set.
+/// Status only: PAC vs manual use different “on” artwork; other states share the unified set.
 /// </summary>
 internal static class IconStore
 {
@@ -14,7 +14,8 @@ internal static class IconStore
 
     private static string FileName(PacState state) => state switch
     {
-        PacState.Enabled or PacState.Manual => "pac_on.ico",   // an active manual proxy is "on", not "unknown"
+        PacState.Enabled => "pac_on.ico",
+        PacState.Manual => "man_on.ico",
         PacState.Disabled => "pac_off.ico",
         PacState.Mixed => "pac_warn.ico",
         _ => "pac_unknown.ico",

@@ -72,24 +72,26 @@ if the applied state does not match, it reports an error and refreshes the Statu
 
 ## Icons
 
-The menu-bar icon reflects **proxy status only** (same rules as the Windows tray icon). Artwork is a single
-shared set of monochrome template images so the system can tint them like other menu-bar items.
+The menu-bar icon reflects **proxy status** (same rules as the Windows tray icon). Artwork is monochrome
+template images so the system can tint them like other menu-bar items. PAC and manual “on” use different
+glyphs so you can tell which kind is active.
 
 | Proxy state | Artwork |
 |-------------|---------|
-| PAC only | `pac_on` |
+| PAC only | `pac_on` (ring + filled centre) |
+| Manual only | `man_on` (rounded square + bars) |
 | Off | `pac_off` |
 | PAC and manual both on | `pac_warn` |
-| Manual only | `pac_on` (a working manual proxy is "on"; Windows matches) |
 | State unreadable (no active network) | `pac_unknown` |
 
-Each state has an 18 px file (1x) and a 32 px file (Retina). Images are loaded as template masks
-(`isTemplate = true`). If artwork cannot be loaded the app falls back to an SF Symbol template and logs one
-line (`IconStore: ...`) instead of failing.
+Default tray size is **20 px** (`IconStore.defaultTrayPointSize`). Each stem ships `_20.png`, `_18.png`, and a
+32 px base (`stem.png`). Change `defaultTrayPointSize` in code to prefer another size. Images are template
+masks (`isTemplate = true`). If artwork cannot be loaded the app falls back to an SF Symbol template and logs
+one line (`IconStore: ...`) instead of failing.
 
-Icons live in `ProxyManagerApp/Resources` (`icons/pac_*.png`, `AppIcon.icns`). `build_app.sh` copies them and the
-repository-root `CHANGELOG.md` to `ProxyManagerApp.app/Contents/Resources`, verifies required resources, and fails
-the build if one is missing. About > Release Notes opens this bundled copy.
+Icons live in `ProxyManagerApp/Resources` (`icons/pac_*.png`, `icons/man_*.png`, `AppIcon.icns`). `build_app.sh`
+copies them and the repository-root `CHANGELOG.md` to `ProxyManagerApp.app/Contents/Resources`, verifies
+required resources, and fails the build if one is missing. About > Release Notes opens this bundled copy.
 
 **Do not declare SwiftPM `resources:` in `Package.swift` and do not use `Bundle.module`.** SwiftPM's generated accessor
 calls `fatalError` at launch when its resource bundle is not found, and a hand-assembled `.app` never contains it.

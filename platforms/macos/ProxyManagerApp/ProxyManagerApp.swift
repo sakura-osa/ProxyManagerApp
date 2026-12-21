@@ -50,7 +50,7 @@ struct ProxyManagerApp: App {
             .resizable()
             .interpolation(.high)
             .aspectRatio(contentMode: .fit)
-            .frame(width: 18, height: 18)
+            .frame(width: IconStore.defaultTrayPointSize, height: IconStore.defaultTrayPointSize)
             .help(trayTooltip)
             .accessibilityLabel(trayTooltip)
         }
