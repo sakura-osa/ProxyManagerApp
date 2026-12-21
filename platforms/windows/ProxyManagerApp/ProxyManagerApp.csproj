@@ -33,15 +33,6 @@
     <EmbeddedResource Include="src\Resources\icons\*.ico">
       <LogicalName>ProxyManagerApp.Resources.icons.%(Filename)%(Extension)</LogicalName>
     </EmbeddedResource>
-    <EmbeddedResource Include="src\Resources\icons\auto_hosted\*.ico">
-      <LogicalName>ProxyManagerApp.Resources.icons.auto_hosted.%(Filename)%(Extension)</LogicalName>
-    </EmbeddedResource>
-    <EmbeddedResource Include="src\Resources\icons\auto_paid\*.ico">
-      <LogicalName>ProxyManagerApp.Resources.icons.auto_paid.%(Filename)%(Extension)</LogicalName>
-    </EmbeddedResource>
-    <EmbeddedResource Include="src\Resources\icons\auto_mixed\*.ico">
-      <LogicalName>ProxyManagerApp.Resources.icons.auto_mixed.%(Filename)%(Extension)</LogicalName>
-    </EmbeddedResource>
 
     <None Update="config.default.json">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>

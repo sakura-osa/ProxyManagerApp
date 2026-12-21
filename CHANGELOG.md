@@ -1,4 +1,11 @@
 # Changelog
+## [Unreleased]
+
+### Changed
+- Tray / menu-bar icons are status-only on both platforms. Per-profile icon folders (`auto_hosted`, `auto_mixed`, `auto_paid`) and the code that selected them were removed.
+- macOS status icons are monochrome template images so the menu bar tints them like other system items; status is differentiated by glyph shape.
+- Profile `icon` / `Icon` fields are deprecated and ignored. Existing config still loads; new seeds no longer write the field.
+
 ## [v0.0.10] - 2026-12-20
 
 ### Changed

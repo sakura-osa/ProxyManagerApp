@@ -14,9 +14,8 @@ struct ProxyProfile: Codable, Identifiable, Equatable {
     var kind: Kind
     var endpoint: String
     var dnsServer: String
-    /// Optional icon folder name matching Windows resources (`auto_hosted`, `auto_paid`, `auto_mixed`, …).
-    /// Empty / nil uses the shared default status icons.
-    var icon: String?
+    /// Deprecated: ignored. Kept so older profiles.json files still decode.
+    var icon: String? = nil
     static func make() -> ProxyProfile {
         ProxyProfile(id: UUID().uuidString, name: "", kind: .manual, endpoint: "", dnsServer: "", icon: nil)
     }
@@ -61,31 +60,10 @@ final class ProxyManager: ObservableObject {
         return L10n.t(key)
     }
 
-    /// Icon folders of the built-in profiles (same artwork names as Windows `Profile.Icon`).
-    /// Used to backfill profiles.json files that were written before the `icon` field existed.
-    static let builtinIconFolders: [String: String] = [
-        "builtin-auto-mixed": "auto_mixed",
-        "builtin-auto-hosted": "auto_hosted",
-        "builtin-auto-paid": "auto_paid"
-    ]
-
     /// The profile applied last: what the quick Enable menu row applies (Windows "default profile").
     var lastAppliedProfile: ProxyProfile? {
         guard let id = UserDefaults.standard.string(forKey: "lastAppliedProfileId") else { return nil }
         return profiles.first(where: { $0.id == id })
-    }
-
-    /// Icon folder for the tray (Windows `Profile.Icon`): the active profile's, or while the proxy is
-    /// off the profile applied last, so the artwork stays recognisable like on Windows.
-    var activeIconFolder: String? {
-        let activeId = activePreset
-        var icon = profiles.first(where: { $0.id == activeId })?.icon
-        if (icon ?? "").isEmpty, activeId == "none",
-           let lastId = UserDefaults.standard.string(forKey: "lastAppliedProfileId") {
-            icon = profiles.first(where: { $0.id == lastId })?.icon
-        }
-        guard let folder = icon, !folder.isEmpty else { return nil }
-        return folder
     }
 
     struct Config: Codable {
@@ -176,25 +154,16 @@ final class ProxyManager: ObservableObject {
         isLoading = true
         defer { isLoading = false }
         if let decoded = ConfigStore.loadPayload([ProxyProfile].self, from: ConfigStore.profilesURL) {
-            // Files written before profiles had an `icon` never get per-profile artwork otherwise,
-            // because the built-in list is only seeded once.
-            var list = decoded
-            var migrated = false
-            for index in list.indices where (list[index].icon ?? "").isEmpty {
-                if let folder = ProxyManager.builtinIconFolders[list[index].id] {
-                    list[index].icon = folder
-                    migrated = true
-                }
-            }
-            profiles = list
-            if migrated { ConfigStore.savePayload(list, to: ConfigStore.profilesURL) }
+            // `icon` on profiles is deprecated and ignored; leave existing values untouched for
+            // forward/backward compatibility with older builds that still read the field.
+            profiles = decoded
             return
         }
         profiles = [
-            .init(id: "builtin-auto-mixed", name: "Mixed", kind: .pac, endpoint: MIXED_AUTO_PROXY, dnsServer: config.PROXY_MIXED, icon: "auto_mixed"),
-            .init(id: "builtin-auto-hosted", name: "Hosted", kind: .pac, endpoint: HOSTED_AUTO_PROXY, dnsServer: config.PROXY_HOSTED, icon: "auto_hosted"),
+            .init(id: "builtin-auto-mixed", name: "Mixed", kind: .pac, endpoint: MIXED_AUTO_PROXY, dnsServer: config.PROXY_MIXED),
+            .init(id: "builtin-auto-hosted", name: "Hosted", kind: .pac, endpoint: HOSTED_AUTO_PROXY, dnsServer: config.PROXY_HOSTED),
             .init(id: "builtin-auto-hosted-mac", name: "Hosted Mac", kind: .pac, endpoint: HOSTED_MAC_AUTO_PROXY, dnsServer: "192.168.79.5"),
-            .init(id: "builtin-auto-paid", name: "Paid", kind: .pac, endpoint: PAID_AUTO_PROXY, dnsServer: config.PROXY_PAID, icon: "auto_paid"),
+            .init(id: "builtin-auto-paid", name: "Paid", kind: .pac, endpoint: PAID_AUTO_PROXY, dnsServer: config.PROXY_PAID),
             .init(id: "builtin-auto-tun", name: "TUN", kind: .pac, endpoint: TUN_WIN_AUTO_PROXY, dnsServer: config.PROXY_FALLBACK),
             .init(id: "builtin-manual-mixed", name: "Mixed", kind: .manual, endpoint: MIXED_HTTP_PROXY, dnsServer: ""),
             .init(id: "builtin-manual-hosted", name: "Hosted", kind: .manual, endpoint: HOSTED_HTTP_PROXY, dnsServer: ""),

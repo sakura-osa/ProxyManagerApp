@@ -73,7 +73,7 @@ struct FloatingStatusView: View {
     var body: some View {
         let title = manager.floatingTitle
         HStack(spacing: FloatingMetrics.gap) {
-            Image(nsImage: IconStore.trayIcon(profileIconFolder: manager.activeIconFolder, state: manager.iconState))
+            Image(nsImage: IconStore.trayIcon(state: manager.iconState))
                 .resizable()
                 .interpolation(.high)
                 .frame(width: FloatingMetrics.iconSize, height: FloatingMetrics.iconSize)

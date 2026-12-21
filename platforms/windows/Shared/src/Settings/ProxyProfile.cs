@@ -39,6 +39,7 @@ public sealed class ProxyProfile
 
     public string? WinHttpProxy { get; set; }
     public string? Dns { get; set; }
+    /// <summary>Deprecated: ignored. Kept so older config files still deserialize.</summary>
     public string? Icon { get; set; }
 
     [JsonExtensionData]

@@ -9,7 +9,7 @@ Native macOS 13+ menu-bar app for managing system proxy settings. Part of the un
 - Settings and menu-bar UI use the same profile collection
 - Optional per-profile DNS server; no behavior depends on profile names or PAC filenames
 - Bypass domain editor (saved between launches), live status, DNS leak test, and language settings
-- Status icon in the menu bar that follows the proxy state and the profile, like the Windows tray icon (see Icons)
+- Status icon in the menu bar that follows the proxy state, like the Windows tray icon (see Icons)
 - Start at login
 - GitHub Releases updates: SHA-256 verified, skip-this-version, release notes, one-time notification
 
@@ -72,22 +72,22 @@ if the applied state does not match, it reports an error and refreshes the Statu
 
 ## Icons
 
-The menu-bar icon uses the same artwork and rules as the Windows tray icon:
+The menu-bar icon reflects **proxy status only** (same rules as the Windows tray icon). Artwork is a single
+shared set of monochrome template images so the system can tint them like other menu-bar items.
 
 | Proxy state | Artwork |
 |-------------|---------|
 | PAC only | `pac_on` |
 | Off | `pac_off` |
 | PAC and manual both on | `pac_warn` |
-| Manual only | `pac_on` (a working manual proxy is "on"; Windows now matches) |
+| Manual only | `pac_on` (a working manual proxy is "on"; Windows matches) |
 | State unreadable (no active network) | `pac_unknown` |
 
-The profile's icon folder (`auto_hosted`, `auto_paid`, `auto_mixed`) is used first, then the shared defaults in `icons/`.
-While the proxy is off, the profile applied last keeps supplying the artwork. Each state has an 18 px file (1x) and a
-32 px file (Retina). If artwork cannot be loaded the app falls back to a tinted SF Symbol and logs one line
-(`IconStore: ...`) instead of failing.
+Each state has an 18 px file (1x) and a 32 px file (Retina). Images are loaded as template masks
+(`isTemplate = true`). If artwork cannot be loaded the app falls back to an SF Symbol template and logs one
+line (`IconStore: ...`) instead of failing.
 
-Icons live in `ProxyManagerApp/Resources` (`icons/...`, `AppIcon.icns`). `build_app.sh` copies them and the
+Icons live in `ProxyManagerApp/Resources` (`icons/pac_*.png`, `AppIcon.icns`). `build_app.sh` copies them and the
 repository-root `CHANGELOG.md` to `ProxyManagerApp.app/Contents/Resources`, verifies required resources, and fails
 the build if one is missing. About > Release Notes opens this bundled copy.
 
@@ -96,7 +96,7 @@ calls `fatalError` at launch when its resource bundle is not found, and a hand-a
 `shared/scripts/check_release.py` and `build_app.sh` both reject this. With `swift run` (no `.app`) debug builds read
 the icons from the source tree instead.
 
-Profiles saved before the `icon` field existed are upgraded on launch (the built-in Mixed, Hosted and Paid profiles get their folders).
+The optional profile `icon` field is deprecated and ignored (kept only so older `profiles.json` files still decode).
 
 ## Configure profiles
 

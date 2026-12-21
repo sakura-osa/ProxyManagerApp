@@ -30,20 +30,18 @@ enum ProxyIconState: String, Equatable {
     }
 }
 
-/// Tray and app icons, with the same lookup policy as the Windows `IconStore`:
-/// the profile's icon folder first (`auto_hosted`, `auto_paid`, `auto_mixed`, ...), then the shared defaults.
+/// Tray and app icons. Status is differentiated by glyph only (unified shared artwork).
 ///
 /// Artwork lives in `ProxyManagerApp/Resources` and is copied by `build_app.sh` into
 /// `<app>/Contents/Resources`:
 ///
-///     icons/pac_on.png                 shared default (32 px, used on Retina)
-///     icons/pac_on_18.png              shared default (18 px, used at 1x)
-///     icons/auto_hosted/pac_on.png     per-profile artwork, same file names
+///     icons/pac_on.png                 shared (32 px, used on Retina)
+///     icons/pac_on_18.png              shared (18 px, used at 1x)
 ///     icons/app.png, AppIcon.icns      application icon
 ///
 /// Resources are read from `Bundle.main` only. Never use SwiftPM resources / `Bundle.module` here:
 /// its accessor calls `fatalError` at launch when its resource bundle is missing.
-/// Every failure falls back to a tinted SF Symbol instead of crashing.
+/// Every failure falls back to an SF Symbol template instead of crashing.
 enum IconStore {
     private static let trayPointSize: CGFloat = 18
     private static let lock = NSLock()
@@ -52,13 +50,12 @@ enum IconStore {
 
     // MARK: Public
 
-    static func trayIcon(profileIconFolder: String?, state: ProxyIconState) -> NSImage {
-        let folder = sanitizedFolder(profileIconFolder)
-        return cached("tray|\(folder)|\(state.fileStem)") {
-            if let image = loadStatusImage(folder: folder, stem: state.fileStem, pointSize: trayPointSize) {
+    static func trayIcon(state: ProxyIconState) -> NSImage {
+        cached("tray|\(state.fileStem)") {
+            if let image = loadStatusImage(stem: state.fileStem, pointSize: trayPointSize) {
                 return image
             }
-            report("no artwork for \(folder.isEmpty ? "" : folder + "/")\(state.fileStem); using a symbol")
+            report("no artwork for \(state.fileStem); using a symbol")
             return symbolImage(for: state, pointSize: trayPointSize)
         }
     }
@@ -72,7 +69,7 @@ enum IconStore {
                 image.size = size
                 return image
             }
-            if let image = loadStatusImage(folder: "", stem: "app", pointSize: pointSize) {
+            if let image = loadStatusImage(stem: "app", pointSize: pointSize) {
                 return image
             }
             report("no app icon found; using a symbol")
@@ -82,30 +79,19 @@ enum IconStore {
 
     // MARK: Lookup
 
-    /// Folder names come from profiles.json, which users can edit: allow plain names only.
-    private static func sanitizedFolder(_ folder: String?) -> String {
-        let name = (folder ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        let allowed = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-")
-        guard !name.isEmpty, name.unicodeScalars.allSatisfy({ allowed.contains($0) }) else { return "" }
-        return name
-    }
-
-    /// Profile folder first, then the shared defaults, in every icons root.
-    private static func loadStatusImage(folder: String, stem: String, pointSize: CGFloat) -> NSImage? {
+    private static func loadStatusImage(stem: String, pointSize: CGFloat) -> NSImage? {
         for root in iconRoots() {
-            var directories: [URL] = []
-            if !folder.isEmpty { directories.append(root.appendingPathComponent(folder, isDirectory: true)) }
-            directories.append(root)
-            for directory in directories {
-                if let image = makeImage(directory: directory, stem: stem, pointSize: pointSize) {
-                    return image
-                }
+            if let image = makeImage(directory: root, stem: stem, pointSize: pointSize) {
+                return image
             }
         }
         return nil
     }
 
     /// One NSImage holding the 18 px and the 32 px artwork, so AppKit picks the sharper one per display.
+    /// Icons are monochrome masks marked as template images so the menu bar tints them like
+    /// system status items (adapts to light/dark wallpaper and accent). Status is still
+    /// differentiated by glyph shape (filled core / slash / warning triangle / question mark).
     private static func makeImage(directory: URL, stem: String, pointSize: CGFloat) -> NSImage? {
         let size = NSSize(width: pointSize, height: pointSize)
         let image = NSImage(size: size)
@@ -118,7 +104,7 @@ enum IconStore {
             found += 1
         }
         guard found > 0 else { return nil }
-        image.isTemplate = false   // full-colour artwork, not a monochrome template
+        image.isTemplate = true
         return image
     }
 
@@ -170,31 +156,10 @@ enum IconStore {
             return NSImage(size: size)
         }
         let configured = symbol.withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: pointSize, weight: .regular)) ?? symbol
-        let tinted = tint(configured, color: color(for: state))
-        tinted.size = size
-        return tinted
-    }
-
-    private static func color(for state: ProxyIconState) -> NSColor {
-        switch state {
-        case .enabled: return NSColor(calibratedRed: 0.0, green: 0.55, blue: 0.0, alpha: 1)
-        case .manual: return NSColor(calibratedRed: 0.0, green: 0.35, blue: 0.75, alpha: 1)
-        case .disabled: return NSColor(calibratedRed: 0.55, green: 0.0, blue: 0.0, alpha: 1)
-        case .mixed: return NSColor(calibratedRed: 0.75, green: 0.5, blue: 0.0, alpha: 1)
-        case .unknown: return NSColor.systemGray
-        }
-    }
-
-    private static func tint(_ image: NSImage, color: NSColor) -> NSImage {
-        let size = image.size
-        let out = NSImage(size: size)
-        out.lockFocus()
-        color.set()
-        let rect = NSRect(origin: .zero, size: size)
-        image.draw(in: rect)
-        rect.fill(using: .sourceAtop)
-        out.unlockFocus()
-        out.isTemplate = false
-        return out
+        // Keep as template so the menu bar applies the same system tint as other status items.
+        // Status differentiation comes from the different SF Symbols (network / network.slash / etc.).
+        configured.isTemplate = true
+        configured.size = size
+        return configured
     }
 }
