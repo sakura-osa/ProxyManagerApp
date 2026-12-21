@@ -1,5 +1,5 @@
 # Changelog
-## [Unreleased]
+## [v0.0.11]
 
 ### Changed
 - Tray / menu-bar icons are status-only on both platforms. Per-profile icon folders (`auto_hosted`, `auto_mixed`, `auto_paid`) and the code that selected them were removed.
