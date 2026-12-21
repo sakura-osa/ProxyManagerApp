@@ -157,16 +157,15 @@ RESOURCES_SRC="$ROOT/$SOURCE_TARGET/Resources"
 RESOURCES_DST="$CONTENTS/Resources"
 
 verify_bundle_icons() {
-    local missing=0 stem folder suffix file
+    local missing=0 stem suffix file
+    # Unified status icons only (per-profile auto_* folders were removed).
     for stem in pac_on pac_off pac_warn pac_unknown; do
-        for folder in "" auto_hosted auto_paid auto_mixed; do      # "" = shared defaults
-            for suffix in "" "_18"; do
-                file="$RESOURCES_DST/icons/${folder:+$folder/}${stem}${suffix}.png"
-                if [[ ! -s "$file" ]]; then
-                    echo "ERROR: missing icon in bundle: ${file#"$APP_DIR"/}" >&2
-                    missing=1
-                fi
-            done
+        for suffix in "" "_18"; do
+            file="$RESOURCES_DST/icons/${stem}${suffix}.png"
+            if [[ ! -s "$file" ]]; then
+                echo "ERROR: missing icon in bundle: ${file#"$APP_DIR"/}" >&2
+                missing=1
+            fi
         done
     done
     for file in "$RESOURCES_DST/icons/app.png" "$RESOURCES_DST/AppIcon.icns"; do

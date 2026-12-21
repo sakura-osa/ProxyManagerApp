@@ -45,11 +45,8 @@ struct ProxyManagerApp: App {
             MenuBarView()
                 .environmentObject(manager)
         } label: {
-            // Render the profile-specific status artwork directly; IconStore provides an SF Symbol fallback.
-            Image(nsImage: IconStore.trayIcon(
-                profileIconFolder: manager.activeIconFolder,
-                state: manager.iconState
-            ))
+            // Status-only tray artwork; IconStore provides an SF Symbol fallback.
+            Image(nsImage: IconStore.trayIcon(state: manager.iconState))
             .resizable()
             .interpolation(.high)
             .aspectRatio(contentMode: .fit)

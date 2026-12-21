@@ -184,17 +184,15 @@ def check_macos_icons():
     (fail if offenders else ok)(
         "Bundle.module used in: " + ", ".join(offenders) if offenders else "no Bundle.module in macOS sources")
 
-    # 2) The icon matrix build_app.sh verifies in the bundle must exist in the source tree.
-    folders = ["", "auto_hosted", "auto_paid", "auto_mixed"]
+    # 2) Unified status icons (build_app.sh verifies the same set in the bundle).
     problems = []
-    for folder in folders:
-        for stem in ICON_STATES:
-            for suffix in ("", "_18"):
-                f = res / "icons" / folder / f"{stem}{suffix}.png"
-                if not f.is_file():
-                    problems.append(f"missing {f.relative_to(res)}")
-                elif f.read_bytes()[:8] != PNG_SIGNATURE:
-                    problems.append(f"not a PNG: {f.relative_to(res)}")
+    for stem in ICON_STATES:
+        for suffix in ("", "_18"):
+            f = res / "icons" / f"{stem}{suffix}.png"
+            if not f.is_file():
+                problems.append(f"missing {f.relative_to(res)}")
+            elif f.read_bytes()[:8] != PNG_SIGNATURE:
+                problems.append(f"not a PNG: {f.relative_to(res)}")
     app_png = res / "icons" / "app.png"
     if not app_png.is_file() or app_png.read_bytes()[:8] != PNG_SIGNATURE:
         problems.append("icons/app.png missing or not a PNG")
@@ -204,23 +202,28 @@ def check_macos_icons():
     for p in problems:
         fail(f"macOS icon assets: {p}")
     if not problems:
-        ok("macOS status/app icon assets complete (shared + 3 profile folders, 1x and Retina)")
+        ok("macOS status/app icon assets complete (unified set, 1x and Retina)")
 
-    # 3) Parity: every icon folder the Windows app ships must exist on macOS too.
+    # 3) Windows ships the same status .ico files (no per-profile icon folders).
     win_icons = ROOT / "platforms" / "windows" / "ProxyManagerApp" / "src" / "Resources" / "icons"
     if win_icons.is_dir():
         win_folders = sorted(d.name for d in win_icons.iterdir() if d.is_dir())
-        missing = [d for d in win_folders if not (res / "icons" / d).is_dir()]
-        (fail if missing else ok)(
-            f"Windows icon folders missing on macOS: {missing}" if missing
-            else f"macOS has every Windows icon folder: {win_folders}")
+        (fail if win_folders else ok)(
+            f"Windows still has per-profile icon folders (should be removed): {win_folders}"
+            if win_folders else "Windows icons are status-only (no profile folders)")
+        win_missing = [f"{stem}.ico" for stem in ICON_STATES
+                       if not (win_icons / f"{stem}.ico").is_file()]
+        (fail if win_missing else ok)(
+            f"Windows status icons missing: {win_missing}" if win_missing
+            else "Windows status .ico set complete")
 
-    # 4) Built-in profiles must reference folders that exist.
+    # 4) Built-in profiles must not assign per-profile icon folders anymore.
     manager = read("platforms/macos/ProxyManagerApp/ProxyManager.swift")
     refs = set(re.findall(r'icon:\s*"([A-Za-z0-9_-]+)"', manager)) | set(
         re.findall(r'"builtin-[a-z-]+":\s*"([A-Za-z0-9_-]+)"', manager))
-    bad = sorted(r for r in refs if not (res / "icons" / r).is_dir())
-    (fail if bad else ok)(f"built-in profile icon folders not found: {bad}" if bad else f"built-in profile icon folders exist: {sorted(refs)}")
+    (fail if refs else ok)(
+        f"built-in profiles still assign icon folders: {sorted(refs)}" if refs
+        else "built-in profiles do not assign icon folders")
 
 
 RESX_TEMPLATE_NAMES = {"Name1", "Color1", "Bitmap1", "Icon1"}   # examples inside the resx header comment

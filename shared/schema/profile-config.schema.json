@@ -80,7 +80,10 @@
         },
         "Dns": { "type": "string" },
         "WinHttpProxy": { "type": "string" },
-        "Icon": { "type": "string" }
+        "Icon": {
+          "type": "string",
+          "description": "Deprecated and ignored. Tray/menu-bar icons are status-only (unified artwork)."
+        }
       }
     }
   }

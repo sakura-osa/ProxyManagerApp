@@ -100,7 +100,6 @@ public static class ConfigMigrator
                 {
                     ["Name"] = description.Length > 0 ? description : id,
                     ["PacUrl"] = url,
-                    ["Icon"] = id,
                 };
 
                 foreach (var (suffix, host) in LegacyDnsBySuffix)

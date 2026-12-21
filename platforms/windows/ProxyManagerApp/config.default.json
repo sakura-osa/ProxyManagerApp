@@ -37,16 +37,14 @@
       "Kind": "pac",
       "Endpoint": "http://127.0.0.1/h.pac",
       "PacUrl": "http://127.0.0.1/h.pac",
-      "Dns": "192.168.1.1",
-      "Icon": "auto_hosted"
+      "Dns": "192.168.1.1"
     },
     "manual_default": {
       "Name": "Default Proxy (Manual)",
       "Kind": "manual",
       "Endpoint": "127.0.0.1:7890",
       "ManualProxy": "127.0.0.1:7890",
-      "Dns": "192.168.1.1",
-      "Icon": "auto_hosted"
+      "Dns": "192.168.1.1"
     }
   },
   "SeededProfileIds": []

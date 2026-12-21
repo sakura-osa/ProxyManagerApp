@@ -293,7 +293,7 @@ public class FloatingForm : Form, ILanguageAware
         try
         {
             // Cached, shared bitmap: not disposed here.
-            _icon = IconStore.GetBarBitmap(profile, state, _iconRect.Width);
+            _icon = IconStore.GetBarBitmap(state, _iconRect.Width);
             Invalidate();
         }
         catch (Exception ex)
