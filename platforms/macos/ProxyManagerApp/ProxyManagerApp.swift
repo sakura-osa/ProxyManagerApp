@@ -46,7 +46,10 @@ struct ProxyManagerApp: App {
                 .environmentObject(manager)
         } label: {
             // Status-only tray artwork; IconStore provides an SF Symbol fallback.
-            Image(nsImage: IconStore.trayIcon(state: manager.iconState))
+            Image(nsImage: IconStore.trayIcon(
+                state: manager.iconState,
+                manualContext: manager.usesManualStateIcon
+            ))
             .resizable()
             .interpolation(.high)
             .aspectRatio(contentMode: .fit)

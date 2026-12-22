@@ -3,7 +3,7 @@ using System.Reflection;
 /// <summary>
 /// Loads embedded status icons once and caches them. Icons are multi-size, so the size matching the
 /// current DPI is picked (crisp at 125%/150%/200%) instead of scaling one 128px bitmap.
-/// Status only: PAC vs manual use different “on” artwork; other states share the unified set.
+/// PAC and manual proxy states use distinct artwork, including off, mixed, and unknown states.
 /// </summary>
 internal static class IconStore
 {
@@ -12,25 +12,25 @@ internal static class IconStore
     private static readonly Dictionary<string, Bitmap> Bitmaps = new();
     private static readonly object Gate = new();
 
-    private static string FileName(PacState state) => state switch
+    private static string FileName(PacState state, bool manualContext) => state switch
     {
         PacState.Enabled => "pac_on.ico",
         PacState.Manual => "man_on.ico",
-        PacState.Disabled => "pac_off.ico",
-        PacState.Mixed => "pac_warn.ico",
-        _ => "pac_unknown.ico",
+        PacState.Disabled => manualContext ? "man_off.ico" : "pac_off.ico",
+        PacState.Mixed => manualContext ? "man_warn.ico" : "pac_warn.ico",
+        _ => manualContext ? "man_unknown.ico" : "pac_unknown.ico",
     };
 
     /// <summary>Icon for the notification area. The returned instance is shared: never dispose it.</summary>
-    public static Icon GetTrayIcon(PacState state)
+    public static Icon GetTrayIcon(PacState state, bool manualContext = false)
     {
         var size = SystemInformation.SmallIconSize;
-        return Get(FileName(state), size, Icons, stream => new Icon(stream, size));
+        return Get(FileName(state, manualContext), size, Icons, stream => new Icon(stream, size));
     }
 
     /// <summary>Bitmap for the floating bar. The returned instance is shared: never dispose it.</summary>
-    public static Bitmap GetBarBitmap(PacState state, int px) =>
-        Get(FileName(state), new Size(px, px), Bitmaps, stream =>
+    public static Bitmap GetBarBitmap(PacState state, int px, bool manualContext = false) =>
+        Get(FileName(state, manualContext), new Size(px, px), Bitmaps, stream =>
         {
             using var icon = new Icon(stream, new Size(px, px));
             return icon.ToBitmap();

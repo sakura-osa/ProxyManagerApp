@@ -9,14 +9,14 @@ enum ProxyIconState: String, Equatable {
     case unknown
 
     /// Artwork stem under `Resources/icons/`.
-    /// PAC and manual use different glyphs so the menu bar shows which kind is active.
-    var fileStem: String {
+    /// State artwork uses the active proxy profile type where the state alone is ambiguous.
+    func fileStem(manualContext: Bool) -> String {
         switch self {
         case .enabled: return "pac_on"
         case .manual: return "man_on"
-        case .disabled: return "pac_off"
-        case .mixed: return "pac_warn"
-        case .unknown: return "pac_unknown"
+        case .disabled: return manualContext ? "man_off" : "pac_off"
+        case .mixed: return manualContext ? "man_warn" : "pac_warn"
+        case .unknown: return manualContext ? "man_unknown" : "pac_unknown"
         }
     }
 
@@ -41,6 +41,7 @@ enum ProxyIconState: String, Equatable {
 ///     icons/pac_on_18.png              smaller tray size
 ///     icons/pac_on.png                 32 px (Retina / fallback)
 ///     icons/man_on_*.png               manual-proxy “on” (distinct from PAC)
+///     icons/man_warn_*.png, man_unknown_*.png for manual mixed / unknown states
 ///     icons/app.png, AppIcon.icns      application icon
 ///
 /// Resources are read from `Bundle.main` only. Never use SwiftPM resources / `Bundle.module` here:
@@ -57,13 +58,18 @@ enum IconStore {
 
     // MARK: Public
 
-    static func trayIcon(state: ProxyIconState, pointSize: CGFloat = defaultTrayPointSize) -> NSImage {
+    static func trayIcon(
+        state: ProxyIconState,
+        manualContext: Bool = false,
+        pointSize: CGFloat = defaultTrayPointSize
+    ) -> NSImage {
         let sizeKey = Int(pointSize.rounded())
-        return cached("tray|\(state.fileStem)|\(sizeKey)") {
-            if let image = loadStatusImage(stem: state.fileStem, pointSize: pointSize) {
+        let stem = state.fileStem(manualContext: manualContext)
+        return cached("tray|\(stem)|\(sizeKey)") {
+            if let image = loadStatusImage(stem: stem, pointSize: pointSize) {
                 return image
             }
-            report("no artwork for \(state.fileStem); using a symbol")
+            report("no artwork for \(stem); using a symbol")
             return symbolImage(for: state, pointSize: pointSize)
         }
     }

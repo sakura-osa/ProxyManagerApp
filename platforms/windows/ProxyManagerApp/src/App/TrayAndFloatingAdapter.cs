@@ -58,9 +58,12 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
         try
         {
             var info = ProxyInfo.Read();
+            bool manualIconContext = info.State == PacState.Manual
+                || ((info.State is PacState.Mixed or PacState.Disabled or PacState.Unknown)
+                    && ProxyProfileManager.DefaultMode == ProxyMode.Manual);
             lastPacUrl = info.PacUrl;
             trayIcon.Text = TrayText(info.PacUrl ?? Strings.Proxy_Status_DISABLED);
-            trayIcon.Icon = IconStore.GetTrayIcon(info.State);
+            trayIcon.Icon = IconStore.GetTrayIcon(info.State, manualIconContext);
         }
         catch (Exception ex)
         {
@@ -208,8 +211,8 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
                 endpoint = profile?.EndpointFor(ProxyMode.Manual);
             string text = $"{name}: {StateText(status.State)}" + (endpoint != null ? $"\n{endpoint}" : "");
             trayIcon.Text = TrayText(text);
-            floatingForm.UpdateStatus(status.State, endpoint);
-            trayIcon.Icon = IconStore.GetTrayIcon(status.State);
+            floatingForm.UpdateStatus(status.State, endpoint, status.UsesManualStateIcon);
+            trayIcon.Icon = IconStore.GetTrayIcon(status.State, status.UsesManualStateIcon);
         }
         catch (Exception ex)
         {

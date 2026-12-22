@@ -304,13 +304,20 @@ public partial class TrayAppContext : ApplicationContext
                 : (snap.ProxyServer ?? profile?.EndpointFor(ProxyProfileManager.DefaultMode));
         }
 
+        string? detectedManualProxy = snap.ProxyEnableRaw
+            ? ProxyInfo.DetectLocalManualProxy(snap.ProxyServer)
+            : null;
+        bool manualIconContext = snap.State == PacState.Manual
+            || (snap.State == PacState.Mixed
+                && (detectedManualProxy != null || ProxyProfileManager.DefaultMode == ProxyMode.Manual))
+            || ((snap.State is PacState.Disabled or PacState.Unknown)
+                && ProxyProfileManager.DefaultMode == ProxyMode.Manual);
         var status = new ProxyStatus
         {
             PacUrl = display,
             State = snap.State,
-            DetectedSystemManualProxy = snap.ProxyEnableRaw
-                ? ProxyInfo.DetectLocalManualProxy(snap.ProxyServer)
-                : null
+            DetectedSystemManualProxy = detectedManualProxy,
+            UsesManualStateIcon = manualIconContext
         };
 
         if (lastPacUrl != null && lastPacUrl != status.PacUrl)

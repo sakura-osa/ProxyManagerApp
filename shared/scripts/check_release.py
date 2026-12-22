@@ -158,7 +158,10 @@ def check_contract():
 
 
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
-ICON_STATES = ("pac_on", "pac_off", "pac_warn", "pac_unknown", "man_on", "man_off")
+ICON_STATES = (
+    "pac_on", "pac_off", "pac_warn", "pac_unknown",
+    "man_on", "man_off", "man_warn", "man_unknown",
+)
 
 
 def strip_swift_comments(text):

@@ -6,6 +6,7 @@ Part of the unified [ProxyManagerApp](../../README.md) product; the macOS counte
 ## Features
 
 - Tray icon with one-click profile switching and an explicit Off; optional floating status bar
+- Status icons distinguish PAC and manual profiles for on, off, warning, and unknown states
 - Manual and PAC profiles (a profile may carry both), validated before saving
 - Per-profile optional DNS (restores the original DNS when switching off) and optional WinHTTP proxy
 - Manual-only profiles ship by default next to the PAC ones; the tray menu groups them under "Automatic (PAC)" and "Manual"

@@ -251,7 +251,7 @@ public class FloatingForm : Form, ILanguageAware
             MenuRequested?.Invoke(Cursor.Position);
     }
 
-    public void UpdateStatus(PacState state, string? pacUrl = null)
+    public void UpdateStatus(PacState state, string? pacUrl = null, bool manualIconContext = false)
     {
         _lastState = state;
         _lastPacUrl = pacUrl;
@@ -293,7 +293,7 @@ public class FloatingForm : Form, ILanguageAware
         try
         {
             // Cached, shared bitmap: not disposed here.
-            _icon = IconStore.GetBarBitmap(state, _iconRect.Width);
+            _icon = IconStore.GetBarBitmap(state, _iconRect.Width, manualIconContext);
             Invalidate();
         }
         catch (Exception ex)

@@ -38,6 +38,7 @@ final class ProxyManager: ObservableObject {
     @Published var activeSummary: String = L10n.t("no_proxy")
     /// Tray icon state (Windows PacState parity).
     @Published var iconState: ProxyIconState = .unknown
+    @Published var usesManualStateIcon = false
     @Published var profiles: [ProxyProfile] = [] {
         didSet { saveProfiles() }
     }
@@ -368,6 +369,23 @@ final class ProxyManager: ObservableObject {
         }
         let hasAuto = autoService != nil
         let hasManual = snapshot.contains(where: { service in service.manual.contains(where: { $0.enabled }) })
+        if hasManual {
+            let endpoints = snapshot.flatMap { service in
+                service.manual
+                    .filter(\.enabled)
+                    .map { "\($0.server):\($0.port)" }
+            }
+            usesManualStateIcon = detectedSystemManualProxy != nil
+                || profiles.contains(where: { profile in
+                    profile.kind == .manual && endpoints.contains {
+                        profile.endpoint.caseInsensitiveCompare($0) == .orderedSame
+                    }
+                })
+                || lastAppliedProfile?.kind == .manual
+        } else {
+            usesManualStateIcon = lastAppliedProfile?.kind == .manual
+                || profiles.first(where: { $0.id == activePreset })?.kind == .manual
+        }
 
         // Same states as Windows PacState: Mixed = PAC and manual both on, Manual = manual only.
         if hasAuto && hasManual {

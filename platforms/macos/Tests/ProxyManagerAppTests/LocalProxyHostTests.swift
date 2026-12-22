@@ -2,6 +2,19 @@ import XCTest
 @testable import ProxyManagerApp
 
 final class LocalProxyHostTests: XCTestCase {
+    func testAmbiguousIconStatesUseProfileTypeArtwork() {
+        XCTAssertEqual(ProxyIconState.enabled.fileStem(manualContext: false), "pac_on")
+        XCTAssertEqual(ProxyIconState.enabled.fileStem(manualContext: true), "pac_on")
+        XCTAssertEqual(ProxyIconState.manual.fileStem(manualContext: false), "man_on")
+        XCTAssertEqual(ProxyIconState.manual.fileStem(manualContext: true), "man_on")
+        XCTAssertEqual(ProxyIconState.disabled.fileStem(manualContext: false), "pac_off")
+        XCTAssertEqual(ProxyIconState.disabled.fileStem(manualContext: true), "man_off")
+        XCTAssertEqual(ProxyIconState.mixed.fileStem(manualContext: false), "pac_warn")
+        XCTAssertEqual(ProxyIconState.mixed.fileStem(manualContext: true), "man_warn")
+        XCTAssertEqual(ProxyIconState.unknown.fileStem(manualContext: false), "pac_unknown")
+        XCTAssertEqual(ProxyIconState.unknown.fileStem(manualContext: true), "man_unknown")
+    }
+
     func testRecognizesLoopbackHostForms() {
         XCTAssertTrue(NetworkSetup.isLocalProxyHost("127.0.0.1", localAddresses: []))
         XCTAssertTrue(NetworkSetup.isLocalProxyHost("127.12.34.56", localAddresses: []))

@@ -82,16 +82,18 @@ glyphs so you can tell which kind is active.
 |-------------|---------|
 | PAC only | `pac_on` (ring + filled centre) |
 | Manual only | `man_on` (rounded square + bars) |
-| Off | `pac_off` |
-| PAC and manual both on | `pac_warn` |
-| State unreadable (no active network) | `pac_unknown` |
+| Off | `pac_off` or `man_off` for a manual profile |
+| PAC and manual both on | `pac_warn` or `man_warn` for a manual profile |
+| State unreadable (no active network) | `pac_unknown` or `man_unknown` for a manual profile |
 
 Default tray size is **20 px** (`IconStore.defaultTrayPointSize`). Each stem ships `_20.png`, `_18.png`, and a
 32 px base (`stem.png`). Change `defaultTrayPointSize` in code to prefer another size. Images are template
 masks (`isTemplate = true`). If artwork cannot be loaded the app falls back to an SF Symbol template and logs
 one line (`IconStore: ...`) instead of failing.
 
-Icons live in `ProxyManagerApp/Resources` (`icons/pac_*.png`, `icons/man_*.png`, `AppIcon.icns`). `build_app.sh`
+Icons live in `ProxyManagerApp/Resources` (`icons/pac_*.png`, `icons/man_*.png`, `AppIcon.icns`). Manual-profile warning
+and unknown states use `man_warn` and `man_unknown`; PAC uses `pac_warn` and `pac_unknown`.
+`build_app.sh`
 copies them and the repository-root `CHANGELOG.md` to `ProxyManagerApp.app/Contents/Resources`, verifies
 required resources, and fails the build if one is missing. About > Release Notes opens this bundled copy.
 
