@@ -211,6 +211,9 @@ if [[ ! -d "$RESOURCES_SRC/icons" || ! -f "$RESOURCES_SRC/AppIcon.icns" ]]; then
 fi
 mkdir -p "$RESOURCES_DST"
 cp -R "$RESOURCES_SRC/." "$RESOURCES_DST/"
+# Remove macOS metadata inherited from replacement assets before code signing
+xattr -cr "$RESOURCES_DST"
+find "$RESOURCES_DST" -name ".DS_Store" -delete
 if [[ ! -s "$ROOT/../../CHANGELOG.md" ]]; then
     echo "ERROR: repository-root CHANGELOG.md not found or empty." >&2
     exit 1
