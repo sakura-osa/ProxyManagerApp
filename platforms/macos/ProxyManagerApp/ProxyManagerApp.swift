@@ -161,6 +161,17 @@ struct MenuBarView: View {
             ForEach(manualProfiles) { profile in
                 profileRow(profile)
             }
+            if let endpoint = manager.detectedSystemManualProxy {
+                Button {} label: {
+                    menuRow(
+                        title: "\(L10n.t("type_manual")) · \(endpoint)",
+                        systemImage: "network",
+                        checked: manager.detectedSystemManualProxy == endpoint
+                    )
+                }
+                .buttonStyle(.plain)
+                .disabled(true)
+            }
 
             Divider().padding(.vertical, 4)
 

@@ -9,6 +9,7 @@ Part of the unified [ProxyManagerApp](../../README.md) product; the macOS counte
 - Manual and PAC profiles (a profile may carry both), validated before saving
 - Per-profile optional DNS (restores the original DNS when switching off) and optional WinHTTP proxy
 - Manual-only profiles ship by default next to the PAC ones; the tray menu groups them under "Automatic (PAC)" and "Manual"
+- Detects an externally configured manual proxy on localhost, loopback, or this PC and shows it selected in the tray menu
 - Bypass list with Reset to Defaults; CIDR entries such as `10.0.0.0/8` are expanded to the wildcard form Windows understands
 - DNS leak test
 - Start with Windows

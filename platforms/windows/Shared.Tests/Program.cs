@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Shared.Logging;
@@ -31,6 +32,7 @@ internal static class Program
         Test("concurrent saves never produce a corrupt file", ConcurrentSaves);
         Test("profile validator", Validator);
         Test("manual proxy defaults for WinHTTP and DNS", ManualProxyDefaults);
+        Test("external local manual proxy detection", LocalManualProxyDetection);
         Test("profile with PAC + manual can be applied in either mode", ProfileModes);
         Test("update checksum parse/verify", Checksum);
         Test("dns original-state parsing (dhcp vs static)", DnsParsing);
@@ -424,6 +426,19 @@ internal static class Program
 
         var invalid = ProfileValidator.GetManualProxyDefaults("not-a-proxy");
         Check(invalid.WinHttpProxy == null && invalid.Dns == null, "invalid endpoint has no defaults");
+    }
+
+    private static void LocalManualProxyDetection()
+    {
+        var localAddresses = new[] { IPAddress.Parse("192.168.79.5") };
+        Eq("127.0.0.1:7890", ProxyInfo.DetectLocalManualProxy("127.0.0.1:7890", localAddresses), "loopback endpoint");
+        Eq("http=localhost:7890; https=192.168.79.5:443",
+            ProxyInfo.DetectLocalManualProxy("http=localhost:7890;https=192.168.79.5:443", localAddresses),
+            "mapped local endpoints");
+        Eq("socks=[::1]:1080", ProxyInfo.DetectLocalManualProxy("socks=[::1]:1080", localAddresses), "IPv6 loopback");
+        Eq<string?>(null, ProxyInfo.DetectLocalManualProxy("proxy.example:7890", localAddresses), "remote hostname");
+        Eq<string?>(null, ProxyInfo.DetectLocalManualProxy("192.168.79.6:7890", localAddresses), "other machine");
+        Eq<string?>(null, ProxyInfo.DetectLocalManualProxy("127.invalid:7890", localAddresses), "invalid address");
     }
 
     private static void ProfileModes()

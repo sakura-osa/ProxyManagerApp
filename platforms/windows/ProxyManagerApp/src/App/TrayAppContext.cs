@@ -304,7 +304,14 @@ public partial class TrayAppContext : ApplicationContext
                 : (snap.ProxyServer ?? profile?.EndpointFor(ProxyProfileManager.DefaultMode));
         }
 
-        var status = new ProxyStatus { PacUrl = display, State = snap.State };
+        var status = new ProxyStatus
+        {
+            PacUrl = display,
+            State = snap.State,
+            DetectedSystemManualProxy = snap.ProxyEnableRaw
+                ? ProxyInfo.DetectLocalManualProxy(snap.ProxyServer)
+                : null
+        };
 
         if (lastPacUrl != null && lastPacUrl != status.PacUrl)
             view.ShowPacChanged(lastPacUrl, status.PacUrl);

@@ -10,6 +10,7 @@ Native macOS 13+ menu-bar app for managing system proxy settings. Part of the un
 - Optional per-profile DNS server; no behavior depends on profile names or PAC filenames
 - Bypass domain editor (saved between launches), live status, DNS leak test, and language settings
 - Status icon in the menu bar that follows the proxy state, like the Windows tray icon (see Icons)
+- Detects an externally configured manual proxy on localhost or this Mac and shows it selected in the menu
 - Start at login
 - GitHub Releases updates: SHA-256 verified, skip-this-version, release notes, one-time notification
 
@@ -60,7 +61,8 @@ windows. It is off by default.
 
 ## Menu bar
 
-The menu mirrors the Windows tray menu: profiles (PAC, then Manual), **Off**, **Proxy Details…**, **DNS Leak Check…**,
+The menu mirrors the Windows tray menu: profiles (PAC, then Manual), a detected local system manual proxy when present,
+**Off**, **Proxy Details…**, **DNS Leak Check…**,
 **Show Floating Window**, **Always on Top**, **Check for Updates…**, **Auto Check Updates**, **Settings…**, About and Quit.
 The status refreshes whenever the menu opens, so there is no separate refresh item. While the proxy is off, **Turn On "<profile>"**
 re-enables the profile applied last (the Windows double-click toggle).

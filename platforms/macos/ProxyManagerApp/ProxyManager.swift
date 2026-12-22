@@ -29,6 +29,7 @@ final class ProxyManager: ObservableObject {
     @Published var lastMessage = ""
     @Published var proxyChangeMessage = ""
     @Published var proxyChangeFailed = false
+    @Published var detectedSystemManualProxy: String?
     private var statusGeneration = 0
     @Published var bypassDomains: [String] = ProxyManager.defaultBypassDomains {
         didSet { saveBypass() }
@@ -354,10 +355,17 @@ final class ProxyManager: ObservableObject {
 
     /// Icon state and active profile, derived from structured data (never from localized text).
     private func updateActive(from snapshot: [NetworkServiceStatus]) {
+        detectedSystemManualProxy = nil
         let autoService = snapshot.first(where: { $0.autoEnabled })
         let httpProxy = snapshot
             .compactMap { service in service.manual.first(where: { $0.label == "http" && $0.enabled }) }
             .first
+        let localAddresses = Set(snapshot.flatMap(\.localAddresses))
+        if let http = httpProxy,
+           !profiles.contains(where: { $0.kind == .manual && $0.endpoint == "\(http.server):\(http.port)" }),
+           NetworkSetup.isLocalProxyHost(http.server, localAddresses: localAddresses) {
+            detectedSystemManualProxy = "\(http.server):\(http.port)"
+        }
         let hasAuto = autoService != nil
         let hasManual = snapshot.contains(where: { service in service.manual.contains(where: { $0.enabled }) })
 
@@ -389,6 +397,9 @@ final class ProxyManager: ObservableObject {
             if let profile = profiles.first(where: { $0.kind == .manual && $0.endpoint == hp }) {
                 activePreset = profile.id
                 activeSummary = "\(localizedName(for: profile)) (\(L10n.t("type_manual")))"
+            } else if detectedSystemManualProxy == hp {
+                activePreset = "system_manual"
+                activeSummary = "\(L10n.t("type_manual")) \(hp)"
             } else {
                 activePreset = "manual_custom"
                 activeSummary = "\(L10n.t("type_manual")) \(hp)"
@@ -420,6 +431,7 @@ struct NetworkServiceStatus: Sendable {
     let manual: [ManualProxy]
     let bypass: [String]       // empty = none
     let dns: String            // "" = automatic
+    let localAddresses: Set<String>
 }
 
 enum NetworkSetup {
@@ -483,10 +495,15 @@ enum NetworkSetup {
     }
 
     static func readStatus() -> [NetworkServiceStatus] {
-        activeServices().map { readServiceStatus($0) }
+        let addresses = localAddresses()
+        return activeServices().map { readServiceStatus($0, localAddresses: addresses) }
     }
 
     static func readServiceStatus(_ service: String) -> NetworkServiceStatus {
+        readServiceStatus(service, localAddresses: localAddresses())
+    }
+
+    static func readServiceStatus(_ service: String, localAddresses: Set<String>) -> NetworkServiceStatus {
         let autoInfo = run(networksetup, ["-getautoproxyurl", service])
         var manual: [NetworkServiceStatus.ManualProxy] = []
         for (label, flag) in [("http", "-getwebproxy"), ("https", "-getsecurewebproxy"), ("socks", "-getsocksfirewallproxy")] {
@@ -510,7 +527,31 @@ enum NetworkSetup {
             autoURL: value(after: "URL:", in: autoInfo) ?? "?",
             manual: manual,
             bypass: bypass,
-            dns: dnsServers(for: service).joined(separator: ", "))
+            dns: dnsServers(for: service).joined(separator: ", "),
+            localAddresses: localAddresses)
+    }
+
+    static func isLocalProxyHost(_ host: String, localAddresses: Set<String>) -> Bool {
+        let unwrapped = host.trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
+        let address = String(unwrapped.split(separator: "%", maxSplits: 1).first ?? Substring(unwrapped))
+        let normalized = address.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "."))
+        return normalized == "localhost"
+            || normalized == "::1"
+            || (normalized.hasPrefix("127.") && ProfileValidator.isIPAddress(normalized))
+            || localAddresses.contains(normalized)
+    }
+
+    private static func localAddresses() -> Set<String> {
+        run("/sbin/ifconfig", ["-a"])
+            .components(separatedBy: .newlines)
+            .reduce(into: Set<String>()) { addresses, line in
+                let fields = line.split(whereSeparator: \.isWhitespace)
+                guard fields.count > 1, fields[0] == "inet" || fields[0] == "inet6" else { return }
+                let address = String(fields[1].split(separator: "%", maxSplits: 1).first ?? fields[1]).lowercased()
+                if ProfileValidator.isIPAddress(address) {
+                    addresses.insert(address)
+                }
+            }
     }
 
     /// DNS servers configured for a service; an empty list means "automatic".

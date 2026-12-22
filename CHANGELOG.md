@@ -1,5 +1,11 @@
 # Changelog
-## [v0.0.11]
+
+## [v0.0.12] - 2026-12-22
+
+### Added
+- Detect externally configured manual proxies on `localhost`, loopback addresses, or this Mac’s IP, and show the active endpoint as a selected, read-only menu entry.
+
+## [v0.0.11] - 2026-12-21
 
 ### Changed
 - Tray / menu-bar icons are status-only on both platforms. Per-profile icon folders and the code that selected them were removed.

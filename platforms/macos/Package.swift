@@ -35,6 +35,11 @@ let package = Package(
             name: "PrivilegedHelperKitTests",
             dependencies: ["PrivilegedHelperKit"],
             path: "Tests/PrivilegedHelperKitTests"
+        ),
+        .testTarget(
+            name: "ProxyManagerAppTests",
+            dependencies: ["ProxyManagerApp"],
+            path: "Tests/ProxyManagerAppTests"
         )
     ]
 )
