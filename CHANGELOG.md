@@ -4,6 +4,7 @@
 
 ### Added
 - Detect externally configured manual proxies on `localhost`, loopback addresses, or this Mac’s IP, and show the active endpoint as a selected, read-only menu entry.
+- Check and confirm repository change in Settings.
 
 ## [v0.0.11] - 2026-12-21
 
