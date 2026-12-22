@@ -1159,6 +1159,24 @@ namespace Shared.Resources {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to The repository is changing from &quot;{0}&quot; to &quot;{1}&quot;. Is the new repository correct?.
+        /// </summary>
+        public static string Msg_RepositoryChangeConfirm {
+            get {
+                return ResourceManager.GetString("Msg_RepositoryChangeConfirm", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Confirm GitHub repository.
+        /// </summary>
+        public static string Msg_RepositoryChangeTitle {
+            get {
+                return ResourceManager.GetString("Msg_RepositoryChangeTitle", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Edit.
         /// </summary>
         public static string Profile_Edit {

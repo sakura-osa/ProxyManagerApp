@@ -501,6 +501,12 @@
   <data name="Msg_RepositoryFormat" xml:space="preserve">
     <value>请输入 owner/name 格式的 GitHub 仓库。</value>
   </data>
+  <data name="Msg_RepositoryChangeConfirm" xml:space="preserve">
+    <value>GitHub 仓库将从“{0}”更改为“{1}”。请确认新仓库是否正确。</value>
+  </data>
+  <data name="Msg_RepositoryChangeTitle" xml:space="preserve">
+    <value>确认 GitHub 仓库</value>
+  </data>
   <data name="Profile_Field_PacUrlFull" xml:space="preserve">
     <value>PAC 地址（自动代理）</value>
   </data>

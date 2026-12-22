@@ -121,7 +121,7 @@ Supported settings and credentials from earlier app versions are imported on fir
 
 In **General** (or **About**):
 
-1. **GitHub repository** defaults to `sakura-osa/ProxyManagerApp`. Private repositories need a token with `repo` scope (stored in the Keychain).
+1. **GitHub repository** defaults to `sakura-osa/ProxyManagerApp`. Changing it asks for confirmation before applying the new repository. Private repositories need a token with `repo` scope (stored in the Keychain).
 2. **Auto-check updates** checks at most once a day. **Check for Updates…** always checks.
 3. A newer release shows its notes and offers **Install Update** or **Skip This Version**.
 4. Installing downloads `ProxyManagerApp-macos-universal.app.zip` and its `.sha256` file, verifies the hash, checks the bundle identifier and that the version is newer, swaps the app bundle after quitting, and relaunches.

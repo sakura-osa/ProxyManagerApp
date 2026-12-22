@@ -305,6 +305,12 @@
   <data name="Msg_RepositoryFormat" xml:space="preserve">
     <value>請输入 owner/name 格式的 GitHub 存放庫。</value>
   </data>
+  <data name="Msg_RepositoryChangeConfirm" xml:space="preserve">
+    <value>GitHub 儲存庫將從「{0}」變更為「{1}」。請確認新儲存庫是否正確。</value>
+  </data>
+  <data name="Msg_RepositoryChangeTitle" xml:space="preserve">
+    <value>確認 GitHub 儲存庫</value>
+  </data>
 
   <data name="Msg_Switch_DisableFailed" xml:space="preserve">
     <value>停用代理失敗，系統状态已还原。</value>

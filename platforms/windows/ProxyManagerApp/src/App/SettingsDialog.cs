@@ -599,11 +599,27 @@ public partial class SettingsDialog : Form, ILanguageAware
         }
 
         var repository = txtGitHubRepo!.Text.Trim().Trim('/');
+        if (repository.Length == 0)
+            repository = ReleaseAssets.DefaultRepository;
         if (repository.Length > 0 &&
             !System.Text.RegularExpressions.Regex.IsMatch(repository, @"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"))
         {
             tabControl.SelectedTab = tabUpdater;
             MessageBox.Show(this, Localization.Get("Msg_RepositoryFormat"), Strings.Title_Error, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            txtGitHubRepo.Focus();
+            return;
+        }
+
+        string currentRepository = UpdaterSettings.GitHubRepository.Trim().Trim('/');
+        if (!repository.Equals(currentRepository, StringComparison.OrdinalIgnoreCase)
+            && MessageBox.Show(
+                this,
+                string.Format(Localization.Get("Msg_RepositoryChangeConfirm"), currentRepository, repository),
+                Localization.Get("Msg_RepositoryChangeTitle"),
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question) != DialogResult.Yes)
+        {
+            tabControl.SelectedTab = tabUpdater;
             txtGitHubRepo.Focus();
             return;
         }

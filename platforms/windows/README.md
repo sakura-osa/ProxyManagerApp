@@ -15,7 +15,7 @@ Part of the unified [ProxyManagerApp](../../README.md) product; the macOS counte
 - DNS leak test
 - Start with Windows
 - Updates from GitHub Releases: SHA-256 verified, semver-aware, skip-this-version, at most one automatic check a day,
-  separate updater with rollback
+  separate updater with rollback; changing the configured GitHub repository requires confirmation before saving
 - Robust config: schema migrations, atomic writes, rolling backups, safe mode (see `DEVELOPER.md`)
 - English and Simplified Chinese UI
 

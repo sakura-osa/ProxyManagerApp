@@ -504,6 +504,18 @@ enum L10n {
             .traditionalChinese: "GitHub 儲存庫 (owner/name)",
             .japanese: "GitHub リポジトリ（owner/name）"
         ],
+        "github_repo_confirm_title": [
+            .english: "Confirm GitHub Repository",
+            .simplifiedChinese: "确认 GitHub 仓库",
+            .traditionalChinese: "確認 GitHub 儲存庫",
+            .japanese: "GitHub リポジトリの確認"
+        ],
+        "github_repo_confirm_message": [
+            .english: "The repository is changing from “%@” to “%@”. Is the new repository correct?",
+            .simplifiedChinese: "仓库将从“%@”更改为“%@”。请确认新仓库是否正确。",
+            .traditionalChinese: "儲存庫將從「%@」變更為「%@」。請確認新儲存庫是否正確。",
+            .japanese: "リポジトリを「%@」から「%@」に変更します。新しいリポジトリでよろしいですか？"
+        ],
         "github_token": [
             .english: "GitHub personal access token (private repo)",
             .simplifiedChinese: "GitHub 个人访问令牌（私有仓库）",

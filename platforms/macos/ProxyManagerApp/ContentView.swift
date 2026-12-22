@@ -558,6 +558,8 @@ struct StatusTab: View {
 
 struct GeneralTab: View {
     @ObservedObject private var settings = AppSettings.shared
+    @State private var githubRepoDraft = ""
+    @State private var isConfirmingGitHubRepoChange = false
     @State private var repoIsPrivate: Bool? = nil
     @State private var checkingRepo = false
     @State private var helperInstallationProblem = PrivilegedHelperClient.installationProblem
@@ -645,8 +647,21 @@ struct GeneralTab: View {
             Section {
                 Toggle(L10n.t("auto_update"), isOn: $settings.autoCheckUpdates)
 
-                TextField(L10n.t("github_repo"), text: $settings.githubRepo)
-                    .textFieldStyle(.roundedBorder)
+                HStack {
+                    TextField(L10n.t("github_repo"), text: $githubRepoDraft)
+                        .textFieldStyle(.roundedBorder)
+                    Button(L10n.t("apply")) {
+                        let proposed = githubRepoDraft.trimmingCharacters(in: .whitespacesAndNewlines).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+                        let current = settings.githubRepo.trimmingCharacters(in: .whitespacesAndNewlines).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+                        guard !proposed.isEmpty,
+                              proposed.caseInsensitiveCompare(current) != .orderedSame else {
+                            githubRepoDraft = current
+                            return
+                        }
+                        isConfirmingGitHubRepoChange = true
+                    }
+                    .disabled(githubRepoDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
                 Text("\(L10n.t("default_repository"))\(ReleaseContract.defaultRepository)")
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -678,8 +693,23 @@ struct GeneralTab: View {
         .formStyle(.grouped)
         .padding(.top, 4)
         .onAppear {
+            githubRepoDraft = settings.githubRepo
             refreshHelperStatus()
             settings.refreshLaunchAtLoginStatus()
+        }
+        .confirmationDialog(
+            L10n.t("github_repo_confirm_title"),
+            isPresented: $isConfirmingGitHubRepoChange,
+            titleVisibility: .visible
+        ) {
+            Button(L10n.t("apply")) {
+                settings.githubRepo = githubRepoDraft
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                    .trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+            }
+            Button(L10n.t("cancel"), role: .cancel) {}
+        } message: {
+            Text(L10n.f("github_repo_confirm_message", settings.githubRepo, githubRepoDraft))
         }
         .onChange(of: settings.privilegedHelperStatus) { status in
             if status == .enabled || status == .approvalRequired {
@@ -694,7 +724,10 @@ struct GeneralTab: View {
             settings.refreshLaunchAtLoginStatus()
         }
         .onAppear { Task { await checkRepoPrivacy() } }
-        .onChange(of: settings.githubRepo) { _ in Task { await checkRepoPrivacy() } }
+        .onChange(of: settings.githubRepo) { repository in
+            githubRepoDraft = repository
+            Task { await checkRepoPrivacy() }
+        }
     }
 
     private func registerPrivilegedHelper() {

@@ -75,6 +75,8 @@ Msg_ProfileInvalidFormat	Profile '{0}' is invalid: {1}	配置“{0}”无效：{
 Msg_ProxyEnableRegistryNotCleared	Windows did not clear ProxyEnable (registry read-back mismatch).	Windows 未清除 ProxyEnable（注册表回读不匹配）。	Windows 未清除 ProxyEnable（注册表回读不匹配）。	Windows が ProxyEnable をクリアしませんでした (レジストリの読み戻し不一致)。
 Msg_ReleaseNotes_NotFound	Release notes not found.	未找到发行说明。	找不到發行說明。	リリースノートが見つかりません。
 Msg_RepositoryFormat	Enter a GitHub repository in owner/name format.	请输入 owner/name 格式的 GitHub 仓库。	請输入 owner/name 格式的 GitHub 存放庫。	GitHub リポジトリを owner/name 形式で入力してください。
+Msg_RepositoryChangeConfirm	The GitHub repository will change from "{0}" to "{1}". Is the new repository correct?	GitHub 仓库将从“{0}”更改为“{1}”。请确认新仓库是否正确。	GitHub 儲存庫將從「{0}」變更為「{1}」。請確認新儲存庫是否正確。	GitHub リポジトリを「{0}」から「{1}」に変更します。新しいリポジトリでよろしいですか？
+Msg_RepositoryChangeTitle	Confirm GitHub repository	确认 GitHub 仓库	確認 GitHub 儲存庫	GitHub リポジトリの確認
 Msg_Switch_DisableFailed	Failed to disable proxy. System status was reverted.	停用代理失败，系统状态已还原。	停用代理失敗，系統状态已还原。	プロキシの無効化に失敗しました。システムの状態を元に戻しました。
 Msg_Switch_EnableFailed	Failed to enable proxy. System status was reverted.	启用代理失败，系统状态已还原。	啟用代理失敗，系統状态已还原。	プロキシの有効化に失敗しました。システムの状態を元に戻しました。
 Msg_Switch_StillDisabled	Proxy switch failed: system proxy is still disabled after apply.	代理切换失败：应用后系统代理仍处于停用状态。	代理切换失敗：应用后系統代理仍处于停用状态。	プロキシ切り替えに失敗しました: 適用後もシステムプロキシが無効のままです。

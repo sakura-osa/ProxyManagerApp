@@ -313,6 +313,12 @@
   <data name="Msg_RepositoryFormat" xml:space="preserve">
     <value>GitHub リポジトリを owner/name 形式で入力してください。</value>
   </data>
+  <data name="Msg_RepositoryChangeConfirm" xml:space="preserve">
+    <value>GitHub リポジトリを「{0}」から「{1}」に変更します。新しいリポジトリでよろしいですか？</value>
+  </data>
+  <data name="Msg_RepositoryChangeTitle" xml:space="preserve">
+    <value>GitHub リポジトリの確認</value>
+  </data>
 
   <data name="Msg_Switch_DisableFailed" xml:space="preserve">
     <value>プロキシの無効化に失敗しました。システムの状態を元に戻しました。</value>
