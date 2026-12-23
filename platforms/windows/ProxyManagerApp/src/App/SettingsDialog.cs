@@ -486,6 +486,12 @@ public partial class SettingsDialog : Form, ILanguageAware
         versionSection!.Text = Localization.Get("Settings_Section_Version");
         githubSection!.Text = Localization.Get("Settings_Section_GitHub");
         _profilesEditor.ApplyLanguage();
+        // Refresh log-level display names for the current language
+        if (cmbLogLevel.Items.Count > 0)
+        {
+            var cur = (cmbLogLevel.SelectedItem as ComboboxItem)?.Value ?? AppSettings.LogLevel.ToString();
+            FillLogLevelCombo(cur);
+        }
 
         _suppressLangEvent = true;
         try
@@ -544,14 +550,7 @@ public partial class SettingsDialog : Form, ILanguageAware
             if (langIndex >= 0)
                 cmbLanguage.SelectedIndex = langIndex;
 
-            // Log level combo
-            cmbLogLevel.Items.Clear();
-            foreach (var level in new[] { "Trace", "Debug", "Info", "Warn", "Error", "Off" })
-                cmbLogLevel.Items.Add(new ComboboxItem { Text = level, Value = level });
-            var curLevel = AppSettings.LogLevel.ToString();
-            var levelIndex = cmbLogLevel.Items.Cast<ComboboxItem>().ToList().FindIndex(x =>
-                string.Equals(x.Value, curLevel, StringComparison.OrdinalIgnoreCase));
-            cmbLogLevel.SelectedIndex = levelIndex >= 0 ? levelIndex : 2; // default Info
+                        FillLogLevelCombo(AppSettings.LogLevel.ToString());
 
             txtSkipVersion.Text = UpdaterSettings.SkipVersion;
             txtLastCheck!.Text = UpdaterSettings.LastCheck != DateTime.MinValue
@@ -754,6 +753,23 @@ public partial class SettingsDialog : Form, ILanguageAware
     {
         LanguageManager.Unregister(this);
         base.OnClosed(e);
+    }
+
+    private void FillLogLevelCombo(string? selectValue)
+    {
+        string selected = selectValue ?? AppSettings.LogLevel.ToString();
+        cmbLogLevel.Items.Clear();
+        foreach (var level in new[] { "Trace", "Debug", "Info", "Warn", "Error", "Off" })
+        {
+            cmbLogLevel.Items.Add(new ComboboxItem
+            {
+                Text = Localization.Get("LogLevel_" + level),
+                Value = level,
+            });
+        }
+        var levelIndex = cmbLogLevel.Items.Cast<ComboboxItem>().ToList().FindIndex(x =>
+            string.Equals(x.Value, selected, StringComparison.OrdinalIgnoreCase));
+        cmbLogLevel.SelectedIndex = levelIndex >= 0 ? levelIndex : 2; // default Info
     }
 
     private static string TryTab(string key, string fallback)

@@ -747,4 +747,34 @@
   <data name="Menu_ToggleLastProxy" xml:space="preserve">
     <value>Toggle Last Proxy</value>
   </data>
+  <data name="Button_Apply" xml:space="preserve">
+    <value>Apply</value>
+  </data>
+  <data name="Button_DisableProxy" xml:space="preserve">
+    <value>Disable proxy</value>
+  </data>
+  <data name="LogLevel_Trace" xml:space="preserve">
+    <value>Trace</value>
+  </data>
+  <data name="LogLevel_Debug" xml:space="preserve">
+    <value>Debug</value>
+  </data>
+  <data name="LogLevel_Info" xml:space="preserve">
+    <value>Info</value>
+  </data>
+  <data name="LogLevel_Warn" xml:space="preserve">
+    <value>Warning</value>
+  </data>
+  <data name="LogLevel_Error" xml:space="preserve">
+    <value>Error</value>
+  </data>
+  <data name="LogLevel_Off" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="Msg_ProxyApplied_Format" xml:space="preserve">
+    <value>Applied: {0}</value>
+  </data>
+  <data name="Msg_ProxyDisabled" xml:space="preserve">
+    <value>Proxy disabled</value>
+  </data>
 </root>

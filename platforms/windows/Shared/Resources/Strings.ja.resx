@@ -922,4 +922,34 @@
   <data name="Menu_ToggleLastProxy" xml:space="preserve">
     <value>前回のプロキシを切替</value>
   </data>
+  <data name="Button_Apply" xml:space="preserve">
+    <value>適用</value>
+  </data>
+  <data name="Button_DisableProxy" xml:space="preserve">
+    <value>プロキシを無効化</value>
+  </data>
+  <data name="LogLevel_Trace" xml:space="preserve">
+    <value>トレース</value>
+  </data>
+  <data name="LogLevel_Debug" xml:space="preserve">
+    <value>デバッグ</value>
+  </data>
+  <data name="LogLevel_Info" xml:space="preserve">
+    <value>情報</value>
+  </data>
+  <data name="LogLevel_Warn" xml:space="preserve">
+    <value>警告</value>
+  </data>
+  <data name="LogLevel_Error" xml:space="preserve">
+    <value>エラー</value>
+  </data>
+  <data name="LogLevel_Off" xml:space="preserve">
+    <value>オフ</value>
+  </data>
+  <data name="Msg_ProxyApplied_Format" xml:space="preserve">
+    <value>適用しました: {0}</value>
+  </data>
+  <data name="Msg_ProxyDisabled" xml:space="preserve">
+    <value>プロキシを無効化しました</value>
+  </data>
 </root>

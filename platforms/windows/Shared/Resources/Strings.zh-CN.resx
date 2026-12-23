@@ -819,4 +819,34 @@
   <data name="Menu_ToggleLastProxy" xml:space="preserve">
     <value>切换上次代理</value>
   </data>
+  <data name="Button_Apply" xml:space="preserve">
+    <value>应用</value>
+  </data>
+  <data name="Button_DisableProxy" xml:space="preserve">
+    <value>禁用代理</value>
+  </data>
+  <data name="LogLevel_Trace" xml:space="preserve">
+    <value>跟踪</value>
+  </data>
+  <data name="LogLevel_Debug" xml:space="preserve">
+    <value>调试</value>
+  </data>
+  <data name="LogLevel_Info" xml:space="preserve">
+    <value>信息</value>
+  </data>
+  <data name="LogLevel_Warn" xml:space="preserve">
+    <value>警告</value>
+  </data>
+  <data name="LogLevel_Error" xml:space="preserve">
+    <value>错误</value>
+  </data>
+  <data name="LogLevel_Off" xml:space="preserve">
+    <value>关闭</value>
+  </data>
+  <data name="Msg_ProxyApplied_Format" xml:space="preserve">
+    <value>已应用：{0}</value>
+  </data>
+  <data name="Msg_ProxyDisabled" xml:space="preserve">
+    <value>代理已禁用</value>
+  </data>
 </root>

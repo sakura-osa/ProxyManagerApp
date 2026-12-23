@@ -913,4 +913,34 @@
   <data name="Menu_ToggleLastProxy" xml:space="preserve">
     <value>切換上次代理</value>
   </data>
+  <data name="Button_Apply" xml:space="preserve">
+    <value>套用</value>
+  </data>
+  <data name="Button_DisableProxy" xml:space="preserve">
+    <value>停用代理</value>
+  </data>
+  <data name="LogLevel_Trace" xml:space="preserve">
+    <value>追蹤</value>
+  </data>
+  <data name="LogLevel_Debug" xml:space="preserve">
+    <value>偵錯</value>
+  </data>
+  <data name="LogLevel_Info" xml:space="preserve">
+    <value>資訊</value>
+  </data>
+  <data name="LogLevel_Warn" xml:space="preserve">
+    <value>警告</value>
+  </data>
+  <data name="LogLevel_Error" xml:space="preserve">
+    <value>錯誤</value>
+  </data>
+  <data name="LogLevel_Off" xml:space="preserve">
+    <value>關閉</value>
+  </data>
+  <data name="Msg_ProxyApplied_Format" xml:space="preserve">
+    <value>已套用：{0}</value>
+  </data>
+  <data name="Msg_ProxyDisabled" xml:space="preserve">
+    <value>代理已停用</value>
+  </data>
 </root>

@@ -118,8 +118,8 @@ internal sealed class ProfilesEditor : UserControl
 
     public void ApplyLanguage()
     {
-        btnApply.Text = TryLoc("Button_Apply", "Apply");
-        btnDisable.Text = TryLoc("Button_DisableProxy", "Disable proxy");
+        btnApply.Text = Localization.Get("Button_Apply");
+        btnDisable.Text = Localization.Get("Button_DisableProxy");
         btnTestPac.Text = Strings.Profile_TestPac;
         btnAdd.Text = Strings.Profile_Add;
         btnEdit.Text = Localization.Get("Profile_Edit");
@@ -315,7 +315,7 @@ internal sealed class ProfilesEditor : UserControl
             ProxyManager.ApplyProfile(item.Profile, mode);
             AppSettings.EnablePac = true;
             lblActionStatus.ForeColor = Color.DarkGreen;
-            lblActionStatus.Text = string.Format(TryLoc("Msg_ProxyApplied_Format", "Applied: {0}"), item.Profile.Name);
+            lblActionStatus.Text = string.Format(Localization.Get("Msg_ProxyApplied_Format"), item.Profile.Name);
             ProfilesChanged?.Invoke();
         }
         catch (Exception ex)
@@ -335,7 +335,7 @@ internal sealed class ProfilesEditor : UserControl
             ProxyManager.Disable();
             AppSettings.EnablePac = false;
             lblActionStatus.ForeColor = SystemColors.GrayText;
-            lblActionStatus.Text = TryLoc("Msg_ProxyDisabled", "Proxy disabled");
+            lblActionStatus.Text = Localization.Get("Msg_ProxyDisabled");
             ProfilesChanged?.Invoke();
         }
         catch (Exception ex)
