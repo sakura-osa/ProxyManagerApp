@@ -13,8 +13,6 @@ partial class AboutDialog
     private RichTextBox rtb = null!;
     private FlowLayoutPanel linksLayout = null!;
     private LinkLabel lnkReleaseNotes = null!;
-    private LinkLabel lnkShowLogs = null!;
-    private LinkLabel lnkOpenConfig = null!;
     private TableLayoutPanel footerLayout = null!;
     private Button btnClose = null!;
 
