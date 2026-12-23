@@ -744,7 +744,7 @@
   </data>
 
   <data name="Tab_Profiles" xml:space="preserve">
-    <value>代理設定</value>
+    <value>代理</value>
   </data>
 
   <data name="Tab_Updater" xml:space="preserve">
@@ -870,5 +870,44 @@
   </data>
   <data name="Settings_OpenConfigFolder" xml:space="preserve">
     <value>開啟設定資料夾</value>
+  </data>
+  <data name="Proxy_Duplicate" xml:space="preserve">
+    <value>複製</value>
+  </data>
+  <data name="Proxy_MoveUp" xml:space="preserve">
+    <value>上移</value>
+  </data>
+  <data name="Proxy_MoveDown" xml:space="preserve">
+    <value>下移</value>
+  </data>
+  <data name="Pac_Eval_Section" xml:space="preserve">
+    <value>此 URL 會使用什麼？</value>
+  </data>
+  <data name="Pac_Eval_Button" xml:space="preserve">
+    <value>評估</value>
+  </data>
+  <data name="Pac_Eval_Help" xml:space="preserve">
+    <value>唯讀預覽，不會修改系統代理。</value>
+  </data>
+  <data name="Pac_Eval_NeedUrl" xml:space="preserve">
+    <value>請輸入完整 URL。</value>
+  </data>
+  <data name="Pac_Eval_NeedPac" xml:space="preserve">
+    <value>無法載入 PAC 指令碼。</value>
+  </data>
+  <data name="Pac_Eval_Running" xml:space="preserve">
+    <value>評估中…</value>
+  </data>
+  <data name="Reachability_Failed" xml:space="preserve">
+    <value>端點無法連線</value>
+  </data>
+  <data name="Reachability_Ok" xml:space="preserve">
+    <value>端點可連線</value>
+  </data>
+  <data name="Reachability_Timeout" xml:space="preserve">
+    <value>連線逾時</value>
+  </data>
+  <data name="Menu_ToggleLastProxy" xml:space="preserve">
+    <value>切換上次代理</value>
   </data>
 </root>

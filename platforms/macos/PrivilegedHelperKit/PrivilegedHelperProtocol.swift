@@ -80,10 +80,32 @@ public enum PrivilegedCommandValidator {
 
     private static func validPACURL(_ value: String) -> Bool {
         guard let url = URL(string: value),
-              ["http", "https", "file"].contains(url.scheme?.lowercased() ?? ""),
-              url.scheme?.lowercased() == "file" || !(url.host ?? "").isEmpty
+              let scheme = url.scheme?.lowercased()
         else { return false }
-        return true
+
+        switch scheme {
+        case "http", "https":
+            return !(url.host ?? "").isEmpty
+        case "file":
+            // Local PAC only under the app's Application Support folder (no arbitrary paths).
+            return isAllowedLocalPACFile(url)
+        default:
+            return false
+        }
+    }
+
+    /// Accepts `file://` only when the resolved path is under
+    /// `…/Library/Application Support/ProxyManagerApp/` (or legacy ProxySwitcher).
+    private static func isAllowedLocalPACFile(_ url: URL) -> Bool {
+        guard url.isFileURL else { return false }
+        let path = url.standardizedFileURL.resolvingSymlinksInPath().path
+        // Reject path traversal and empty paths
+        if path.contains("..") || path.isEmpty { return false }
+        let markers = [
+            "/Library/Application Support/ProxyManagerApp/",
+            "/Library/Application Support/ProxySwitcher/"
+        ]
+        return markers.contains { path.contains($0) }
     }
 
     private static func isIPAddress(_ value: String) -> Bool {

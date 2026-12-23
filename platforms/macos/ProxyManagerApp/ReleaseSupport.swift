@@ -172,9 +172,21 @@ enum ProfileValidator {
         let ep = endpoint.trimmingCharacters(in: .whitespacesAndNewlines)
         switch kind {
         case .pac:
-            guard let url = URL(string: ep), let scheme = url.scheme?.lowercased(),
-                  ["http", "https", "file"].contains(scheme),
-                  scheme == "file" || (url.host?.isEmpty == false) else {
+            guard let url = URL(string: ep), let scheme = url.scheme?.lowercased() else {
+                return L10n.t("profile_pac_invalid")
+            }
+            switch scheme {
+            case "http", "https":
+                if url.host?.isEmpty != false { return L10n.t("profile_pac_invalid") }
+            case "file":
+                // Local PAC only under Application Support/ProxyManagerApp (or legacy ProxySwitcher).
+                let path = url.standardizedFileURL.path
+                let ok = !path.contains("..") && (
+                    path.contains("/Library/Application Support/ProxyManagerApp/")
+                    || path.contains("/Library/Application Support/ProxySwitcher/")
+                )
+                if !ok { return L10n.t("profile_pac_invalid") }
+            default:
                 return L10n.t("profile_pac_invalid")
             }
         case .manual:

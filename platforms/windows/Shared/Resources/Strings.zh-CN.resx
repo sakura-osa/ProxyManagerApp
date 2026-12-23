@@ -469,7 +469,7 @@
     <value>停用代理</value>
   </data>
   <data name="Tab_Profiles" xml:space="preserve">
-    <value>代理配置</value>
+    <value>代理</value>
   </data>
   <data name="Settings_Section_Proxy" xml:space="preserve">
     <value>代理</value>
@@ -776,5 +776,44 @@
   </data>
   <data name="Settings_OpenConfigFolder" xml:space="preserve">
     <value>打开配置文件夹</value>
+  </data>
+  <data name="Proxy_Duplicate" xml:space="preserve">
+    <value>复制</value>
+  </data>
+  <data name="Proxy_MoveUp" xml:space="preserve">
+    <value>上移</value>
+  </data>
+  <data name="Proxy_MoveDown" xml:space="preserve">
+    <value>下移</value>
+  </data>
+  <data name="Pac_Eval_Section" xml:space="preserve">
+    <value>此 URL 会使用什么？</value>
+  </data>
+  <data name="Pac_Eval_Button" xml:space="preserve">
+    <value>评估</value>
+  </data>
+  <data name="Pac_Eval_Help" xml:space="preserve">
+    <value>只读预览，不会修改系统代理。</value>
+  </data>
+  <data name="Pac_Eval_NeedUrl" xml:space="preserve">
+    <value>请输入完整 URL。</value>
+  </data>
+  <data name="Pac_Eval_NeedPac" xml:space="preserve">
+    <value>无法加载 PAC 脚本。</value>
+  </data>
+  <data name="Pac_Eval_Running" xml:space="preserve">
+    <value>评估中…</value>
+  </data>
+  <data name="Reachability_Failed" xml:space="preserve">
+    <value>端点不可达</value>
+  </data>
+  <data name="Reachability_Ok" xml:space="preserve">
+    <value>端点可达</value>
+  </data>
+  <data name="Reachability_Timeout" xml:space="preserve">
+    <value>连接超时</value>
+  </data>
+  <data name="Menu_ToggleLastProxy" xml:space="preserve">
+    <value>切换上次代理</value>
   </data>
 </root>

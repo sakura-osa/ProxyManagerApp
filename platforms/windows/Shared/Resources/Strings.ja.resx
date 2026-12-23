@@ -753,7 +753,7 @@
   </data>
 
   <data name="Tab_Profiles" xml:space="preserve">
-    <value>プロファイル</value>
+    <value>プロキシ</value>
   </data>
 
   <data name="Tab_Updater" xml:space="preserve">
@@ -879,5 +879,44 @@
   </data>
   <data name="Settings_OpenConfigFolder" xml:space="preserve">
     <value>設定フォルダーを開く</value>
+  </data>
+  <data name="Proxy_Duplicate" xml:space="preserve">
+    <value>複製</value>
+  </data>
+  <data name="Proxy_MoveUp" xml:space="preserve">
+    <value>上へ</value>
+  </data>
+  <data name="Proxy_MoveDown" xml:space="preserve">
+    <value>下へ</value>
+  </data>
+  <data name="Pac_Eval_Section" xml:space="preserve">
+    <value>この URL では何が使われる？</value>
+  </data>
+  <data name="Pac_Eval_Button" xml:space="preserve">
+    <value>評価</value>
+  </data>
+  <data name="Pac_Eval_Help" xml:space="preserve">
+    <value>参照のみ。システムプロキシは変更しません。</value>
+  </data>
+  <data name="Pac_Eval_NeedUrl" xml:space="preserve">
+    <value>評価する URL を入力してください。</value>
+  </data>
+  <data name="Pac_Eval_NeedPac" xml:space="preserve">
+    <value>PACスクリプトを読み込めません。</value>
+  </data>
+  <data name="Pac_Eval_Running" xml:space="preserve">
+    <value>評価中…</value>
+  </data>
+  <data name="Reachability_Failed" xml:space="preserve">
+    <value>エンドポイントに到達できません</value>
+  </data>
+  <data name="Reachability_Ok" xml:space="preserve">
+    <value>エンドポイント到達可能</value>
+  </data>
+  <data name="Reachability_Timeout" xml:space="preserve">
+    <value>タイムアウト</value>
+  </data>
+  <data name="Menu_ToggleLastProxy" xml:space="preserve">
+    <value>前回のプロキシを切替</value>
   </data>
 </root>

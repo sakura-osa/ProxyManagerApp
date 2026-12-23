@@ -197,6 +197,20 @@ struct ProxiesTab: View {
                     editingProfile = selectedProfile
                 }
                     .disabled(selectedProfile == nil)
+                Button(L10n.t("duplicate")) {
+                    if let id = selectedID, let copy = manager.duplicateProfile(id: id) {
+                        selectedID = copy.id
+                    }
+                }
+                .disabled(selectedProfile == nil)
+                Button(L10n.t("move_up")) {
+                    if let id = selectedID { manager.moveProfile(id: id, offset: -1) }
+                }
+                .disabled(selectedProfile == nil || manager.profiles.first?.id == selectedID)
+                Button(L10n.t("move_down")) {
+                    if let id = selectedID { manager.moveProfile(id: id, offset: 1) }
+                }
+                .disabled(selectedProfile == nil || manager.profiles.last?.id == selectedID)
                 Button(L10n.t("delete"), role: .destructive) {
                     profileToDelete = selectedProfile
                 }.disabled(selectedProfile == nil)
@@ -300,6 +314,10 @@ private struct ProxyProfileEditor: View {
     @State private var pacTestColor: Color = .secondary
     @State private var isTestingPac = false
     @State private var automaticDnsDefault: String?
+    @State private var evalURL = ""
+    @State private var evalResult = ""
+    @State private var evalColor: Color = .secondary
+    @State private var isEvaluating = false
     let onSave: (ProxyProfile) -> Void
 
     var body: some View {
@@ -314,6 +332,13 @@ private struct ProxyProfileEditor: View {
                     .font(.system(.body, design: .monospaced))
                 TextField(L10n.t("profile_dns_optional"), text: $profile.dnsServer)
                     .font(.system(.body, design: .monospaced))
+                if profile.kind == .manual {
+                    Toggle(L10n.t("profile_use_proxy_host_as_dns"), isOn: $profile.useProxyHostAsDNS)
+                        .disabled(!profile.dnsServer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    Text(L10n.t("profile_use_proxy_host_as_dns_help"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             }
             if profile.kind == .pac {
                 HStack(spacing: 8) {
@@ -332,6 +357,33 @@ private struct ProxyProfileEditor: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
+
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(L10n.t("pac_eval_section"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    TextField(L10n.t("pac_eval_url_placeholder"), text: $evalURL)
+                        .font(.system(.body, design: .monospaced))
+                    HStack {
+                        if !evalResult.isEmpty {
+                            Text(evalResult)
+                                .font(.caption)
+                                .foregroundStyle(evalColor)
+                                .textSelection(.enabled)
+                        }
+                        Spacer(minLength: 0)
+                        Button(L10n.t("pac_eval_button")) {
+                            Task { await evaluateURL() }
+                        }
+                        .disabled(isEvaluating || profile.endpoint.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        if isEvaluating {
+                            ProgressView().controlSize(.small)
+                        }
+                    }
+                    Text(L10n.t("pac_eval_help"))
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
             }
             if let problem = validationError {
                 Text(problem)
@@ -375,21 +427,8 @@ private struct ProxyProfileEditor: View {
     }
 
     private func updateDnsDefault() {
-        let current = profile.dnsServer.trimmingCharacters(in: .whitespacesAndNewlines)
-        let next = profile.kind == .manual
-            ? ProfileValidator.dnsIPDefault(forManualProxy: profile.endpoint)
-            : nil
-        let followsDefault = current.isEmpty
-            || (automaticDnsDefault != nil && current == automaticDnsDefault)
-        guard followsDefault else {
-            automaticDnsDefault = nil
-            return
-        }
-        automaticDnsDefault = next
-        let nextValue = next ?? ""
-        if profile.dnsServer != nextValue {
-            profile.dnsServer = nextValue
-        }
+        // Empty DNS leaves system DNS unchanged. Opt-in "use proxy host as DNS" is a separate toggle.
+        automaticDnsDefault = nil
     }
 
     @MainActor
@@ -405,6 +444,21 @@ private struct ProxyProfileEditor: View {
         default: pacTestColor = .red
         }
         isTestingPac = false
+    }
+
+    @MainActor
+    private func evaluateURL() async {
+        isEvaluating = true
+        evalColor = .secondary
+        evalResult = L10n.t("pac_eval_running")
+        let outcome = await PacEvaluate.evaluate(pacURL: profile.endpoint, forURL: evalURL)
+        evalResult = outcome.message
+        switch outcome {
+        case .result: evalColor = .green
+        case .needURL, .needPAC: evalColor = .orange
+        case .failed: evalColor = .red
+        }
+        isEvaluating = false
     }
 }
 

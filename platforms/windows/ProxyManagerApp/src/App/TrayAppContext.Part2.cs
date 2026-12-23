@@ -71,7 +71,16 @@ public partial class TrayAppContext
                 ? r.DefaultProfileId
                 : ProxyProfileManager.Profiles.Keys.FirstOrDefault() ?? "";
 
-        if (r.EnablePac != old.EnablePac)
+        // Active profile was deleted: turn system proxy off instead of leaving a stale setting.
+        bool activeProfileRemoved = r.Profiles != null
+            && !string.IsNullOrEmpty(old.PacProfileId)
+            && !ProxyProfileManager.Profiles.ContainsKey(old.PacProfileId);
+        if (activeProfileRemoved && r.EnablePac)
+        {
+            Info("Active profile was deleted; disabling system proxy");
+            DisablePac();
+        }
+        else if (r.EnablePac != old.EnablePac)
         {
             if (r.EnablePac) EnablePac();
             else DisablePac();

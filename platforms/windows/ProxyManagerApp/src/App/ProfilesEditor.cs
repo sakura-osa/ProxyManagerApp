@@ -37,6 +37,9 @@ internal sealed class ProfilesEditor : UserControl
     private readonly Button btnAdd = new() { AutoSize = true };
     private readonly Button btnEdit = new() { AutoSize = true };
     private readonly Button btnDelete = new() { AutoSize = true };
+    private readonly Button btnDuplicate = new() { AutoSize = true };
+    private readonly Button btnMoveUp = new() { AutoSize = true };
+    private readonly Button btnMoveDown = new() { AutoSize = true };
 
     public bool IsDirty { get; private set; }
     public event Action? ProfilesChanged;
@@ -72,7 +75,7 @@ internal sealed class ProfilesEditor : UserControl
             WrapContents = false,
             Margin = new Padding(0, Dp(8), 0, 0),
         };
-        foreach (var button in new[] { btnAdd, btnEdit, btnDelete })
+        foreach (var button in new[] { btnAdd, btnEdit, btnDuplicate, btnMoveUp, btnMoveDown, btnDelete })
         {
             button.MinimumSize = new Size(Dp(84), 0);
             button.Margin = new Padding(0, 0, Dp(8), 0);
@@ -92,6 +95,9 @@ internal sealed class ProfilesEditor : UserControl
         btnAdd.Click += (_, _) => AddProfile();
         btnEdit.Click += (_, _) => EditProfile();
         btnDelete.Click += (_, _) => DeleteProfile();
+        btnDuplicate.Click += (_, _) => DuplicateProfile();
+        btnMoveUp.Click += (_, _) => MoveSelected(-1);
+        btnMoveDown.Click += (_, _) => MoveSelected(1);
 
         UiFont.ApplyTo(this);
     }
@@ -100,6 +106,9 @@ internal sealed class ProfilesEditor : UserControl
     {
         btnAdd.Text = Strings.Profile_Add;
         btnEdit.Text = Localization.Get("Profile_Edit");
+        btnDuplicate.Text = Localization.Get("Proxy_Duplicate");
+        btnMoveUp.Text = Localization.Get("Proxy_MoveUp");
+        btnMoveDown.Text = Localization.Get("Proxy_MoveDown");
         btnDelete.Text = Strings.Profile_Delete;
         nameColumn.HeaderText = Strings.Profile_Field_Name;
         pacColumn.HeaderText = Localization.Get("Profile_Field_PacUrlFull");
@@ -158,7 +167,11 @@ internal sealed class ProfilesEditor : UserControl
     {
         bool hasSelection = Selected != null;
         btnEdit.Enabled = hasSelection;
+        btnDuplicate.Enabled = hasSelection;
         btnDelete.Enabled = hasSelection;
+        int index = Selected is { } item ? items.IndexOf(item) : -1;
+        btnMoveUp.Enabled = index > 0;
+        btnMoveDown.Enabled = index >= 0 && index < items.Count - 1;
     }
 
     private string? ValidateId(string id, Item? editing)
@@ -210,6 +223,43 @@ internal sealed class ProfilesEditor : UserControl
 
         item.Id = dialog.ProfileId;
         item.Profile = Clone(dialog.Profile);
+        IsDirty = true;
+        RefreshTable(item.Id);
+        ProfilesChanged?.Invoke();
+    }
+
+    private void DuplicateProfile()
+    {
+        if (Selected is not { } item)
+            return;
+        var clone = Clone(item.Profile);
+        string baseName = string.IsNullOrWhiteSpace(clone.Name) ? item.Id : clone.Name;
+        clone.Name = $"{baseName} (copy)";
+        int n = 2;
+        while (items.Any(i => i.Profile.Name.Equals(clone.Name, StringComparison.OrdinalIgnoreCase)))
+        {
+            clone.Name = $"{baseName} (copy {n})";
+            n++;
+        }
+        string newId = Guid.NewGuid().ToString("N");
+        int index = items.IndexOf(item);
+        var copy = FromProfile(newId, clone);
+        items.Insert(index + 1, copy);
+        IsDirty = true;
+        RefreshTable(newId);
+        ProfilesChanged?.Invoke();
+    }
+
+    private void MoveSelected(int offset)
+    {
+        if (Selected is not { } item)
+            return;
+        int from = items.IndexOf(item);
+        int to = from + offset;
+        if (to < 0 || to >= items.Count)
+            return;
+        items.RemoveAt(from);
+        items.Insert(to, item);
         IsDirty = true;
         RefreshTable(item.Id);
         ProfilesChanged?.Invoke();

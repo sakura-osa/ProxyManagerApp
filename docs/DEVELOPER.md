@@ -19,7 +19,7 @@ Related docs:
 
 ```text
 ProxyManagerApp/
-├── VERSION                         # single product version (e.g. 0.1.1)
+├── VERSION                         # single product version (e.g. 0.0.12)
 ├── CHANGELOG.md                    # ## [vX.Y.Z] sections
 ├── docs/
 │   ├── DEVELOPER.md                # this file

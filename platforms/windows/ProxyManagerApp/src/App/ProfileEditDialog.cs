@@ -16,6 +16,10 @@ internal sealed class ProfileEditDialog : Form
     private readonly TextBox txtWinHttpProxy = new();
     private readonly TextBox txtDns = new();
     private readonly Button btnTest = new() { AutoSize = true };
+    private readonly TextBox txtEvalUrl = new();
+    private readonly Button btnEval = new() { AutoSize = true };
+    private readonly Label lblEval = new() { AutoSize = true, UseMnemonic = false, MaximumSize = new Size(420, 0) };
+    private bool evaluating;
     private readonly Button btnSave = new() { AutoSize = true };
     private readonly Button btnCancel = new() { AutoSize = true, DialogResult = DialogResult.Cancel };
     private readonly Label lblStatus = new() { AutoSize = true, UseMnemonic = false };
@@ -40,7 +44,7 @@ internal sealed class ProfileEditDialog : Form
         MinimizeBox = false;
         MaximizeBox = false;
         AutoScaleMode = AutoScaleMode.Dpi;
-        ClientSize = new Size(Dp(600), Dp(270));
+        ClientSize = new Size(Dp(600), Dp(360));
 
         txtId.Text = id;
         txtId.ReadOnly = !isNew;
@@ -64,6 +68,7 @@ internal sealed class ProfileEditDialog : Form
         AddField(Localization.Get("Profile_Field_ManualProxy"), txtManualProxy);
         AddField(Strings.Profile_Field_WinHttp, txtWinHttpProxy);
         AddField(Strings.Profile_Field_Dns, txtDns);
+        AddField(Localization.Get("Pac_Eval_Section"), txtEvalUrl);
 
         var testArea = new FlowLayoutPanel
         {
@@ -74,11 +79,13 @@ internal sealed class ProfileEditDialog : Form
             Margin = Padding.Empty,
         };
         btnTest.Text = Strings.Profile_TestPac;
+        btnEval.Text = Localization.Get("Pac_Eval_Button");
         btnTest.MinimumSize = new Size(Dp(120), 0);
         btnTest.Margin = new Padding(0, Dp(2), 0, Dp(2));
         lblStatus.MaximumSize = new Size(Dp(430), 0);
         lblStatus.Margin = new Padding(0);
         testArea.Controls.Add(btnTest);
+        testArea.Controls.Add(btnEval);
         testArea.Controls.Add(lblStatus);
         AddControlRow(testArea);
 
@@ -93,6 +100,7 @@ internal sealed class ProfileEditDialog : Form
         btnCancel.Text = Strings.Button_Cancel;
         btnSave.Click += (_, _) => SaveProfile();
         btnTest.Click += async (_, _) => await TestPacAsync();
+        btnEval.Click += async (_, _) => await EvaluateUrlAsync();
         txtPacUrl.TextChanged += (_, _) =>
         {
             SetStatus("", SystemColors.GrayText);
@@ -195,6 +203,27 @@ internal sealed class ProfileEditDialog : Form
         Profile = updated;
         DialogResult = DialogResult.OK;
         Close();
+    }
+
+    private async Task EvaluateUrlAsync()
+    {
+        evaluating = true;
+        btnEval.Enabled = false;
+        SetStatus(Localization.Get("Pac_Eval_Running"), Color.Gray);
+        try
+        {
+            var (ok, message) = await PacEvaluate.EvaluateAsync(txtPacUrl.Text, txtEvalUrl.Text);
+            SetStatus(message, ok ? Color.DarkGreen : Color.Firebrick);
+        }
+        finally
+        {
+            evaluating = false;
+            if (!IsDisposed)
+            {
+                btnEval.Enabled = !string.IsNullOrWhiteSpace(txtPacUrl.Text);
+                UpdateTestButton();
+            }
+        }
     }
 
     private async Task TestPacAsync()

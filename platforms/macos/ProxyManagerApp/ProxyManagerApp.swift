@@ -44,6 +44,9 @@ struct ProxyManagerApp: App {
         MenuBarExtra {
             MenuBarView()
                 .environmentObject(manager)
+                .onOpenURL { url in
+                    manager.handleDeepLink(url)
+                }
         } label: {
             // Status-only tray artwork; IconStore provides an SF Symbol fallback.
             Image(nsImage: IconStore.trayIcon(
@@ -62,6 +65,7 @@ struct ProxyManagerApp: App {
         Window(AppBrand.name, id: "main") {
             ContentView()
                 .environmentObject(manager)
+                .onOpenURL { url in manager.handleDeepLink(url) }
                 .onAppear {
                     NSApp.activate(ignoringOtherApps: true)
                     for window in NSApp.windows where window.title == AppBrand.name {
@@ -164,16 +168,26 @@ struct MenuBarView: View {
             ForEach(manualProfiles) { profile in
                 profileRow(profile)
             }
-            if let endpoint = manager.detectedSystemManualProxy {
+            if let external = manager.externalProxy {
                 Button {} label: {
                     menuRow(
-                        title: "\(L10n.t("type_manual")) · \(endpoint)",
+                        title: external.displayTitle,
                         systemImage: "network",
-                        checked: manager.detectedSystemManualProxy == endpoint
+                        checked: true
                     )
                 }
                 .buttonStyle(.plain)
                 .disabled(true)
+                Button {
+                    _ = manager.saveExternalAsProfile()
+                } label: {
+                    menuRow(
+                        title: L10n.t("save_external_as_profile"),
+                        systemImage: "plus.circle",
+                        checked: false
+                    )
+                }
+                .buttonStyle(.plain)
             }
 
             Divider().padding(.vertical, 4)
@@ -185,6 +199,24 @@ struct MenuBarView: View {
                         checked: manager.activePreset == "none", destructive: true)
             }
             .buttonStyle(.plain)
+
+            Button {
+                manager.toggleLastProfile()
+            } label: {
+                menuRow(title: L10n.t("toggle_last_profile"), systemImage: "arrow.left.arrow.right",
+                        checked: false)
+            }
+            .buttonStyle(.plain)
+            .keyboardShortcut("p", modifiers: [.command, .shift])
+
+            if manager.endpointReachable == false {
+                Text(manager.reachabilityDetail.isEmpty
+                     ? L10n.t("reachability_failed")
+                     : "\(L10n.t("reachability_failed")): \(manager.reachabilityDetail)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 8)
+            }
 
             Divider().padding(.vertical, 4)
 

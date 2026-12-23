@@ -589,7 +589,7 @@ enum L10n {
             .japanese: "TUN"
         ],
         "profiles_help": [
-            .english: "Profiles are editable. Initial presets are ordinary profiles and can be changed or removed.",
+            .english: "Proxies are editable. Initial presets are ordinary proxies and can be changed or removed.",
             .simplifiedChinese: "配置可以编辑。初始预设也是普通配置，可以修改或删除。",
             .traditionalChinese: "設定檔可編輯。初始預設也是一般設定檔，可以修改或刪除。",
             .japanese: "プロファイルは編集できます。初期プリセットも通常のプロファイルで、変更や削除が可能です。"
@@ -617,6 +617,24 @@ enum L10n {
             .simplifiedChinese: "（未配置）",
             .traditionalChinese: "（未設定）",
             .japanese: "（未設定）"
+        ],
+                        "move_up": [
+            .english: "Up",
+            .simplifiedChinese: "上移",
+            .traditionalChinese: "上移",
+            .japanese: "上へ"
+        ],
+                "move_down": [
+            .english: "Down",
+            .simplifiedChinese: "下移",
+            .traditionalChinese: "下移",
+            .japanese: "下へ"
+        ],
+        "duplicate": [
+            .english: "Duplicate",
+            .simplifiedChinese: "复制",
+            .traditionalChinese: "複製",
+            .japanese: "複製"
         ],
         "add": [
             .english: "Add",
@@ -653,6 +671,18 @@ enum L10n {
             .simplifiedChinese: "DNS 服务器（可选）",
             .traditionalChinese: "DNS 伺服器（選填）",
             .japanese: "DNSサーバー（任意）"
+        ],
+        "profile_use_proxy_host_as_dns": [
+            .english: "Use proxy host as DNS",
+            .simplifiedChinese: "使用代理主机作为 DNS",
+            .traditionalChinese: "使用代理主機作為 DNS",
+            .japanese: "プロキシホストを DNS にする"
+        ],
+        "profile_use_proxy_host_as_dns_help": [
+            .english: "When DNS is empty, leave system DNS unchanged unless this is checked.",
+            .simplifiedChinese: "DNS 为空时保持系统 DNS 不变；勾选后使用代理主机作为 DNS。",
+            .traditionalChinese: "DNS 為空時維持系統 DNS 不變；勾選後使用代理主機作為 DNS。",
+            .japanese: "DNS が空のときはシステム DNS を変更しません。チェック時のみプロキシホストを DNS にします。"
         ],
         "cancel": [
             .english: "Cancel",
@@ -762,6 +792,98 @@ enum L10n {
             .traditionalChinese: "開啟設定資料夾",
             .japanese: "設定フォルダを開く"
         ],
+        "external_proxy": [
+            .english: "External",
+            .simplifiedChinese: "外部",
+            .traditionalChinese: "外部",
+            .japanese: "外部"
+        ],
+        "external_proxy_detected_title": [
+            .english: "External proxy detected",
+            .simplifiedChinese: "检测到外部代理",
+            .traditionalChinese: "偵測到外部代理",
+            .japanese: "外部プロキシを検出"
+        ],
+        "save_external_as_profile": [
+            .english: "Save as profile",
+            .simplifiedChinese: "保存为配置",
+            .traditionalChinese: "儲存為設定檔",
+            .japanese: "プロファイルとして保存"
+        ],
+        
+        "reachability_timeout": [
+            .english: "Timed out",
+            .simplifiedChinese: "连接超时",
+            .traditionalChinese: "連線逾時",
+            .japanese: "タイムアウト"
+        ],
+        "reachability_file_missing": [
+            .english: "PAC file not readable",
+            .simplifiedChinese: "无法读取 PAC 文件",
+            .traditionalChinese: "無法讀取 PAC 檔案",
+            .japanese: "PACファイルを読めません"
+        ],
+        "reachability_http": [
+            .english: "HTTP %d",
+            .simplifiedChinese: "HTTP %d",
+            .traditionalChinese: "HTTP %d",
+            .japanese: "HTTP %d"
+        ],
+        "reachability_failed": [
+            .english: "Endpoint unreachable",
+            .simplifiedChinese: "端点不可达",
+            .traditionalChinese: "端點無法連線",
+            .japanese: "エンドポイントに到達できません"
+        ],
+        "toggle_last_profile": [
+            .english: "Toggle Last Profile",
+            .simplifiedChinese: "切换上次配置",
+            .traditionalChinese: "切換上次設定檔",
+            .japanese: "前回のプロファイルを切替"
+        ],
+        "pac_eval_section": [
+            .english: "What would this URL use?",
+            .simplifiedChinese: "此 URL 会使用什么？",
+            .traditionalChinese: "此 URL 會使用什麼？",
+            .japanese: "この URL では何が使われる？"
+        ],
+        "pac_eval_url_placeholder": [
+            .english: "https://example.com/path",
+            .simplifiedChinese: "https://example.com/path",
+            .traditionalChinese: "https://example.com/path",
+            .japanese: "https://example.com/path"
+        ],
+        "pac_eval_button": [
+            .english: "Evaluate",
+            .simplifiedChinese: "评估",
+            .traditionalChinese: "評估",
+            .japanese: "評価"
+        ],
+        "pac_eval_help": [
+            .english: "Read-only. Does not change the system proxy.",
+            .simplifiedChinese: "只读预览，不会修改系统代理。",
+            .traditionalChinese: "唯讀預覽，不會修改系統代理。",
+            .japanese: "参照のみ。システムプロキシは変更しません。"
+        ],
+        "pac_eval_need_url": [
+            .english: "Enter a full URL to evaluate.",
+            .simplifiedChinese: "请输入完整 URL。",
+            .traditionalChinese: "請輸入完整 URL。",
+            .japanese: "評価する URL を入力してください。"
+        ],
+        "pac_eval_need_pac": [
+            .english: "Could not load the PAC script.",
+            .simplifiedChinese: "无法加载 PAC 脚本。",
+            .traditionalChinese: "無法載入 PAC 指令碼。",
+            .japanese: "PACスクリプトを読み込めません。"
+        ],
+        "pac_eval_running": [
+            .english: "Evaluating…",
+            .simplifiedChinese: "评估中…",
+            .traditionalChinese: "評估中…",
+            .japanese: "評価中…"
+        ],
+
         "support_section": [
             .english: "Support",
             .simplifiedChinese: "支持",

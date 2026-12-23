@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Reflection;
 using Shared.IPC;
 using Shared.Settings;
+using Shared.Proxy;
 using Shared.Update;
 using Shared.Utils;
 using static Shared.Logging.Logger;
@@ -59,6 +60,7 @@ public partial class TrayAppContext : ApplicationContext
         AlignRegAndConf();
         ApplyAllOptionsFromSettings();
         RefreshStatusFromSystem();
+        ProcessPendingDeepLink();
         StartBackgroundWatchers();
         ShowStartupNotices();
 
@@ -446,6 +448,31 @@ public partial class TrayAppContext : ApplicationContext
             }
 
             AppSettings.EnablePac = true;
+            // Non-blocking reachability probe (does not undo a successful apply).
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    var result = await ProxyReachability.CheckAsync(profile);
+                    if (!result.Ok)
+                    {
+                        Warn($"Reachability failed for {profile.Name}: {result.Detail}");
+                        try
+                        {
+                            view.ShowNotification(
+                                Localization.Get("Reachability_Failed"),
+                                string.IsNullOrEmpty(result.Detail) ? profile.Name : result.Detail);
+                        }
+                        catch { /* UI may be disposed */ }
+                    }
+                    else
+                        Info($"Reachability OK for {profile.Name}");
+                }
+                catch (Exception ex)
+                {
+                    Debug($"Reachability check error: {ex.Message}");
+                }
+            });
             return null;
         }
         catch (Exception ex)
@@ -491,4 +518,53 @@ public partial class TrayAppContext : ApplicationContext
             return string.Format(Localization.Get("Msg_DisableProxyFailed_Format"), ex.Message);
         }
     }
+
+
+    private void ProcessPendingDeepLink()
+    {
+        var link = Program.PendingDeepLink;
+        Program.PendingDeepLink = null;
+        if (string.IsNullOrWhiteSpace(link))
+            return;
+        try
+        {
+            if (!Uri.TryCreate(link, UriKind.Absolute, out var uri) ||
+                !uri.Scheme.Equals("proxymanager", StringComparison.OrdinalIgnoreCase))
+                return;
+            string host = (uri.Host ?? "").ToLowerInvariant();
+            var segments = uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
+            if (string.IsNullOrEmpty(host) && segments.Length > 0)
+            {
+                host = segments[0].ToLowerInvariant();
+                segments = segments.Skip(1).ToArray();
+            }
+            switch (host)
+            {
+                case "enable":
+                    var id = segments.FirstOrDefault();
+                    if (!string.IsNullOrEmpty(id) && ProxyProfileManager.Profiles.ContainsKey(id))
+                    {
+                        AppSettings.DefaultProfileId = id;
+                        EnablePac();
+                    }
+                    else
+                        Warn($"Deep link enable: unknown proxy id {id}");
+                    break;
+                case "disable":
+                    DisablePac();
+                    break;
+                case "toggle":
+                    ToggleEnablePac();
+                    break;
+                default:
+                    Debug($"Unhandled deep link: {link}");
+                    break;
+            }
+        }
+        catch (Exception ex)
+        {
+            Exception("ProcessPendingDeepLink", ex);
+        }
+    }
+
 }
