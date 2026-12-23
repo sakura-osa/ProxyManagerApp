@@ -14,12 +14,12 @@ struct ProxyProfile: Codable, Identifiable, Equatable {
     var kind: Kind
     var endpoint: String
     var dnsServer: String
-    /// When true and dnsServer is empty, apply uses the proxy host as DNS (opt-in legacy behavior).
-    var useProxyHostAsDNS: Bool = false
+    /// When true, DNS is set to the proxy host (field is filled in the editor). Uncheck to leave system DNS unchanged.
+    var useProxyHostAsDNS: Bool = true
     /// Deprecated: ignored. Kept so older profiles.json files still decode.
     var icon: String? = nil
     static func make() -> ProxyProfile {
-        ProxyProfile(id: UUID().uuidString, name: "", kind: .manual, endpoint: "", dnsServer: "", useProxyHostAsDNS: false, icon: nil)
+        ProxyProfile(id: UUID().uuidString, name: "", kind: .manual, endpoint: "", dnsServer: "", useProxyHostAsDNS: true, icon: nil)
     }
 
     /// DNS to apply: explicit server, optional proxy-host fallback, or nil = leave system DNS unchanged.

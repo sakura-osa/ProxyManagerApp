@@ -176,6 +176,12 @@ struct ProxiesTab: View {
                 }
             }
             .tableStyle(.inset(alternatesRowBackgrounds: true))
+            .background(TableDoubleClickInstaller {
+                if let selectedProfile {
+                    pacTestMessage = ""
+                    editingProfile = selectedProfile
+                }
+            })
             HStack {
                 Spacer()
                 Button(L10n.t("apply")) {
@@ -192,15 +198,12 @@ struct ProxiesTab: View {
                     ProgressView().controlSize(.small)
                 }
                 Button(L10n.t("add")) { editingProfile = .make() }
+                Button(L10n.t("delete"), role: .destructive) {
+                    profileToDelete = selectedProfile
+                }.disabled(selectedProfile == nil)
                 Button(L10n.t("edit")) {
                     pacTestMessage = ""
                     editingProfile = selectedProfile
-                }
-                    .disabled(selectedProfile == nil)
-                Button(L10n.t("duplicate")) {
-                    if let id = selectedID, let copy = manager.duplicateProfile(id: id) {
-                        selectedID = copy.id
-                    }
                 }
                 .disabled(selectedProfile == nil)
                 Button(L10n.t("move_up")) {
@@ -211,9 +214,12 @@ struct ProxiesTab: View {
                     if let id = selectedID { manager.moveProfile(id: id, offset: 1) }
                 }
                 .disabled(selectedProfile == nil || manager.profiles.last?.id == selectedID)
-                Button(L10n.t("delete"), role: .destructive) {
-                    profileToDelete = selectedProfile
-                }.disabled(selectedProfile == nil)
+                Button(L10n.t("duplicate")) {
+                    if let id = selectedID, let copy = manager.duplicateProfile(id: id) {
+                        selectedID = copy.id
+                    }
+                }
+                .disabled(selectedProfile == nil)
             }
             if !pacTestMessage.isEmpty {
                 Text(pacTestMessage)
@@ -328,13 +334,31 @@ private struct ProxyProfileEditor: View {
                 Picker(L10n.t("column_type"), selection: $profile.kind) {
                     ForEach(ProxyProfile.Kind.allCases) { kind in Text(kind.title).tag(kind) }
                 }
-                TextField(profile.kind == .manual ? "host:port" : "https://server/proxy.pac", text: $profile.endpoint)
-                    .font(.system(.body, design: .monospaced))
+                TextField(
+                    profile.kind == .manual ? L10n.t("profile_field_manual_endpoint") : L10n.t("profile_field_pac_url"),
+                    text: $profile.endpoint,
+                    prompt: Text(profile.kind == .manual ? "host:port" : "https://server/proxy.pac")
+                )
+                .font(.system(.body, design: .monospaced))
                 TextField(L10n.t("profile_dns_optional"), text: $profile.dnsServer)
                     .font(.system(.body, design: .monospaced))
                 if profile.kind == .manual {
-                    Toggle(L10n.t("profile_use_proxy_host_as_dns"), isOn: $profile.useProxyHostAsDNS)
-                        .disabled(!profile.dnsServer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    Toggle(L10n.t("profile_use_proxy_host_as_dns"), isOn: Binding(
+                        get: { profile.useProxyHostAsDNS },
+                        set: { newValue in
+                            profile.useProxyHostAsDNS = newValue
+                            if newValue {
+                                if let host = Self.proxyHost(from: profile.endpoint) {
+                                    profile.dnsServer = host
+                                    automaticDnsDefault = host
+                                }
+                            } else {
+                                // Uncheck clears DNS so system DNS is left alone on apply.
+                                profile.dnsServer = ""
+                                automaticDnsDefault = nil
+                            }
+                        }
+                    ))
                     Text(L10n.t("profile_use_proxy_host_as_dns_help"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -364,14 +388,15 @@ private struct ProxyProfileEditor: View {
                         .foregroundStyle(.secondary)
                     TextField(L10n.t("pac_eval_url_placeholder"), text: $evalURL)
                         .font(.system(.body, design: .monospaced))
-                    HStack {
+                    HStack(alignment: .top) {
                         if !evalResult.isEmpty {
                             Text(evalResult)
                                 .font(.caption)
                                 .foregroundStyle(evalColor)
                                 .textSelection(.enabled)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(maxWidth: .infinity, alignment: .leading)
                         }
-                        Spacer(minLength: 0)
                         Button(L10n.t("pac_eval_button")) {
                             Task { await evaluateURL() }
                         }
@@ -416,19 +441,56 @@ private struct ProxyProfileEditor: View {
             pacTestMessage = ""
             updateDnsDefault()
         }
-        .onChange(of: profile.kind) { _ in updateDnsDefault() }
+        .onChange(of: profile.kind) { newKind in
+            if newKind == .manual {
+                profile.useProxyHostAsDNS = true
+            }
+            updateDnsDefault()
+        }
         .onChange(of: profile.dnsServer) { value in
             if let automaticDnsDefault,
                value.trimmingCharacters(in: .whitespacesAndNewlines) != automaticDnsDefault {
                 self.automaticDnsDefault = nil
             }
         }
-        .onAppear { updateDnsDefault() }
+        .onAppear {
+            updateDnsDefault()
+            if profile.kind == .pac {
+                if evalURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    // Default test URL so the dialog shows an evaluation result immediately.
+                    evalURL = "https://www.google.com/"
+                }
+                if !profile.endpoint.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    Task { await evaluateURL() }
+                }
+            }
+        }
+        .onChange(of: profile.endpoint) { _ in
+            if profile.kind == .manual, profile.useProxyHostAsDNS,
+               let host = Self.proxyHost(from: profile.endpoint) {
+                profile.dnsServer = host
+                automaticDnsDefault = host
+            }
+        }
+    }
+
+    private static func proxyHost(from endpoint: String) -> String? {
+        let trimmed = endpoint.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let colon = trimmed.lastIndex(of: ":") else { return nil }
+        let host = String(trimmed[..<colon]).trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
+        return host.isEmpty ? nil : host
     }
 
     private func updateDnsDefault() {
-        // Empty DNS leaves system DNS unchanged. Opt-in "use proxy host as DNS" is a separate toggle.
-        automaticDnsDefault = nil
+        guard profile.kind == .manual else {
+            automaticDnsDefault = nil
+            return
+        }
+        // Default: use proxy host as DNS is on → keep DNS field filled with host.
+        if profile.useProxyHostAsDNS, let host = Self.proxyHost(from: profile.endpoint) {
+            profile.dnsServer = host
+            automaticDnsDefault = host
+        }
     }
 
     @MainActor
@@ -911,6 +973,86 @@ struct GeneralTab: View {
             }
         } catch {
             await MainActor.run { repoIsPrivate = nil }
+        }
+    }
+}
+
+
+// MARK: - Table double-click (AppKit)
+
+/// SwiftUI `Table` does not expose double-click. Install `doubleAction` on the underlying `NSTableView`.
+private struct TableDoubleClickInstaller: NSViewRepresentable {
+    var action: () -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator(action: action) }
+
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        context.coordinator.install(from: view)
+        return view
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {
+        context.coordinator.action = action
+        context.coordinator.install(from: nsView)
+    }
+
+    final class Coordinator: NSObject {
+        var action: () -> Void
+        private weak var tableView: NSTableView?
+        private var attempts = 0
+
+        init(action: @escaping () -> Void) {
+            self.action = action
+        }
+
+        func install(from view: NSView) {
+            attempts = 0
+            schedule(from: view)
+        }
+
+        private func schedule(from view: NSView) {
+            DispatchQueue.main.async { [weak self, weak view] in
+                guard let self, let view else { return }
+                if let table = Self.findTableView(from: view) {
+                    self.tableView = table
+                    table.target = self
+                    table.doubleAction = #selector(self.doubleClicked(_:))
+                    return
+                }
+                self.attempts += 1
+                if self.attempts < 20 {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+                        self.schedule(from: view)
+                    }
+                }
+            }
+        }
+
+        @objc private func doubleClicked(_ sender: Any?) {
+            action()
+        }
+
+        private static func findTableView(from view: NSView) -> NSTableView? {
+            if let table = view as? NSTableView { return table }
+            var current: NSView? = view.superview
+            while let c = current {
+                if let table = c as? NSTableView { return table }
+                if let found = findTableViewDescending(c) { return found }
+                current = c.superview
+            }
+            if let root = view.window?.contentView {
+                return findTableViewDescending(root)
+            }
+            return nil
+        }
+
+        private static func findTableViewDescending(_ root: NSView) -> NSTableView? {
+            if let table = root as? NSTableView { return table }
+            for child in root.subviews {
+                if let found = findTableViewDescending(child) { return found }
+            }
+            return nil
         }
     }
 }

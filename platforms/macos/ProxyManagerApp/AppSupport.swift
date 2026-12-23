@@ -660,6 +660,18 @@ enum L10n {
             .traditionalChinese: "代理設定檔",
             .japanese: "プロキシプロファイル"
         ],
+        "profile_field_pac_url": [
+            .english: "PAC URL",
+            .simplifiedChinese: "PAC 网址",
+            .traditionalChinese: "PAC 網址",
+            .japanese: "PAC URL"
+        ],
+        "profile_field_manual_endpoint": [
+            .english: "Endpoint",
+            .simplifiedChinese: "端点",
+            .traditionalChinese: "端點",
+            .japanese: "エンドポイント"
+        ],
         "profile_name": [
             .english: "Name",
             .simplifiedChinese: "名称",
@@ -679,10 +691,10 @@ enum L10n {
             .japanese: "プロキシホストを DNS にする"
         ],
         "profile_use_proxy_host_as_dns_help": [
-            .english: "When DNS is empty, leave system DNS unchanged unless this is checked.",
-            .simplifiedChinese: "DNS 为空时保持系统 DNS 不变；勾选后使用代理主机作为 DNS。",
-            .traditionalChinese: "DNS 為空時維持系統 DNS 不變；勾選後使用代理主機作為 DNS。",
-            .japanese: "DNS が空のときはシステム DNS を変更しません。チェック時のみプロキシホストを DNS にします。"
+            .english: "On by default: fills DNS with the proxy host. Uncheck to clear DNS and leave system DNS unchanged.",
+            .simplifiedChinese: "默认开启：用代理主机填充 DNS。取消勾选会清空 DNS 并保持系统 DNS 不变。",
+            .traditionalChinese: "預設開啟：以代理主機填入 DNS。取消勾選會清空 DNS 並維持系統 DNS 不變。",
+            .japanese: "デフォルトでオン：プロキシホストを DNS に入れます。オフにすると DNS を空にし、システム DNS を変更しません。"
         ],
         "cancel": [
             .english: "Cancel",
