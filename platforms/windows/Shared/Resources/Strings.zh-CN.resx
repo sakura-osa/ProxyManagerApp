@@ -471,7 +471,10 @@
   <data name="Tab_Profiles" xml:space="preserve">
     <value>代理</value>
   </data>
-  <data name="Settings_Section_Proxy" xml:space="preserve">
+    <data name="Tab_Bypass" xml:space="preserve">
+    <value>旁路</value>
+  </data>
+<data name="Settings_Section_Proxy" xml:space="preserve">
     <value>代理</value>
   </data>
   <data name="Settings_Section_Window" xml:space="preserve">

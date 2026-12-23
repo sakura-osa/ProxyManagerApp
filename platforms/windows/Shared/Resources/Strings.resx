@@ -136,7 +136,10 @@
   <data name="Tab_Profiles" xml:space="preserve">
     <value>Proxies</value>
   </data>
-  <data name="Menu_EnableProxy" xml:space="preserve">
+    <data name="Tab_Bypass" xml:space="preserve">
+    <value>Bypass</value>
+  </data>
+<data name="Menu_EnableProxy" xml:space="preserve">
     <value>Enable Proxy</value>
   </data>
   <data name="Menu_AlwaysOnTop" xml:space="preserve">

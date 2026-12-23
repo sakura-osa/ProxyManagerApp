@@ -747,7 +747,10 @@
     <value>代理</value>
   </data>
 
-  <data name="Tab_Updater" xml:space="preserve">
+    <data name="Tab_Bypass" xml:space="preserve">
+    <value>旁路</value>
+  </data>
+<data name="Tab_Updater" xml:space="preserve">
     <value>更新</value>
   </data>
 

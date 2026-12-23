@@ -756,7 +756,10 @@
     <value>プロキシ</value>
   </data>
 
-  <data name="Tab_Updater" xml:space="preserve">
+    <data name="Tab_Bypass" xml:space="preserve">
+    <value>バイパス</value>
+  </data>
+<data name="Tab_Updater" xml:space="preserve">
     <value>更新</value>
   </data>
 

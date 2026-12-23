@@ -449,7 +449,7 @@ public partial class SettingsDialog : Form, ILanguageAware
         this.Text = Strings.Settings_Title;
         tabGeneral.Text = Strings.Tab_General;
         _tabProfiles.Text = Strings.Tab_Profiles;
-        _tabBypass.Text = TryTab("Tab_Bypass", Localization.Get("Settings_Section_Bypass"));
+        _tabBypass.Text = TryTab("Tab_Bypass", "Bypass");
         _tabNetwork.Text = TryTab("Tab_DnsLeak", Strings.Settings_Section_DnsLeak);
         tabUpdater.Text = Strings.Tab_Updater;
         chkAutoUpdate.Text = Strings.Settings_AutomaticallyUpdate;
