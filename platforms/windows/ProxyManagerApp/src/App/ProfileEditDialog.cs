@@ -74,20 +74,24 @@ internal sealed class ProfileEditDialog : Form
         {
             AutoSize = true,
             Dock = DockStyle.Fill,
-            FlowDirection = FlowDirection.TopDown,
-            WrapContents = false,
+            FlowDirection = FlowDirection.LeftToRight,
+            WrapContents = true,
             Margin = Padding.Empty,
         };
         btnTest.Text = Strings.Profile_TestPac;
         btnEval.Text = Localization.Get("Pac_Eval_Button");
         btnTest.MinimumSize = new Size(Dp(120), 0);
-        btnTest.Margin = new Padding(0, Dp(2), 0, Dp(2));
-        lblStatus.MaximumSize = new Size(Dp(430), 0);
-        lblStatus.Margin = new Padding(0);
+        btnEval.MinimumSize = new Size(Dp(100), 0);
+        btnTest.Margin = new Padding(0, Dp(2), Dp(8), Dp(2));
+        btnEval.Margin = new Padding(0, Dp(2), 0, Dp(2));
+        lblStatus.MaximumSize = new Size(Dp(520), 0);
+        lblStatus.AutoSize = true;
+        lblStatus.Margin = new Padding(0, Dp(4), 0, 0);
         testArea.Controls.Add(btnTest);
         testArea.Controls.Add(btnEval);
-        testArea.Controls.Add(lblStatus);
         AddControlRow(testArea);
+        // Status on its own row so long evaluate results can wrap fully
+        AddControlRow(lblStatus);
 
         var scroll = new Panel { Dock = DockStyle.Fill, AutoScroll = true };
         scroll.Controls.Add(fields);
@@ -111,6 +115,14 @@ internal sealed class ProfileEditDialog : Form
         txtDns.TextChanged += (_, _) => MarkAsCustom(txtDns, ref automaticDns);
         UpdateManualProxyDefaults();
         UpdateTestButton();
+        // Default evaluate URL + auto-run when PAC URL is present
+        if (string.IsNullOrWhiteSpace(txtEvalUrl.Text))
+            txtEvalUrl.Text = "https://www.google.com/";
+        Shown += async (_, _) =>
+        {
+            if (!string.IsNullOrWhiteSpace(txtPacUrl.Text))
+                await EvaluateUrlAsync();
+        };
 
         var footer = new FlowLayoutPanel
         {

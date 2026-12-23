@@ -17,7 +17,8 @@ public partial class SettingsDialog : Form, ILanguageAware
     private bool _suppressLangEvent;
     private readonly bool _autoStartOnOpen;
 
-    private readonly TabPage _tabNetwork = new();
+    private readonly TabPage _tabNetwork = new(); // DNS Leak tab (renamed)
+    private readonly TabPage _tabBypass = new();
     private readonly TabPage _tabProfiles = new();
     private readonly ProfilesEditor _profilesEditor = new();
     private readonly Label labelDefaultProfile = new();
@@ -113,13 +114,15 @@ public partial class SettingsDialog : Form, ILanguageAware
 
         BuildGeneralTab();
         BuildNetworkTab();
+        BuildBypassTab();
         BuildProfilesTab();
         BuildUpdaterTab();
 
         tabControl.TabPages.Clear();
         tabControl.TabPages.Add(tabGeneral);
-        tabControl.TabPages.Add(_tabNetwork);
         tabControl.TabPages.Add(_tabProfiles);
+        tabControl.TabPages.Add(_tabBypass);
+        tabControl.TabPages.Add(_tabNetwork);
         tabControl.TabPages.Add(tabUpdater);
 
         var root = new TableLayoutPanel
@@ -270,61 +273,16 @@ public partial class SettingsDialog : Form, ILanguageAware
         PrepareTab(tabGeneral, host);
     }
 
+    
     private void BuildNetworkTab()
     {
-        cmbDefaultProfile.DropDownStyle = ComboBoxStyle.DropDownList;
-
-        var proxyBox = proxySection = Section(Localization.Get("Settings_Section_Proxy"));
-        var proxyGrid = InnerGrid();
-        AddCheck(proxyGrid, chkEnablePac);
-        AddLabeled(proxyGrid, labelDefaultProfile, cmbDefaultProfile);
-        proxyBox.Controls.Add(proxyGrid);
-
-        var bypassBox = bypassSection = Section(Localization.Get("Settings_Section_Bypass"));
-        bypassBox.Dock = DockStyle.Top;
-        bypassBox.Margin = new Padding(0, 0, 0, Dp(8));
-        bypassBox.AutoSize = true;
-
-        var bypassInner = new TableLayoutPanel
-        {
-            Dock = DockStyle.Top,
-            AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            ColumnCount = 1,
-            Padding = Padding.Empty,
-            Margin = Padding.Empty,
-        };
-        labelBypass.AutoSize = true;
-        labelBypass.Margin = new Padding(0, 0, 0, Dp(4));
-        labelBypass.Text = Localization.Get("Settings_BypassHint");
-        bypassInner.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        bypassInner.Controls.Add(labelBypass, 0, 0);
-
-        txtBypass.Dock = DockStyle.Top;
-        txtBypass.Height = Dp(104);
-        txtBypass.MinimumSize = new Size(Dp(200), Dp(118));
-        txtBypass.Font = new Font(FontFamily.GenericMonospace, 9f);
-        txtBypass.Margin = new Padding(0);
-        txtBypass.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top;
-        bypassInner.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        bypassInner.Controls.Add(txtBypass, 0, 1);
-
-        // Same "Reset to Defaults" as the macOS Bypass tab.
-        btnResetBypass.AutoSize = true;
-        btnResetBypass.Margin = new Padding(0, Dp(6), 0, 0);
-        btnResetBypass.Text = Strings.Settings_BypassReset;
-        btnResetBypass.Click += (_, _) => txtBypass.Text = string.Join(Environment.NewLine, BypassDefaults.List);
-        bypassInner.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        bypassInner.Controls.Add(btnResetBypass, 0, 2);
-        bypassBox.Controls.Add(bypassInner);
-
-        // DNS leak check: the same settings as the macOS "DNS Leak" tab.
+        // DNS Leak only (formerly "Proxy & Network")
         var dnsBox = dnsLeakSection = Section(Strings.Settings_Section_DnsLeak);
         dnsBox.Dock = DockStyle.Top;
         dnsBox.Margin = new Padding(0, 0, 0, Dp(8));
         var dnsGrid = InnerGrid();
         labelDnsHint.AutoSize = true;
-        labelDnsHint.MaximumSize = new Size(Dp(560), 0);   // wrap long (translated) text instead of clipping it
+        labelDnsHint.MaximumSize = new Size(Dp(560), 0);
         labelDnsHint.Margin = new Padding(0, 0, 0, Dp(4));
         labelDnsHint.Text = Strings.Settings_DnsLeakHint;
         dnsGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
@@ -348,21 +306,76 @@ public partial class SettingsDialog : Form, ILanguageAware
             Margin = Padding.Empty,
         };
         host.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        host.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        host.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        host.Controls.Add(proxyBox, 0, 0);
-        host.Controls.Add(bypassBox, 0, 1);
-        host.Controls.Add(dnsBox, 0, 2);
+        host.Controls.Add(dnsBox, 0, 0);
 
-        _tabNetwork.Name = "tabNetwork";
+        _tabNetwork.Name = "tabDnsLeak";
         PrepareTab(_tabNetwork, host);
 
         _tabNetwork.Layout += (_, _) =>
         {
             int avail = Math.Max(Dp(200), _tabNetwork.ClientSize.Width - Dp(40));
-            txtBypass.Width = avail;
+            txtDnsBlacklist.Width = avail;
+            cmbDnsTestUrl.Width = avail;
         };
     }
+
+    private void BuildBypassTab()
+    {
+        var bypassBox = bypassSection = Section(Localization.Get("Settings_Section_Bypass"));
+        bypassBox.Dock = DockStyle.Fill;
+        bypassBox.Margin = new Padding(0);
+
+        var bypassInner = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 3,
+            Padding = Padding.Empty,
+            Margin = Padding.Empty,
+        };
+        bypassInner.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        bypassInner.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        bypassInner.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+
+        labelBypass.AutoSize = true;
+        labelBypass.Margin = new Padding(0, 0, 0, Dp(4));
+        labelBypass.Text = Localization.Get("Settings_BypassHint");
+        bypassInner.Controls.Add(labelBypass, 0, 0);
+
+        txtBypass.Dock = DockStyle.Fill;
+        txtBypass.Font = new Font(FontFamily.GenericMonospace, 9f);
+        txtBypass.Margin = new Padding(0);
+        bypassInner.Controls.Add(txtBypass, 0, 1);
+
+        var bypassActions = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            AutoSize = true,
+            FlowDirection = FlowDirection.LeftToRight,
+            WrapContents = false,
+            Margin = new Padding(0, Dp(8), 0, 0),
+        };
+        btnResetBypass.AutoSize = true;
+        bypassActions.Controls.Add(btnResetBypass);
+        bypassInner.Controls.Add(bypassActions, 0, 2);
+
+        bypassBox.Controls.Add(bypassInner);
+
+        var host = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            Padding = Padding.Empty,
+            Margin = Padding.Empty,
+        };
+        host.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        host.Controls.Add(bypassBox, 0, 0);
+
+        _tabBypass.Name = "tabBypass";
+        PrepareTab(_tabBypass, host, pad: 10, fill: true);
+    }
+
+
 
     private void BuildProfilesTab()
     {
@@ -435,8 +448,9 @@ public partial class SettingsDialog : Form, ILanguageAware
     {
         this.Text = Strings.Settings_Title;
         tabGeneral.Text = Strings.Tab_General;
-        _tabNetwork.Text = Localization.Get("Tab_Network");
         _tabProfiles.Text = Strings.Tab_Profiles;
+        _tabBypass.Text = TryTab("Tab_Bypass", Localization.Get("Settings_Section_Bypass"));
+        _tabNetwork.Text = TryTab("Tab_DnsLeak", Strings.Settings_Section_DnsLeak);
         tabUpdater.Text = Strings.Tab_Updater;
         chkAutoUpdate.Text = Strings.Settings_AutomaticallyUpdate;
         chkAutoStartup.Text = Strings.Settings_AutoStartup;
@@ -459,12 +473,12 @@ public partial class SettingsDialog : Form, ILanguageAware
         btnOpenLogFile.Text = Localization.Get("Settings_OpenLogFile");
         btnOpenConfigFolder.Text = Localization.Get("Settings_OpenConfigFolder");
         labelBypass.Text = Localization.Get("Settings_BypassHint");
-        proxySection!.Text = Localization.Get("Settings_Section_Proxy");
+        // proxy section removed from Settings (Apply/Disable live on Proxies tab)
         windowSection!.Text = Localization.Get("Settings_Section_Window");
         systemSection!.Text = Localization.Get("Settings_Section_System");
-        bypassSection!.Text = Localization.Get("Settings_Section_Bypass");
+        if (bypassSection != null) bypassSection.Text = Localization.Get("Settings_Section_Bypass");
         btnResetBypass.Text = Strings.Settings_BypassReset;
-        dnsLeakSection!.Text = Strings.Settings_Section_DnsLeak;
+        if (dnsLeakSection != null) dnsLeakSection.Text = Strings.Settings_Section_DnsLeak;
         labelDnsHint.Text = Strings.Settings_DnsLeakHint;
         labelDnsBlacklist.Text = Strings.Settings_DnsLeakBlacklist;
         labelDnsTestUrl.Text = Strings.Settings_DnsLeakTestUrl;
@@ -693,10 +707,10 @@ public partial class SettingsDialog : Form, ILanguageAware
 
         var result = new SettingsResult
         {
-            EnablePac = chkEnablePac!.Checked,
+            EnablePac = AppSettings.EnablePac,  // toggled via Proxies tab Apply / Disable proxy
             AlwaysOnTop = chkAlwaysOnTop!.Checked,
             ShowFloating = chkShowFloatingForm!.Checked,
-            DefaultProfileId = (cmbDefaultProfile!.SelectedItem as ComboboxItem)?.Value,
+            DefaultProfileId = AppSettings.DefaultProfileId, // set via Proxies tab Apply
             AutoCheck = chkAutoCheck!.Checked,
             GitHubRepository = repository,
             GitHubToken = txtGitHubToken!.Text.Trim(),
@@ -741,6 +755,17 @@ public partial class SettingsDialog : Form, ILanguageAware
         LanguageManager.Unregister(this);
         base.OnClosed(e);
     }
+
+    private static string TryTab(string key, string fallback)
+    {
+        try
+        {
+            var s = Localization.Get(key);
+            if (!string.IsNullOrEmpty(s) && s != key) return s;
+        }
+        catch { /* ignore */ }
+        return fallback;
+    }
 }
 
 public class ComboboxItem
@@ -748,4 +773,5 @@ public class ComboboxItem
     public string Text { get; set; } = "";
     public string Value { get; set; } = "";
     public override string ToString() => Text;
+
 }

@@ -2,7 +2,7 @@ using Shared.Lang;
 using Shared.Settings;
 using Shared.Utils;
 
-/// <summary>Profile table and add/edit/delete actions for the Settings tab.</summary>
+/// <summary>Proxy table and add/edit/delete/apply actions for the Settings → Proxies tab.</summary>
 internal sealed class ProfilesEditor : UserControl
 {
     private sealed class Item
@@ -33,13 +33,18 @@ internal sealed class ProfilesEditor : UserControl
     };
     private readonly DataGridViewTextBoxColumn nameColumn = new() { Name = "Name", FillWeight = 22, MinimumWidth = 80 };
     private readonly DataGridViewTextBoxColumn pacColumn = new() { Name = "PacUrl", FillWeight = 40, MinimumWidth = 120 };
-    private readonly DataGridViewTextBoxColumn manualColumn = new() { Name = "ManualProxy", FillWeight = 38, MinimumWidth = 120 };
+    private readonly DataGridViewTextBoxColumn manualColumn = new() { Name = "ManualProxy", FillWeight = 38, MinimumWidth = 100 };
+
+    private readonly Button btnApply = new() { AutoSize = true };
+    private readonly Button btnDisable = new() { AutoSize = true };
+    private readonly Button btnTestPac = new() { AutoSize = true };
     private readonly Button btnAdd = new() { AutoSize = true };
     private readonly Button btnEdit = new() { AutoSize = true };
     private readonly Button btnDelete = new() { AutoSize = true };
     private readonly Button btnDuplicate = new() { AutoSize = true };
     private readonly Button btnMoveUp = new() { AutoSize = true };
     private readonly Button btnMoveDown = new() { AutoSize = true };
+    private readonly Label lblActionStatus = new() { AutoSize = true, ForeColor = SystemColors.GrayText };
 
     public bool IsDirty { get; private set; }
     public event Action? ProfilesChanged;
@@ -59,11 +64,12 @@ internal sealed class ProfilesEditor : UserControl
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
-            RowCount = 2,
+            RowCount = 3,
             Padding = new Padding(Dp(4)),
         };
         root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         root.Controls.Add(table, 0, 0);
 
@@ -72,16 +78,21 @@ internal sealed class ProfilesEditor : UserControl
             Dock = DockStyle.Fill,
             AutoSize = true,
             FlowDirection = FlowDirection.LeftToRight,
-            WrapContents = false,
+            WrapContents = true,
             Margin = new Padding(0, Dp(8), 0, 0),
         };
-        foreach (var button in new[] { btnAdd, btnEdit, btnDuplicate, btnMoveUp, btnMoveDown, btnDelete })
+        // Match macOS: Apply | Test PAC | Add | Delete | Edit | Up | Down | Duplicate | Disable
+        foreach (var button in new[] { btnApply, btnTestPac, btnAdd, btnDelete, btnEdit, btnMoveUp, btnMoveDown, btnDuplicate, btnDisable })
         {
-            button.MinimumSize = new Size(Dp(84), 0);
-            button.Margin = new Padding(0, 0, Dp(8), 0);
+            button.MinimumSize = new Size(Dp(72), 0);
+            button.Margin = new Padding(0, 0, Dp(6), 0);
             actions.Controls.Add(button);
         }
         root.Controls.Add(actions, 0, 1);
+
+        lblActionStatus.Margin = new Padding(0, Dp(4), 0, 0);
+        root.Controls.Add(lblActionStatus, 0, 2);
+
         Controls.Add(root);
 
         ApplyLanguage();
@@ -92,6 +103,9 @@ internal sealed class ProfilesEditor : UserControl
         {
             if (e.RowIndex >= 0) EditProfile();
         };
+        btnApply.Click += (_, _) => ApplySelected();
+        btnDisable.Click += (_, _) => DisableProxy();
+        btnTestPac.Click += async (_, _) => await TestSelectedPacAsync();
         btnAdd.Click += (_, _) => AddProfile();
         btnEdit.Click += (_, _) => EditProfile();
         btnDelete.Click += (_, _) => DeleteProfile();
@@ -104,6 +118,9 @@ internal sealed class ProfilesEditor : UserControl
 
     public void ApplyLanguage()
     {
+        btnApply.Text = TryLoc("Button_Apply", "Apply");
+        btnDisable.Text = TryLoc("Button_DisableProxy", "Disable proxy");
+        btnTestPac.Text = Strings.Profile_TestPac;
         btnAdd.Text = Strings.Profile_Add;
         btnEdit.Text = Localization.Get("Profile_Edit");
         btnDuplicate.Text = Localization.Get("Proxy_Duplicate");
@@ -124,35 +141,29 @@ internal sealed class ProfilesEditor : UserControl
 
     internal static ProxyProfile Clone(ProxyProfile profile)
     {
-        var clone = new ProxyProfile
+        return new ProxyProfile
         {
             Name = profile.Name,
             Kind = profile.Kind,
-            PacUrl = profile.PacUrl ?? "",
-            ManualProxy = profile.ManualProxy ?? "",
-            Endpoint = profile.Endpoint ?? "",
+            PacUrl = profile.PacUrl,
+            ManualProxy = profile.ManualProxy,
             WinHttpProxy = profile.WinHttpProxy,
             Dns = profile.Dns,
-            Icon = profile.Icon,
-            Extra = profile.Extra == null ? null : new Dictionary<string, System.Text.Json.JsonElement>(profile.Extra),
         };
-        clone.Normalize();
-        return clone;
     }
 
-    private void RefreshTable(string? selectedId = null)
+    private void RefreshTable(string? selectId)
     {
         table.Rows.Clear();
         int selectedIndex = -1;
-        foreach (var item in items)
+        for (int i = 0; i < items.Count; i++)
         {
+            var item = items[i];
             int rowIndex = table.Rows.Add(item.Profile.Name, item.Profile.PacUrl, item.Profile.ManualProxy);
             table.Rows[rowIndex].Tag = item;
-            if (selectedId != null && item.Id.Equals(selectedId, StringComparison.OrdinalIgnoreCase))
+            if (selectId != null && item.Id.Equals(selectId, StringComparison.OrdinalIgnoreCase))
                 selectedIndex = rowIndex;
         }
-
-        table.ClearSelection();
         if (selectedIndex < 0 && table.Rows.Count > 0)
             selectedIndex = 0;
         if (selectedIndex >= 0)
@@ -165,13 +176,18 @@ internal sealed class ProfilesEditor : UserControl
 
     private void UpdateActionState()
     {
-        bool hasSelection = Selected != null;
+        var item = Selected;
+        bool hasSelection = item != null;
+        bool isPac = item != null && !string.IsNullOrWhiteSpace(item.Profile.PacUrl);
+        btnApply.Enabled = hasSelection;
+        btnTestPac.Enabled = hasSelection && isPac;
         btnEdit.Enabled = hasSelection;
-        btnDuplicate.Enabled = hasSelection;
         btnDelete.Enabled = hasSelection;
-        int index = Selected is { } item ? items.IndexOf(item) : -1;
-        btnMoveUp.Enabled = index > 0;
-        btnMoveDown.Enabled = index >= 0 && index < items.Count - 1;
+        btnDuplicate.Enabled = hasSelection;
+        int idx = hasSelection ? table.SelectedRows[0].Index : -1;
+        btnMoveUp.Enabled = hasSelection && idx > 0;
+        btnMoveDown.Enabled = hasSelection && idx >= 0 && idx < table.Rows.Count - 1;
+        btnDisable.Enabled = true;
     }
 
     private string? ValidateId(string id, Item? editing)
@@ -193,8 +209,10 @@ internal sealed class ProfilesEditor : UserControl
         string id = $"profile_{n}";
         var profile = new ProxyProfile
         {
-            Name = Strings.Profile_NewName,
-            PacUrl = "http://",
+            Name = $"Proxy {n}",
+            Kind = ProxyProfile.KindManual,
+            ManualProxy = "127.0.0.1:7890",
+            PacUrl = "",
         };
 
         using var dialog = new ProfileEditDialog(id, profile, isNew: true, id => ValidateId(id, null));
@@ -284,6 +302,88 @@ internal sealed class ProfilesEditor : UserControl
         string? nextSelection = items.Count == 0 ? null : items[Math.Min(index, items.Count - 1)].Id;
         RefreshTable(nextSelection);
         ProfilesChanged?.Invoke();
+    }
+
+    private void ApplySelected()
+    {
+        if (Selected is not { } item)
+            return;
+        try
+        {
+            ProxyProfileManager.SetDefault(item.Id);
+            var mode = item.Profile.ResolveMode(AppSettings.DefaultProfileMode);
+            ProxyManager.ApplyProfile(item.Profile, mode);
+            AppSettings.EnablePac = true;
+            lblActionStatus.ForeColor = Color.DarkGreen;
+            lblActionStatus.Text = string.Format(TryLoc("Msg_ProxyApplied_Format", "Applied: {0}"), item.Profile.Name);
+            ProfilesChanged?.Invoke();
+        }
+        catch (Exception ex)
+        {
+            lblActionStatus.ForeColor = Color.Firebrick;
+            lblActionStatus.Text = ex.Message;
+            MessageBox.Show(FindForm(),
+                string.Format(Localization.Get("Msg_ApplyProxyFailed_Format"), ex.Message),
+                Strings.Title_Error, MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+    }
+
+    private void DisableProxy()
+    {
+        try
+        {
+            ProxyManager.Disable();
+            AppSettings.EnablePac = false;
+            lblActionStatus.ForeColor = SystemColors.GrayText;
+            lblActionStatus.Text = TryLoc("Msg_ProxyDisabled", "Proxy disabled");
+            ProfilesChanged?.Invoke();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(FindForm(),
+                string.Format(Localization.Get("Msg_DisableProxyFailed_Format"), ex.Message),
+                Strings.Title_Error, MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+    }
+
+    private async Task TestSelectedPacAsync()
+    {
+        if (Selected is not { } item || string.IsNullOrWhiteSpace(item.Profile.PacUrl))
+            return;
+        btnTestPac.Enabled = false;
+        lblActionStatus.ForeColor = SystemColors.GrayText;
+        lblActionStatus.Text = Strings.Profile_Test_Testing;
+        try
+        {
+            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(6) };
+            using var resp = await http.GetAsync(item.Profile.PacUrl);
+            resp.EnsureSuccessStatusCode();
+            var content = await resp.Content.ReadAsStringAsync();
+            bool looks = content.Contains("FindProxyForURL", StringComparison.Ordinal);
+            lblActionStatus.ForeColor = looks ? Color.DarkGreen : Color.DarkOrange;
+            lblActionStatus.Text = looks ? Strings.Profile_Test_Ok : Strings.Profile_Test_NotPac;
+        }
+        catch (Exception ex)
+        {
+            lblActionStatus.ForeColor = Color.Firebrick;
+            lblActionStatus.Text = string.Format(Strings.Profile_Test_Failed,
+                ex is TaskCanceledException ? Strings.Profile_Test_Timeout : ex.Message);
+        }
+        finally
+        {
+            UpdateActionState();
+        }
+    }
+
+    private static string TryLoc(string key, string fallback)
+    {
+        try
+        {
+            var s = Localization.Get(key);
+            if (!string.IsNullOrEmpty(s) && s != key) return s;
+        }
+        catch { /* ignore */ }
+        return fallback;
     }
 
     public bool TryCommit(out Dictionary<string, ProxyProfile> profiles, out string error)
