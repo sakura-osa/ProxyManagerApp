@@ -13,6 +13,7 @@ public partial class TrayAppContext : ApplicationContext
     private readonly AppCommandRouter _router;
     private readonly IAppViewAdapter view;
     private string? lastPacUrl;
+    private string? lastExternalProxyNotificationKey;
 
     private readonly Control _ui = new();
     private readonly RegistryWatcher _registryWatcher = new();
@@ -310,6 +311,22 @@ public partial class TrayAppContext : ApplicationContext
             ? ProxyInfo.DetectLocalManualProxy(snap.ProxyServer)
             : null;
         var externalProxy = ProxyInfo.DetectExternalProxy(snap);
+        if (externalProxy != null)
+        {
+            string notificationKey = $"{externalProxy.Type}|{externalProxy.Details}";
+            if (!string.Equals(lastExternalProxyNotificationKey, notificationKey, StringComparison.Ordinal))
+            {
+                lastExternalProxyNotificationKey = notificationKey;
+                view.ShowNotification(
+                    Localization.Get("ExternalProxy_DetectedTitle"),
+                    Localization.Get("ExternalProxy_DnsWarning"));
+            }
+        }
+        else
+        {
+            lastExternalProxyNotificationKey = null;
+        }
+
         bool manualIconContext = snap.State == PacState.Manual
             || (snap.State == PacState.Mixed
                 && (detectedManualProxy != null || ProxyProfileManager.DefaultMode == ProxyMode.Manual))

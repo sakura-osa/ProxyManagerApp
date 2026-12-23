@@ -273,7 +273,7 @@ public partial class SettingsDialog : Form, ILanguageAware
         PrepareTab(tabGeneral, host);
     }
 
-    
+
     private void BuildNetworkTab()
     {
         // DNS Leak only (formerly "Proxy & Network")
@@ -486,6 +486,7 @@ public partial class SettingsDialog : Form, ILanguageAware
         versionSection!.Text = Localization.Get("Settings_Section_Version");
         githubSection!.Text = Localization.Get("Settings_Section_GitHub");
         _profilesEditor.ApplyLanguage();
+        ApplyFeatureTabLanguage();
         // Refresh log-level display names for the current language
         if (cmbLogLevel.Items.Count > 0)
         {

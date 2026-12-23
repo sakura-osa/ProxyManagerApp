@@ -777,4 +777,13 @@
   <data name="Msg_ProxyDisabled" xml:space="preserve">
     <value>Proxy disabled</value>
   </data>
+  <data name="ExternalProxy_DetectedTitle" xml:space="preserve">
+    <value>External proxy detected</value>
+  </data>
+  <data name="ExternalProxy_DnsWarning" xml:space="preserve">
+    <value>An external proxy is active. Set DNS manually to the correct server IP to avoid DNS leaks or network issues.</value>
+  </data>
+  <data name="Settings_Section_Application" xml:space="preserve">
+    <value>Application</value>
+  </data>
 </root>

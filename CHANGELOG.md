@@ -23,7 +23,23 @@
 
 - Windows registry snapshot now reads ProxyOverride correctly when rolling
    back a failed proxy change.
-
+- External proxy DNS warning:
+   - macOS and Windows notify once when an unmatched external PAC/WPAD or manual proxy is detected.
+   - The notification tells the user to manually set DNS to the correct server IP to avoid DNS leaks or network issues.
+   - External-proxy detection itself does not change DNS.
+   - Existing DNS handling for explicit ProxyManagerApp proxy apply/disable actions is retained.
+- Windows Settings > Updates:
+   - Displays the installed application version.
+   - Adds a manual Check for Updates action, using the repository/token currently entered in Settings.
+   - Starts the existing updater when the user confirms an available update.
+- Windows Settings > DNS Leak:
+   - Adds a Run DNS Leak Check action.
+   - Uses the existing DNS resolver checker, cancellable progress dialog, and result dialog.
+   - Retains blacklist and interactive test URL settings.
+- Merged the earlier Windows Settings-save correction:
+   - Saving Settings persists changed options only.
+   - It does not apply, reapply, enable, or disable the system proxy.
+   - Proxy changes remain explicit actions in the Proxies UI.
 
 ## [v0.0.12] - 2026-12-23
 

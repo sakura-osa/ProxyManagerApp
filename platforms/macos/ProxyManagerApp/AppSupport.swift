@@ -828,7 +828,7 @@ enum L10n {
             .traditionalChinese: "儲存為設定檔",
             .japanese: "プロファイルとして保存"
         ],
-        
+
         "reachability_timeout": [
             .english: "Timed out",
             .simplifiedChinese: "连接超时",

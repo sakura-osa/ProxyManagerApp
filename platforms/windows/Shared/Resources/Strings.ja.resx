@@ -952,4 +952,13 @@
   <data name="Msg_ProxyDisabled" xml:space="preserve">
     <value>プロキシを無効化しました</value>
   </data>
+  <data name="ExternalProxy_DetectedTitle" xml:space="preserve">
+    <value>外部プロキシを検出</value>
+  </data>
+  <data name="ExternalProxy_DnsWarning" xml:space="preserve">
+    <value>外部プロキシが有効です。DNS 漏洩やネットワークの問題を防ぐため、DNS を正しいサーバー IP に手動設定してください。</value>
+  </data>
+  <data name="Settings_Section_Application" xml:space="preserve">
+    <value>アプリケーション</value>
+  </data>
 </root>

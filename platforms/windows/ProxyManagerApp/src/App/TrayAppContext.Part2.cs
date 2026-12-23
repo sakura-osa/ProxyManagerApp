@@ -50,9 +50,9 @@ public partial class TrayAppContext
             AppSettings.AlwaysOnTop = r.AlwaysOnTop;
         if (AppSettings.ShowFloatingForm != r.ShowFloating)
             AppSettings.ShowFloatingForm = r.ShowFloating;
+
         if (UpdaterSettings.AutoCheckEnabled != r.AutoCheck)
             UpdaterSettings.AutoCheckEnabled = r.AutoCheck;
-
         string token = r.GitHubToken?.Trim() ?? "";
         if (!string.Equals(UpdaterSettings.GitHubToken ?? "", token, StringComparison.Ordinal))
             UpdaterSettings.GitHubToken = token;
@@ -75,6 +75,7 @@ public partial class TrayAppContext
                 System.Text.Json.JsonSerializer.Serialize(ConfigManager.Current.Profiles),
                 System.Text.Json.JsonSerializer.Serialize(r.Profiles),
                 StringComparison.Ordinal);
+
         if (profilesChanged)
         {
             ConfigManager.Mutate(c => c.Profiles = r.Profiles!);
@@ -94,7 +95,9 @@ public partial class TrayAppContext
                 : ProxyProfileManager.Profiles.Keys.FirstOrDefault() ?? "";
         }
 
-        // Settings save only persists options. Proxy state changes require an explicit Proxies action.
+        // Saving Settings only persists configuration. System proxy changes are explicit
+        // actions from the Proxies UI; never reapply or disable a live proxy from this dialog.
+
         if (!string.IsNullOrEmpty(r.Lang) &&
             !r.Lang.Equals(old.Lang, StringComparison.OrdinalIgnoreCase))
         {

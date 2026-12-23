@@ -212,3 +212,6 @@ Update_Starting	Starting...	启动中...	啟動中…	開始中...
 Update_UndoSkip	Clean Skipped Version	清空跳过的版本	清除略過的版本	スキップしたバージョンをクリア
 Update_UpdateNow	Update Now	立即更新	立即更新	今すぐ更新
 Update_Updating	Updating...	正在更新...	正在更新…	更新中...
+ExternalProxy_DetectedTitle	External proxy detected	检测到外部代理	偵測到外部代理	外部プロキシを検出
+ExternalProxy_DnsWarning	An external proxy is active. Set DNS manually to the correct server IP to avoid DNS leaks or network issues.	检测到外部代理。请手动将 DNS 设置为正确的服务器 IP，以避免 DNS 泄漏或网络问题。	偵測到外部代理。請手動將 DNS 設定為正確的伺服器 IP，以避免 DNS 洩漏或網路問題。	外部プロキシが有効です。DNS 漏洩やネットワークの問題を防ぐため、DNS を正しいサーバー IP に手動設定してください。
+Settings_Section_Application	Application	应用程序	應用程式	アプリケーション
