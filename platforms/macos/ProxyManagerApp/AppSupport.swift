@@ -456,6 +456,18 @@ enum L10n {
             .traditionalChinese: "語言",
             .japanese: "言語"
         ],
+        "log_level": [
+            .english: "Log level",
+            .simplifiedChinese: "日志级别",
+            .traditionalChinese: "日誌層級",
+            .japanese: "ログレベル"
+        ],
+        "log_level_help": [
+            .english: "Controls how much detail is written to the log file and Console. Debug is verbose; Error only records failures.",
+            .simplifiedChinese: "控制写入日志文件和 Console 的详细程度。Debug 最详细，Error 仅记录失败。",
+            .traditionalChinese: "控制寫入日誌檔案與 Console 的詳細程度。Debug 最詳細，Error 僅記錄失敗。",
+            .japanese: "ログファイルと Console に書き込む詳細度を制御します。Debug は詳細、Error は失敗のみ記録します。"
+        ],
         "launch_at_login": [
             .english: "Start at login",
             .simplifiedChinese: "开机时启动",
@@ -1326,6 +1338,13 @@ final class AppSettings: ObservableObject {
     @Published var dnsLeakTestURL: String {
         didSet { defaults.set(dnsLeakTestURL, forKey: "dnsLeakTestURL") }
     }
+    /// Minimum log level written to file / Console. Hot-applied via AppLog.setMinLevel.
+    @Published var logLevel: LogLevel {
+        didSet {
+            defaults.set(logLevel.rawValue, forKey: "logLevel")
+            AppLog.setMinLevel(logLevel)
+        }
+    }
     @Published private(set) var privilegedHelperStatus = PrivilegedHelperClient.status
 
     private let defaults = UserDefaults.standard
@@ -1350,6 +1369,9 @@ final class AppSettings: ObservableObject {
         defaultTab = defaults.string(forKey: "defaultTab") ?? "proxies"
         dnsLeakBlacklist = defaults.string(forKey: "dnsLeakBlacklist") ?? "cn, jp, china, japan"
         dnsLeakTestURL = defaults.string(forKey: "dnsLeakTestURL") ?? "https://browserleaks.com/dns"
+        let storedLevel = LogLevel.from(defaults.string(forKey: "logLevel"))
+        logLevel = storedLevel
+        AppLog.setMinLevel(storedLevel)
         refreshLaunchAtLoginStatus()
     }
 

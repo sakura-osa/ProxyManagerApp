@@ -859,4 +859,7 @@
     <value>正在更新…</value>
   </data>
 
+  <data name="Label_LogLevel" xml:space="preserve">
+    <value>日誌層級</value>
+  </data>
 </root>

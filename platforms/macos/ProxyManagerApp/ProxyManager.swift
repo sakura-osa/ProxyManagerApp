@@ -247,6 +247,7 @@ final class ProxyManager: ObservableObject {
                 UserDefaults.standard.set(appliedProfileID, forKey: "lastAppliedProfileId")
             }
             self.proxyChangeMessage = request.successMessage
+            AppLog.info("Proxy change applied successfully: \(request.successMessage)")
             switch request {
             case .manual(let endpoint, _):
                 self.notify(L10n.t("proxy_switched"), "\(L10n.t("proxy_verified"))\n\(endpoint)")

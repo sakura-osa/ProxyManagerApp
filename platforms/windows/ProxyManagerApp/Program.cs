@@ -87,7 +87,7 @@ internal static class Program
         try
         {
             var _lang = AppSettings.Lang ?? "en-US";
-            Debug($"Applying language from settings: {_lang}");
+            Info($"UI language: {_lang}");
             LanguageManager.ChangeLanguage(_lang);
         }
         catch { /* ignore if settings not available yet */ }

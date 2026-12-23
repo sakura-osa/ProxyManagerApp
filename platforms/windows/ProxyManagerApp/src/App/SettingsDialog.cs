@@ -22,6 +22,8 @@ public partial class SettingsDialog : Form, ILanguageAware
     private readonly ProfilesEditor _profilesEditor = new();
     private readonly Label labelDefaultProfile = new();
     private readonly Label labelLanguage = new();
+    private readonly Label labelLogLevel = new();
+    private readonly ComboBox cmbLogLevel = new() { DropDownStyle = ComboBoxStyle.DropDownList };
     private readonly Label labelBypass = new();
     private readonly Button btnResetBypass = new();
     private readonly Label labelDnsHint = new();
@@ -223,6 +225,7 @@ public partial class SettingsDialog : Form, ILanguageAware
         var systemGrid = InnerGrid();
         AddCheck(systemGrid, chkAutoStartup);
         AddLabeled(systemGrid, labelLanguage, cmbLanguage);
+        AddLabeled(systemGrid, labelLogLevel, cmbLogLevel);
         systemBox.Controls.Add(systemGrid);
 
         var host = new TableLayoutPanel
@@ -421,6 +424,7 @@ public partial class SettingsDialog : Form, ILanguageAware
         label1.Text = Strings.Label_SkippedVersion;
         labelDefaultProfile.Text = Strings.Menu_DefaultProfile;
         labelLanguage.Text = Strings.Label_Language;
+        labelLogLevel.Text = Localization.Get("Label_LogLevel");
         labelBypass.Text = Localization.Get("Settings_BypassHint");
         proxySection!.Text = Localization.Get("Settings_Section_Proxy");
         windowSection!.Text = Localization.Get("Settings_Section_Window");
@@ -492,6 +496,15 @@ public partial class SettingsDialog : Form, ILanguageAware
             var langIndex = cmbLanguage.Items.Cast<ComboboxItem>().ToList().FindIndex(x => x.Value == curLang);
             if (langIndex >= 0)
                 cmbLanguage.SelectedIndex = langIndex;
+
+            // Log level combo
+            cmbLogLevel.Items.Clear();
+            foreach (var level in new[] { "Trace", "Debug", "Info", "Warn", "Error", "Off" })
+                cmbLogLevel.Items.Add(new ComboboxItem { Text = level, Value = level });
+            var curLevel = AppSettings.LogLevel.ToString();
+            var levelIndex = cmbLogLevel.Items.Cast<ComboboxItem>().ToList().FindIndex(x =>
+                string.Equals(x.Value, curLevel, StringComparison.OrdinalIgnoreCase));
+            cmbLogLevel.SelectedIndex = levelIndex >= 0 ? levelIndex : 2; // default Info
 
             txtSkipVersion.Text = UpdaterSettings.SkipVersion;
             txtLastCheck!.Text = UpdaterSettings.LastCheck != DateTime.MinValue
@@ -636,6 +649,14 @@ public partial class SettingsDialog : Form, ILanguageAware
         }
 
         var selectedLang = (cmbLanguage?.SelectedItem as ComboboxItem)?.Value;
+
+        // Log level is applied immediately (hot) via AppSettings setter.
+        var selectedLog = (cmbLogLevel?.SelectedItem as ComboboxItem)?.Value;
+        if (!string.IsNullOrWhiteSpace(selectedLog) &&
+            Enum.TryParse<Shared.Logging.LogLevel>(selectedLog, true, out var parsedLevel))
+        {
+            AppSettings.LogLevel = parsedLevel;
+        }
 
         var result = new SettingsResult
         {

@@ -693,4 +693,7 @@
   <data name="Lang_Ja_Display" xml:space="preserve">
     <value>日本語</value>
   </data>
+  <data name="Label_LogLevel" xml:space="preserve">
+    <value>Log level</value>
+  </data>
 </root>

@@ -163,8 +163,7 @@ public static class UpdateService
             string? token = UpdaterSettings.GitHubToken;
             result = await GitHubUpdateChecker.CheckAsync(token, UpdaterSettings.GitHubRepository);
 
-            Debug($"hasUpdate: {result?.HasUpdate}");
-            Debug($"result: {result}");
+            Debug($"Update check completed: hasUpdate={result?.HasUpdate}, latest={result?.LatestVersion}");
         }
         catch
         {
@@ -211,10 +210,8 @@ public static class UpdateService
         CancellationToken ct,
         int timeoutMs = 10000)
     {
-        Debug("EnsureProcessExited called");
-        Debug("targetExe: " + targetExe);
         string exeName = Path.GetFileName(targetExe);
-        Debug($"Ensuring process exited: {exeName}");
+        Debug($"Waiting for process to exit: {exeName} (path={targetExe})");
         string processName = Path.GetFileNameWithoutExtension(targetExe);
 
         var sw = Stopwatch.StartNew();
@@ -293,7 +290,7 @@ public static class UpdateService
                 "Downloading update..."
             );
 
-            Debug($"r.AssetId: {r.AssetId}");
+            Debug($"Downloading release asset id={r.AssetId}");
             await DownloadAssetAsync(
                 r.AssetId,
                 zipFile,
@@ -595,7 +592,7 @@ public static class UpdateService
 
     private static void EnsureOldProcessExited(string targetExe, CancellationToken ct, int timeoutMs = 10000)
     {
-        Debug("EnsureOldProcessExited called");
+        Debug("Ensuring previous application process has exited before restart");
         string exeName = Path.GetFileName(targetExe);
         string processName = Path.GetFileNameWithoutExtension(targetExe);
 

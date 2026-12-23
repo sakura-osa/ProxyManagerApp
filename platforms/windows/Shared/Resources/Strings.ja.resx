@@ -868,4 +868,7 @@
     <value>更新中...</value>
   </data>
 
+  <data name="Label_LogLevel" xml:space="preserve">
+    <value>ログレベル</value>
+  </data>
 </root>

@@ -588,6 +588,18 @@ struct GeneralTab: View {
             }
 
             Section {
+                Picker(L10n.t("log_level"), selection: $settings.logLevel) {
+                    ForEach(LogLevel.allCases.filter { $0 != .off }, id: \.self) { level in
+                        Text(level.displayName).tag(level)
+                    }
+                    Text(LogLevel.off.displayName).tag(LogLevel.off)
+                }
+                Text(L10n.t("log_level_help"))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            Section {
                 Toggle(L10n.t("launch_at_login"), isOn: Binding(
                     get: { settings.launchAtLogin },
                     set: { settings.launchAtLogin = $0 }
