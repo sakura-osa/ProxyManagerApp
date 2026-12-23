@@ -762,6 +762,18 @@ enum L10n {
             .traditionalChinese: "開啟設定資料夾",
             .japanese: "設定フォルダを開く"
         ],
+        "support_section": [
+            .english: "Support",
+            .simplifiedChinese: "支持",
+            .traditionalChinese: "支援",
+            .japanese: "サポート"
+        ],
+        "open_log_file": [
+            .english: "Open Log File",
+            .simplifiedChinese: "打开日志文件",
+            .traditionalChinese: "開啟日誌檔案",
+            .japanese: "ログファイルを開く"
+        ],
         "config_folder_open_error_title": [
             .english: "Unable to Open Config Folder",
             .simplifiedChinese: "无法打开配置文件夹",

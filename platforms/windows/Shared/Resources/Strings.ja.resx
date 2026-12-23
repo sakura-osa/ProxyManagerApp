@@ -871,4 +871,13 @@
   <data name="Label_LogLevel" xml:space="preserve">
     <value>ログレベル</value>
   </data>
+  <data name="Settings_Section_Support" xml:space="preserve">
+    <value>サポート</value>
+  </data>
+  <data name="Settings_OpenLogFile" xml:space="preserve">
+    <value>ログファイルを開く</value>
+  </data>
+  <data name="Settings_OpenConfigFolder" xml:space="preserve">
+    <value>設定フォルダーを開く</value>
+  </data>
 </root>

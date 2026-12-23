@@ -38,8 +38,6 @@ partial class AboutDialog
         rtb = new RichTextBox();
         linksLayout = new FlowLayoutPanel();
         lnkReleaseNotes = new LinkLabel();
-        lnkShowLogs = new LinkLabel();
-        lnkOpenConfig = new LinkLabel();
         footerLayout = new TableLayoutPanel();
         btnClose = new Button();
 
@@ -118,15 +116,7 @@ partial class AboutDialog
         lnkReleaseNotes.AutoSize = true;
         lnkReleaseNotes.Margin = new Padding(0, 0, 12, 0);
         lnkReleaseNotes.Name = "lnkReleaseNotes";
-        lnkShowLogs.AutoSize = true;
-        lnkShowLogs.Margin = new Padding(0, 0, 12, 0);
-        lnkShowLogs.Name = "lnkShowLogs";
-        lnkOpenConfig.AutoSize = true;
-        lnkOpenConfig.Margin = new Padding(0);
-        lnkOpenConfig.Name = "lnkOpenConfig";
         linksLayout.Controls.Add(lnkReleaseNotes);
-        linksLayout.Controls.Add(lnkShowLogs);
-        linksLayout.Controls.Add(lnkOpenConfig);
 
         footerLayout.AutoSize = true;
         footerLayout.ColumnCount = 2;

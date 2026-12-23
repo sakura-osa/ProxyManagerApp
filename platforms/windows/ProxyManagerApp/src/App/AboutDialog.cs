@@ -32,8 +32,6 @@ partial class AboutDialog : Form, ILanguageAware
         txtDescription.Text = info.Description;
         btnClose.Text = Strings.Button_OK;
         SetLink(lnkReleaseNotes, Strings.About_ReleaseNotes, "release-notes");
-        SetLink(lnkShowLogs, Strings.About_ShowLogs, "show-logs");
-        SetLink(lnkOpenConfig, Strings.About_OpenConfig, "open-config-folder");
         FillDetailsText();
     }
 
@@ -42,8 +40,6 @@ partial class AboutDialog : Form, ILanguageAware
         base.OnLoad(e);
         picIconBox.Image = appIcon?.ToBitmap();
         lnkReleaseNotes.LinkClicked += AboutLink_Clicked;
-        lnkShowLogs.LinkClicked += AboutLink_Clicked;
-        lnkOpenConfig.LinkClicked += AboutLink_Clicked;
         ApplyLanguage();
     }
 

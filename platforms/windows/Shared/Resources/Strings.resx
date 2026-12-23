@@ -696,4 +696,13 @@
   <data name="Label_LogLevel" xml:space="preserve">
     <value>Log level</value>
   </data>
+  <data name="Settings_Section_Support" xml:space="preserve">
+    <value>Support</value>
+  </data>
+  <data name="Settings_OpenLogFile" xml:space="preserve">
+    <value>Open log file</value>
+  </data>
+  <data name="Settings_OpenConfigFolder" xml:space="preserve">
+    <value>Open config folder</value>
+  </data>
 </root>

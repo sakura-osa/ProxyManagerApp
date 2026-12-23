@@ -557,6 +557,7 @@ struct StatusTab: View {
 // MARK: - General
 
 struct GeneralTab: View {
+    @EnvironmentObject private var manager: ProxyManager
     @ObservedObject private var settings = AppSettings.shared
     @State private var githubRepoDraft = ""
     @State private var isConfirmingGitHubRepoChange = false
@@ -565,6 +566,9 @@ struct GeneralTab: View {
     @State private var helperInstallationProblem = PrivilegedHelperClient.installationProblem
     @State private var isRegisteringHelper = false
     @State private var helperRegistrationError = ""
+    @State private var isOpenErrorPresented = false
+    @State private var openErrorTitle = ""
+    @State private var openErrorMessage = ""
 
     var body: some View {
         Form {
@@ -701,9 +705,23 @@ struct GeneralTab: View {
 
                 UpdateControls(settings: settings)
             }
+
+            Section(L10n.t("support_section")) {
+                Button(L10n.t("open_log_file")) {
+                    openLogFile()
+                }
+                Button(L10n.t("open_config_folder")) {
+                    openConfigFolder()
+                }
+            }
         }
         .formStyle(.grouped)
         .padding(.top, 4)
+        .alert(openErrorTitle, isPresented: $isOpenErrorPresented) {
+            Button(L10n.t("ok"), role: .cancel) {}
+        } message: {
+            Text(openErrorMessage)
+        }
         .onAppear {
             githubRepoDraft = settings.githubRepo
             refreshHelperStatus()
@@ -739,6 +757,33 @@ struct GeneralTab: View {
         .onChange(of: settings.githubRepo) { repository in
             githubRepoDraft = repository
             Task { await checkRepoPrivacy() }
+        }
+    }
+
+    private func openLogFile() {
+        AppLog.info("Opened log file from Settings")
+        if !NSWorkspace.shared.open(AppLog.logFileURL) {
+            let directory = AppLog.logFileURL.deletingLastPathComponent()
+            let revealed = NSWorkspace.shared.selectFile(
+                AppLog.logFileURL.path,
+                inFileViewerRootedAtPath: directory.path
+            )
+            if revealed { return }
+            openErrorTitle = L10n.t("logs_open_error_title")
+            openErrorMessage = L10n.t("logs_open_error_message")
+            isOpenErrorPresented = true
+        }
+    }
+
+    private func openConfigFolder() {
+        manager.saveConfigNow()
+        AppLog.info("Opened config folder from Settings")
+        let directoryURL = ConfigStore.dataDirectory
+        if !FileManager.default.fileExists(atPath: directoryURL.path)
+            || !NSWorkspace.shared.open(directoryURL) {
+            openErrorTitle = L10n.t("config_folder_open_error_title")
+            openErrorMessage = L10n.t("config_folder_open_error_message")
+            isOpenErrorPresented = true
         }
     }
 

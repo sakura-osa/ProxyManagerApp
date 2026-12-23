@@ -5,11 +5,23 @@
 ### Added
 - Detect externally configured manual proxies on `localhost`, loopback addresses, or this Mac’s IP, and show the active endpoint as a selected, read-only menu entry.
 - Check and confirm repository change in Settings.
-- Settings → General: Log level picker + localized help (EN / zh-CN / zh-TW / ja).
+- Settings → General → **Log level** (Debug / Info / Warning / Error / Off) on macOS and Windows; applied immediately without restart.
+- Settings → General → **Support** section (last on the tab):
+  - Open log file
+  - Open config folder
+- macOS `AppLog`: DEBUG level, minimum-level filtering, and hot level changes.
+- Windows updater: structured INFO/DEBUG logs for update check, download size, SHA-256 verification, extract, and install/replace stages.
 
 ### Changed
-- macOS: AppLog.swift rewritten with proper levels: DEBUG / INFO / WARN / ERROR / OFF, min-level filtering, hot setMinLevel, same rotation.
-- macOS: AppSettings.logLevel persisted (UserDefaults) and applied at launch + on change.
+- Optimized/Unified icons
+- macOS menu-bar icons: Manual status icons are circular (aligned with PAC).
+  - Manual on: circle + **M**
+  - PAC on: circle + **A** (replaces the filled centre)
+- About window: only **Release notes** remains; log and config folder actions moved to Settings → Support.
+- Windows update flow: temporary debug messages replaced with clearer, professional log lines; quiet-mode check wording corrected.
+- 
+### Fixed
+- Windows automatic update check no longer emits noisy temporary debug markers; failures to start the updater are reported at WARN.
 
 ## [v0.0.11] - 2026-12-21
 

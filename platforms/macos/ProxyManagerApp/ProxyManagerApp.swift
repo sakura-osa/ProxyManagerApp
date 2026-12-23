@@ -371,10 +371,6 @@ struct AboutView: View {
             HStack(spacing: 16) {
                 Button(L10n.t("release_notes"), action: openReleaseNotes)
                     .buttonStyle(.link)
-                Button(L10n.t("show_logs"), action: openLogs)
-                    .buttonStyle(.link)
-                Button(L10n.t("open_config_folder"), action: openConfigFolder)
-                    .buttonStyle(.link)
             }
             .frame(maxWidth: .infinity, alignment: .center)
 
@@ -421,28 +417,6 @@ struct AboutView: View {
             .deletingLastPathComponent()
         let sourceURL = repositoryRoot.appendingPathComponent("CHANGELOG.md")
         return FileManager.default.fileExists(atPath: sourceURL.path) ? sourceURL : nil
-    }
-
-    private func openLogs() {
-        AppLog.info("Opened logs from About")
-        if !NSWorkspace.shared.open(AppLog.logFileURL) {
-            let directory = AppLog.logFileURL.deletingLastPathComponent()
-            let revealed = NSWorkspace.shared.selectFile(
-                AppLog.logFileURL.path,
-                inFileViewerRootedAtPath: directory.path
-            )
-            if revealed { return }
-            presentOpenError(title: "logs_open_error_title", message: "logs_open_error_message")
-        }
-    }
-
-    private func openConfigFolder() {
-        manager.saveConfigNow()
-        let directoryURL = ConfigStore.dataDirectory
-        if !FileManager.default.fileExists(atPath: directoryURL.path)
-            || !NSWorkspace.shared.open(directoryURL) {
-            presentOpenError(title: "config_folder_open_error_title", message: "config_folder_open_error_message")
-        }
     }
 
     private func presentOpenError(title: String, message: String) {

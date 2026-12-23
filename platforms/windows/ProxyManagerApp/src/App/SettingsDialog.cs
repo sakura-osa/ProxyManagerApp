@@ -24,6 +24,9 @@ public partial class SettingsDialog : Form, ILanguageAware
     private readonly Label labelLanguage = new();
     private readonly Label labelLogLevel = new();
     private readonly ComboBox cmbLogLevel = new() { DropDownStyle = ComboBoxStyle.DropDownList };
+    private readonly Button btnOpenLogFile = new();
+    private readonly Button btnOpenConfigFolder = new();
+    private GroupBox? supportSection;
     private readonly Label labelBypass = new();
     private readonly Button btnResetBypass = new();
     private readonly Label labelDnsHint = new();
@@ -228,6 +231,27 @@ public partial class SettingsDialog : Form, ILanguageAware
         AddLabeled(systemGrid, labelLogLevel, cmbLogLevel);
         systemBox.Controls.Add(systemGrid);
 
+        var supportBox = supportSection = Section(Localization.Get("Settings_Section_Support"));
+        supportBox.Dock = DockStyle.Top;
+        supportBox.Margin = new Padding(0, 0, 0, Dp(8));
+        var supportFlow = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            FlowDirection = FlowDirection.LeftToRight,
+            WrapContents = true,
+            Padding = Padding.Empty,
+            Margin = Padding.Empty,
+        };
+        btnOpenLogFile.AutoSize = true;
+        btnOpenLogFile.Margin = new Padding(0, 0, Dp(8), 0);
+        btnOpenConfigFolder.AutoSize = true;
+        btnOpenConfigFolder.Margin = new Padding(0);
+        supportFlow.Controls.Add(btnOpenLogFile);
+        supportFlow.Controls.Add(btnOpenConfigFolder);
+        supportBox.Controls.Add(supportFlow);
+
         var host = new TableLayoutPanel
         {
             Dock = DockStyle.Top,
@@ -239,8 +263,10 @@ public partial class SettingsDialog : Form, ILanguageAware
         };
         host.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         host.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        host.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         host.Controls.Add(uiBox, 0, 0);
         host.Controls.Add(systemBox, 0, 1);
+        host.Controls.Add(supportBox, 0, 2);
         PrepareTab(tabGeneral, host);
     }
 
@@ -400,6 +426,9 @@ public partial class SettingsDialog : Form, ILanguageAware
             _langPreviewed = true;
             LanguageManager.ChangeLanguage(selected);
         };
+
+        btnOpenLogFile.Click += (_, _) => AboutDialog.OpenLogFile(this);
+        btnOpenConfigFolder.Click += (_, _) => AboutDialog.OpenConfigFolder(this);
     }
 
     public void ApplyLanguage()
@@ -425,6 +454,10 @@ public partial class SettingsDialog : Form, ILanguageAware
         labelDefaultProfile.Text = Strings.Menu_DefaultProfile;
         labelLanguage.Text = Strings.Label_Language;
         labelLogLevel.Text = Localization.Get("Label_LogLevel");
+        if (supportSection != null)
+            supportSection.Text = Localization.Get("Settings_Section_Support");
+        btnOpenLogFile.Text = Localization.Get("Settings_OpenLogFile");
+        btnOpenConfigFolder.Text = Localization.Get("Settings_OpenConfigFolder");
         labelBypass.Text = Localization.Get("Settings_BypassHint");
         proxySection!.Text = Localization.Get("Settings_Section_Proxy");
         windowSection!.Text = Localization.Get("Settings_Section_Window");
