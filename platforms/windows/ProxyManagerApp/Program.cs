@@ -160,7 +160,7 @@ internal static class Program
             key?.SetValue("", "URL:ProxyManagerApp Protocol");
             key?.SetValue("URL Protocol", "");
             using var cmd = key?.CreateSubKey(@"shell\open\command");
-            cmd?.SetValue("", $""{exe}" "%1"");
+            cmd?.SetValue("", $"\"{exe}\" \"%1\"");
             Info("Registered proxymanager:// protocol handler");
         }
         catch (Exception ex)

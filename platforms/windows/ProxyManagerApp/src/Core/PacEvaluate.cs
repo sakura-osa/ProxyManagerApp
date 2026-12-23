@@ -1,8 +1,6 @@
 using Jint;
 using Shared.Lang;
 
-namespace ProxyManagerApp;
-
 /// <summary>Read-only PAC evaluation via Jint (no system proxy change).</summary>
 internal static class PacEvaluate
 {
