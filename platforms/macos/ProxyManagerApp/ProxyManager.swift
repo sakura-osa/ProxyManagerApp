@@ -528,6 +528,9 @@ final class ProxyManager: ObservableObject {
         let autoServices = snapshot.filter { $0.autoEnabled && !$0.autoURL.isEmpty && $0.autoURL != "?" }
         let manualServices = snapshot.filter { $0.manual.contains(where: \.enabled) }
         let autoService = autoServices.first
+        let httpProxy = manualServices
+            .flatMap { $0.manual }
+            .first(where: { $0.label == "http" && $0.enabled })
         let externalAuto = autoServices.first { auto in
             !profiles.contains(where: { $0.kind == .pac && $0.endpoint.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == auto.autoURL.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() })
         }
@@ -559,7 +562,7 @@ final class ProxyManager: ObservableObject {
             let key = "\(ext.kind)==\(ext.primary)==\(ext.detail ?? "")"
             if lastNotifiedExternalKey != key {
                 lastNotifiedExternalKey = key
-                notify(L10n.t("external_proxy_detected_title"), ext.displayTitle)
+                notify(L10n.t("external_proxy_detected_title"), "\(ext.displayTitle). " + L10n.t("external_proxy_dns_warning"))
             }
         } else {
             lastNotifiedExternalKey = nil
@@ -857,7 +860,7 @@ private enum ProxyChangeExecutor {
 
         let domains = bypassDomains.filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
         switch request {
-        case .manual(let endpoint, let dnsIP):
+        case .manual(let endpoint, _):
             guard ProfileValidator.isHostPort(endpoint), let colon = endpoint.lastIndex(of: ":") else {
                 return result(error: L10n.t("proxy_error_invalid_address"), services: services)
             }
@@ -883,7 +886,7 @@ private enum ProxyChangeExecutor {
             commands += dnsServices.filter { NetworkSetup.dnsServers(for: $0) != [effectiveDNS] }
                 .map { ["-setdnsservers", $0, effectiveDNS] }
 
-        case .pac(let url, let dnsIP):
+        case .pac(let url, _):
             guard !url.isEmpty else {
                 return result(error: L10n.t("proxy_error_empty_pac"), services: services)
             }

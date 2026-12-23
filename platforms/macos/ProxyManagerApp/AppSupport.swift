@@ -816,6 +816,12 @@ enum L10n {
             .traditionalChinese: "偵測到外部代理",
             .japanese: "外部プロキシを検出"
         ],
+        "external_proxy_dns_warning": [
+            .english: "Set DNS manually to the correct server IP to avoid DNS leaks or network issues.",
+            .simplifiedChinese: "请手动将 DNS 设置为正确的服务器 IP，以避免 DNS 泄漏或网络问题。",
+            .traditionalChinese: "請手動將 DNS 設定為正確的伺服器 IP，以避免 DNS 洩漏或網路問題。",
+            .japanese: "DNS 漏洩やネットワークの問題を防ぐため、DNS を正しいサーバー IP に手動設定してください。"
+        ],
         "save_external_as_profile": [
             .english: "Save as profile",
             .simplifiedChinese: "保存为配置",
