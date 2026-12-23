@@ -860,7 +860,7 @@ private enum ProxyChangeExecutor {
 
         let domains = bypassDomains.filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
         switch request {
-        case .manual(let endpoint, _):
+        case .manual(let endpoint, let dnsIP):
             guard ProfileValidator.isHostPort(endpoint), let colon = endpoint.lastIndex(of: ":") else {
                 return result(error: L10n.t("proxy_error_invalid_address"), services: services)
             }
@@ -881,12 +881,15 @@ private enum ProxyChangeExecutor {
                     ["-setsocksfirewallproxystate", service, "on"]
                 ]
             }
-            let effectiveDNS = "127.0.0.1"
-            backupDNSIfNeeded(effectiveDNS)
-            commands += dnsServices.filter { NetworkSetup.dnsServers(for: $0) != [effectiveDNS] }
-                .map { ["-setdnsservers", $0, effectiveDNS] }
+            // Apply profile DNS (settings → proxies) on eligible physical services only.
+            // When dnsIP is nil or not an IP address, leave system DNS unchanged.
+            if let effectiveDNS = dnsIP, ProfileValidator.isIPAddress(effectiveDNS) {
+                backupDNSIfNeeded(effectiveDNS)
+                commands += dnsServices.filter { NetworkSetup.dnsServers(for: $0) != [effectiveDNS] }
+                    .map { ["-setdnsservers", $0, effectiveDNS] }
+            }
 
-        case .pac(let url, _):
+        case .pac(let url, let dnsIP):
             guard !url.isEmpty else {
                 return result(error: L10n.t("proxy_error_empty_pac"), services: services)
             }
@@ -902,10 +905,13 @@ private enum ProxyChangeExecutor {
                     ["-setautoproxystate", service, "on"]
                 ]
             }
-            let effectiveDNS = "127.0.0.1"
-            backupDNSIfNeeded(effectiveDNS)
-            commands += dnsServices.filter { NetworkSetup.dnsServers(for: $0) != [effectiveDNS] }
-                .map { ["-setdnsservers", $0, effectiveDNS] }
+            // Apply profile DNS (settings → proxies) on eligible physical services only.
+            // When dnsIP is nil or not an IP address, leave system DNS unchanged.
+            if let effectiveDNS = dnsIP, ProfileValidator.isIPAddress(effectiveDNS) {
+                backupDNSIfNeeded(effectiveDNS)
+                commands += dnsServices.filter { NetworkSetup.dnsServers(for: $0) != [effectiveDNS] }
+                    .map { ["-setdnsservers", $0, effectiveDNS] }
+            }
 
         case .disableManual(let resetDNS):
             for service in services {

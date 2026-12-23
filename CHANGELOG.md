@@ -8,13 +8,19 @@
      EXTERNAL · MANUAL, and EXTERNAL · AUTO + MANUAL. Endpoint details are
      shown as secondary text or a tooltip.
 
-- Normalize DNS to 127.0.0.1 on eligible active physical network interfaces
-   when a proxy is explicitly applied.
-   - Skip interfaces already using 127.0.0.1.
+- Apply the profile DNS from Settings → Proxies on eligible active physical
+   network interfaces when a proxy is explicitly applied (Windows and macOS).
+   - Use the profile's configured DNS IP; on Windows, if unset, fall back to the
+     manual proxy host when that host is an IP address.
+   - Do not hardcode 127.0.0.1 (that broke verification on macOS and set the wrong
+     DNS on Windows).
+   - When no usable DNS IP is configured, leave system DNS unchanged.
    - DNS changes exclude loopback, tunnel, PPP, VPN, and recognized virtual adapters;
      existing proxy application still covers the active network services.
    - Preserve original DNS configuration before changing it so the existing
      disable/restore workflow can restore the prior settings.
+   - macOS verification now matches the DNS that was actually applied, fixing
+     "Proxy change verification failed; rolling back" when switching proxies.
 
 - Windows Settings save behavior
    - Persist only changed settings/profile/bypass values.

@@ -290,8 +290,16 @@ public static class ProxyManager
                 NetshRunner.Run("winhttp import proxy source=ie");
 
             if (gen != Volatile.Read(ref _generation)) return;
-            // Explicit proxy apply normalizes DNS on every eligible active physical adapter.
-            DnsManager.Apply("127.0.0.1");
+            // Apply the profile's DNS (settings → proxies) on every eligible active physical adapter.
+            // Prefer the explicit Dns field; otherwise derive from a manual proxy host when it is an IP.
+            string? dns = profile.Dns?.Trim();
+            if (string.IsNullOrWhiteSpace(dns))
+            {
+                var defaults = ProfileValidator.GetManualProxyDefaults(profile.ManualProxy);
+                dns = defaults.Dns;
+            }
+            if (!string.IsNullOrWhiteSpace(dns))
+                DnsManager.Apply(dns);
         });
     }
 
