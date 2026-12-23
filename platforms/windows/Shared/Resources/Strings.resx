@@ -134,9 +134,12 @@
     <value>Disable Proxy</value>
   </data>
   <data name="Tab_Profiles" xml:space="preserve">
-    <value>Profiles</value>
+    <value>Proxies</value>
   </data>
-  <data name="Menu_EnableProxy" xml:space="preserve">
+    <data name="Tab_Bypass" xml:space="preserve">
+    <value>Bypass</value>
+  </data>
+<data name="Menu_EnableProxy" xml:space="preserve">
     <value>Enable Proxy</value>
   </data>
   <data name="Menu_AlwaysOnTop" xml:space="preserve">
@@ -146,7 +149,7 @@
     <value>Show Floating Window</value>
   </data>
   <data name="Menu_DefaultProfile" xml:space="preserve">
-    <value>Default Profile</value>
+    <value>Default Proxy</value>
   </data>
   <data name="Menu_CheckForUpdates" xml:space="preserve">
     <value>Check for Updates</value>
@@ -333,10 +336,10 @@
     <value>Edit</value>
   </data>
   <data name="Profile_AddTitle" xml:space="preserve">
-    <value>Add profile</value>
+    <value>Add proxy</value>
   </data>
   <data name="Profile_EditTitle" xml:space="preserve">
-    <value>Edit profile</value>
+    <value>Edit proxy</value>
   </data>
   <data name="Profile_Delete" xml:space="preserve">
     <value>Delete</value>
@@ -369,10 +372,10 @@
     <value>Defaults to the manual proxy IP when its host is an IP address. Change to override; empty = DNS is not changed.</value>
   </data>
   <data name="Profile_DeleteConfirm" xml:space="preserve">
-    <value>Delete profile "{0}"?</value>
+    <value>Delete proxy "{0}"?</value>
   </data>
   <data name="Profile_DeleteTitle" xml:space="preserve">
-    <value>Delete profile</value>
+    <value>Delete proxy</value>
   </data>
   <data name="Profile_NewName" xml:space="preserve">
     <value>New profile</value>
@@ -428,6 +431,12 @@
   </data>
   <data name="Msg_RepositoryFormat" xml:space="preserve">
     <value>Enter a GitHub repository in owner/name format.</value>
+  </data>
+  <data name="Msg_RepositoryChangeConfirm" xml:space="preserve">
+    <value>The repository is changing from "{0}" to "{1}". Is the new repository correct?</value>
+  </data>
+  <data name="Msg_RepositoryChangeTitle" xml:space="preserve">
+    <value>Confirm GitHub repository</value>
   </data>
   <data name="Profile_Field_PacUrlFull" xml:space="preserve">
     <value>PAC URL (auto proxy)</value>
@@ -686,5 +695,86 @@
   </data>
   <data name="Lang_Ja_Display" xml:space="preserve">
     <value>日本語</value>
+  </data>
+  <data name="Label_LogLevel" xml:space="preserve">
+    <value>Log level</value>
+  </data>
+  <data name="Settings_Section_Support" xml:space="preserve">
+    <value>Support</value>
+  </data>
+  <data name="Settings_OpenLogFile" xml:space="preserve">
+    <value>Open log file</value>
+  </data>
+  <data name="Settings_OpenConfigFolder" xml:space="preserve">
+    <value>Open config folder</value>
+  </data>
+  <data name="Proxy_Duplicate" xml:space="preserve">
+    <value>Duplicate</value>
+  </data>
+  <data name="Proxy_MoveUp" xml:space="preserve">
+    <value>Up</value>
+  </data>
+  <data name="Proxy_MoveDown" xml:space="preserve">
+    <value>Down</value>
+  </data>
+  <data name="Pac_Eval_Section" xml:space="preserve">
+    <value>What would this URL use?</value>
+  </data>
+  <data name="Pac_Eval_Button" xml:space="preserve">
+    <value>Evaluate</value>
+  </data>
+  <data name="Pac_Eval_Help" xml:space="preserve">
+    <value>Read-only. Does not change the system proxy.</value>
+  </data>
+  <data name="Pac_Eval_NeedUrl" xml:space="preserve">
+    <value>Enter a full URL to evaluate.</value>
+  </data>
+  <data name="Pac_Eval_NeedPac" xml:space="preserve">
+    <value>Could not load the PAC script.</value>
+  </data>
+  <data name="Pac_Eval_Running" xml:space="preserve">
+    <value>Evaluating…</value>
+  </data>
+  <data name="Reachability_Failed" xml:space="preserve">
+    <value>Endpoint unreachable</value>
+  </data>
+  <data name="Reachability_Ok" xml:space="preserve">
+    <value>Endpoint reachable</value>
+  </data>
+  <data name="Reachability_Timeout" xml:space="preserve">
+    <value>Timed out</value>
+  </data>
+  <data name="Menu_ToggleLastProxy" xml:space="preserve">
+    <value>Toggle Last Proxy</value>
+  </data>
+  <data name="Button_Apply" xml:space="preserve">
+    <value>Apply</value>
+  </data>
+  <data name="Button_DisableProxy" xml:space="preserve">
+    <value>Disable proxy</value>
+  </data>
+  <data name="LogLevel_Trace" xml:space="preserve">
+    <value>Trace</value>
+  </data>
+  <data name="LogLevel_Debug" xml:space="preserve">
+    <value>Debug</value>
+  </data>
+  <data name="LogLevel_Info" xml:space="preserve">
+    <value>Info</value>
+  </data>
+  <data name="LogLevel_Warn" xml:space="preserve">
+    <value>Warning</value>
+  </data>
+  <data name="LogLevel_Error" xml:space="preserve">
+    <value>Error</value>
+  </data>
+  <data name="LogLevel_Off" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="Msg_ProxyApplied_Format" xml:space="preserve">
+    <value>Applied: {0}</value>
+  </data>
+  <data name="Msg_ProxyDisabled" xml:space="preserve">
+    <value>Proxy disabled</value>
   </data>
 </root>

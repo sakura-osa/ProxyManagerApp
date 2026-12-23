@@ -45,9 +45,11 @@ public sealed class ProxyProfile
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Extra { get; set; }
 
-    /// <summary>True when PacUrl is set (PAC takes precedence over Manual when both are filled).</summary>
+    /// <summary>True when this profile applies as PAC (Kind), with a non-empty PacUrl.</summary>
     [JsonIgnore]
-    public bool IsPac => !string.IsNullOrWhiteSpace(PacUrl);
+    public bool IsPac =>
+        string.Equals(Kind, KindPac, StringComparison.OrdinalIgnoreCase)
+        && !string.IsNullOrWhiteSpace(PacUrl);
 
     [JsonIgnore]
     public bool HasPac => !string.IsNullOrWhiteSpace(PacUrl);
@@ -101,8 +103,22 @@ public sealed class ProxyProfile
             ManualProxy = Endpoint;
         }
 
-        Kind = PacUrl.Length > 0 ? KindPac : KindManual;
-        Endpoint = ResolvedEndpoint();
+        // Kind is the mode of record. Do not force PAC merely because PacUrl is non-empty —
+        // a stored manual choice must survive reload even when PacUrl is also present.
+        bool kindManual = string.Equals(Kind, KindManual, StringComparison.OrdinalIgnoreCase);
+        bool kindPac = string.Equals(Kind, KindPac, StringComparison.OrdinalIgnoreCase);
+        if (kindManual && ManualProxy.Length > 0)
+            Kind = KindManual;
+        else if (kindPac && PacUrl.Length > 0)
+            Kind = KindPac;
+        else if (PacUrl.Length > 0)
+            Kind = KindPac;
+        else
+            Kind = KindManual;
+
+        Endpoint = string.Equals(Kind, KindPac, StringComparison.OrdinalIgnoreCase)
+            ? PacUrl
+            : ManualProxy;
     }
 
     private static bool LooksLikeUrl(string s) =>

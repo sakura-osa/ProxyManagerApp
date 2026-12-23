@@ -6,14 +6,16 @@ Part of the unified [ProxyManagerApp](../../README.md) product; the macOS counte
 ## Features
 
 - Tray icon with one-click profile switching and an explicit Off; optional floating status bar
+- Status icons distinguish PAC and manual profiles for on, off, warning, and unknown states
 - Manual and PAC profiles (a profile may carry both), validated before saving
 - Per-profile optional DNS (restores the original DNS when switching off) and optional WinHTTP proxy
 - Manual-only profiles ship by default next to the PAC ones; the tray menu groups them under "Automatic (PAC)" and "Manual"
+- Detects an externally configured manual proxy on localhost, loopback, or this PC and shows it selected in the tray menu
 - Bypass list with Reset to Defaults; CIDR entries such as `10.0.0.0/8` are expanded to the wildcard form Windows understands
 - DNS leak test
 - Start with Windows
 - Updates from GitHub Releases: SHA-256 verified, semver-aware, skip-this-version, at most one automatic check a day,
-  separate updater with rollback
+  separate updater with rollback; changing the configured GitHub repository requires confirmation before saving
 - Robust config: schema migrations, atomic writes, rolling backups, safe mode (see `DEVELOPER.md`)
 - English and Simplified Chinese UI
 

@@ -32,8 +32,6 @@ partial class AboutDialog : Form, ILanguageAware
         txtDescription.Text = info.Description;
         btnClose.Text = Strings.Button_OK;
         SetLink(lnkReleaseNotes, Strings.About_ReleaseNotes, "release-notes");
-        SetLink(lnkShowLogs, Strings.About_ShowLogs, "show-logs");
-        SetLink(lnkOpenConfig, Strings.About_OpenConfig, "open-config-folder");
         FillDetailsText();
     }
 
@@ -42,8 +40,6 @@ partial class AboutDialog : Form, ILanguageAware
         base.OnLoad(e);
         picIconBox.Image = appIcon?.ToBitmap();
         lnkReleaseNotes.LinkClicked += AboutLink_Clicked;
-        lnkShowLogs.LinkClicked += AboutLink_Clicked;
-        lnkOpenConfig.LinkClicked += AboutLink_Clicked;
         ApplyLanguage();
     }
 
@@ -74,16 +70,11 @@ partial class AboutDialog : Form, ILanguageAware
             case "release-notes":
                 UpdateUtils.ShowReleaseNotes(sender ?? this, e);
                 break;
-            case "show-logs":
-                OpenLogFile();
-                break;
-            case "open-config-folder":
-                OpenConfigFolder();
-                break;
         }
     }
 
-    private void OpenLogFile()
+    /// <summary>Opens the current log file in the default viewer. Used from Settings → Support.</summary>
+    public static void OpenLogFile(IWin32Window? owner = null)
     {
         try
         {
@@ -93,16 +84,18 @@ partial class AboutDialog : Form, ILanguageAware
             Directory.CreateDirectory(logDirectory);
             if (!File.Exists(logFilePath))
                 File.WriteAllText(logFilePath, string.Empty);
+            Info($"Opened log file from UI: {logFilePath}");
             Process.Start(new ProcessStartInfo(logFilePath) { UseShellExecute = true });
         }
         catch (Exception ex)
         {
-            Exception("Could not open the log directory.", ex);
-            MessageBox.Show(this, ex.Message, Strings.Title_Error, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            Exception("Could not open the log file.", ex);
+            MessageBox.Show(owner, ex.Message, Strings.Title_Error, MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 
-    private void OpenConfigFolder()
+    /// <summary>Opens the application data / config folder. Used from Settings → Support.</summary>
+    public static void OpenConfigFolder(IWin32Window? owner = null)
     {
         try
         {
@@ -110,13 +103,13 @@ partial class AboutDialog : Form, ILanguageAware
             ConfigManager.Flush();
             string dataDirectory = ConfigPaths.DataDir;
             Directory.CreateDirectory(dataDirectory);
-
+            Info($"Opened config folder from UI: {dataDirectory}");
             Process.Start(new ProcessStartInfo(dataDirectory) { UseShellExecute = true });
         }
         catch (Exception ex)
         {
             Exception("Could not open the configuration folder.", ex);
-            MessageBox.Show(this, ex.Message, Strings.Title_Error, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(owner, ex.Message, Strings.Title_Error, MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 

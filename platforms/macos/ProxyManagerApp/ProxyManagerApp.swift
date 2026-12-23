@@ -44,13 +44,19 @@ struct ProxyManagerApp: App {
         MenuBarExtra {
             MenuBarView()
                 .environmentObject(manager)
+                .onOpenURL { url in
+                    manager.handleDeepLink(url)
+                }
         } label: {
             // Status-only tray artwork; IconStore provides an SF Symbol fallback.
-            Image(nsImage: IconStore.trayIcon(state: manager.iconState))
+            Image(nsImage: IconStore.trayIcon(
+                state: manager.iconState,
+                manualContext: manager.usesManualStateIcon
+            ))
             .resizable()
             .interpolation(.high)
             .aspectRatio(contentMode: .fit)
-            .frame(width: 18, height: 18)
+            .frame(width: IconStore.defaultTrayPointSize, height: IconStore.defaultTrayPointSize)
             .help(trayTooltip)
             .accessibilityLabel(trayTooltip)
         }
@@ -59,6 +65,7 @@ struct ProxyManagerApp: App {
         Window(AppBrand.name, id: "main") {
             ContentView()
                 .environmentObject(manager)
+                .onOpenURL { url in manager.handleDeepLink(url) }
                 .onAppear {
                     NSApp.activate(ignoringOtherApps: true)
                     for window in NSApp.windows where window.title == AppBrand.name {
@@ -161,6 +168,27 @@ struct MenuBarView: View {
             ForEach(manualProfiles) { profile in
                 profileRow(profile)
             }
+            if let external = manager.externalProxy {
+                Button {} label: {
+                    menuRow(
+                        title: external.displayTitle,
+                        systemImage: "network",
+                        checked: true
+                    )
+                }
+                .buttonStyle(.plain)
+                .disabled(true)
+                Button {
+                    _ = manager.saveExternalAsProfile()
+                } label: {
+                    menuRow(
+                        title: L10n.t("save_external_as_profile"),
+                        systemImage: "plus.circle",
+                        checked: false
+                    )
+                }
+                .buttonStyle(.plain)
+            }
 
             Divider().padding(.vertical, 4)
 
@@ -171,6 +199,24 @@ struct MenuBarView: View {
                         checked: manager.activePreset == "none", destructive: true)
             }
             .buttonStyle(.plain)
+
+            Button {
+                manager.toggleLastProfile()
+            } label: {
+                menuRow(title: L10n.t("toggle_last_profile"), systemImage: "arrow.left.arrow.right",
+                        checked: false)
+            }
+            .buttonStyle(.plain)
+            .keyboardShortcut("p", modifiers: [.command, .shift])
+
+            if manager.endpointReachable == false {
+                Text(manager.reachabilityDetail.isEmpty
+                     ? L10n.t("reachability_failed")
+                     : "\(L10n.t("reachability_failed")): \(manager.reachabilityDetail)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 8)
+            }
 
             Divider().padding(.vertical, 4)
 
@@ -357,10 +403,6 @@ struct AboutView: View {
             HStack(spacing: 16) {
                 Button(L10n.t("release_notes"), action: openReleaseNotes)
                     .buttonStyle(.link)
-                Button(L10n.t("show_logs"), action: openLogs)
-                    .buttonStyle(.link)
-                Button(L10n.t("open_config_folder"), action: openConfigFolder)
-                    .buttonStyle(.link)
             }
             .frame(maxWidth: .infinity, alignment: .center)
 
@@ -407,28 +449,6 @@ struct AboutView: View {
             .deletingLastPathComponent()
         let sourceURL = repositoryRoot.appendingPathComponent("CHANGELOG.md")
         return FileManager.default.fileExists(atPath: sourceURL.path) ? sourceURL : nil
-    }
-
-    private func openLogs() {
-        AppLog.info("Opened logs from About")
-        if !NSWorkspace.shared.open(AppLog.logFileURL) {
-            let directory = AppLog.logFileURL.deletingLastPathComponent()
-            let revealed = NSWorkspace.shared.selectFile(
-                AppLog.logFileURL.path,
-                inFileViewerRootedAtPath: directory.path
-            )
-            if revealed { return }
-            presentOpenError(title: "logs_open_error_title", message: "logs_open_error_message")
-        }
-    }
-
-    private func openConfigFolder() {
-        manager.saveConfigNow()
-        let directoryURL = ConfigStore.dataDirectory
-        if !FileManager.default.fileExists(atPath: directoryURL.path)
-            || !NSWorkspace.shared.open(directoryURL) {
-            presentOpenError(title: "config_folder_open_error_title", message: "config_folder_open_error_message")
-        }
     }
 
     private func presentOpenError(title: String, message: String) {

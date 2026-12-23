@@ -158,9 +158,9 @@ RESOURCES_DST="$CONTENTS/Resources"
 
 verify_bundle_icons() {
     local missing=0 stem suffix file
-    # Unified status icons only (per-profile auto_* folders were removed).
-    for stem in pac_on pac_off pac_warn pac_unknown; do
-        for suffix in "" "_18"; do
+    # PAC and manual status icons (sizes 18 / 20 / 32).
+    for stem in pac_on pac_off pac_warn pac_unknown man_on man_off man_warn man_unknown; do
+        for suffix in "" "_18" "_20"; do
             file="$RESOURCES_DST/icons/${stem}${suffix}.png"
             if [[ ! -s "$file" ]]; then
                 echo "ERROR: missing icon in bundle: ${file#"$APP_DIR"/}" >&2
@@ -211,6 +211,9 @@ if [[ ! -d "$RESOURCES_SRC/icons" || ! -f "$RESOURCES_SRC/AppIcon.icns" ]]; then
 fi
 mkdir -p "$RESOURCES_DST"
 cp -R "$RESOURCES_SRC/." "$RESOURCES_DST/"
+# Remove macOS metadata inherited from replacement assets before code signing
+xattr -cr "$RESOURCES_DST"
+find "$RESOURCES_DST" -name ".DS_Store" -delete
 if [[ ! -s "$ROOT/../../CHANGELOG.md" ]]; then
     echo "ERROR: repository-root CHANGELOG.md not found or empty." >&2
     exit 1

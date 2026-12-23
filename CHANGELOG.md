@@ -1,10 +1,54 @@
 # Changelog
-## [v0.0.11]
+
+## [v0.0.12] - 2026-12-22
+
+### Added
+- Detect externally configured manual proxies on `localhost`, loopback addresses, or this Mac’s IP, and show the active endpoint as a selected, read-only menu entry.
+- Check and confirm repository change in Settings.
+- Settings → General → **Log level** (Debug / Info / Warning / Error / Off) on macOS and Windows; applied immediately without restart.
+- Settings → General → **Support** section (last on the tab):
+  - Open log file
+  - Open config folder
+- macOS `AppLog`: DEBUG level, minimum-level filtering, and hot level changes.
+- Windows updater: structured INFO/DEBUG logs for update check, download size, SHA-256 verification, extract, and install/replace stages.
+- **Opt-in DNS** on macOS: empty DNS leaves system DNS unchanged; optional “Use proxy host as DNS”.
+- **Rollback** of proxy and DNS when macOS apply verification fails.
+- **External proxy** menu row for any system proxy not owned by the app (PAC or manual), with **Save as profile** and a one-shot notification.
+- **Reachability** check after a successful apply (TCP for manual, fetch for PAC); warn icon / notification when unreachable (macOS and Windows).
+- Deep links: `proxymanager://enable/<id>`, `//disable`, `//toggle` (macOS URL scheme; Windows HKCU protocol).
+- PAC **“What would this URL use?”** (read-only `FindProxyForURL` evaluation) in the proxy editor (macOS JavaScriptCore; Windows Jint).
+- Proxy list **Duplicate**, **Up**, **Down** on both platforms.
+- Privileged helper: PAC URLs limited to `http`/`https`, or `file://` under Application Support `ProxyManagerApp` (tests included).
+
+### Changed
+- Optimized/Unified icons
+- macOS menu-bar icons: Manual status icons are circular (aligned with PAC).
+  - Manual on: circle + **M**
+  - PAC on: circle + **A** (replaces the filled centre)
+- About window: only **Release notes** remains; log and config folder actions moved to Settings → Support.
+- Windows update flow: temporary debug messages replaced with clearer, professional log lines; quiet-mode check wording corrected.
+- Deleting the **active** proxy turns the system proxy off (macOS immediately; Windows when Settings are saved).
+- Success path no longer posts a user notification on macOS; failures still notify. Menu bar / floating UI still update on success.
+- Windows `Normalize()` / `IsPac` respect stored **Kind** so a manual proxy is not forced to PAC when `PacUrl` is also present.
+- UI terminology unified to **Proxy / Proxies** (Windows tab and dialogs; macOS help text).
+- macOS menu-bar Manual/PAC “on” glyphs use circular **M** / **A** status icons (when icon assets are present).
+- Docs (`FEATURE_MERGE.md`, `DEVELOPER.md`) aligned with the v0.0.12 line.
+
+### Fixed
+- Windows automatic update check no longer emits noisy temporary debug markers; failures to start the updater are reported at WARN.
+- Windows About helpers for open log / open config are `public static` for Settings → Support.
+
+### Added
+
+
+## [v0.0.11] - 2026-12-21
 
 ### Changed
 - Tray / menu-bar icons are status-only on both platforms. Per-profile icon folders and the code that selected them were removed.
 - macOS status icons are monochrome template images so the menu bar tints them like other system items; status is differentiated by glyph shape.
 - Profile `icon` / `Icon` fields are deprecated and ignored. Existing config still loads; new seeds no longer write the field.
+- macOS: default tray icon size is 20 px (`IconStore.defaultTrayPointSize`); assets include `_20`, `_18`, and 32 px variants.
+- Manual proxy “on” uses a distinct glyph (`man_on`) from PAC (`pac_on`) on both platforms.
 
 ## [v0.0.10] - 2026-12-20
 

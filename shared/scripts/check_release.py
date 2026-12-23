@@ -158,7 +158,10 @@ def check_contract():
 
 
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
-ICON_STATES = ("pac_on", "pac_off", "pac_warn", "pac_unknown")
+ICON_STATES = (
+    "pac_on", "pac_off", "pac_warn", "pac_unknown",
+    "man_on", "man_off", "man_warn", "man_unknown",
+)
 
 
 def strip_swift_comments(text):
@@ -187,7 +190,7 @@ def check_macos_icons():
     # 2) Unified status icons (build_app.sh verifies the same set in the bundle).
     problems = []
     for stem in ICON_STATES:
-        for suffix in ("", "_18"):
+        for suffix in ("", "_18", "_20"):
             f = res / "icons" / f"{stem}{suffix}.png"
             if not f.is_file():
                 problems.append(f"missing {f.relative_to(res)}")

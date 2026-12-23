@@ -10,6 +10,7 @@ Native macOS 13+ menu-bar app for managing system proxy settings. Part of the un
 - Optional per-profile DNS server; no behavior depends on profile names or PAC filenames
 - Bypass domain editor (saved between launches), live status, DNS leak test, and language settings
 - Status icon in the menu bar that follows the proxy state, like the Windows tray icon (see Icons)
+- Detects an externally configured manual proxy on localhost or this Mac and shows it selected in the menu
 - Start at login
 - GitHub Releases updates: SHA-256 verified, skip-this-version, release notes, one-time notification
 
@@ -60,7 +61,8 @@ windows. It is off by default.
 
 ## Menu bar
 
-The menu mirrors the Windows tray menu: profiles (PAC, then Manual), **Off**, **Proxy Details…**, **DNS Leak Check…**,
+The menu mirrors the Windows tray menu: profiles (PAC, then Manual), a detected local system manual proxy when present,
+**Off**, **Proxy Details…**, **DNS Leak Check…**,
 **Show Floating Window**, **Always on Top**, **Check for Updates…**, **Auto Check Updates**, **Settings…**, About and Quit.
 The status refreshes whenever the menu opens, so there is no separate refresh item. While the proxy is off, **Turn On "<profile>"**
 re-enables the profile applied last (the Windows double-click toggle).
@@ -72,24 +74,28 @@ if the applied state does not match, it reports an error and refreshes the Statu
 
 ## Icons
 
-The menu-bar icon reflects **proxy status only** (same rules as the Windows tray icon). Artwork is a single
-shared set of monochrome template images so the system can tint them like other menu-bar items.
+The menu-bar icon reflects **proxy status** (same rules as the Windows tray icon). Artwork is monochrome
+template images so the system can tint them like other menu-bar items. PAC and manual “on” use different
+glyphs so you can tell which kind is active.
 
 | Proxy state | Artwork |
 |-------------|---------|
-| PAC only | `pac_on` |
-| Off | `pac_off` |
-| PAC and manual both on | `pac_warn` |
-| Manual only | `pac_on` (a working manual proxy is "on"; Windows matches) |
-| State unreadable (no active network) | `pac_unknown` |
+| PAC only | `pac_on` (ring + filled centre) |
+| Manual only | `man_on` (rounded square + bars) |
+| Off | `pac_off` or `man_off` for a manual profile |
+| PAC and manual both on | `pac_warn` or `man_warn` for a manual profile |
+| State unreadable (no active network) | `pac_unknown` or `man_unknown` for a manual profile |
 
-Each state has an 18 px file (1x) and a 32 px file (Retina). Images are loaded as template masks
-(`isTemplate = true`). If artwork cannot be loaded the app falls back to an SF Symbol template and logs one
-line (`IconStore: ...`) instead of failing.
+Default tray size is **20 px** (`IconStore.defaultTrayPointSize`). Each stem ships `_20.png`, `_18.png`, and a
+32 px base (`stem.png`). Change `defaultTrayPointSize` in code to prefer another size. Images are template
+masks (`isTemplate = true`). If artwork cannot be loaded the app falls back to an SF Symbol template and logs
+one line (`IconStore: ...`) instead of failing.
 
-Icons live in `ProxyManagerApp/Resources` (`icons/pac_*.png`, `AppIcon.icns`). `build_app.sh` copies them and the
-repository-root `CHANGELOG.md` to `ProxyManagerApp.app/Contents/Resources`, verifies required resources, and fails
-the build if one is missing. About > Release Notes opens this bundled copy.
+Icons live in `ProxyManagerApp/Resources` (`icons/pac_*.png`, `icons/man_*.png`, `AppIcon.icns`). Manual-profile warning
+and unknown states use `man_warn` and `man_unknown`; PAC uses `pac_warn` and `pac_unknown`.
+`build_app.sh`
+copies them and the repository-root `CHANGELOG.md` to `ProxyManagerApp.app/Contents/Resources`, verifies
+required resources, and fails the build if one is missing. About > Release Notes opens this bundled copy.
 
 **Do not declare SwiftPM `resources:` in `Package.swift` and do not use `Bundle.module`.** SwiftPM's generated accessor
 calls `fatalError` at launch when its resource bundle is not found, and a hand-assembled `.app` never contains it.
@@ -115,7 +121,7 @@ Supported settings and credentials from earlier app versions are imported on fir
 
 In **General** (or **About**):
 
-1. **GitHub repository** defaults to `sakura-osa/ProxyManagerApp`. Private repositories need a token with `repo` scope (stored in the Keychain).
+1. **GitHub repository** defaults to `sakura-osa/ProxyManagerApp`. Changing it asks for confirmation before applying the new repository. Private repositories need a token with `repo` scope (stored in the Keychain).
 2. **Auto-check updates** checks at most once a day. **Check for Updates…** always checks.
 3. A newer release shows its notes and offers **Install Update** or **Skip This Version**.
 4. Installing downloads `ProxyManagerApp-macos-universal.app.zip` and its `.sha256` file, verifies the hash, checks the bundle identifier and that the version is newer, swaps the app bundle after quitting, and relaunches.

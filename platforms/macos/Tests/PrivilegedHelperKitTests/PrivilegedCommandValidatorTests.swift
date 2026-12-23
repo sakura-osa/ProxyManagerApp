@@ -38,4 +38,31 @@ final class PrivilegedCommandValidatorTests: XCTestCase {
             ), "\(arguments)")
         }
     }
+
+    func testAcceptsHTTPSAndConfigFolderFilePAC() {
+        XCTAssertTrue(PrivilegedCommandValidator.isValid(
+            PrivilegedHelperCommand(arguments: ["-setautoproxyurl", "Wi-Fi", "https://example.com/x.pac"]),
+            services: services
+        ))
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        let local = "file://\(home)/Library/Application Support/ProxyManagerApp/local.pac"
+        XCTAssertTrue(PrivilegedCommandValidator.isValid(
+            PrivilegedHelperCommand(arguments: ["-setautoproxyurl", "Wi-Fi", local]),
+            services: services
+        ), local)
+    }
+
+    func testRejectsArbitraryFilePAC() {
+        let bad = [
+            ["-setautoproxyurl", "Wi-Fi", "file:///tmp/evil.pac"],
+            ["-setautoproxyurl", "Wi-Fi", "file:///etc/passwd"],
+            ["-setautoproxyurl", "Wi-Fi", "ftp://example.com/x.pac"]
+        ]
+        for arguments in bad {
+            XCTAssertFalse(PrivilegedCommandValidator.isValid(
+                PrivilegedHelperCommand(arguments: arguments),
+                services: services
+            ), "\(arguments)")
+        }
+    }
 }

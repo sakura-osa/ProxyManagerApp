@@ -78,6 +78,8 @@ internal static class Program
         }
 
         Info("Application started with administrator privileges.");
+        RegisterProxymanagerProtocol();
+        HandleDeepLinkArgs(args);
         ConfigManager.BeginStartup(); // crash-loop guard: reset once the app has run cleanly
         ApplicationConfiguration.Initialize();
 
@@ -87,7 +89,7 @@ internal static class Program
         try
         {
             var _lang = AppSettings.Lang ?? "en-US";
-            Debug($"Applying language from settings: {_lang}");
+            Info($"UI language: {_lang}");
             LanguageManager.ChangeLanguage(_lang);
         }
         catch { /* ignore if settings not available yet */ }
@@ -132,7 +134,8 @@ internal static class Program
     private static bool IsCommand(string[] args) =>
         args.Any(a => a.Equals("/exit", StringComparison.OrdinalIgnoreCase)
                    || a.Equals("/checkUpdate", StringComparison.OrdinalIgnoreCase)
-                   || a.Equals("/autoUpdate", StringComparison.OrdinalIgnoreCase));
+                   || a.Equals("/autoUpdate", StringComparison.OrdinalIgnoreCase)
+                   || a.StartsWith("proxymanager:", StringComparison.OrdinalIgnoreCase));
 
     private static void ForwardCommand(string[] args)
     {
@@ -142,7 +145,42 @@ internal static class Program
             AppCommandSender.Send(AppCommand.CheckUpdate);
         else if (args.Any(a => a.Equals("/autoUpdate", StringComparison.OrdinalIgnoreCase)))
             AppCommandSender.Send(AppCommand.AutoUpdate);
+        else if (args.FirstOrDefault(a => a.StartsWith("proxymanager:", StringComparison.OrdinalIgnoreCase)) is { } link)
+            Info($"Deep link received while instance running (forward not yet wired): {link}");
     }
+
+    /// <summary>HKCU URL protocol so Shortcuts / browsers can launch proxymanager://…</summary>
+    private static void RegisterProxymanagerProtocol()
+    {
+        try
+        {
+            string exe = Process.GetCurrentProcess().MainModule?.FileName
+                ?? Path.Combine(AppContext.BaseDirectory, "ProxyManagerApp.exe");
+            using var key = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(@"Software\Classes\proxymanager");
+            key?.SetValue("", "URL:ProxyManagerApp Protocol");
+            key?.SetValue("URL Protocol", "");
+            using var cmd = key?.CreateSubKey(@"shell\open\command");
+            cmd?.SetValue("", $"\"{exe}\" \"%1\"");
+            Info("Registered proxymanager:// protocol handler");
+        }
+        catch (Exception ex)
+        {
+            Debug($"Protocol registration failed: {ex.Message}");
+        }
+    }
+
+    private static void HandleDeepLinkArgs(string[] args)
+    {
+        var link = args.FirstOrDefault(a => a.StartsWith("proxymanager:", StringComparison.OrdinalIgnoreCase));
+        if (link is null) return;
+        // Persist for TrayAppContext to consume after UI is up.
+        PendingDeepLink = link;
+        Info($"Stashed deep link for UI: {link}");
+    }
+
+    /// <summary>Consumed by TrayAppContext after the tray UI is ready.</summary>
+    internal static string? PendingDeepLink { get; set; }
+
 
     private static void ReleaseMutex()
     {

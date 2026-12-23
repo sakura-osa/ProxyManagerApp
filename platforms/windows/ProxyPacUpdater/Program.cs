@@ -38,7 +38,7 @@ namespace ProxyPacUpdater
                 return;
             }
 
-            Info("Application started");
+            Info("ProxyPacUpdater started.");
 
             if (args.Contains("--replace"))
             {
@@ -55,7 +55,7 @@ namespace ProxyPacUpdater
             try
             {
                 var _lang = ConfigManager.Current.App.Lang ?? "en-US";
-                Debug($"Applying language from settings: {_lang}");
+                Info($"UI language: {_lang}");
                 LanguageManager.ChangeLanguage(_lang);
             }
             catch { /* ignore if settings not available */ }
@@ -66,9 +66,7 @@ namespace ProxyPacUpdater
             );
             bool forceShow = args.Contains("--force");
 
-            Info($"targetExe: {targetExe}");
-            Info($"currentVersion: {currentVersion}");
-            Info($"forceShow: {forceShow}");
+            Info($"Updater args: target={targetExe}, version={currentVersion}, forceShow={forceShow}");
 
             if (string.IsNullOrEmpty(targetExe) || string.IsNullOrEmpty(currentVersion))
             {

@@ -313,6 +313,12 @@
   <data name="Msg_RepositoryFormat" xml:space="preserve">
     <value>GitHub リポジトリを owner/name 形式で入力してください。</value>
   </data>
+  <data name="Msg_RepositoryChangeConfirm" xml:space="preserve">
+    <value>GitHub リポジトリを「{0}」から「{1}」に変更します。新しいリポジトリでよろしいですか？</value>
+  </data>
+  <data name="Msg_RepositoryChangeTitle" xml:space="preserve">
+    <value>GitHub リポジトリの確認</value>
+  </data>
 
   <data name="Msg_Switch_DisableFailed" xml:space="preserve">
     <value>プロキシの無効化に失敗しました。システムの状態を元に戻しました。</value>
@@ -747,10 +753,13 @@
   </data>
 
   <data name="Tab_Profiles" xml:space="preserve">
-    <value>プロファイル</value>
+    <value>プロキシ</value>
   </data>
 
-  <data name="Tab_Updater" xml:space="preserve">
+    <data name="Tab_Bypass" xml:space="preserve">
+    <value>バイパス</value>
+  </data>
+<data name="Tab_Updater" xml:space="preserve">
     <value>更新</value>
   </data>
 
@@ -862,4 +871,85 @@
     <value>更新中...</value>
   </data>
 
+  <data name="Label_LogLevel" xml:space="preserve">
+    <value>ログレベル</value>
+  </data>
+  <data name="Settings_Section_Support" xml:space="preserve">
+    <value>サポート</value>
+  </data>
+  <data name="Settings_OpenLogFile" xml:space="preserve">
+    <value>ログファイルを開く</value>
+  </data>
+  <data name="Settings_OpenConfigFolder" xml:space="preserve">
+    <value>設定フォルダーを開く</value>
+  </data>
+  <data name="Proxy_Duplicate" xml:space="preserve">
+    <value>複製</value>
+  </data>
+  <data name="Proxy_MoveUp" xml:space="preserve">
+    <value>上へ</value>
+  </data>
+  <data name="Proxy_MoveDown" xml:space="preserve">
+    <value>下へ</value>
+  </data>
+  <data name="Pac_Eval_Section" xml:space="preserve">
+    <value>この URL では何が使われる？</value>
+  </data>
+  <data name="Pac_Eval_Button" xml:space="preserve">
+    <value>評価</value>
+  </data>
+  <data name="Pac_Eval_Help" xml:space="preserve">
+    <value>参照のみ。システムプロキシは変更しません。</value>
+  </data>
+  <data name="Pac_Eval_NeedUrl" xml:space="preserve">
+    <value>評価する URL を入力してください。</value>
+  </data>
+  <data name="Pac_Eval_NeedPac" xml:space="preserve">
+    <value>PACスクリプトを読み込めません。</value>
+  </data>
+  <data name="Pac_Eval_Running" xml:space="preserve">
+    <value>評価中…</value>
+  </data>
+  <data name="Reachability_Failed" xml:space="preserve">
+    <value>エンドポイントに到達できません</value>
+  </data>
+  <data name="Reachability_Ok" xml:space="preserve">
+    <value>エンドポイント到達可能</value>
+  </data>
+  <data name="Reachability_Timeout" xml:space="preserve">
+    <value>タイムアウト</value>
+  </data>
+  <data name="Menu_ToggleLastProxy" xml:space="preserve">
+    <value>前回のプロキシを切替</value>
+  </data>
+  <data name="Button_Apply" xml:space="preserve">
+    <value>適用</value>
+  </data>
+  <data name="Button_DisableProxy" xml:space="preserve">
+    <value>プロキシを無効化</value>
+  </data>
+  <data name="LogLevel_Trace" xml:space="preserve">
+    <value>トレース</value>
+  </data>
+  <data name="LogLevel_Debug" xml:space="preserve">
+    <value>デバッグ</value>
+  </data>
+  <data name="LogLevel_Info" xml:space="preserve">
+    <value>情報</value>
+  </data>
+  <data name="LogLevel_Warn" xml:space="preserve">
+    <value>警告</value>
+  </data>
+  <data name="LogLevel_Error" xml:space="preserve">
+    <value>エラー</value>
+  </data>
+  <data name="LogLevel_Off" xml:space="preserve">
+    <value>オフ</value>
+  </data>
+  <data name="Msg_ProxyApplied_Format" xml:space="preserve">
+    <value>適用しました: {0}</value>
+  </data>
+  <data name="Msg_ProxyDisabled" xml:space="preserve">
+    <value>プロキシを無効化しました</value>
+  </data>
 </root>

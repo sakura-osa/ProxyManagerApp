@@ -24,6 +24,7 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
     private ToolStripMenuItem? settingsItem;
     private ToolStripSeparator profilesOffSeparator = null!;
     private ToolStripSeparator profilesEndSeparator = null!;
+    private ToolStripMenuItem systemProxyItem = null!;
     private readonly List<ToolStripMenuItem> profileItems = new();
     private readonly List<ToolStripLabel> captionItems = new();
     private readonly List<ToolStripSeparator> profileGroupSeparators = new();
@@ -32,6 +33,8 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
     private sealed record ProfileTag(string Id, ProxyMode Mode);
 
     private bool pacEnabled;
+    private PacState currentProxyState = PacState.Unknown;
+    private string? detectedSystemManualProxy;
     private string currentProfileId = "";
     private ProxyMode currentMode = ProxyMode.Pac;
 
@@ -55,9 +58,12 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
         try
         {
             var info = ProxyInfo.Read();
+            bool manualIconContext = info.State == PacState.Manual
+                || ((info.State is PacState.Mixed or PacState.Disabled or PacState.Unknown)
+                    && ProxyProfileManager.DefaultMode == ProxyMode.Manual);
             lastPacUrl = info.PacUrl;
             trayIcon.Text = TrayText(info.PacUrl ?? Strings.Proxy_Status_DISABLED);
-            trayIcon.Icon = IconStore.GetTrayIcon(info.State);
+            trayIcon.Icon = IconStore.GetTrayIcon(info.State, manualIconContext);
         }
         catch (Exception ex)
         {
@@ -89,6 +95,7 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
         if (checkUpdatesItem != null) checkUpdatesItem.Text = Strings.Menu_CheckForUpdates;
         if (exitItem != null) exitItem.Text = Strings.Menu_Exit;
         if (settingsItem != null) settingsItem.Text = Strings.Menu_Settings;
+        if (systemProxyItem != null) UpdateDetectedSystemProxyMenuItem();
     }
 
     private ContextMenuStrip BuildMenu()
@@ -109,6 +116,9 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
         exitItem = CreateMenuItem(Strings.Menu_Exit, () => ExitRequested?.Invoke());
         profilesOffSeparator = new ToolStripSeparator { Visible = false };
         profilesEndSeparator = new ToolStripSeparator();
+        systemProxyItem = CreateMenuItem("");
+        systemProxyItem.Enabled = false;
+        systemProxyItem.Visible = false;
 
         // Keep the PAC/manual profiles visible like macOS, with Disable Proxy after the profile groups.
         menu.Items.Add(offItem);
@@ -146,9 +156,11 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
     {
         foreach (var item in profileItems)
             item.Checked = pacEnabled
+                           && !(currentProxyState == PacState.Manual && detectedSystemManualProxy != null)
                            && item.Tag is ProfileTag tag
                            && tag.Id.Equals(currentProfileId)
                            && tag.Mode == currentMode;
+        systemProxyItem.Checked = detectedSystemManualProxy != null;
         offItem.Checked = !pacEnabled;
     }
 
@@ -184,6 +196,10 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
     {
         try
         {
+            currentProxyState = status.State;
+            detectedSystemManualProxy = status.DetectedSystemManualProxy;
+            UpdateDetectedSystemProxyMenuItem();
+
             var profile = ProxyProfileManager.DefaultProfile;
             string name = profile?.Name ?? "PAC";
             if (status.State == PacState.Manual)
@@ -195,8 +211,8 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
                 endpoint = profile?.EndpointFor(ProxyMode.Manual);
             string text = $"{name}: {StateText(status.State)}" + (endpoint != null ? $"\n{endpoint}" : "");
             trayIcon.Text = TrayText(text);
-            floatingForm.UpdateStatus(status.State, endpoint);
-            trayIcon.Icon = IconStore.GetTrayIcon(status.State);
+            floatingForm.UpdateStatus(status.State, endpoint, status.UsesManualStateIcon);
+            trayIcon.Icon = IconStore.GetTrayIcon(status.State, status.UsesManualStateIcon);
         }
         catch (Exception ex)
         {
@@ -213,6 +229,29 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
         _ => Strings.Proxy_Status_UNKNOWN,
     };
 
+    private void UpdateDetectedSystemProxyMenuItem()
+    {
+        var menu = trayIcon.ContextMenuStrip;
+        if (menu == null) return;
+
+        menu.Items.Remove(systemProxyItem);
+        bool detected = !string.IsNullOrWhiteSpace(detectedSystemManualProxy);
+        systemProxyItem.Visible = detected;
+        systemProxyItem.Enabled = false;
+        systemProxyItem.Checked = detected;
+        if (detected)
+        {
+            systemProxyItem.Text = $"{Strings.Proxy_Status_MANUAL}: {detectedSystemManualProxy}";
+            systemProxyItem.ToolTipText = detectedSystemManualProxy;
+            int insertAt = menu.Items.IndexOf(profilesOffSeparator);
+            if (insertAt >= 0)
+                menu.Items.Insert(insertAt, systemProxyItem);
+        }
+
+        profilesOffSeparator.Visible = profileItems.Count > 0 || detected;
+        RefreshChecks();
+    }
+
     public void ShowPacChanged(string? oldUrl, string? newUrl)
     {
         trayIcon.ShowBalloonTip(2000, Strings.Notification_PacUrlChanged, $"{oldUrl}\n->\n{newUrl}", ToolTipIcon.Info);
@@ -228,6 +267,7 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
     {
         var menu = trayIcon.ContextMenuStrip;
         if (menu == null) return;
+        menu.Items.Remove(systemProxyItem);
 
         foreach (var old in profileItems)
         {
@@ -303,8 +343,7 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
             firstGroup = false;
         }
 
-        profilesOffSeparator.Visible = profileItems.Count > 0;
-        RefreshChecks();
+        UpdateDetectedSystemProxyMenuItem();
         UiFont.ApplyTo(menu, size: 9.5f);
     }
 

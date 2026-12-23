@@ -176,6 +176,12 @@ struct ProxiesTab: View {
                 }
             }
             .tableStyle(.inset(alternatesRowBackgrounds: true))
+            .background(TableDoubleClickInstaller {
+                if let selectedProfile {
+                    pacTestMessage = ""
+                    editingProfile = selectedProfile
+                }
+            })
             HStack {
                 Spacer()
                 Button(L10n.t("apply")) {
@@ -192,14 +198,28 @@ struct ProxiesTab: View {
                     ProgressView().controlSize(.small)
                 }
                 Button(L10n.t("add")) { editingProfile = .make() }
+                Button(L10n.t("delete"), role: .destructive) {
+                    profileToDelete = selectedProfile
+                }.disabled(selectedProfile == nil)
                 Button(L10n.t("edit")) {
                     pacTestMessage = ""
                     editingProfile = selectedProfile
                 }
-                    .disabled(selectedProfile == nil)
-                Button(L10n.t("delete"), role: .destructive) {
-                    profileToDelete = selectedProfile
-                }.disabled(selectedProfile == nil)
+                .disabled(selectedProfile == nil)
+                Button(L10n.t("move_up")) {
+                    if let id = selectedID { manager.moveProfile(id: id, offset: -1) }
+                }
+                .disabled(selectedProfile == nil || manager.profiles.first?.id == selectedID)
+                Button(L10n.t("move_down")) {
+                    if let id = selectedID { manager.moveProfile(id: id, offset: 1) }
+                }
+                .disabled(selectedProfile == nil || manager.profiles.last?.id == selectedID)
+                Button(L10n.t("duplicate")) {
+                    if let id = selectedID, let copy = manager.duplicateProfile(id: id) {
+                        selectedID = copy.id
+                    }
+                }
+                .disabled(selectedProfile == nil)
             }
             if !pacTestMessage.isEmpty {
                 Text(pacTestMessage)
@@ -300,6 +320,10 @@ private struct ProxyProfileEditor: View {
     @State private var pacTestColor: Color = .secondary
     @State private var isTestingPac = false
     @State private var automaticDnsDefault: String?
+    @State private var evalURL = ""
+    @State private var evalResult = ""
+    @State private var evalColor: Color = .secondary
+    @State private var isEvaluating = false
     let onSave: (ProxyProfile) -> Void
 
     var body: some View {
@@ -310,10 +334,35 @@ private struct ProxyProfileEditor: View {
                 Picker(L10n.t("column_type"), selection: $profile.kind) {
                     ForEach(ProxyProfile.Kind.allCases) { kind in Text(kind.title).tag(kind) }
                 }
-                TextField(profile.kind == .manual ? "host:port" : "https://server/proxy.pac", text: $profile.endpoint)
-                    .font(.system(.body, design: .monospaced))
+                TextField(
+                    profile.kind == .manual ? L10n.t("profile_field_manual_endpoint") : L10n.t("profile_field_pac_url"),
+                    text: $profile.endpoint,
+                    prompt: Text(profile.kind == .manual ? "host:port" : "https://server/proxy.pac")
+                )
+                .font(.system(.body, design: .monospaced))
                 TextField(L10n.t("profile_dns_optional"), text: $profile.dnsServer)
                     .font(.system(.body, design: .monospaced))
+                if profile.kind == .manual {
+                    Toggle(L10n.t("profile_use_proxy_host_as_dns"), isOn: Binding(
+                        get: { profile.useProxyHostAsDNS },
+                        set: { newValue in
+                            profile.useProxyHostAsDNS = newValue
+                            if newValue {
+                                if let host = Self.proxyHost(from: profile.endpoint) {
+                                    profile.dnsServer = host
+                                    automaticDnsDefault = host
+                                }
+                            } else {
+                                // Uncheck clears DNS so system DNS is left alone on apply.
+                                profile.dnsServer = ""
+                                automaticDnsDefault = nil
+                            }
+                        }
+                    ))
+                    Text(L10n.t("profile_use_proxy_host_as_dns_help"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             }
             if profile.kind == .pac {
                 HStack(spacing: 8) {
@@ -332,6 +381,34 @@ private struct ProxyProfileEditor: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
+
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(L10n.t("pac_eval_section"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    TextField(L10n.t("pac_eval_url_placeholder"), text: $evalURL)
+                        .font(.system(.body, design: .monospaced))
+                    HStack(alignment: .top) {
+                        if !evalResult.isEmpty {
+                            Text(evalResult)
+                                .font(.caption)
+                                .foregroundStyle(evalColor)
+                                .textSelection(.enabled)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        Button(L10n.t("pac_eval_button")) {
+                            Task { await evaluateURL() }
+                        }
+                        .disabled(isEvaluating || profile.endpoint.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        if isEvaluating {
+                            ProgressView().controlSize(.small)
+                        }
+                    }
+                    Text(L10n.t("pac_eval_help"))
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
             }
             if let problem = validationError {
                 Text(problem)
@@ -364,31 +441,55 @@ private struct ProxyProfileEditor: View {
             pacTestMessage = ""
             updateDnsDefault()
         }
-        .onChange(of: profile.kind) { _ in updateDnsDefault() }
+        .onChange(of: profile.kind) { newKind in
+            if newKind == .manual {
+                profile.useProxyHostAsDNS = true
+            }
+            updateDnsDefault()
+        }
         .onChange(of: profile.dnsServer) { value in
             if let automaticDnsDefault,
                value.trimmingCharacters(in: .whitespacesAndNewlines) != automaticDnsDefault {
                 self.automaticDnsDefault = nil
             }
         }
-        .onAppear { updateDnsDefault() }
+        .onAppear {
+            updateDnsDefault()
+            if profile.kind == .pac {
+                if evalURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    // Default test URL so the dialog shows an evaluation result immediately.
+                    evalURL = "https://www.google.com/"
+                }
+                if !profile.endpoint.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    Task { await evaluateURL() }
+                }
+            }
+        }
+        .onChange(of: profile.endpoint) { _ in
+            if profile.kind == .manual, profile.useProxyHostAsDNS,
+               let host = Self.proxyHost(from: profile.endpoint) {
+                profile.dnsServer = host
+                automaticDnsDefault = host
+            }
+        }
+    }
+
+    private static func proxyHost(from endpoint: String) -> String? {
+        let trimmed = endpoint.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let colon = trimmed.lastIndex(of: ":") else { return nil }
+        let host = String(trimmed[..<colon]).trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
+        return host.isEmpty ? nil : host
     }
 
     private func updateDnsDefault() {
-        let current = profile.dnsServer.trimmingCharacters(in: .whitespacesAndNewlines)
-        let next = profile.kind == .manual
-            ? ProfileValidator.dnsIPDefault(forManualProxy: profile.endpoint)
-            : nil
-        let followsDefault = current.isEmpty
-            || (automaticDnsDefault != nil && current == automaticDnsDefault)
-        guard followsDefault else {
+        guard profile.kind == .manual else {
             automaticDnsDefault = nil
             return
         }
-        automaticDnsDefault = next
-        let nextValue = next ?? ""
-        if profile.dnsServer != nextValue {
-            profile.dnsServer = nextValue
+        // Default: use proxy host as DNS is on → keep DNS field filled with host.
+        if profile.useProxyHostAsDNS, let host = Self.proxyHost(from: profile.endpoint) {
+            profile.dnsServer = host
+            automaticDnsDefault = host
         }
     }
 
@@ -405,6 +506,21 @@ private struct ProxyProfileEditor: View {
         default: pacTestColor = .red
         }
         isTestingPac = false
+    }
+
+    @MainActor
+    private func evaluateURL() async {
+        isEvaluating = true
+        evalColor = .secondary
+        evalResult = L10n.t("pac_eval_running")
+        let outcome = await PacEvaluate.evaluate(pacURL: profile.endpoint, forURL: evalURL)
+        evalResult = outcome.message
+        switch outcome {
+        case .result: evalColor = .green
+        case .needURL, .needPAC: evalColor = .orange
+        case .failed: evalColor = .red
+        }
+        isEvaluating = false
     }
 }
 
@@ -557,12 +673,18 @@ struct StatusTab: View {
 // MARK: - General
 
 struct GeneralTab: View {
+    @EnvironmentObject private var manager: ProxyManager
     @ObservedObject private var settings = AppSettings.shared
+    @State private var githubRepoDraft = ""
+    @State private var isConfirmingGitHubRepoChange = false
     @State private var repoIsPrivate: Bool? = nil
     @State private var checkingRepo = false
     @State private var helperInstallationProblem = PrivilegedHelperClient.installationProblem
     @State private var isRegisteringHelper = false
     @State private var helperRegistrationError = ""
+    @State private var isOpenErrorPresented = false
+    @State private var openErrorTitle = ""
+    @State private var openErrorMessage = ""
 
     var body: some View {
         Form {
@@ -583,6 +705,18 @@ struct GeneralTab: View {
                     Text(L10n.t("tab_dnsleak")).tag("dnsleak")
                     Text(L10n.t("tab_general")).tag("general")
                 }
+            }
+
+            Section {
+                Picker(L10n.t("log_level"), selection: $settings.logLevel) {
+                    ForEach(LogLevel.allCases.filter { $0 != .off }, id: \.self) { level in
+                        Text(level.displayName).tag(level)
+                    }
+                    Text(LogLevel.off.displayName).tag(LogLevel.off)
+                }
+                Text(L10n.t("log_level_help"))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
 
             Section {
@@ -645,8 +779,21 @@ struct GeneralTab: View {
             Section {
                 Toggle(L10n.t("auto_update"), isOn: $settings.autoCheckUpdates)
 
-                TextField(L10n.t("github_repo"), text: $settings.githubRepo)
-                    .textFieldStyle(.roundedBorder)
+                HStack {
+                    TextField(L10n.t("github_repo"), text: $githubRepoDraft)
+                        .textFieldStyle(.roundedBorder)
+                    Button(L10n.t("apply")) {
+                        let proposed = githubRepoDraft.trimmingCharacters(in: .whitespacesAndNewlines).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+                        let current = settings.githubRepo.trimmingCharacters(in: .whitespacesAndNewlines).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+                        guard !proposed.isEmpty,
+                              proposed.caseInsensitiveCompare(current) != .orderedSame else {
+                            githubRepoDraft = current
+                            return
+                        }
+                        isConfirmingGitHubRepoChange = true
+                    }
+                    .disabled(githubRepoDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
                 Text("\(L10n.t("default_repository"))\(ReleaseContract.defaultRepository)")
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -674,12 +821,41 @@ struct GeneralTab: View {
 
                 UpdateControls(settings: settings)
             }
+
+            Section(L10n.t("support_section")) {
+                Button(L10n.t("open_log_file")) {
+                    openLogFile()
+                }
+                Button(L10n.t("open_config_folder")) {
+                    openConfigFolder()
+                }
+            }
         }
         .formStyle(.grouped)
         .padding(.top, 4)
+        .alert(openErrorTitle, isPresented: $isOpenErrorPresented) {
+            Button(L10n.t("ok"), role: .cancel) {}
+        } message: {
+            Text(openErrorMessage)
+        }
         .onAppear {
+            githubRepoDraft = settings.githubRepo
             refreshHelperStatus()
             settings.refreshLaunchAtLoginStatus()
+        }
+        .confirmationDialog(
+            L10n.t("github_repo_confirm_title"),
+            isPresented: $isConfirmingGitHubRepoChange,
+            titleVisibility: .visible
+        ) {
+            Button(L10n.t("apply")) {
+                settings.githubRepo = githubRepoDraft
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                    .trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+            }
+            Button(L10n.t("cancel"), role: .cancel) {}
+        } message: {
+            Text(L10n.f("github_repo_confirm_message", settings.githubRepo, githubRepoDraft))
         }
         .onChange(of: settings.privilegedHelperStatus) { status in
             if status == .enabled || status == .approvalRequired {
@@ -694,7 +870,37 @@ struct GeneralTab: View {
             settings.refreshLaunchAtLoginStatus()
         }
         .onAppear { Task { await checkRepoPrivacy() } }
-        .onChange(of: settings.githubRepo) { _ in Task { await checkRepoPrivacy() } }
+        .onChange(of: settings.githubRepo) { repository in
+            githubRepoDraft = repository
+            Task { await checkRepoPrivacy() }
+        }
+    }
+
+    private func openLogFile() {
+        AppLog.info("Opened log file from Settings")
+        if !NSWorkspace.shared.open(AppLog.logFileURL) {
+            let directory = AppLog.logFileURL.deletingLastPathComponent()
+            let revealed = NSWorkspace.shared.selectFile(
+                AppLog.logFileURL.path,
+                inFileViewerRootedAtPath: directory.path
+            )
+            if revealed { return }
+            openErrorTitle = L10n.t("logs_open_error_title")
+            openErrorMessage = L10n.t("logs_open_error_message")
+            isOpenErrorPresented = true
+        }
+    }
+
+    private func openConfigFolder() {
+        manager.saveConfigNow()
+        AppLog.info("Opened config folder from Settings")
+        let directoryURL = ConfigStore.dataDirectory
+        if !FileManager.default.fileExists(atPath: directoryURL.path)
+            || !NSWorkspace.shared.open(directoryURL) {
+            openErrorTitle = L10n.t("config_folder_open_error_title")
+            openErrorMessage = L10n.t("config_folder_open_error_message")
+            isOpenErrorPresented = true
+        }
     }
 
     private func registerPrivilegedHelper() {
@@ -767,6 +973,86 @@ struct GeneralTab: View {
             }
         } catch {
             await MainActor.run { repoIsPrivate = nil }
+        }
+    }
+}
+
+
+// MARK: - Table double-click (AppKit)
+
+/// SwiftUI `Table` does not expose double-click. Install `doubleAction` on the underlying `NSTableView`.
+private struct TableDoubleClickInstaller: NSViewRepresentable {
+    var action: () -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator(action: action) }
+
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        context.coordinator.install(from: view)
+        return view
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {
+        context.coordinator.action = action
+        context.coordinator.install(from: nsView)
+    }
+
+    final class Coordinator: NSObject {
+        var action: () -> Void
+        private weak var tableView: NSTableView?
+        private var attempts = 0
+
+        init(action: @escaping () -> Void) {
+            self.action = action
+        }
+
+        func install(from view: NSView) {
+            attempts = 0
+            schedule(from: view)
+        }
+
+        private func schedule(from view: NSView) {
+            DispatchQueue.main.async { [weak self, weak view] in
+                guard let self, let view else { return }
+                if let table = Self.findTableView(from: view) {
+                    self.tableView = table
+                    table.target = self
+                    table.doubleAction = #selector(self.doubleClicked(_:))
+                    return
+                }
+                self.attempts += 1
+                if self.attempts < 20 {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+                        self.schedule(from: view)
+                    }
+                }
+            }
+        }
+
+        @objc private func doubleClicked(_ sender: Any?) {
+            action()
+        }
+
+        private static func findTableView(from view: NSView) -> NSTableView? {
+            if let table = view as? NSTableView { return table }
+            var current: NSView? = view.superview
+            while let c = current {
+                if let table = c as? NSTableView { return table }
+                if let found = findTableViewDescending(c) { return found }
+                current = c.superview
+            }
+            if let root = view.window?.contentView {
+                return findTableViewDescending(root)
+            }
+            return nil
+        }
+
+        private static func findTableViewDescending(_ root: NSView) -> NSTableView? {
+            if let table = root as? NSTableView { return table }
+            for child in root.subviews {
+                if let found = findTableViewDescending(child) { return found }
+            }
+            return nil
         }
     }
 }

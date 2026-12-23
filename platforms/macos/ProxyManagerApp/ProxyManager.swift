@@ -14,10 +14,43 @@ struct ProxyProfile: Codable, Identifiable, Equatable {
     var kind: Kind
     var endpoint: String
     var dnsServer: String
+    /// When true, DNS is set to the proxy host (field is filled in the editor). Uncheck to leave system DNS unchanged.
+    var useProxyHostAsDNS: Bool = true
     /// Deprecated: ignored. Kept so older profiles.json files still decode.
     var icon: String? = nil
     static func make() -> ProxyProfile {
-        ProxyProfile(id: UUID().uuidString, name: "", kind: .manual, endpoint: "", dnsServer: "", icon: nil)
+        ProxyProfile(id: UUID().uuidString, name: "", kind: .manual, endpoint: "", dnsServer: "", useProxyHostAsDNS: true, icon: nil)
+    }
+
+    /// DNS to apply: explicit server, optional proxy-host fallback, or nil = leave system DNS unchanged.
+    func resolvedDNSIP() -> String? {
+        let trimmed = dnsServer.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmed.isEmpty { return trimmed }
+        if useProxyHostAsDNS, kind == .manual {
+            guard let colon = endpoint.lastIndex(of: ":") else { return nil }
+            let host = String(endpoint[..<colon]).trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
+            return host.isEmpty ? nil : host
+        }
+        return nil
+    }
+}
+
+/// System proxy that does not match any saved profile (Clash, System Settings, etc.).
+struct ExternalProxyInfo: Equatable {
+    enum Kind: Equatable {
+        case manual
+        case pac
+    }
+    var kind: Kind
+    /// Primary label endpoint (host:port or PAC URL).
+    var primary: String
+    /// When HTTP/HTTPS/SOCKS endpoints differ, list them.
+    var detail: String?
+    var displayTitle: String {
+        if let detail, !detail.isEmpty {
+            return "\(L10n.t("external_proxy")) · \(detail)"
+        }
+        return "\(L10n.t("external_proxy")) · \(primary)"
     }
 }
 
@@ -29,6 +62,13 @@ final class ProxyManager: ObservableObject {
     @Published var lastMessage = ""
     @Published var proxyChangeMessage = ""
     @Published var proxyChangeFailed = false
+    @Published var detectedSystemManualProxy: String?
+    @Published var externalProxy: ExternalProxyInfo?
+    /// nil = not checked / n/a; false = endpoint did not respond (icon shows warn).
+    @Published var endpointReachable: Bool? = nil
+    @Published var reachabilityDetail: String = ""
+    private var lastNotifiedExternalKey: String?
+    private var reachabilityGeneration = 0
     private var statusGeneration = 0
     @Published var bypassDomains: [String] = ProxyManager.defaultBypassDomains {
         didSet { saveBypass() }
@@ -37,6 +77,7 @@ final class ProxyManager: ObservableObject {
     @Published var activeSummary: String = L10n.t("no_proxy")
     /// Tray icon state (Windows PacState parity).
     @Published var iconState: ProxyIconState = .unknown
+    @Published var usesManualStateIcon = false
     @Published var profiles: [ProxyProfile] = [] {
         didSet { saveProfiles() }
     }
@@ -187,11 +228,71 @@ final class ProxyManager: ObservableObject {
         profiles[index] = profile
     }
 
-    func deleteProfile(id: String) {
+    /// Copy the live external system proxy into a normal saved profile.
+    @discardableResult
+    func saveExternalAsProfile() -> ProxyProfile? {
+        guard let ext = externalProxy else { return nil }
+        var profile = ProxyProfile.make()
+        switch ext.kind {
+        case .manual:
+            profile.kind = .manual
+            profile.endpoint = ext.primary
+            profile.name = "External \(ext.primary)"
+        case .pac:
+            profile.kind = .pac
+            profile.endpoint = ext.primary
+            profile.name = "External PAC"
+        }
+        // Deduplicate name
+        let base = profile.name
+        var n = 2
+        while profiles.contains(where: { $0.name == profile.name }) {
+            profile.name = "\(base) (\(n))"
+            n += 1
+        }
+        addProfile(profile)
+        AppLog.info("Saved external proxy as profile: \(profile.name) \(profile.endpoint)")
+        externalProxy = nil
+        detectedSystemManualProxy = nil
+        lastNotifiedExternalKey = nil
+        return profile
+    }
+
+    func moveProfile(id: String, offset: Int) {
+        guard let from = profiles.firstIndex(where: { $0.id == id }) else { return }
+        let to = from + offset
+        guard profiles.indices.contains(to) else { return }
+        profiles.swapAt(from, to)
+    }
+
+    @discardableResult
+    func duplicateProfile(id: String) -> ProxyProfile? {
+        guard let original = profiles.first(where: { $0.id == id }) else { return nil }
+        var copy = original
+        copy.id = UUID().uuidString
+        let base = original.name.isEmpty ? L10n.t("type_manual") : original.name
+        copy.name = "\(base) (copy)"
+        var n = 2
+        while profiles.contains(where: { $0.name == copy.name }) {
+            copy.name = "\(base) (copy \(n))"
+            n += 1
+        }
+        // Insert after original
+        if let idx = profiles.firstIndex(where: { $0.id == id }) {
+            profiles.insert(copy, at: idx + 1)
+        } else {
+            addProfile(copy)
+        }
+        return copy
+    }
+
+        func deleteProfile(id: String) {
+        let wasActive = activePreset == id
         profiles.removeAll { $0.id == id }
-        if activePreset == id {
-            activePreset = "custom"
-            activeSummary = L10n.t("profile_deleted_summary")
+        if wasActive {
+            // System proxy would otherwise stay on with no matching profile.
+            AppLog.info("Active profile deleted; disabling system proxy")
+            unsetAll()
         }
     }
 
@@ -204,9 +305,9 @@ final class ProxyManager: ObservableObject {
         let request: ProxyChangeRequest
         switch profile.kind {
         case .manual:
-            request = .manual(profile.endpoint, dnsIP: profile.dnsServer.isEmpty ? nil : profile.dnsServer)
+            request = .manual(profile.endpoint, dnsIP: profile.resolvedDNSIP())
         case .pac:
-            request = .pac(profile.endpoint, dnsIP: profile.dnsServer.isEmpty ? nil : profile.dnsServer)
+            request = .pac(profile.endpoint, dnsIP: profile.resolvedDNSIP())
         }
         startProxyChange(request, appliedProfileID: profile.id)
     }
@@ -245,15 +346,82 @@ final class ProxyManager: ObservableObject {
                 UserDefaults.standard.set(appliedProfileID, forKey: "lastAppliedProfileId")
             }
             self.proxyChangeMessage = request.successMessage
-            switch request {
-            case .manual(let endpoint, _):
-                self.notify(L10n.t("proxy_switched"), "\(L10n.t("proxy_verified"))\n\(endpoint)")
-            case .pac(let url, _):
-                self.notify(L10n.t("proxy_switched"), "\(L10n.t("proxy_verified"))\n\(url)")
-            case .disableAll:
-                self.notify(L10n.t("proxy_cleared"), L10n.t("proxy_disable_verified"))
-            case .disableManual, .disableAuto, .setBypass:
-                self.notify(L10n.t("proxy_switched"), L10n.t("proxy_verified"))
+            // Success: update menu bar / floating UI only — no user notification toast.
+            AppLog.info("Proxy change applied successfully: \(request.successMessage)")
+            if let appliedProfileID,
+               let profile = self.profiles.first(where: { $0.id == appliedProfileID }) {
+                self.scheduleReachabilityCheck(for: profile)
+            } else {
+                self.endpointReachable = nil
+                self.reachabilityDetail = ""
+            }
+        }
+    }
+
+    private func scheduleReachabilityCheck(for profile: ProxyProfile) {
+        reachabilityGeneration += 1
+        let gen = reachabilityGeneration
+        endpointReachable = nil
+        reachabilityDetail = ""
+        Task { [weak self] in
+            let result = await ProxyReachability.check(profile: profile)
+            await MainActor.run {
+                guard let self, gen == self.reachabilityGeneration else { return }
+                self.endpointReachable = result.isOK
+                self.reachabilityDetail = result.detail
+                if !result.isOK {
+                    // Prefer warn artwork over a healthy green icon for a dead endpoint.
+                    if self.iconState == .enabled || self.iconState == .manual {
+                        self.iconState = .mixed
+                    }
+                    AppLog.warning("Reachability failed for \(profile.endpoint): \(result.detail)")
+                } else {
+                    AppLog.info("Reachability OK for \(profile.endpoint)")
+                }
+            }
+        }
+    }
+
+    /// Toggle last applied profile on/off (hotkey / deep link).
+    func toggleLastProfile() {
+        if activePreset == "none" {
+            if let last = lastAppliedProfile {
+                applyProfile(id: last.id)
+            }
+        } else {
+            unsetAll()
+        }
+    }
+
+    func handleDeepLink(_ url: URL) {
+        guard url.scheme?.lowercased() == "proxymanager" else { return }
+        let host = (url.host ?? "").lowercased()
+        let pathId = url.path.split(separator: "/").map(String.init).first { !$0.isEmpty }
+
+        switch host {
+        case "enable":
+            let id = pathId ?? url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+            guard !id.isEmpty, profiles.contains(where: { $0.id == id }) else {
+                AppLog.warning("Deep link enable: unknown profile id \(id)")
+                return
+            }
+            applyProfile(id: id)
+        case "disable":
+            unsetAll()
+        case "toggle":
+            toggleLastProfile()
+        default:
+            // proxymanager://enable/<id> sometimes parsed with host empty and path /enable/id
+            let parts = url.path.split(separator: "/").map(String.init)
+            if parts.first == "enable", let id = parts.dropFirst().first,
+               profiles.contains(where: { $0.id == id }) {
+                applyProfile(id: id)
+            } else if parts.first == "disable" {
+                unsetAll()
+            } else if parts.first == "toggle" {
+                toggleLastProfile()
+            } else {
+                AppLog.debug("Unhandled deep link: \(url.absoluteString)")
             }
         }
     }
@@ -268,7 +436,7 @@ final class ProxyManager: ObservableObject {
         UNUserNotificationCenter.current().add(req)
     }
 
-    /// `dnsIP` is the profile's DNS server; when nil the proxy host doubles as DNS (legacy macOS behavior).
+    /// `dnsIP` is the profile's DNS server; when nil, system DNS is left unchanged.
     func setHTTPProxy(_ hostPort: String, dnsIP: String? = nil) {
         guard ProfileValidator.isHostPort(hostPort) else {
             notify(L10n.t("error"), L10n.t("proxy_error_invalid_address"))
@@ -294,6 +462,8 @@ final class ProxyManager: ObservableObject {
     }
 
     func unsetAll() {
+        endpointReachable = nil
+        reachabilityDetail = ""
         startProxyChange(.disableAll)
     }
 
@@ -354,12 +524,79 @@ final class ProxyManager: ObservableObject {
 
     /// Icon state and active profile, derived from structured data (never from localized text).
     private func updateActive(from snapshot: [NetworkServiceStatus]) {
+        detectedSystemManualProxy = nil
+        externalProxy = nil
         let autoService = snapshot.first(where: { $0.autoEnabled })
         let httpProxy = snapshot
             .compactMap { service in service.manual.first(where: { $0.label == "http" && $0.enabled }) }
             .first
+        let localAddresses = Set(snapshot.flatMap(\.localAddresses))
+
+        // PAC external: auto URL not matching any PAC profile.
+        if let auto = autoService, auto.autoEnabled,
+           !auto.autoURL.isEmpty, auto.autoURL != "?",
+           !profiles.contains(where: { $0.kind == .pac && $0.endpoint == auto.autoURL }) {
+            externalProxy = ExternalProxyInfo(kind: .pac, primary: auto.autoURL, detail: nil)
+        }
+
+        // Manual external: any enabled manual proxy not matching a saved manual profile.
+        if externalProxy == nil, let http = httpProxy {
+            let hp = "\(http.server):\(http.port)"
+            let matchesProfile = profiles.contains { $0.kind == .manual && $0.endpoint == hp }
+            if !matchesProfile {
+                // Collect distinct endpoints across http/https/socks on the first service that has manual enabled.
+                let serviceWithManual = snapshot.first { $0.manual.contains(where: \.enabled) }
+                var byLabel: [String: String] = [:]
+                for entry in serviceWithManual?.manual.filter(\.enabled) ?? [] {
+                    byLabel[entry.label] = "\(entry.server):\(entry.port)"
+                }
+                let unique = Set(byLabel.values)
+                let detail: String?
+                if unique.count > 1 {
+                    let parts = ["http", "https", "socks"].compactMap { label -> String? in
+                        guard let v = byLabel[label] else { return nil }
+                        return "\(label) \(v)"
+                    }
+                    detail = parts.joined(separator: " · ")
+                } else {
+                    detail = nil
+                }
+                externalProxy = ExternalProxyInfo(kind: .manual, primary: hp, detail: detail)
+                // Back-compat for existing UI that keys off local loopback detection only.
+                if NetworkSetup.isLocalProxyHost(http.server, localAddresses: localAddresses) {
+                    detectedSystemManualProxy = hp
+                }
+            }
+        }
+
+        if let ext = externalProxy {
+            let key = "\(ext.kind)==\(ext.primary)==\(ext.detail ?? "")"
+            if lastNotifiedExternalKey != key {
+                lastNotifiedExternalKey = key
+                notify(L10n.t("external_proxy_detected_title"), ext.displayTitle)
+            }
+        } else {
+            lastNotifiedExternalKey = nil
+        }
         let hasAuto = autoService != nil
         let hasManual = snapshot.contains(where: { service in service.manual.contains(where: { $0.enabled }) })
+        if hasManual {
+            let endpoints = snapshot.flatMap { service in
+                service.manual
+                    .filter(\.enabled)
+                    .map { "\($0.server):\($0.port)" }
+            }
+            usesManualStateIcon = detectedSystemManualProxy != nil
+                || profiles.contains(where: { profile in
+                    profile.kind == .manual && endpoints.contains {
+                        profile.endpoint.caseInsensitiveCompare($0) == .orderedSame
+                    }
+                })
+                || lastAppliedProfile?.kind == .manual
+        } else {
+            usesManualStateIcon = lastAppliedProfile?.kind == .manual
+                || profiles.first(where: { $0.id == activePreset })?.kind == .manual
+        }
 
         // Same states as Windows PacState: Mixed = PAC and manual both on, Manual = manual only.
         if hasAuto && hasManual {
@@ -372,6 +609,10 @@ final class ProxyManager: ObservableObject {
             iconState = .unknown
         } else {
             iconState = .disabled
+        }
+        // Dead endpoint: keep warn icon while proxy is notionally on.
+        if endpointReachable == false, iconState == .enabled || iconState == .manual {
+            iconState = .mixed
         }
 
         if let url = autoService?.autoURL {
@@ -389,6 +630,9 @@ final class ProxyManager: ObservableObject {
             if let profile = profiles.first(where: { $0.kind == .manual && $0.endpoint == hp }) {
                 activePreset = profile.id
                 activeSummary = "\(localizedName(for: profile)) (\(L10n.t("type_manual")))"
+            } else if detectedSystemManualProxy == hp {
+                activePreset = "system_manual"
+                activeSummary = "\(L10n.t("type_manual")) \(hp)"
             } else {
                 activePreset = "manual_custom"
                 activeSummary = "\(L10n.t("type_manual")) \(hp)"
@@ -420,6 +664,7 @@ struct NetworkServiceStatus: Sendable {
     let manual: [ManualProxy]
     let bypass: [String]       // empty = none
     let dns: String            // "" = automatic
+    let localAddresses: Set<String>
 }
 
 enum NetworkSetup {
@@ -483,10 +728,15 @@ enum NetworkSetup {
     }
 
     static func readStatus() -> [NetworkServiceStatus] {
-        activeServices().map { readServiceStatus($0) }
+        let addresses = localAddresses()
+        return activeServices().map { readServiceStatus($0, localAddresses: addresses) }
     }
 
     static func readServiceStatus(_ service: String) -> NetworkServiceStatus {
+        readServiceStatus(service, localAddresses: localAddresses())
+    }
+
+    static func readServiceStatus(_ service: String, localAddresses: Set<String>) -> NetworkServiceStatus {
         let autoInfo = run(networksetup, ["-getautoproxyurl", service])
         var manual: [NetworkServiceStatus.ManualProxy] = []
         for (label, flag) in [("http", "-getwebproxy"), ("https", "-getsecurewebproxy"), ("socks", "-getsocksfirewallproxy")] {
@@ -510,7 +760,31 @@ enum NetworkSetup {
             autoURL: value(after: "URL:", in: autoInfo) ?? "?",
             manual: manual,
             bypass: bypass,
-            dns: dnsServers(for: service).joined(separator: ", "))
+            dns: dnsServers(for: service).joined(separator: ", "),
+            localAddresses: localAddresses)
+    }
+
+    static func isLocalProxyHost(_ host: String, localAddresses: Set<String>) -> Bool {
+        let unwrapped = host.trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
+        let address = String(unwrapped.split(separator: "%", maxSplits: 1).first ?? Substring(unwrapped))
+        let normalized = address.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "."))
+        return normalized == "localhost"
+            || normalized == "::1"
+            || (normalized.hasPrefix("127.") && ProfileValidator.isIPAddress(normalized))
+            || localAddresses.contains(normalized)
+    }
+
+    private static func localAddresses() -> Set<String> {
+        run("/sbin/ifconfig", ["-a"])
+            .components(separatedBy: .newlines)
+            .reduce(into: Set<String>()) { addresses, line in
+                let fields = line.split(whereSeparator: \.isWhitespace)
+                guard fields.count > 1, fields[0] == "inet" || fields[0] == "inet6" else { return }
+                let address = String(fields[1].split(separator: "%", maxSplits: 1).first ?? fields[1]).lowercased()
+                if ProfileValidator.isIPAddress(address) {
+                    addresses.insert(address)
+                }
+            }
     }
 
     /// DNS servers configured for a service; an empty list means "automatic".
@@ -608,8 +882,10 @@ private enum ProxyChangeExecutor {
                     ["-setsocksfirewallproxystate", service, "on"]
                 ]
             }
-            backupDNSIfNeeded()
-            commands += services.map { ["-setdnsservers", $0, dnsIP ?? host] }
+            if let dnsIP {
+                backupDNSIfNeeded()
+                commands += services.map { ["-setdnsservers", $0, dnsIP] }
+            }
 
         case .pac(let url, let dnsIP):
             guard !url.isEmpty else {
@@ -675,6 +951,9 @@ private enum ProxyChangeExecutor {
             commands = services.map { ["-setproxybypassdomains", $0] + domains }
         }
 
+        // Snapshot live settings before mutating so a failed verify can roll back.
+        let preChangeSnapshots = services.map(NetworkSetup.readServiceStatus)
+
         if let error = PrivilegedHelperClient.execute(commands) {
             return result(error: error, services: services)
         }
@@ -687,9 +966,19 @@ private enum ProxyChangeExecutor {
             verified = verify(request, snapshots: snapshots, services: services, domains: domains, dnsToRestore: dnsToRestore)
         }
         guard verified else {
+            AppLog.error("Proxy change verification failed; rolling back to previous system settings")
+            let rollback = rollbackCommands(from: preChangeSnapshots, services: services)
+            if let rollbackError = PrivilegedHelperClient.execute(rollback) {
+                AppLog.error("Rollback also failed: \(rollbackError)")
+                return ProxyChangeExecution(
+                    error: "Verification failed and rollback could not fully restore previous settings: \(rollbackError)",
+                    snapshots: services.map(NetworkSetup.readServiceStatus)
+                )
+            }
+            let restored = services.map(NetworkSetup.readServiceStatus)
             return ProxyChangeExecution(
-                error: "The system accepted the request, but refreshed network settings did not match the requested proxy configuration.",
-                snapshots: snapshots
+                error: "The system accepted the request, but refreshed network settings did not match. Previous proxy and DNS settings were restored.",
+                snapshots: restored
             )
         }
 
@@ -700,6 +989,62 @@ private enum ProxyChangeExecutor {
             ConfigStore.saveState(state)
         }
         return ProxyChangeExecution(error: nil, snapshots: snapshots)
+    }
+
+    /// Rebuild networksetup commands that restore proxy + DNS from a pre-change snapshot.
+    private static func rollbackCommands(from snapshots: [NetworkServiceStatus], services: [String]) -> [[String]] {
+        var commands: [[String]] = []
+        for status in snapshots where services.contains(status.name) {
+            let service = status.name
+            // PAC
+            if status.autoEnabled, !status.autoURL.isEmpty, status.autoURL != "?" {
+                commands.append(["-setautoproxyurl", service, status.autoURL])
+                commands.append(["-setautoproxystate", service, "on"])
+            } else {
+                commands.append(["-setautoproxystate", service, "off"])
+                commands.append(["-setproxyautodiscovery", service, "off"])
+            }
+            // Manual proxies (http / https / socks)
+            for entry in status.manual {
+                switch entry.label {
+                case "http":
+                    if entry.enabled, entry.server != "?", entry.port != "?" {
+                        commands.append(["-setwebproxy", service, entry.server, entry.port])
+                        commands.append(["-setwebproxystate", service, "on"])
+                    } else {
+                        commands.append(["-setwebproxystate", service, "off"])
+                    }
+                case "https":
+                    if entry.enabled, entry.server != "?", entry.port != "?" {
+                        commands.append(["-setsecurewebproxy", service, entry.server, entry.port])
+                        commands.append(["-setsecurewebproxystate", service, "on"])
+                    } else {
+                        commands.append(["-setsecurewebproxystate", service, "off"])
+                    }
+                case "socks":
+                    if entry.enabled, entry.server != "?", entry.port != "?" {
+                        commands.append(["-setsocksfirewallproxy", service, entry.server, entry.port])
+                        commands.append(["-setsocksfirewallproxystate", service, "on"])
+                    } else {
+                        commands.append(["-setsocksfirewallproxystate", service, "off"])
+                    }
+                default:
+                    break
+                }
+            }
+            // DNS (empty string = automatic)
+            let dnsList = status.dns.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+            if dnsList.isEmpty {
+                commands.append(["-setdnsservers", service, "Empty"])
+            } else {
+                commands.append(["-setdnsservers", service] + dnsList)
+            }
+            // Bypass
+            if !status.bypass.isEmpty {
+                commands.append(["-setproxybypassdomains", service] + status.bypass)
+            }
+        }
+        return commands
     }
 
     private static func result(error: String?, services: [String]) -> ProxyChangeExecution {
@@ -719,7 +1064,6 @@ private enum ProxyChangeExecutor {
             guard let colon = endpoint.lastIndex(of: ":") else { return false }
             let host = String(endpoint[..<colon]).trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
             let port = String(endpoint[endpoint.index(after: colon)...])
-            let expectedDNS = dnsIP ?? host
             return snapshots.allSatisfy { service in
                 !service.autoEnabled
                     && ["http", "https", "socks"].allSatisfy { label in
@@ -727,7 +1071,8 @@ private enum ProxyChangeExecutor {
                             $0.label == label && $0.enabled && $0.server == host && $0.port == port
                         }
                     }
-                    && (!ProfileValidator.isIPAddress(expectedDNS) || service.dns == expectedDNS)
+                    // Only enforce DNS when the profile asked to change it.
+                    && (dnsIP.map { !ProfileValidator.isIPAddress($0) || service.dns == $0 } ?? true)
                     && (domains.isEmpty || Set(service.bypass) == Set(domains))
             }
 
