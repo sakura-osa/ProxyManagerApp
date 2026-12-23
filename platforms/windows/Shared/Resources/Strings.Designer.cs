@@ -2003,5 +2003,257 @@ namespace Shared.Resources {
                 return ResourceManager.GetString("Update_Updating", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Apply.
+        /// </summary>
+        public static string Button_Apply {
+            get {
+                return ResourceManager.GetString("Button_Apply", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Disable proxy.
+        /// </summary>
+        public static string Button_DisableProxy {
+            get {
+                return ResourceManager.GetString("Button_DisableProxy", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Log level.
+        /// </summary>
+        public static string Label_LogLevel {
+            get {
+                return ResourceManager.GetString("Label_LogLevel", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Debug.
+        /// </summary>
+        public static string LogLevel_Debug {
+            get {
+                return ResourceManager.GetString("LogLevel_Debug", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Error.
+        /// </summary>
+        public static string LogLevel_Error {
+            get {
+                return ResourceManager.GetString("LogLevel_Error", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Info.
+        /// </summary>
+        public static string LogLevel_Info {
+            get {
+                return ResourceManager.GetString("LogLevel_Info", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Off.
+        /// </summary>
+        public static string LogLevel_Off {
+            get {
+                return ResourceManager.GetString("LogLevel_Off", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Trace.
+        /// </summary>
+        public static string LogLevel_Trace {
+            get {
+                return ResourceManager.GetString("LogLevel_Trace", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Warning.
+        /// </summary>
+        public static string LogLevel_Warn {
+            get {
+                return ResourceManager.GetString("LogLevel_Warn", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Toggle Last Proxy.
+        /// </summary>
+        public static string Menu_ToggleLastProxy {
+            get {
+                return ResourceManager.GetString("Menu_ToggleLastProxy", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Applied: {0}.
+        /// </summary>
+        public static string Msg_ProxyApplied_Format {
+            get {
+                return ResourceManager.GetString("Msg_ProxyApplied_Format", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Proxy disabled.
+        /// </summary>
+        public static string Msg_ProxyDisabled {
+            get {
+                return ResourceManager.GetString("Msg_ProxyDisabled", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Evaluate.
+        /// </summary>
+        public static string Pac_Eval_Button {
+            get {
+                return ResourceManager.GetString("Pac_Eval_Button", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Read-only. Does not change the system proxy..
+        /// </summary>
+        public static string Pac_Eval_Help {
+            get {
+                return ResourceManager.GetString("Pac_Eval_Help", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Could not load the PAC script..
+        /// </summary>
+        public static string Pac_Eval_NeedPac {
+            get {
+                return ResourceManager.GetString("Pac_Eval_NeedPac", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Enter a full URL to evaluate..
+        /// </summary>
+        public static string Pac_Eval_NeedUrl {
+            get {
+                return ResourceManager.GetString("Pac_Eval_NeedUrl", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Evaluating….
+        /// </summary>
+        public static string Pac_Eval_Running {
+            get {
+                return ResourceManager.GetString("Pac_Eval_Running", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to What would this URL use?.
+        /// </summary>
+        public static string Pac_Eval_Section {
+            get {
+                return ResourceManager.GetString("Pac_Eval_Section", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Duplicate.
+        /// </summary>
+        public static string Proxy_Duplicate {
+            get {
+                return ResourceManager.GetString("Proxy_Duplicate", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Down.
+        /// </summary>
+        public static string Proxy_MoveDown {
+            get {
+                return ResourceManager.GetString("Proxy_MoveDown", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Up.
+        /// </summary>
+        public static string Proxy_MoveUp {
+            get {
+                return ResourceManager.GetString("Proxy_MoveUp", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Endpoint unreachable.
+        /// </summary>
+        public static string Reachability_Failed {
+            get {
+                return ResourceManager.GetString("Reachability_Failed", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Endpoint reachable.
+        /// </summary>
+        public static string Reachability_Ok {
+            get {
+                return ResourceManager.GetString("Reachability_Ok", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Timed out.
+        /// </summary>
+        public static string Reachability_Timeout {
+            get {
+                return ResourceManager.GetString("Reachability_Timeout", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Open config folder.
+        /// </summary>
+        public static string Settings_OpenConfigFolder {
+            get {
+                return ResourceManager.GetString("Settings_OpenConfigFolder", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Open log file.
+        /// </summary>
+        public static string Settings_OpenLogFile {
+            get {
+                return ResourceManager.GetString("Settings_OpenLogFile", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Support.
+        /// </summary>
+        public static string Settings_Section_Support {
+            get {
+                return ResourceManager.GetString("Settings_Section_Support", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Bypass.
+        /// </summary>
+        public static string Tab_Bypass {
+            get {
+                return ResourceManager.GetString("Tab_Bypass", resourceCulture);
+            }
+        }
     }
 }
