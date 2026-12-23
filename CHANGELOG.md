@@ -8,8 +8,10 @@
 - Settings->General: Log level
 
 ### Changed
-- Optimize log framework and log messages
-- Optimize proxy status icons
+- macOS: AppLog.swift rewritten with proper levels: DEBUG / INFO / WARN / ERROR / OFF, min-level filtering, hot setMinLevel, same rotation.
+- macOS: AppSettings.logLevel persisted (UserDefaults) and applied at launch + on change.
+- macOS: Settings → General: Log level picker + localized help (EN / zh-CN / zh-TW / ja).
+- Win: Settings → General → System now exposes Log level (Trace → Off).
 
 ## [v0.0.11] - 2026-12-21
 
