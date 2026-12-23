@@ -1,6 +1,6 @@
 # Changelog
 
-## [v0.0.12] - 2026-12-22
+## [v0.0.12] - 2026-12-23
 
 ### Added
 - Detect externally configured manual proxies on `localhost`, loopback addresses, or this Mac’s IP, and show the active endpoint as a selected, read-only menu entry.
@@ -37,9 +37,6 @@
 ### Fixed
 - Windows automatic update check no longer emits noisy temporary debug markers; failures to start the updater are reported at WARN.
 - Windows About helpers for open log / open config are `public static` for Settings → Support.
-
-### Added
-
 
 ## [v0.0.11] - 2026-12-21
 
