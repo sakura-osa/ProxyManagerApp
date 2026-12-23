@@ -21,22 +21,15 @@ public static class UpdateUtils
         string mainExe = Path.Combine(AppContext.BaseDirectory, "ProxyManagerApp.exe");
 
         string version = VersionHelper.GetCurrentVersion();
-        Debug($"[UpdateUtils][TryAutoCheckOnStartup] version={version}");
-        // Assembly
-        //     .GetExecutingAssembly()
-        //     .GetCustomAttribute<AssemblyInformationalVersionAttribute>()
-        //     ?.InformationalVersion
-        // ?? "0.0.0";
-
-        Debug($"=====================version:{version}");
         // Avoid launching duplicate updater instances
         string updaterProcessName = Path.GetFileNameWithoutExtension(updaterPath);
         if (Process.GetProcessesByName(updaterProcessName).Any())
         {
-            Debug("Updater process already running, skipping auto-check launch.");
+            Debug("Updater already running; skipping automatic update check.");
             return;
         }
 
+        Info($"Starting automatic update check (current version {version}).");
         var psi = new ProcessStartInfo
         {
             FileName = updaterPath,
@@ -46,7 +39,14 @@ public static class UpdateUtils
             WindowStyle = ProcessWindowStyle.Hidden,
         };
 
-        Process.Start(psi);
+        try
+        {
+            Process.Start(psi);
+        }
+        catch (Exception ex)
+        {
+            Warn($"Failed to start updater for automatic check: {ex.Message}");
+        }
     }
 
     private const string ReleaseNotesFile = "CHANGELOG.md";
@@ -57,7 +57,7 @@ public static class UpdateUtils
     {
         // Open the local release notes.
         var filePath = Path.Combine(AppContext.BaseDirectory, ReleaseNotesFile);
-        Debug("Opening release notes file: " + filePath);
+        Debug($"Opening release notes: {filePath}");
 
         if (!File.Exists(filePath))
         {
@@ -70,7 +70,7 @@ public static class UpdateUtils
         }
 
         var uri = new Uri(filePath).AbsoluteUri;
-        Debug("Release notes file URI: " + uri);
+        Debug($"Release notes URI: {uri}");
 
         System.Diagnostics.Process.Start(new ProcessStartInfo
         {
@@ -82,11 +82,11 @@ public static class UpdateUtils
     public static string? GetReleaseNotes()
     {
         var filePath = Path.Combine(AppContext.BaseDirectory, ReleaseNotesFile);
-        Debug("Reading release notes file: " + filePath);
+        Debug($"Reading release notes: {filePath}");
 
         if (!File.Exists(filePath))
         {
-            Debug("Release notes file not found.");
+            Debug("Release notes file not found; none to display.");
             return null;
         }
 
@@ -96,7 +96,7 @@ public static class UpdateUtils
         }
         catch (Exception ex)
         {
-            Debug("Failed to read release notes: " + ex);
+            Warn($"Failed to read release notes: {ex.Message}");
             return null;
         }
     }

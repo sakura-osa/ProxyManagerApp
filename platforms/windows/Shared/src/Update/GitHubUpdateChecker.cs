@@ -17,11 +17,11 @@ public static class GitHubUpdateChecker
         if (!System.Text.RegularExpressions.Regex.IsMatch(repo, @"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"))
             throw new ArgumentException(string.Format(Localization.Get("Update_Error_InvalidRepositoryFormat"), repo), nameof(repository));
 
-        Debug($"OS architecture for update asset: {RuntimeInformation.OSArchitecture}");
+        Debug($"Selecting update asset for architecture {RuntimeInformation.OSArchitecture}");
         string zipName = ReleaseAssets.WinZipName(RuntimeInformation.OSArchitecture)
             ?? throw new PlatformNotSupportedException(
                 string.Format(Localization.Get("Update_Error_UnsupportedArchitectureFormat"), RuntimeInformation.OSArchitecture));
-        Debug($"update asset: {zipName}");
+        Debug($"Selected update asset name: {zipName}");
 
         string api = $"https://api.github.com/repos/{repo}/releases/latest";
 

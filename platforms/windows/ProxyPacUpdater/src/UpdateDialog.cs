@@ -33,9 +33,7 @@ public partial class UpdateDialog : Form, ILanguageAware
         _latestNotes = result.ReleaseNotes;
         _changelogNotes = UpdateUtils.GetReleaseNotes();
 
-        Debug("[UpdateDialog] LatestVersion: " + result.LatestVersion);
-        Debug("[UpdateDialog] ReleaseNotes: " + result.ReleaseNotes);
-        Debug("[UpdateDialog] ChangelogNotes: " + _changelogNotes);
+        Debug($"Update dialog opened for version {result.LatestVersion} (current {result.CurrentVersion}).");
 
         ApplyLanguage();
     }
@@ -80,8 +78,7 @@ public partial class UpdateDialog : Form, ILanguageAware
         );
 
         var runtimeDir = Path.Combine(baseDir, "WebView2");
-        Debug("[UpdateDialog] WebView2 Runtime Dir: " + runtimeDir);
-        Debug("[UpdateDialog] WebView2 User Data Dir: " + userDataDir);
+        Debug($"WebView2 runtime={runtimeDir}, userData={userDataDir}");
 
         CoreWebView2Environment env = null!;
         bool retry = false;
@@ -162,7 +159,7 @@ public partial class UpdateDialog : Form, ILanguageAware
         s.AreDefaultContextMenusEnabled = false;
         s.IsZoomControlEnabled = false;
 
-        Debug("[UpdateDialog] WebView2 initialization complete.");
+        Debug("WebView2 initialization complete.");
     }
 
     private void RenderMarkdownSplit(

@@ -20,7 +20,7 @@ public static class UpdateService
     {
         UpdateCheckResult? result;
 
-        Info("Start checking and updating in quite mode");
+        Info("Starting quiet update check.");
 
         try
         {
@@ -34,7 +34,7 @@ public static class UpdateService
 
         if (result == null || !result.HasUpdate)
         {
-            Info("Already up to date");
+            Info("No update available; already on the latest version.");
             try {
                 AppCommandSender.Send(AppCommand.UpdateNotAvailable);
             } catch { }
@@ -46,7 +46,7 @@ public static class UpdateService
 
         if (UpdaterSettings.IsVersionSkipped(result.LatestVersion))
         {
-            Info($"This version {result.LatestVersion} is skipped");
+            Info($"Update {result.LatestVersion} is skipped by user preference; not installing.");
             return;
         }
 
@@ -85,6 +85,9 @@ public static class UpdateService
    )
     {
         UpdateCheckResult? result;
+        Info(forceShowDialog
+            ? "Manual update check started."
+            : "Background update check started.");
 
         try
         {
@@ -92,6 +95,7 @@ public static class UpdateService
         }
         catch (Exception ex)
         {
+            Exception("Update check failed", ex);
             if (forceShowDialog)
             {
                 MessageBox.Show(
@@ -106,6 +110,7 @@ public static class UpdateService
 
         if (result == null || !result.HasUpdate)
         {
+            Info("No update available; already on the latest version.");
             if (forceShowDialog)
             {
                 MessageBox.Show(
@@ -123,13 +128,15 @@ public static class UpdateService
             return;
         }
 
+        Info($"Update available: {result.LatestVersion} (current {result.CurrentVersion}).");
+
         if (UpdaterSettings.IsVersionSkipped(result.LatestVersion))
         {
+            Info($"Update {result.LatestVersion} is skipped by user preference; not offering install.");
             if (forceShowDialog)
             {
                 MessageBox.Show(
                     String.Format(Strings.Msg_ThisVersionSkipped, result.LatestVersion),
-                    // string.Format(Strings.Msg_UpdateCheckFailed_Format, ex.Message),
                     Strings.Title_Update,
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Information
@@ -161,9 +168,13 @@ public static class UpdateService
         try
         {
             string? token = UpdaterSettings.GitHubToken;
+            Debug($"Querying GitHub releases for {UpdaterSettings.GitHubRepository} (token present={!string.IsNullOrEmpty(token)}).");
             result = await GitHubUpdateChecker.CheckAsync(token, UpdaterSettings.GitHubRepository);
 
-            Debug($"Update check completed: hasUpdate={result?.HasUpdate}, latest={result?.LatestVersion}");
+            if (result?.HasUpdate == true)
+                Info($"Update check found {result.LatestVersion} (current {result.CurrentVersion}).");
+            else
+                Debug($"Update check completed: no newer release (current {result?.CurrentVersion}).");
         }
         catch
         {
@@ -282,6 +293,8 @@ public static class UpdateService
 
         try
         {
+            Info($"Upgrading to {r.LatestVersion} (current {r.CurrentVersion}, repo {r.Repository}).");
+
             // ===== Download =====
             ReportStep(
                 progress,
@@ -290,7 +303,7 @@ public static class UpdateService
                 "Downloading update..."
             );
 
-            Debug($"Downloading release asset id={r.AssetId}");
+            Debug($"Downloading release asset id={r.AssetId} to {zipFile}");
             await DownloadAssetAsync(
                 r.AssetId,
                 zipFile,
@@ -299,23 +312,30 @@ public static class UpdateService
                 progress,
                 ct
             );
+            long zipBytes = new FileInfo(zipFile).Length;
+            Info($"Download finished ({zipBytes:N0} bytes).");
 
-            // ===== Extract =====
+            // ===== Verify + Extract =====
+            // Verify before anything from the zip is used (detects corrupt/truncated/mismatched downloads).
+            ReportStep(progress, UpdateStage.Downloading, 100, "Verifying download...", alwaysLog: true);
+            if (r.ChecksumAssetId == 0)
+            {
+                Error("Release has no .sha256 checksum asset; refusing to install.");
+                throw new InvalidDataException("This release has no .sha256 checksum file; refusing to install.");
+            }
+            Debug($"Fetching checksum asset id={r.ChecksumAssetId}");
+            string checksumText = await DownloadAssetTextAsync(r.ChecksumAssetId, UpdaterSettings.GitHubToken, r.Repository, ct);
+            await UpdateChecksum.VerifyAsync(zipFile, checksumText, ct);
+            Info("SHA-256 checksum verified.");
+
             ReportStep(
                 progress,
                 UpdateStage.Extracting,
                 0,
                 "Extracting files..."
             );
-
-            // Verify before anything from the zip is used (detects corrupt/truncated/mismatched downloads).
-            ReportStep(progress, UpdateStage.Downloading, 100, "Verifying download...", alwaysLog: true);
-            if (r.ChecksumAssetId == 0)
-                throw new InvalidDataException("This release has no .sha256 checksum file; refusing to install.");
-            string checksumText = await DownloadAssetTextAsync(r.ChecksumAssetId, UpdaterSettings.GitHubToken, r.Repository, ct);
-            await UpdateChecksum.VerifyAsync(zipFile, checksumText, ct);
-
             ZipFile.ExtractToDirectory(zipFile, tmpDir, true);
+            Info($"Extracted package to {tmpDir}");
 
             // ===== Process updater and changelog =====
             try
@@ -382,6 +402,7 @@ public static class UpdateService
                 100,
                 "Installing update..."
             );
+            Info($"Installing update to {targetExe} (startAfterUpdate={startAfterUpdate}).");
 
             ct.ThrowIfCancellationRequested();
             // Exit Main app and start update
@@ -394,6 +415,7 @@ public static class UpdateService
                 100,
                 "Update completed"
             );
+            Info("Update install stage finished.");
         }
         catch (OperationCanceledException)
         {
