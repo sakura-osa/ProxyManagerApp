@@ -244,7 +244,7 @@ final class ProxyManager: ObservableObject {
             profile.name = "External PAC"
         }
         // Deduplicate name
-        var base = profile.name
+        let base = profile.name
         var n = 2
         while profiles.contains(where: { $0.name == profile.name }) {
             profile.name = "\(base) (\(n))"
@@ -374,7 +374,7 @@ final class ProxyManager: ObservableObject {
                     if self.iconState == .enabled || self.iconState == .manual {
                         self.iconState = .mixed
                     }
-                    AppLog.warn("Reachability failed for \(profile.endpoint): \(result.detail)")
+                    AppLog.warning("Reachability failed for \(profile.endpoint): \(result.detail)")
                 } else {
                     AppLog.info("Reachability OK for \(profile.endpoint)")
                 }
@@ -402,7 +402,7 @@ final class ProxyManager: ObservableObject {
         case "enable":
             let id = pathId ?? url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
             guard !id.isEmpty, profiles.contains(where: { $0.id == id }) else {
-                AppLog.warn("Deep link enable: unknown profile id \(id)")
+                AppLog.warning("Deep link enable: unknown profile id \(id)")
                 return
             }
             applyProfile(id: id)

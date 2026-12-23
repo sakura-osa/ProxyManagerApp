@@ -11,6 +11,14 @@
   - Open config folder
 - macOS `AppLog`: DEBUG level, minimum-level filtering, and hot level changes.
 - Windows updater: structured INFO/DEBUG logs for update check, download size, SHA-256 verification, extract, and install/replace stages.
+- **Opt-in DNS** on macOS: empty DNS leaves system DNS unchanged; optional “Use proxy host as DNS”.
+- **Rollback** of proxy and DNS when macOS apply verification fails.
+- **External proxy** menu row for any system proxy not owned by the app (PAC or manual), with **Save as profile** and a one-shot notification.
+- **Reachability** check after a successful apply (TCP for manual, fetch for PAC); warn icon / notification when unreachable (macOS and Windows).
+- Deep links: `proxymanager://enable/<id>`, `//disable`, `//toggle` (macOS URL scheme; Windows HKCU protocol).
+- PAC **“What would this URL use?”** (read-only `FindProxyForURL` evaluation) in the proxy editor (macOS JavaScriptCore; Windows Jint).
+- Proxy list **Duplicate**, **Up**, **Down** on both platforms.
+- Privileged helper: PAC URLs limited to `http`/`https`, or `file://` under Application Support `ProxyManagerApp` (tests included).
 
 ### Changed
 - Optimized/Unified icons
@@ -19,9 +27,19 @@
   - PAC on: circle + **A** (replaces the filled centre)
 - About window: only **Release notes** remains; log and config folder actions moved to Settings → Support.
 - Windows update flow: temporary debug messages replaced with clearer, professional log lines; quiet-mode check wording corrected.
-- 
+- Deleting the **active** proxy turns the system proxy off (macOS immediately; Windows when Settings are saved).
+- Success path no longer posts a user notification on macOS; failures still notify. Menu bar / floating UI still update on success.
+- Windows `Normalize()` / `IsPac` respect stored **Kind** so a manual proxy is not forced to PAC when `PacUrl` is also present.
+- UI terminology unified to **Proxy / Proxies** (Windows tab and dialogs; macOS help text).
+- macOS menu-bar Manual/PAC “on” glyphs use circular **M** / **A** status icons (when icon assets are present).
+- Docs (`FEATURE_MERGE.md`, `DEVELOPER.md`) aligned with the v0.0.12 line.
+
 ### Fixed
 - Windows automatic update check no longer emits noisy temporary debug markers; failures to start the updater are reported at WARN.
+- Windows About helpers for open log / open config are `public static` for Settings → Support.
+
+### Added
+
 
 ## [v0.0.11] - 2026-12-21
 
