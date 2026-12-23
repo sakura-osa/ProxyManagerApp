@@ -13,17 +13,31 @@ internal static class DnsManager
     private const string InterfacesKey = @"SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces";
 
     private static readonly string[] ExcludedNameParts =
-        { "Virtual", "VMware", "Hyper-V", "vEthernet", "Tailscale", "WAP" };
+        { "Virtual", "VMware", "Hyper-V", "vEthernet", "Tailscale", "WireGuard", "WAP", "TAP", "TUN", "VPN", "Loopback", "Docker", "WSL", "ZeroTier" };
 
     public static void Apply(string dns)
     {
         var adapters = GetActiveAdapters();
-        var state = ConfigManager.State;
+        var adaptersToChange = adapters.Where(nic =>
+        {
+            try
+            {
+                var current = nic.GetIPProperties().DnsAddresses;
+                return current.Count != 1 || !current[0].ToString().Equals(dns, StringComparison.OrdinalIgnoreCase);
+            }
+            catch (NetworkInformationException ex)
+            {
+                Warn($"Could not inspect DNS for adapter {nic.Name}: {ex.Message}");
+                return true;
+            }
+        }).ToArray();
+        if (adaptersToChange.Length == 0)
+            return;
 
-        // 1) record originals first (cheap registry reads), 2) change adapters in parallel.
+        var state = ConfigManager.State;
         lock (state.DnsBackup)
         {
-            foreach (var nic in adapters)
+            foreach (var nic in adaptersToChange)
             {
                 if (state.DnsBackup.ContainsKey(nic.Id))
                     continue;
@@ -31,11 +45,21 @@ internal static class DnsManager
             }
         }
         ConfigManager.SaveState();
-        ConfigManager.Flush(); // the backup must be on disk before we change anything
+        ConfigManager.Flush();
 
-        Parallel.ForEach(adapters, nic =>
+        Parallel.ForEach(adaptersToChange, nic =>
         {
             if (!IsSafeName(nic.Name)) { Warn($"Skipping adapter with unsupported name: {nic.Name}"); return; }
+            try
+            {
+                var current = nic.GetIPProperties().DnsAddresses;
+                if (current.Count == 1 && current[0].ToString().Equals(dns, StringComparison.OrdinalIgnoreCase))
+                    return;
+            }
+            catch (NetworkInformationException ex)
+            {
+                Warn($"Could not inspect DNS for adapter {nic.Name}: {ex.Message}");
+            }
             NetshRunner.Run($"interface ip set dns name=\"{nic.Name}\" static {dns} validate=no");
         });
     }
@@ -112,6 +136,9 @@ internal static class DnsManager
                 nic.OperationalStatus == OperationalStatus.Up &&
                 nic.NetworkInterfaceType != NetworkInterfaceType.Loopback &&
                 nic.NetworkInterfaceType != NetworkInterfaceType.Tunnel &&
-                !ExcludedNameParts.Any(x => nic.Name.Contains(x, StringComparison.OrdinalIgnoreCase)))
+                nic.NetworkInterfaceType != NetworkInterfaceType.Ppp &&
+                !ExcludedNameParts.Any(x =>
+                    nic.Name.Contains(x, StringComparison.OrdinalIgnoreCase) ||
+                    nic.Description.Contains(x, StringComparison.OrdinalIgnoreCase)))
             .ToArray();
 }

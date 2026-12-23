@@ -35,6 +35,8 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
     private bool pacEnabled;
     private PacState currentProxyState = PacState.Unknown;
     private string? detectedSystemManualProxy;
+    private string? externalProxyType;
+    private string? externalProxyDetails;
     private string currentProfileId = "";
     private ProxyMode currentMode = ProxyMode.Pac;
 
@@ -160,7 +162,8 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
                            && item.Tag is ProfileTag tag
                            && tag.Id.Equals(currentProfileId)
                            && tag.Mode == currentMode;
-        systemProxyItem.Checked = detectedSystemManualProxy != null;
+        systemProxyItem.Checked = !string.IsNullOrWhiteSpace(externalProxyType)
+            || !string.IsNullOrWhiteSpace(detectedSystemManualProxy);
         offItem.Checked = !pacEnabled;
     }
 
@@ -198,6 +201,8 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
         {
             currentProxyState = status.State;
             detectedSystemManualProxy = status.DetectedSystemManualProxy;
+            externalProxyType = status.ExternalProxyType;
+            externalProxyDetails = status.ExternalProxyDetails;
             UpdateDetectedSystemProxyMenuItem();
 
             var profile = ProxyProfileManager.DefaultProfile;
@@ -235,14 +240,17 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
         if (menu == null) return;
 
         menu.Items.Remove(systemProxyItem);
-        bool detected = !string.IsNullOrWhiteSpace(detectedSystemManualProxy);
+        bool detected = !string.IsNullOrWhiteSpace(externalProxyType)
+            || !string.IsNullOrWhiteSpace(detectedSystemManualProxy);
         systemProxyItem.Visible = detected;
         systemProxyItem.Enabled = false;
         systemProxyItem.Checked = detected;
         if (detected)
         {
-            systemProxyItem.Text = $"{Strings.Proxy_Status_MANUAL}: {detectedSystemManualProxy}";
-            systemProxyItem.ToolTipText = detectedSystemManualProxy;
+            string type = externalProxyType ?? "MANUAL";
+            string details = externalProxyDetails ?? detectedSystemManualProxy ?? "";
+            systemProxyItem.Text = $"EXTERNAL · {type}";
+            systemProxyItem.ToolTipText = details;
             int insertAt = menu.Items.IndexOf(profilesOffSeparator);
             if (insertAt >= 0)
                 menu.Items.Insert(insertAt, systemProxyItem);

@@ -44,56 +44,57 @@ public partial class TrayAppContext
 
     private void ApplySettings(SettingsResult r, AppSettingsSnapshot old)
     {
-        AppSettings.AlwaysOnTop = r.AlwaysOnTop;
-        AppSettings.ShowFloatingForm = r.ShowFloating;
+        string[] oldBypass = ConfigManager.Current.BypassDomains?.ToArray() ?? Array.Empty<string>();
 
-        UpdaterSettings.AutoCheckEnabled = r.AutoCheck;
-        UpdaterSettings.GitHubToken = r.GitHubToken?.Trim() ?? "";
-        UpdaterSettings.GitHubRepository = r.GitHubRepository;
-        AppSettings.AutoStartup = r.AutoStartup;
-        UpdaterSettings.AutoUpdate = r.AutoUpdate;
-        AppSettings.DnsLeakBlacklist = r.DnsLeakBlacklist?.Trim() ?? "";
-        AppSettings.DnsLeakTestUrl = r.DnsLeakTestUrl?.Trim() ?? "";
+        if (AppSettings.AlwaysOnTop != r.AlwaysOnTop)
+            AppSettings.AlwaysOnTop = r.AlwaysOnTop;
+        if (AppSettings.ShowFloatingForm != r.ShowFloating)
+            AppSettings.ShowFloatingForm = r.ShowFloating;
+        if (UpdaterSettings.AutoCheckEnabled != r.AutoCheck)
+            UpdaterSettings.AutoCheckEnabled = r.AutoCheck;
 
-        if (r.Profiles != null)
+        string token = r.GitHubToken?.Trim() ?? "";
+        if (!string.Equals(UpdaterSettings.GitHubToken ?? "", token, StringComparison.Ordinal))
+            UpdaterSettings.GitHubToken = token;
+        if (!string.Equals(UpdaterSettings.GitHubRepository, r.GitHubRepository, StringComparison.Ordinal))
+            UpdaterSettings.GitHubRepository = r.GitHubRepository;
+        if (AppSettings.AutoStartup != r.AutoStartup)
+            AppSettings.AutoStartup = r.AutoStartup;
+        if (UpdaterSettings.AutoUpdate != r.AutoUpdate)
+            UpdaterSettings.AutoUpdate = r.AutoUpdate;
+
+        string blacklist = r.DnsLeakBlacklist?.Trim() ?? "";
+        if (!string.Equals(AppSettings.DnsLeakBlacklist, blacklist, StringComparison.Ordinal))
+            AppSettings.DnsLeakBlacklist = blacklist;
+        string testUrl = r.DnsLeakTestUrl?.Trim() ?? "";
+        if (!string.Equals(AppSettings.DnsLeakTestUrl, testUrl, StringComparison.Ordinal))
+            AppSettings.DnsLeakTestUrl = testUrl;
+
+        bool profilesChanged = r.Profiles != null &&
+            !string.Equals(
+                System.Text.Json.JsonSerializer.Serialize(ConfigManager.Current.Profiles),
+                System.Text.Json.JsonSerializer.Serialize(r.Profiles),
+                StringComparison.Ordinal);
+        if (profilesChanged)
         {
-            ConfigManager.Mutate(c => c.Profiles = r.Profiles);
+            ConfigManager.Mutate(c => c.Profiles = r.Profiles!);
             view.RebuildProfiles(ProxyProfileManager.Profiles);
         }
 
-        if (r.BypassDomains != null)
-        {
-            ConfigManager.Mutate(c => c.BypassDomains = r.BypassDomains);
-        }
+        bool bypassChanged = r.BypassDomains != null &&
+            !oldBypass.SequenceEqual(r.BypassDomains, StringComparer.OrdinalIgnoreCase);
+        if (bypassChanged)
+            ConfigManager.Mutate(c => c.BypassDomains = r.BypassDomains!);
 
-        if (r.DefaultProfileId != null)
+        if (r.DefaultProfileId != null &&
+            !string.Equals(AppSettings.DefaultProfileId, r.DefaultProfileId, StringComparison.Ordinal))
+        {
             AppSettings.DefaultProfileId = ProxyProfileManager.Profiles.ContainsKey(r.DefaultProfileId)
                 ? r.DefaultProfileId
                 : ProxyProfileManager.Profiles.Keys.FirstOrDefault() ?? "";
-
-        // Active profile was deleted: turn system proxy off instead of leaving a stale setting.
-        bool activeProfileRemoved = r.Profiles != null
-            && !string.IsNullOrEmpty(old.PacProfileId)
-            && !ProxyProfileManager.Profiles.ContainsKey(old.PacProfileId);
-        if (activeProfileRemoved && r.EnablePac)
-        {
-            Info("Active profile was deleted; disabling system proxy");
-            DisablePac();
-        }
-        else if (r.EnablePac != old.EnablePac)
-        {
-            if (r.EnablePac) EnablePac();
-            else DisablePac();
-        }
-        else if (r.EnablePac &&
-                 (AppSettings.DefaultProfileId != old.PacProfileId
-                  || AppSettingsSnapshot.ActiveProfileSignature() != old.ActiveSignature
-                  || r.BypassDomains != null))
-        {
-            // Re-apply so bypass / profile field changes take effect while proxy stays on
-            EnablePac();
         }
 
+        // Settings save only persists options. Proxy state changes require an explicit Proxies action.
         if (!string.IsNullOrEmpty(r.Lang) &&
             !r.Lang.Equals(old.Lang, StringComparison.OrdinalIgnoreCase))
         {

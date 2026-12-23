@@ -1,4 +1,29 @@
 # Changelog
+## [v0.0.13] - Unreleased
+### Changed
+- Detect external PAC/automatic and manual proxies on Windows and macOS.
+   - Do not classify a proxy as external when it matches a saved profile.
+   - Windows also detects WPAD/automatic proxy discovery.
+   - Tray/menu indicator uses concise labels such as EXTERNAL · AUTO,
+     EXTERNAL · MANUAL, and EXTERNAL · AUTO + MANUAL. Endpoint details are
+     shown as secondary text or a tooltip.
+
+- Normalize DNS to 127.0.0.1 on eligible active physical network interfaces
+   when a proxy is explicitly applied.
+   - Skip interfaces already using 127.0.0.1.
+   - DNS changes exclude loopback, tunnel, PPP, VPN, and recognized virtual adapters;
+     existing proxy application still covers the active network services.
+   - Preserve original DNS configuration before changing it so the existing
+     disable/restore workflow can restore the prior settings.
+
+- Windows Settings save behavior
+   - Persist only changed settings/profile/bypass values.
+   - Saving Settings no longer enables, disables, or reapplies the system proxy.
+   - Proxy state changes remain explicit actions from the Proxies UI or menu.
+
+- Windows registry snapshot now reads ProxyOverride correctly when rolling
+   back a failed proxy change.
+
 
 ## [v0.0.12] - 2026-12-23
 

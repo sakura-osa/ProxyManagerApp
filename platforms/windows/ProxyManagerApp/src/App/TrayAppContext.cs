@@ -309,6 +309,7 @@ public partial class TrayAppContext : ApplicationContext
         string? detectedManualProxy = snap.ProxyEnableRaw
             ? ProxyInfo.DetectLocalManualProxy(snap.ProxyServer)
             : null;
+        var externalProxy = ProxyInfo.DetectExternalProxy(snap);
         bool manualIconContext = snap.State == PacState.Manual
             || (snap.State == PacState.Mixed
                 && (detectedManualProxy != null || ProxyProfileManager.DefaultMode == ProxyMode.Manual))
@@ -318,7 +319,11 @@ public partial class TrayAppContext : ApplicationContext
         {
             PacUrl = display,
             State = snap.State,
-            DetectedSystemManualProxy = detectedManualProxy,
+            DetectedSystemManualProxy = externalProxy?.Type.Contains("MANUAL", StringComparison.OrdinalIgnoreCase) == true
+                ? detectedManualProxy ?? snap.ProxyServer
+                : null,
+            ExternalProxyType = externalProxy?.Type,
+            ExternalProxyDetails = externalProxy?.Details,
             UsesManualStateIcon = manualIconContext
         };
 

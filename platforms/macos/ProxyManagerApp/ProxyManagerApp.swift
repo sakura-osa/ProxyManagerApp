@@ -170,11 +170,18 @@ struct MenuBarView: View {
             }
             if let external = manager.externalProxy {
                 Button {} label: {
-                    menuRow(
-                        title: external.displayTitle,
-                        systemImage: "network",
-                        checked: true
-                    )
+                    VStack(alignment: .leading, spacing: 2) {
+                        menuRow(
+                            title: external.displayTitle,
+                            systemImage: "network",
+                            checked: true
+                        )
+                        Text(external.detail ?? external.primary)
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(2)
+                            .padding(.leading, 28)
+                    }
                 }
                 .buttonStyle(.plain)
                 .disabled(true)
