@@ -202,7 +202,7 @@ public static class NetworkInfoProvider
     {
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var list = new List<string>();
-        foreach (var ni in GetAll())
+        foreach (var ni in GetActiveIPv4NetworkDetails())
         {
             foreach (var dns in ni.DnsServers)
             {

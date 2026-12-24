@@ -71,7 +71,7 @@
     <value>Proxy &amp; Network</value>
   </data>
   <data name="Settings_AutomaticallyUpdate" xml:space="preserve">
-    <value>Automatically install updates (quiet)</value>
+    <value>Automatic background updates</value>
   </data>
   <data name="Settings_AutoStartup" xml:space="preserve">
     <value>Startup with Windows</value>
@@ -836,5 +836,8 @@
   </data>
   <data name="Settings_AutomaticallyUpdate_Help" xml:space="preserve">
     <value>When enabled, available updates are downloaded and installed without a confirmation dialog.</value>
+  </data>
+  <data name="Update_Schedule" xml:space="preserve">
+    <value>Schedule</value>
   </data>
 </root>

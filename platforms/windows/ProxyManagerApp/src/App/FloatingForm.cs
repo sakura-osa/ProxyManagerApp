@@ -287,7 +287,7 @@ public class FloatingForm : Form, ILanguageAware
         if (state == PacState.Manual && string.IsNullOrWhiteSpace(detail))
             detail = profile?.EndpointFor(Shared.Settings.ProxyMode.Manual);
         string tipText = $"{name}: {stateText}" + (detail != null ? $"\n{detail}" : "");
-        tipText += "\n" + NetworkInterfaceInfo.CurrentDnsHintLine();
+        tipText += "\n" + NetworkInfoProvider.CurrentDnsHintLine();
         tip.SetToolTip(this, tipText);
 
         ApplyLayout(); // the name may have changed width

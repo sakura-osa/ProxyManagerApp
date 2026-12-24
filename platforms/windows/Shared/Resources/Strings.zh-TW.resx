@@ -665,7 +665,7 @@
   </data>
 
   <data name="Settings_AutomaticallyUpdate" xml:space="preserve">
-    <value>自動安裝更新（靜默）</value>
+    <value>自動背景更新</value>
   </data>
 
   <data name="Settings_BypassHint" xml:space="preserve">
@@ -1002,5 +1002,8 @@
   </data>
   <data name="Settings_AutomaticallyUpdate_Help" xml:space="preserve">
     <value>啟用後，有可用更新時將自動下載並安裝，無需確認對話框。</value>
+  </data>
+  <data name="Update_Schedule" xml:space="preserve">
+    <value>排程</value>
   </data>
 </root>

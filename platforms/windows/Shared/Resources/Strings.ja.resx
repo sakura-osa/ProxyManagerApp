@@ -673,7 +673,7 @@
   </data>
 
   <data name="Settings_AutomaticallyUpdate" xml:space="preserve">
-    <value>アップデートを自動インストール（サイレント）</value>
+    <value>自動バックグラウンド更新</value>
   </data>
 
   <data name="Settings_BypassHint" xml:space="preserve">
@@ -1011,5 +1011,8 @@
   </data>
   <data name="Settings_AutomaticallyUpdate_Help" xml:space="preserve">
     <value>有効にすると、利用可能なアップデートを確認ダイアログなしでダウンロードしてインストールします。</value>
+  </data>
+  <data name="Update_Schedule" xml:space="preserve">
+    <value>スケジュール</value>
   </data>
 </root>

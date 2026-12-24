@@ -272,7 +272,7 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
                     && status.ExternalProxyDetails != endpoint)
                     text += "\n" + status.ExternalProxyDetails;
             }
-            text += "\n" + NetworkInterfaceInfo.CurrentDnsHintLine();
+            text += "\n" + NetworkInfoProvider.CurrentDnsHintLine();
             trayIcon.Text = TrayText(text);
             // Warn icon while external is live (same Mixed/warn artwork as reachability issues).
             var iconState = externalActive ? PacState.Mixed : status.State;
@@ -443,7 +443,7 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
                 string endpointTip = kv.Value.EndpointFor(mode);
                 string dnsTip = !string.IsNullOrWhiteSpace(kv.Value.Dns)
                     ? Localization.Get("Label_Dns") + ": " + kv.Value.Dns.Trim()
-                    : NetworkInterfaceInfo.CurrentDnsHintLine();
+                    : NetworkInfoProvider.CurrentDnsHintLine();
                 item.ToolTipText = invalid ?? (string.IsNullOrWhiteSpace(endpointTip)
                     ? dnsTip
                     : endpointTip + Environment.NewLine + dnsTip);

@@ -798,27 +798,37 @@ struct GeneralTab: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 if settings.autoCheckUpdates {
-                    Picker(L10n.t("update_check_interval"), selection: $settings.autoCheckInterval) {
-                        ForEach(UpdateCheckInterval.allCases) { interval in
-                            Text(interval.title).tag(interval)
-                        }
-                    }
                     HStack {
-                        Text(L10n.t("update_check_time"))
+                        Text(L10n.t("update_schedule"))
                         Spacer()
-                        Picker("", selection: $settings.autoCheckHour) {
-                            ForEach(0..<24, id: \.self) { h in
-                                Text(String(format: "%02d", h)).tag(h)
+                        Picker("", selection: $settings.autoCheckInterval) {
+                            ForEach(UpdateCheckInterval.allCases) { interval in
+                                Text(interval.title).tag(interval)
                             }
                         }
-                        .frame(width: 64)
-                        Text(":")
-                        Picker("", selection: $settings.autoCheckMinute) {
-                            ForEach(0..<60, id: \.self) { m in
-                                Text(String(format: "%02d", m)).tag(m)
-                            }
-                        }
-                        .frame(width: 64)
+                        .labelsHidden()
+                        .frame(minWidth: 110)
+                        DatePicker(
+                            "",
+                            selection: Binding(
+                                get: {
+                                    Calendar.current.date(
+                                        bySettingHour: settings.autoCheckHour,
+                                        minute: settings.autoCheckMinute,
+                                        second: 0,
+                                        of: Date()
+                                    ) ?? Date()
+                                },
+                                set: { newDate in
+                                    let comps = Calendar.current.dateComponents([.hour, .minute], from: newDate)
+                                    settings.autoCheckHour = comps.hour ?? 9
+                                    settings.autoCheckMinute = comps.minute ?? 0
+                                }
+                            ),
+                            displayedComponents: .hourAndMinute
+                        )
+                        .labelsHidden()
+                        .frame(width: 90)
                     }
                 }
 

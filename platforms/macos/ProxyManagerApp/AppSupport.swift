@@ -559,16 +559,22 @@ enum L10n {
             .japanese: "アップデートを自動で確認"
         ],
         "auto_install_updates": [
-            .english: "Automatically install updates (quiet)",
-            .simplifiedChinese: "自动安装更新（静默）",
-            .traditionalChinese: "自動安裝更新（靜默）",
-            .japanese: "アップデートを自動インストール（サイレント）"
+            .english: "Automatic background updates",
+            .simplifiedChinese: "自动后台更新",
+            .traditionalChinese: "自動背景更新",
+            .japanese: "自動バックグラウンド更新"
         ],
         "auto_install_updates_help": [
             .english: "When enabled, available updates are downloaded and installed without a confirmation dialog.",
             .simplifiedChinese: "启用后，有可用更新时将自动下载并安装，无需确认对话框。",
             .traditionalChinese: "啟用後，有可用更新時將自動下載並安裝，無需確認對話框。",
             .japanese: "有効にすると、利用可能なアップデートを確認ダイアログなしでダウンロードしてインストールします。"
+        ],
+        "update_schedule": [
+            .english: "Schedule",
+            .simplifiedChinese: "计划",
+            .traditionalChinese: "排程",
+            .japanese: "スケジュール"
         ],
         "update_check_interval": [
             .english: "Check interval",

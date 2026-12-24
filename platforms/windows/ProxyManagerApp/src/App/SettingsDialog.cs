@@ -574,11 +574,24 @@ public partial class SettingsDialog : Form, ILanguageAware
         var checkGrid = InnerGrid();
         AddCheck(checkGrid, chkAutoCheck);
         AddCheck(checkGrid, chkAutoUpdate);
-        // Help under auto-install checkbox (full-row label).
         checkGrid.Controls.Add(labelAutoUpdateHelp);
         checkGrid.SetColumnSpan(labelAutoUpdateHelp, 2);
-        AddLabeled(checkGrid, labelAutoCheckInterval, cmbAutoCheckInterval);
-        AddLabeled(checkGrid, labelAutoCheckTime, dtpAutoCheckTime);
+        // Schedule: [interval] [time] on one row
+        var schedulePanel = new FlowLayoutPanel
+        {
+            AutoSize = true,
+            FlowDirection = FlowDirection.LeftToRight,
+            WrapContents = false,
+            Margin = Padding.Empty,
+            Padding = Padding.Empty,
+        };
+        cmbAutoCheckInterval.Width = 120;
+        cmbAutoCheckInterval.Margin = new Padding(0, 0, 8, 0);
+        dtpAutoCheckTime.Width = 90;
+        dtpAutoCheckTime.Margin = Padding.Empty;
+        schedulePanel.Controls.Add(cmbAutoCheckInterval);
+        schedulePanel.Controls.Add(dtpAutoCheckTime);
+        AddLabeled(checkGrid, labelAutoCheckInterval, schedulePanel);
         checkBox.Controls.Add(checkGrid);
 
         var versionBox = versionSection = Section(Localization.Get("Settings_Section_Version"));
@@ -646,8 +659,7 @@ public partial class SettingsDialog : Form, ILanguageAware
         chkEnablePac.Text = Strings.Settings_EnablePac;
         chkAutoCheck.Text = Strings.Update_EnableAutoCheck;
         labelAutoUpdateHelp.Text = Localization.Get("Settings_AutomaticallyUpdate_Help");
-        labelAutoCheckInterval.Text = Localization.Get("Update_CheckInterval");
-        labelAutoCheckTime.Text = Localization.Get("Update_CheckTime");
+        labelAutoCheckInterval.Text = Localization.Get("Update_Schedule");
         FillAutoCheckIntervalCombo(UpdaterSettings.AutoCheckInterval);
         chkUndoSkip.Text = Strings.Update_UndoSkip;
         btnSave.Text = Strings.Button_Save;
@@ -960,6 +972,41 @@ public partial class SettingsDialog : Form, ILanguageAware
     {
         LanguageManager.Unregister(this);
         base.OnClosed(e);
+    }
+
+
+    private void ChkAutoCheck_CheckedChanged(object? sender, EventArgs e) =>
+        UpdateAutoCheckScheduleEnabled();
+
+    private void UpdateAutoCheckScheduleEnabled()
+    {
+        bool on = chkAutoCheck?.Checked == true;
+        cmbAutoCheckInterval.Enabled = on;
+        dtpAutoCheckTime.Enabled = on;
+        labelAutoCheckInterval.Enabled = on;
+    }
+
+    private void FillAutoCheckIntervalCombo(string? selectValue)
+    {
+        string selected = (selectValue ?? "daily").ToLowerInvariant();
+        cmbAutoCheckInterval.Items.Clear();
+        foreach (var (key, labelKey) in new[]
+                 {
+                     ("daily", "Update_Interval_Daily"),
+                     ("weekly", "Update_Interval_Weekly"),
+                     ("monthly", "Update_Interval_Monthly"),
+                 })
+        {
+            cmbAutoCheckInterval.Items.Add(new ComboboxItem
+            {
+                Text = Localization.Get(labelKey),
+                Value = key,
+            });
+        }
+        int idx = cmbAutoCheckInterval.Items.Cast<ComboboxItem>().ToList()
+            .FindIndex(x => string.Equals(x.Value, selected, StringComparison.OrdinalIgnoreCase));
+        cmbAutoCheckInterval.DisplayMember = "Text";
+        cmbAutoCheckInterval.SelectedIndex = idx >= 0 ? idx : 0;
     }
 
     private void FillLogLevelCombo(string? selectValue)
