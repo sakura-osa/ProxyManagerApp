@@ -558,6 +558,36 @@ enum L10n {
             .traditionalChinese: "自動檢查更新",
             .japanese: "アップデートを自動で確認"
         ],
+        "update_check_interval": [
+            .english: "Check interval",
+            .simplifiedChinese: "检查间隔",
+            .traditionalChinese: "檢查間隔",
+            .japanese: "確認間隔"
+        ],
+        "update_check_time": [
+            .english: "Check at",
+            .simplifiedChinese: "检查时间",
+            .traditionalChinese: "檢查時間",
+            .japanese: "確認時刻"
+        ],
+        "update_interval_daily": [
+            .english: "Every day",
+            .simplifiedChinese: "每天",
+            .traditionalChinese: "每天",
+            .japanese: "毎日"
+        ],
+        "update_interval_weekly": [
+            .english: "Every week",
+            .simplifiedChinese: "每周",
+            .traditionalChinese: "每週",
+            .japanese: "毎週"
+        ],
+        "update_interval_monthly": [
+            .english: "Every month",
+            .simplifiedChinese: "每月",
+            .traditionalChinese: "每月",
+            .japanese: "毎月"
+        ],
         "check_update": [
             .english: "Check for Updates…",
             .simplifiedChinese: "检查更新…",
@@ -1530,6 +1560,18 @@ final class AppNotificationDelegate: NSObject, UNUserNotificationCenterDelegate 
 
 // MARK: - App-wide settings (language, update, login)
 
+enum UpdateCheckInterval: String, CaseIterable, Identifiable {
+    case daily, weekly, monthly
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .daily: return L10n.t("update_interval_daily")
+        case .weekly: return L10n.t("update_interval_weekly")
+        case .monthly: return L10n.t("update_interval_monthly")
+        }
+    }
+}
+
 @MainActor
 final class AppSettings: ObservableObject {
     static let shared = AppSettings()
@@ -1545,7 +1587,30 @@ final class AppSettings: ObservableObject {
         didSet { defaults.set(floatingAlwaysOnTop, forKey: "floatingAlwaysOnTop") }
     }
     @Published var autoCheckUpdates: Bool {
-        didSet { defaults.set(autoCheckUpdates, forKey: "autoCheckUpdates") }
+        didSet {
+            defaults.set(autoCheckUpdates, forKey: "autoCheckUpdates")
+            rescheduleAutoUpdateTimer()
+        }
+    }
+    @Published var autoCheckInterval: UpdateCheckInterval {
+        didSet {
+            defaults.set(autoCheckInterval.rawValue, forKey: "autoCheckInterval")
+            rescheduleAutoUpdateTimer()
+        }
+    }
+    /// Local hour (0–23) for scheduled auto-check.
+    @Published var autoCheckHour: Int {
+        didSet {
+            defaults.set(autoCheckHour, forKey: "autoCheckHour")
+            rescheduleAutoUpdateTimer()
+        }
+    }
+    /// Local minute (0–59) for scheduled auto-check.
+    @Published var autoCheckMinute: Int {
+        didSet {
+            defaults.set(autoCheckMinute, forKey: "autoCheckMinute")
+            rescheduleAutoUpdateTimer()
+        }
     }
     /// GitHub "owner/repo" used for release checks, e.g. "sakura-osa/ProxyManagerApp"
     @Published var githubRepo: String {
@@ -1602,6 +1667,10 @@ final class AppSettings: ObservableObject {
         showFloatingWindow = defaults.object(forKey: "showFloatingWindow") as? Bool ?? false
         floatingAlwaysOnTop = defaults.object(forKey: "floatingAlwaysOnTop") as? Bool ?? true
         autoCheckUpdates = defaults.object(forKey: "autoCheckUpdates") as? Bool ?? true
+        let intervalRaw = defaults.string(forKey: "autoCheckInterval") ?? "daily"
+        autoCheckInterval = UpdateCheckInterval(rawValue: intervalRaw) ?? .daily
+        autoCheckHour = min(23, max(0, defaults.object(forKey: "autoCheckHour") as? Int ?? 9))
+        autoCheckMinute = min(59, max(0, defaults.object(forKey: "autoCheckMinute") as? Int ?? 0))
         lastCheckedAt = defaults.object(forKey: "lastUpdateCheck") as? Date
         skippedVersionText = defaults.string(forKey: "skippedVersion")
         // The retired ProxySwitcher repository is migrated to the unified one; custom values are kept.
@@ -1616,6 +1685,59 @@ final class AppSettings: ObservableObject {
         logLevel = storedLevel
         AppLog.setMinLevel(storedLevel)
         refreshLaunchAtLoginStatus()
+        rescheduleAutoUpdateTimer()
+    }
+
+    private var autoUpdateTimer: Timer?
+
+    /// Whether a silent check is due for the configured interval and local time of day.
+    func isAutoUpdateDue(now: Date = Date()) -> Bool {
+        guard autoCheckUpdates else { return false }
+        let cal = Calendar.current
+        let last = defaults.object(forKey: "lastUpdateCheck") as? Date
+        let scheduledToday = cal.date(
+            bySettingHour: autoCheckHour, minute: autoCheckMinute, second: 0, of: now
+        ) ?? now
+
+        guard let last else {
+            return now >= scheduledToday
+        }
+
+        if autoCheckInterval == .daily, last < scheduledToday, now >= scheduledToday {
+            return true
+        }
+
+        var next = cal.date(
+            bySettingHour: autoCheckHour, minute: autoCheckMinute, second: 0, of: last
+        ) ?? last
+        if next <= last {
+            switch autoCheckInterval {
+            case .daily:
+                next = cal.date(byAdding: .day, value: 1, to: next) ?? next
+            case .weekly:
+                next = cal.date(byAdding: .weekOfYear, value: 1, to: next) ?? next
+            case .monthly:
+                next = cal.date(byAdding: .month, value: 1, to: next) ?? next
+            }
+            next = cal.date(
+                bySettingHour: autoCheckHour, minute: autoCheckMinute, second: 0, of: next
+            ) ?? next
+        }
+        return now >= next
+    }
+
+    private func rescheduleAutoUpdateTimer() {
+        autoUpdateTimer?.invalidate()
+        autoUpdateTimer = nil
+        guard autoCheckUpdates else { return }
+        let timer = Timer.scheduledTimer(withTimeInterval: 15 * 60, repeats: true) { [weak self] _ in
+            Task { @MainActor in
+                guard let self, self.isAutoUpdateDue() else { return }
+                await self.checkForUpdates(silent: true)
+            }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        autoUpdateTimer = timer
     }
 
     // MARK: Login item (macOS 13+)
@@ -1690,9 +1812,8 @@ final class AppSettings: ObservableObject {
     }
 
     func checkForUpdates(silent: Bool = false) async {
-        // Silent (automatic) checks run at most once a day, like the Windows app.
-        if silent, let last = defaults.object(forKey: "lastUpdateCheck") as? Date,
-           Date().timeIntervalSince(last) < 24 * 3600 {
+        // Silent checks respect the configured interval and time of day.
+        if silent, !isAutoUpdateDue() {
             return
         }
 

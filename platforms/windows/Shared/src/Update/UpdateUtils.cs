@@ -13,6 +13,11 @@ public static class UpdateUtils
     {
         if (!UpdaterSettings.AutoCheckEnabled)
             return;
+        if (!UpdaterSettings.IsTimeToCheck())
+        {
+            Debug("Automatic update check skipped (not due yet for the configured schedule).");
+            return;
+        }
 
         string updaterPath = Path.Combine(AppContext.BaseDirectory, "ProxyPacUpdater.exe");
         if (!File.Exists(updaterPath))

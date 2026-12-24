@@ -985,4 +985,19 @@
   <data name="Shortcut_CheckUpdates" xml:space="preserve">
     <value>Ctrl+Shift+U</value>
   </data>
+  <data name="Update_CheckInterval" xml:space="preserve">
+    <value>檢查間隔</value>
+  </data>
+  <data name="Update_CheckTime" xml:space="preserve">
+    <value>檢查時間</value>
+  </data>
+  <data name="Update_Interval_Daily" xml:space="preserve">
+    <value>每天</value>
+  </data>
+  <data name="Update_Interval_Weekly" xml:space="preserve">
+    <value>每週</value>
+  </data>
+  <data name="Update_Interval_Monthly" xml:space="preserve">
+    <value>每月</value>
+  </data>
 </root>

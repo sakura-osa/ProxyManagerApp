@@ -19,6 +19,8 @@ public partial class TrayAppContext : ApplicationContext
     private readonly RegistryWatcher _registryWatcher = new();
     private readonly System.Windows.Forms.Timer _registryDebounce = new() { Interval = 250 };
     private readonly System.Windows.Forms.Timer _stableTimer = new() { Interval = 10_000 };
+    /// <summary>Poll schedule every 15 minutes so daily/weekly/monthly checks fire without restart.</summary>
+    private readonly System.Windows.Forms.Timer _updateScheduleTimer = new() { Interval = 15 * 60 * 1000 };
 
     private int _toggleBusy;
 
@@ -58,6 +60,8 @@ public partial class TrayAppContext : ApplicationContext
 
         if (UpdaterSettings.AutoCheckEnabled)
             UpdateUtils.TryAutoCheckOnStartup();
+        _updateScheduleTimer.Tick += (_, _) => UpdateUtils.TryAutoCheckOnStartup();
+        _updateScheduleTimer.Start();
 
         AlignRegAndConf();
         ApplyAllOptionsFromSettings();
@@ -307,6 +311,7 @@ public partial class TrayAppContext : ApplicationContext
         _registryWatcher.Dispose();
         _registryDebounce.Dispose();
         _stableTimer.Dispose();
+        _updateScheduleTimer.Dispose();
         _router.Dispose();
         view.Dispose();
         ConfigManager.MarkStartedCleanly();

@@ -67,6 +67,16 @@ public partial class SettingsDialog : Form, ILanguageAware
     private GroupBox? bypassSection;
     private GroupBox? dnsLeakSection;
     private GroupBox? checksSection;
+    private readonly Label labelAutoCheckInterval = new();
+    private readonly ComboBox cmbAutoCheckInterval = new() { DropDownStyle = ComboBoxStyle.DropDownList };
+    private readonly Label labelAutoCheckTime = new();
+    private readonly DateTimePicker dtpAutoCheckTime = new()
+    {
+        Format = DateTimePickerFormat.Custom,
+        CustomFormat = "HH:mm",
+        ShowUpDown = true,
+        Width = 80,
+    };
     private GroupBox? versionSection;
     private GroupBox? githubSection;
 
@@ -558,6 +568,8 @@ public partial class SettingsDialog : Form, ILanguageAware
         var checkGrid = InnerGrid();
         AddCheck(checkGrid, chkAutoCheck);
         AddCheck(checkGrid, chkAutoUpdate);
+        AddLabeled(checkGrid, labelAutoCheckInterval, cmbAutoCheckInterval);
+        AddLabeled(checkGrid, labelAutoCheckTime, dtpAutoCheckTime);
         checkBox.Controls.Add(checkGrid);
 
         var versionBox = versionSection = Section(Localization.Get("Settings_Section_Version"));
@@ -624,6 +636,9 @@ public partial class SettingsDialog : Form, ILanguageAware
         chkAlwaysOnTop.Text = Strings.Settings_AlwaysOnTop;
         chkEnablePac.Text = Strings.Settings_EnablePac;
         chkAutoCheck.Text = Strings.Update_EnableAutoCheck;
+        labelAutoCheckInterval.Text = Localization.Get("Update_CheckInterval");
+        labelAutoCheckTime.Text = Localization.Get("Update_CheckTime");
+        FillAutoCheckIntervalCombo(UpdaterSettings.AutoCheckInterval);
         chkUndoSkip.Text = Strings.Update_UndoSkip;
         btnSave.Text = Strings.Button_Save;
         btnCancel.Text = Strings.Button_Cancel;
@@ -702,6 +717,12 @@ public partial class SettingsDialog : Form, ILanguageAware
             chkAlwaysOnTop!.Checked = AppSettings.AlwaysOnTop;
             chkShowFloatingForm!.Checked = AppSettings.ShowFloatingForm;
             chkAutoCheck!.Checked = UpdaterSettings.AutoCheckEnabled;
+            FillAutoCheckIntervalCombo(UpdaterSettings.AutoCheckInterval);
+            var t = DateTime.Today.AddHours(UpdaterSettings.AutoCheckHour).AddMinutes(UpdaterSettings.AutoCheckMinute);
+            dtpAutoCheckTime.Value = t;
+            UpdateAutoCheckScheduleEnabled();
+            chkAutoCheck.CheckedChanged -= ChkAutoCheck_CheckedChanged;
+            chkAutoCheck.CheckedChanged += ChkAutoCheck_CheckedChanged;
             chkAutoStartup!.Checked = AppSettings.AutoStartup;
             chkAutoUpdate!.Checked = UpdaterSettings.AutoUpdate;
 
@@ -884,6 +905,9 @@ public partial class SettingsDialog : Form, ILanguageAware
             ShowFloating = chkShowFloatingForm!.Checked,
             DefaultProfileId = AppSettings.DefaultProfileId, // set via Proxies tab Apply
             AutoCheck = chkAutoCheck!.Checked,
+            AutoCheckInterval = (cmbAutoCheckInterval.SelectedItem as ComboboxItem)?.Value ?? "daily",
+            AutoCheckHour = dtpAutoCheckTime.Value.Hour,
+            AutoCheckMinute = dtpAutoCheckTime.Value.Minute,
             GitHubRepository = repository,
             GitHubToken = txtGitHubToken!.Text.Trim(),
             AutoStartup = chkAutoStartup!.Checked,

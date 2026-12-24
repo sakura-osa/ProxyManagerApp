@@ -994,4 +994,19 @@
   <data name="Shortcut_CheckUpdates" xml:space="preserve">
     <value>Ctrl+Shift+U</value>
   </data>
+  <data name="Update_CheckInterval" xml:space="preserve">
+    <value>確認間隔</value>
+  </data>
+  <data name="Update_CheckTime" xml:space="preserve">
+    <value>確認時刻</value>
+  </data>
+  <data name="Update_Interval_Daily" xml:space="preserve">
+    <value>毎日</value>
+  </data>
+  <data name="Update_Interval_Weekly" xml:space="preserve">
+    <value>毎週</value>
+  </data>
+  <data name="Update_Interval_Monthly" xml:space="preserve">
+    <value>毎月</value>
+  </data>
 </root>

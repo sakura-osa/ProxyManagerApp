@@ -53,6 +53,9 @@ public partial class TrayAppContext
 
         if (UpdaterSettings.AutoCheckEnabled != r.AutoCheck)
             UpdaterSettings.AutoCheckEnabled = r.AutoCheck;
+        UpdaterSettings.AutoCheckInterval = r.AutoCheckInterval ?? "daily";
+        UpdaterSettings.AutoCheckHour = r.AutoCheckHour;
+        UpdaterSettings.AutoCheckMinute = r.AutoCheckMinute;
         string token = r.GitHubToken?.Trim() ?? "";
         if (!string.Equals(UpdaterSettings.GitHubToken ?? "", token, StringComparison.Ordinal))
             UpdaterSettings.GitHubToken = token;

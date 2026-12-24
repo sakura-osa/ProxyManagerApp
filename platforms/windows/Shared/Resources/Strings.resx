@@ -819,4 +819,19 @@
   <data name="Shortcut_CheckUpdates" xml:space="preserve">
     <value>Ctrl+Shift+U</value>
   </data>
+  <data name="Update_CheckInterval" xml:space="preserve">
+    <value>Check interval</value>
+  </data>
+  <data name="Update_CheckTime" xml:space="preserve">
+    <value>Check at</value>
+  </data>
+  <data name="Update_Interval_Daily" xml:space="preserve">
+    <value>Every day</value>
+  </data>
+  <data name="Update_Interval_Weekly" xml:space="preserve">
+    <value>Every week</value>
+  </data>
+  <data name="Update_Interval_Monthly" xml:space="preserve">
+    <value>Every month</value>
+  </data>
 </root>

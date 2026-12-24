@@ -792,6 +792,30 @@ struct GeneralTab: View {
 
             Section {
                 Toggle(L10n.t("auto_update"), isOn: $settings.autoCheckUpdates)
+                if settings.autoCheckUpdates {
+                    Picker(L10n.t("update_check_interval"), selection: $settings.autoCheckInterval) {
+                        ForEach(UpdateCheckInterval.allCases) { interval in
+                            Text(interval.title).tag(interval)
+                        }
+                    }
+                    HStack {
+                        Text(L10n.t("update_check_time"))
+                        Spacer()
+                        Picker("", selection: $settings.autoCheckHour) {
+                            ForEach(0..<24, id: \.self) { h in
+                                Text(String(format: "%02d", h)).tag(h)
+                            }
+                        }
+                        .frame(width: 64)
+                        Text(":")
+                        Picker("", selection: $settings.autoCheckMinute) {
+                            ForEach(0..<60, id: \.self) { m in
+                                Text(String(format: "%02d", m)).tag(m)
+                            }
+                        }
+                        .frame(width: 64)
+                    }
+                }
 
                 HStack {
                     TextField(L10n.t("github_repo"), text: $githubRepoDraft)
