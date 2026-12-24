@@ -604,8 +604,21 @@ final class ProxyManager: ObservableObject {
             iconState = .mixed
         }
 
+        // External system proxy (not in Settings → Proxies) owns the selection.
+        // Do not also mark a saved profile as active (multi-service machines can
+        // otherwise show both EXTERNAL and a profile checked).
+        if let ext = externalProxy {
+            activePreset = "external"
+            activeSummary = ext.displayTitle
+            return
+        }
+
         if let url = autoService?.autoURL {
-            if let profile = profiles.first(where: { $0.kind == .pac && $0.endpoint == url }) {
+            if let profile = profiles.first(where: {
+                $0.kind == .pac
+                    && $0.endpoint.trimmingCharacters(in: .whitespacesAndNewlines)
+                        .caseInsensitiveCompare(url.trimmingCharacters(in: .whitespacesAndNewlines)) == .orderedSame
+            }) {
                 activePreset = profile.id
                 activeSummary = "\(localizedName(for: profile)) (\(L10n.t("type_pac")))"
             } else {
@@ -616,7 +629,11 @@ final class ProxyManager: ObservableObject {
         }
         if let http = httpProxy {
             let hp = "\(http.server):\(http.port)"
-            if let profile = profiles.first(where: { $0.kind == .manual && $0.endpoint == hp }) {
+            if let profile = profiles.first(where: {
+                $0.kind == .manual
+                    && $0.endpoint.trimmingCharacters(in: .whitespacesAndNewlines)
+                        .caseInsensitiveCompare(hp) == .orderedSame
+            }) {
                 activePreset = profile.id
                 activeSummary = "\(localizedName(for: profile)) (\(L10n.t("type_manual")))"
             } else if detectedSystemManualProxy == hp {

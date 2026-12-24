@@ -1,5 +1,14 @@
 # Changelog
 ## [v0.0.13] - Unreleased
+### Fixed
+- External system proxy selection (Windows and macOS):
+  - When the live system proxy (PAC / WPAD / manual) is not a saved profile in
+    Settings → Proxies, the menu selects only the EXTERNAL row — not a saved
+    profile from a previous session.
+  - macOS no longer marks a matching profile on another network service as active
+    while an external proxy is present.
+  - DNS warning notification for external proxies is retained on both platforms.
+
 ### Changed
 - Detect external PAC/automatic and manual proxies on Windows and macOS.
    - Do not classify a proxy as external when it matches a saved profile.

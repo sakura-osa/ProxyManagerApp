@@ -156,15 +156,18 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
 
     private void RefreshChecks()
     {
+        // When the live system proxy is external (not in Settings → Proxies), only the
+        // EXTERNAL row is selected — never also a saved profile from a previous session.
+        bool externalActive = !string.IsNullOrWhiteSpace(externalProxyType)
+            || !string.IsNullOrWhiteSpace(detectedSystemManualProxy);
         foreach (var item in profileItems)
             item.Checked = pacEnabled
-                           && !(currentProxyState == PacState.Manual && detectedSystemManualProxy != null)
+                           && !externalActive
                            && item.Tag is ProfileTag tag
                            && tag.Id.Equals(currentProfileId)
                            && tag.Mode == currentMode;
-        systemProxyItem.Checked = !string.IsNullOrWhiteSpace(externalProxyType)
-            || !string.IsNullOrWhiteSpace(detectedSystemManualProxy);
-        offItem.Checked = !pacEnabled;
+        systemProxyItem.Checked = externalActive;
+        offItem.Checked = !pacEnabled && !externalActive;
     }
 
     public void ApplyEnablePac(bool enabled)
@@ -205,15 +208,27 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
             externalProxyDetails = status.ExternalProxyDetails;
             UpdateDetectedSystemProxyMenuItem();
 
-            var profile = ProxyProfileManager.DefaultProfile;
-            string name = profile?.Name ?? "PAC";
-            if (status.State == PacState.Manual)
-                name = $"{name} (Manual)";
-            else if (status.State == PacState.Enabled && profile?.HasManual == true)
-                name = $"{name} (PAC)";
-            string endpoint = status.PacUrl;
-            if (status.State == PacState.Manual && string.IsNullOrWhiteSpace(endpoint))
-                endpoint = profile?.EndpointFor(ProxyMode.Manual);
+            bool externalActive = !string.IsNullOrWhiteSpace(status.ExternalProxyType)
+                || !string.IsNullOrWhiteSpace(status.DetectedSystemManualProxy);
+            string name;
+            string? endpoint = status.PacUrl;
+            if (externalActive)
+            {
+                name = $"EXTERNAL · {status.ExternalProxyType ?? "MANUAL"}";
+                if (string.IsNullOrWhiteSpace(endpoint))
+                    endpoint = status.ExternalProxyDetails ?? status.DetectedSystemManualProxy;
+            }
+            else
+            {
+                var profile = ProxyProfileManager.DefaultProfile;
+                name = profile?.Name ?? "PAC";
+                if (status.State == PacState.Manual)
+                    name = $"{name} (Manual)";
+                else if (status.State == PacState.Enabled && profile?.HasManual == true)
+                    name = $"{name} (PAC)";
+                if (status.State == PacState.Manual && string.IsNullOrWhiteSpace(endpoint))
+                    endpoint = profile?.EndpointFor(ProxyMode.Manual);
+            }
             string text = $"{name}: {StateText(status.State)}" + (endpoint != null ? $"\n{endpoint}" : "");
             trayIcon.Text = TrayText(text);
             floatingForm.UpdateStatus(status.State, endpoint, status.UsesManualStateIcon);
