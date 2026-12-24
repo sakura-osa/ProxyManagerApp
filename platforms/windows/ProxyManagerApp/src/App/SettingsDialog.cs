@@ -604,12 +604,12 @@ public partial class SettingsDialog : Form, ILanguageAware
         AddLabeled(checkGrid, labelAutoCheckInterval, schedulePanel);
         checkBox.Controls.Add(checkGrid);
 
+        // Skipped version (optional preference) — separate from current version status.
         var versionBox = versionSection = Section(Localization.Get("Settings_Section_Version"));
         versionBox.Dock = DockStyle.Top;
         var versionGrid = InnerGrid();
         AddLabeled(versionGrid, label1, txtSkipVersion);
         AddCheck(versionGrid, chkUndoSkip);
-        AddLabeled(versionGrid, label2, txtLastCheck);
         versionBox.Controls.Add(versionGrid);
 
         var authBox = githubSection = Section(Localization.Get("Settings_Section_GitHub"));
@@ -619,7 +619,11 @@ public partial class SettingsDialog : Form, ILanguageAware
         AddLabeled(authGrid, label3, txtGitHubToken);
         authBox.Controls.Add(authGrid);
 
-        txtLastCheck.ReadOnly = true;
+        if (txtLastCheck != null)
+        {
+            txtLastCheck.ReadOnly = true;
+            txtLastCheck.Visible = false;
+        }
         txtSkipVersion.ReadOnly = true;
 
         var host = new TableLayoutPanel
@@ -773,9 +777,7 @@ public partial class SettingsDialog : Form, ILanguageAware
                         FillLogLevelCombo(AppSettings.LogLevel.ToString());
 
             txtSkipVersion.Text = UpdaterSettings.SkipVersion;
-            txtLastCheck!.Text = UpdaterSettings.LastCheck != DateTime.MinValue
-                ? UpdaterSettings.LastCheck.ToString("yyyy-MM-dd HH:mm:ss")
-                : DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+            RefreshLastCheckedLabel();
             txtGitHubRepo!.Text = UpdaterSettings.GitHubRepository;
             txtGitHubToken!.Text = UpdaterSettings.GitHubToken ?? "";
             txtGitHubRepo.TextChanged -= GitHubRepo_TextChanged;

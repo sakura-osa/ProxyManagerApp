@@ -729,7 +729,7 @@
   </data>
 
   <data name="Settings_Section_Version" xml:space="preserve">
-    <value>バージョン</value>
+    <value>スキップしたバージョン</value>
   </data>
 
   <data name="Settings_Section_Window" xml:space="preserve">
@@ -971,7 +971,7 @@
     <value>外部プロキシをプロファイルとして保存できませんでした。</value>
   </data>
   <data name="Settings_Section_Application" xml:space="preserve">
-    <value>アプリケーション</value>
+    <value>現在のバージョン</value>
   </data>
   <data name="Column_Enabled" xml:space="preserve">
     <value>有効</value>

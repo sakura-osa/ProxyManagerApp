@@ -418,7 +418,7 @@
     <value>Automatic updates</value>
   </data>
   <data name="Settings_Section_Version" xml:space="preserve">
-    <value>Version</value>
+    <value>Skipped version</value>
   </data>
   <data name="Settings_Section_GitHub" xml:space="preserve">
     <value>GitHub</value>
@@ -796,7 +796,7 @@
     <value>Could not save external proxy as a profile.</value>
   </data>
   <data name="Settings_Section_Application" xml:space="preserve">
-    <value>Application</value>
+    <value>Current version</value>
   </data>
   <data name="Column_Enabled" xml:space="preserve">
     <value>Enabled</value>

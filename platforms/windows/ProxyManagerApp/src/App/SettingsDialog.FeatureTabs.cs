@@ -10,6 +10,7 @@ public partial class SettingsDialog
     private Button? _settingsUpdateButton;
     private Label? _currentVersionLabel;
     private GroupBox? _applicationSection;
+    private Label? _lastCheckedLabel;
 
     protected override void OnShown(EventArgs e)
     {
@@ -55,7 +56,7 @@ public partial class SettingsDialog
             AutoSize = true,
             Text = $"{Strings.About_Version} {VersionHelper.GetCurrentVersion()}",
             Anchor = AnchorStyles.Left,
-            Margin = new Padding(0, Dp(5), Dp(10), Dp(5)),
+            Margin = new Padding(0, Dp(5), Dp(10), Dp(2)),
         };
 
         _settingsUpdateButton = new Button
@@ -66,8 +67,19 @@ public partial class SettingsDialog
         };
         _settingsUpdateButton.Click += async (_, _) => await CheckUpdatesFromSettingsAsync();
 
+        _lastCheckedLabel = new Label
+        {
+            AutoSize = true,
+            ForeColor = SystemColors.GrayText,
+            Anchor = AnchorStyles.Left,
+            Margin = new Padding(0, 0, Dp(10), Dp(4)),
+        };
+        RefreshLastCheckedLabel();
+
         content.Controls.Add(_currentVersionLabel, 0, 0);
         content.Controls.Add(_settingsUpdateButton, 1, 0);
+        content.Controls.Add(_lastCheckedLabel, 0, 1);
+        content.SetColumnSpan(_lastCheckedLabel, 2);
         section.Controls.Add(content);
 
         for (int i = host.Controls.Count - 1; i >= 0; i--)
@@ -101,6 +113,17 @@ public partial class SettingsDialog
             _settingsUpdateButton.Text = Strings.Menu_CheckForUpdates;
         if (_currentVersionLabel != null)
             _currentVersionLabel.Text = $"{Strings.About_Version} {VersionHelper.GetCurrentVersion()}";
+        RefreshLastCheckedLabel();
+    }
+
+    private void RefreshLastCheckedLabel()
+    {
+        if (_lastCheckedLabel == null)
+            return;
+        string when = UpdaterSettings.LastCheck != DateTime.MinValue
+            ? UpdaterSettings.LastCheck.ToString("yyyy-MM-dd HH:mm:ss")
+            : "—";
+        _lastCheckedLabel.Text = $"{Strings.Label_LastChecked} {when}";
     }
 
     private async Task CheckUpdatesFromSettingsAsync()

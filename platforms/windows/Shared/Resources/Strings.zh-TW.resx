@@ -721,7 +721,7 @@
   </data>
 
   <data name="Settings_Section_Version" xml:space="preserve">
-    <value>版本</value>
+    <value>已略過版本</value>
   </data>
 
   <data name="Settings_Section_Window" xml:space="preserve">
@@ -962,7 +962,7 @@
     <value>無法將外部代理儲存為設定檔。</value>
   </data>
   <data name="Settings_Section_Application" xml:space="preserve">
-    <value>應用程式</value>
+    <value>目前版本</value>
   </data>
   <data name="Column_Enabled" xml:space="preserve">
     <value>啟用</value>

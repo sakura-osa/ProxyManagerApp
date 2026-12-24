@@ -490,7 +490,7 @@
     <value>自动更新</value>
   </data>
   <data name="Settings_Section_Version" xml:space="preserve">
-    <value>版本</value>
+    <value>已跳过版本</value>
   </data>
   <data name="Settings_Section_GitHub" xml:space="preserve">
     <value>GitHub</value>
@@ -868,7 +868,7 @@
     <value>无法将外部代理保存为配置。</value>
   </data>
   <data name="Settings_Section_Application" xml:space="preserve">
-    <value>应用程序</value>
+    <value>当前版本</value>
   </data>
   <data name="Column_Enabled" xml:space="preserve">
     <value>启用</value>
