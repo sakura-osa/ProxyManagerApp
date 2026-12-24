@@ -558,6 +558,18 @@ enum L10n {
             .traditionalChinese: "自動檢查更新",
             .japanese: "アップデートを自動で確認"
         ],
+        "auto_install_updates": [
+            .english: "Automatically install updates (quiet)",
+            .simplifiedChinese: "自动安装更新（静默）",
+            .traditionalChinese: "自動安裝更新（靜默）",
+            .japanese: "アップデートを自動インストール（サイレント）"
+        ],
+        "auto_install_updates_help": [
+            .english: "When enabled, available updates are downloaded and installed without a confirmation dialog.",
+            .simplifiedChinese: "启用后，有可用更新时将自动下载并安装，无需确认对话框。",
+            .traditionalChinese: "啟用後，有可用更新時將自動下載並安裝，無需確認對話框。",
+            .japanese: "有効にすると、利用可能なアップデートを確認ダイアログなしでダウンロードしてインストールします。"
+        ],
         "update_check_interval": [
             .english: "Check interval",
             .simplifiedChinese: "检查间隔",
@@ -1592,6 +1604,10 @@ final class AppSettings: ObservableObject {
             rescheduleAutoUpdateTimer()
         }
     }
+    /// Quiet install: after a successful auto-check, download and apply without asking.
+    @Published var autoInstallUpdates: Bool {
+        didSet { defaults.set(autoInstallUpdates, forKey: "autoInstallUpdates") }
+    }
     @Published var autoCheckInterval: UpdateCheckInterval {
         didSet {
             defaults.set(autoCheckInterval.rawValue, forKey: "autoCheckInterval")
@@ -1667,6 +1683,7 @@ final class AppSettings: ObservableObject {
         showFloatingWindow = defaults.object(forKey: "showFloatingWindow") as? Bool ?? false
         floatingAlwaysOnTop = defaults.object(forKey: "floatingAlwaysOnTop") as? Bool ?? true
         autoCheckUpdates = defaults.object(forKey: "autoCheckUpdates") as? Bool ?? true
+        autoInstallUpdates = defaults.object(forKey: "autoInstallUpdates") as? Bool ?? false
         let intervalRaw = defaults.string(forKey: "autoCheckInterval") ?? "daily"
         autoCheckInterval = UpdateCheckInterval(rawValue: intervalRaw) ?? .daily
         autoCheckHour = min(23, max(0, defaults.object(forKey: "autoCheckHour") as? Int ?? 9))
@@ -1873,10 +1890,16 @@ final class AppSettings: ObservableObject {
                 isUpdateAvailable = true
                 updateMessage = "\(L10n.t("update_available")): \(version)"
                 updateURL = htmlURL.flatMap { URL(string: $0) }
-                notifyNewRelease(version: version)
                 if downloadAssetURL == nil {
                     updateMessage += " — \(L10n.t("update_no_package"))"
                 }
+                // Quiet auto-install (Windows AutoUpdate parity): only on scheduled/silent checks.
+                if silent, autoInstallUpdates, downloadAssetURL != nil {
+                    AppLog.info("Quiet auto-install: \(version)")
+                    await installUpdate()
+                    return
+                }
+                notifyNewRelease(version: version)
             } else {
                 latestVersion = nil
                 isUpdateAvailable = false

@@ -77,6 +77,12 @@ public partial class SettingsDialog : Form, ILanguageAware
         ShowUpDown = true,
         Width = 80,
     };
+    private readonly Label labelAutoUpdateHelp = new()
+    {
+        AutoSize = true,
+        MaximumSize = new Size(480, 0),
+        ForeColor = SystemColors.GrayText,
+    };
     private GroupBox? versionSection;
     private GroupBox? githubSection;
 
@@ -568,6 +574,9 @@ public partial class SettingsDialog : Form, ILanguageAware
         var checkGrid = InnerGrid();
         AddCheck(checkGrid, chkAutoCheck);
         AddCheck(checkGrid, chkAutoUpdate);
+        // Help under auto-install checkbox (full-row label).
+        checkGrid.Controls.Add(labelAutoUpdateHelp);
+        checkGrid.SetColumnSpan(labelAutoUpdateHelp, 2);
         AddLabeled(checkGrid, labelAutoCheckInterval, cmbAutoCheckInterval);
         AddLabeled(checkGrid, labelAutoCheckTime, dtpAutoCheckTime);
         checkBox.Controls.Add(checkGrid);
@@ -636,6 +645,7 @@ public partial class SettingsDialog : Form, ILanguageAware
         chkAlwaysOnTop.Text = Strings.Settings_AlwaysOnTop;
         chkEnablePac.Text = Strings.Settings_EnablePac;
         chkAutoCheck.Text = Strings.Update_EnableAutoCheck;
+        labelAutoUpdateHelp.Text = Localization.Get("Settings_AutomaticallyUpdate_Help");
         labelAutoCheckInterval.Text = Localization.Get("Update_CheckInterval");
         labelAutoCheckTime.Text = Localization.Get("Update_CheckTime");
         FillAutoCheckIntervalCombo(UpdaterSettings.AutoCheckInterval);

@@ -792,6 +792,11 @@ struct GeneralTab: View {
 
             Section {
                 Toggle(L10n.t("auto_update"), isOn: $settings.autoCheckUpdates)
+                Toggle(L10n.t("auto_install_updates"), isOn: $settings.autoInstallUpdates)
+                    .disabled(!settings.autoCheckUpdates)
+                Text(L10n.t("auto_install_updates_help"))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 if settings.autoCheckUpdates {
                     Picker(L10n.t("update_check_interval"), selection: $settings.autoCheckInterval) {
                         ForEach(UpdateCheckInterval.allCases) { interval in
