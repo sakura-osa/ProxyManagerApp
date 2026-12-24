@@ -1006,4 +1006,7 @@
   <data name="Update_Schedule" xml:space="preserve">
     <value>排程</value>
   </data>
+  <data name="DnsLeak_PageSection" xml:space="preserve">
+    <value>測試頁面</value>
+  </data>
 </root>

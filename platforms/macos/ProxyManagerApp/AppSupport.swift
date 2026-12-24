@@ -498,6 +498,36 @@ enum L10n {
             .traditionalChinese: "重新整理狀態",
             .japanese: "状態を更新"
         ],
+        "window_section": [
+            .english: "Window",
+            .simplifiedChinese: "窗口",
+            .traditionalChinese: "視窗",
+            .japanese: "ウィンドウ"
+        ],
+        "section_current_version": [
+            .english: "Current version",
+            .simplifiedChinese: "当前版本",
+            .traditionalChinese: "目前版本",
+            .japanese: "現在のバージョン"
+        ],
+        "section_automatic_updates": [
+            .english: "Automatic updates",
+            .simplifiedChinese: "自动更新",
+            .traditionalChinese: "自動更新",
+            .japanese: "自動更新"
+        ],
+        "section_github": [
+            .english: "GitHub",
+            .simplifiedChinese: "GitHub",
+            .traditionalChinese: "GitHub",
+            .japanese: "GitHub"
+        ],
+        "section_skipped_version": [
+            .english: "Skipped version",
+            .simplifiedChinese: "已跳过版本",
+            .traditionalChinese: "已略過版本",
+            .japanese: "スキップしたバージョン"
+        ],
         "language": [
             .english: "Language",
             .simplifiedChinese: "语言",

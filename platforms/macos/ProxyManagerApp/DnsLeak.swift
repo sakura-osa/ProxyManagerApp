@@ -16,6 +16,7 @@ struct DNSLeakTab: View {
     @State private var didAutoRun = false
     @State private var stopID = UUID()
     @State private var timeoutTask: Task<Void, Never>?
+    @State private var showTestPage = false
 
     var body: some View {
         Form {
@@ -38,6 +39,10 @@ struct DNSLeakTab: View {
             }
             footer: {
                 Text(L10n.t("dns_test_explanation"))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .textCase(nil)
 
@@ -97,30 +102,32 @@ struct DNSLeakTab: View {
             }
 
             Section {
-                DNSLeakWebView(
-                    urlString: settings.dnsLeakTestURL,
-                    reloadID: reloadID,
-                    shouldLoad: shouldLoad,
-                    stopID: stopID,
-                    blacklist: settings.dnsLeakBlacklist,
-                    onFinished: { leak, matched, message in
-                        timeoutTask?.cancel()
-                        isRunning = false
-                        isLeak = leak
-                        matchedTerms = matched
-                        resultMessage = message
-                    }
-                )
-                .frame(maxWidth: .infinity, minHeight: 240)
-                .background(Color(nsColor: .controlBackgroundColor))
-                .clipShape(RoundedRectangle(cornerRadius: 6))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 6)
-                        .stroke(Color.secondary.opacity(0.25), lineWidth: 1)
-                )
-                .listRowSeparator(.hidden)
-            } header: {
-                Text(L10n.t("dns_page_section"))
+                DisclosureGroup(isExpanded: $showTestPage) {
+                    DNSLeakWebView(
+                        urlString: settings.dnsLeakTestURL,
+                        reloadID: reloadID,
+                        shouldLoad: shouldLoad,
+                        stopID: stopID,
+                        blacklist: settings.dnsLeakBlacklist,
+                        onFinished: { leak, matched, message in
+                            timeoutTask?.cancel()
+                            isRunning = false
+                            isLeak = leak
+                            matchedTerms = matched
+                            resultMessage = message
+                        }
+                    )
+                    .frame(maxWidth: .infinity, minHeight: 240)
+                    .background(Color(nsColor: .controlBackgroundColor))
+                    .clipShape(RoundedRectangle(cornerRadius: 6))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 6)
+                            .stroke(Color.secondary.opacity(0.25), lineWidth: 1)
+                    )
+                    .listRowSeparator(.hidden)
+                } label: {
+                    Text(L10n.t("dns_page_section"))
+                }
             }
         }
         .formStyle(.grouped)
@@ -181,6 +188,7 @@ struct DNSLeakTab: View {
     }
 
     private func startTest() {
+        showTestPage = true
         // External system proxies (Settings → Network, not in app profiles) still use the
         // system resolver path under that proxy; allow the leak check in that case too.
         guard systemProxyActiveForDnsLeak else {

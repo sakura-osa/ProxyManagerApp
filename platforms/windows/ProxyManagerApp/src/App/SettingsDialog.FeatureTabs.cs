@@ -106,7 +106,8 @@ public partial class SettingsDialog
         if (_dnsActionsSection != null)
             _dnsActionsSection.Text = Localization.Get("DnsLeak_Title");
         if (_dnsPageSection != null)
-            _dnsPageSection.Text = Localization.Get("DnsLeak_OpenInteractive");
+            _dnsPageSection.Text = Localization.Get("DnsLeak_PageSection");
+        UpdateDnsPageToggleText();
         if (_applicationSection != null)
             _applicationSection.Text = Localization.Get("Settings_Section_Application");
         if (_settingsUpdateButton != null)

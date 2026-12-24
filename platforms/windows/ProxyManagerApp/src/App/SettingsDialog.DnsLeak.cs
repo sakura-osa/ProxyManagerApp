@@ -59,6 +59,7 @@ public partial class SettingsDialog
         AppSettings.DnsLeakTestUrl = url;
         AppSettings.DnsLeakBlacklist = txtDnsBlacklist.Text.Trim();
 
+        SetDnsPageExpanded(true);
         SetDnsTestRunning(true);
         ShowDnsResult(
             failed: false,

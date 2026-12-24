@@ -912,4 +912,7 @@
   <data name="Update_Schedule" xml:space="preserve">
     <value>计划</value>
   </data>
+  <data name="DnsLeak_PageSection" xml:space="preserve">
+    <value>测试页面</value>
+  </data>
 </root>

@@ -702,23 +702,33 @@ struct GeneralTab: View {
 
     var body: some View {
         Form {
-            Section(L10n.t("language")) {
-                Picker(L10n.t("language"), selection: $settings.language) {
+            Section {
+                Picker(selection: $settings.language) {
                     ForEach(AppLanguage.allCases) { lang in
                         Text(lang.displayName).tag(lang)
                     }
+                } label: {
+                    EmptyView()
                 }
+                .labelsHidden()
                 .pickerStyle(.radioGroup)
+            } header: {
+                Text(L10n.t("language"))
             }
 
-            Section(L10n.t("default_tab")) {
-                Picker(L10n.t("default_tab"), selection: $settings.defaultTab) {
+            Section {
+                Picker(selection: $settings.defaultTab) {
                     Text(L10n.t("tab_proxies")).tag("proxies")
                     Text(L10n.t("tab_bypass")).tag("bypass")
                     Text(L10n.t("tab_status")).tag("status")
                     Text(L10n.t("tab_dnsleak")).tag("dnsleak")
                     Text(L10n.t("tab_general")).tag("general")
+                } label: {
+                    EmptyView()
                 }
+                .labelsHidden()
+            } header: {
+                Text(L10n.t("default_tab"))
             }
 
             Section {
@@ -731,6 +741,8 @@ struct GeneralTab: View {
                 Text(L10n.t("log_level_help"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             Section {
@@ -788,6 +800,26 @@ struct GeneralTab: View {
                 Toggle(L10n.t("menu_show_floating"), isOn: $settings.showFloatingWindow)
                 Toggle(L10n.t("menu_always_on_top"), isOn: $settings.floatingAlwaysOnTop)
                     .disabled(!settings.showFloatingWindow)
+            } header: {
+                Text(L10n.t("window_section"))
+            }
+
+            // Mirrors Windows Settings → Updates structure.
+            Section {
+                HStack {
+                    Text("\(L10n.t("current_version")): \(AppSettings.appVersion)")
+                    Spacer()
+                    Button(L10n.t("check_update")) {
+                        Task { await settings.checkForUpdates(silent: false) }
+                    }
+                    .disabled(settings.isCheckingUpdate)
+                    if settings.isCheckingUpdate {
+                        ProgressView().controlSize(.small)
+                    }
+                }
+                UpdateControls(settings: settings)
+            } header: {
+                Text(L10n.t("section_current_version"))
             }
 
             Section {
@@ -797,6 +829,7 @@ struct GeneralTab: View {
                 Text(L10n.t("auto_install_updates_help"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 if settings.autoCheckUpdates {
                     HStack {
                         Text(L10n.t("update_schedule"))
@@ -831,7 +864,11 @@ struct GeneralTab: View {
                         .frame(width: 90)
                     }
                 }
+            } header: {
+                Text(L10n.t("section_automatic_updates"))
+            }
 
+            Section {
                 HStack {
                     TextField(L10n.t("github_repo"), text: $githubRepoDraft)
                         .textFieldStyle(.roundedBorder)
@@ -850,29 +887,17 @@ struct GeneralTab: View {
                 Text("\(L10n.t("default_repository"))\(ReleaseContract.defaultRepository)")
                     .font(.caption)
                     .foregroundStyle(.secondary)
-
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 if repoIsPrivate != false {
                     SecureField(L10n.t("github_token"), text: $settings.githubToken)
                         .textFieldStyle(.roundedBorder)
                     Text(L10n.t("github_token_help"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
-
-                HStack {
-                    Text("\(L10n.t("current_version")): \(AppSettings.appVersion)")
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    Button(L10n.t("check_update")) {
-                        Task { await settings.checkForUpdates(silent: false) }
-                    }
-                    .disabled(settings.isCheckingUpdate)
-                    if settings.isCheckingUpdate {
-                        ProgressView().controlSize(.small)
-                    }
-                }
-
-                UpdateControls(settings: settings)
+            } header: {
+                Text(L10n.t("section_github"))
             }
 
             Section(L10n.t("support_section")) {

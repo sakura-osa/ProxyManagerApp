@@ -57,6 +57,8 @@ public partial class SettingsDialog : Form, ILanguageAware
     private ProgressBar? _dnsProgress;
     private GroupBox? _dnsActionsSection;
     private GroupBox? _dnsPageSection;
+    private Button? _dnsPageToggle;
+    private bool _dnsPageExpanded;
     private bool _dnsTestRunning;
     private bool _dnsWebReady;
     private int _dnsScrapeGeneration;
@@ -426,22 +428,46 @@ public partial class SettingsDialog : Form, ILanguageAware
 
         actionsBox.Controls.Add(actionsInner);
 
-        var pageBox = _dnsPageSection = Section(Localization.Get("DnsLeak_OpenInteractive"));
+        var pageBox = _dnsPageSection = Section(Localization.Get("DnsLeak_PageSection"));
         pageBox.Dock = DockStyle.Top;
         pageBox.Margin = new Padding(0, 0, 0, Dp(8));
-        pageBox.MinimumSize = new Size(0, Dp(260));
-        _dnsWebHost = new Panel
+        // Collapsed by default (macOS DisclosureGroup parity); expand on Run or toggle.
+        var pageInner = new TableLayoutPanel
         {
-            Dock = DockStyle.Fill,
-            MinimumSize = new Size(0, Dp(240)),
-            Height = Dp(240),
-            BorderStyle = BorderStyle.FixedSingle,
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            ColumnCount = 1,
             Padding = Padding.Empty,
             Margin = Padding.Empty,
         };
+        _dnsPageToggle = new Button
+        {
+            AutoSize = true,
+            FlatStyle = FlatStyle.System,
+            TextAlign = ContentAlignment.MiddleLeft,
+            Margin = new Padding(0, 0, 0, Dp(4)),
+            Cursor = Cursors.Hand,
+        };
+        UpdateDnsPageToggleText();
+        _dnsPageToggle.Click += (_, _) => SetDnsPageExpanded(!_dnsPageExpanded);
+        pageInner.Controls.Add(_dnsPageToggle, 0, 0);
+
+        _dnsWebHost = new Panel
+        {
+            Dock = DockStyle.Top,
+            Height = Dp(240),
+            MinimumSize = new Size(0, Dp(200)),
+            BorderStyle = BorderStyle.FixedSingle,
+            Padding = Padding.Empty,
+            Margin = Padding.Empty,
+            Visible = false,
+        };
         _dnsWeb = new Microsoft.Web.WebView2.WinForms.WebView2 { Dock = DockStyle.Fill };
         _dnsWebHost.Controls.Add(_dnsWeb);
-        pageBox.Controls.Add(_dnsWebHost);
+        pageInner.Controls.Add(_dnsWebHost, 0, 1);
+        pageBox.Controls.Add(pageInner);
+        _dnsPageExpanded = false;
 
         var host = new TableLayoutPanel
         {
@@ -499,6 +525,25 @@ public partial class SettingsDialog : Form, ILanguageAware
             _dnsTimeoutCts?.Cancel();
             try { _dnsWeb?.Dispose(); } catch { /* ignore */ }
         };
+    }
+
+
+    private void UpdateDnsPageToggleText()
+    {
+        if (_dnsPageToggle == null) return;
+        string title = Localization.Get("DnsLeak_PageSection");
+        _dnsPageToggle.Text = (_dnsPageExpanded ? "▼  " : "▶  ") + title;
+    }
+
+    private void SetDnsPageExpanded(bool expanded)
+    {
+        _dnsPageExpanded = expanded;
+        if (_dnsWebHost != null)
+            _dnsWebHost.Visible = expanded;
+        UpdateDnsPageToggleText();
+        // Keep GroupBox title in sync for accessibility / ApplyLanguage.
+        if (_dnsPageSection != null)
+            _dnsPageSection.Text = Localization.Get("DnsLeak_PageSection");
     }
 
     private void BuildBypassTab()

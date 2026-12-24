@@ -840,4 +840,7 @@
   <data name="Update_Schedule" xml:space="preserve">
     <value>Schedule</value>
   </data>
+  <data name="DnsLeak_PageSection" xml:space="preserve">
+    <value>Test page</value>
+  </data>
 </root>

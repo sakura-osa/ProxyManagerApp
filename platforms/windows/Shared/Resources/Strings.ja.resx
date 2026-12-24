@@ -1015,4 +1015,7 @@
   <data name="Update_Schedule" xml:space="preserve">
     <value>スケジュール</value>
   </data>
+  <data name="DnsLeak_PageSection" xml:space="preserve">
+    <value>テストページ</value>
+  </data>
 </root>
