@@ -464,9 +464,39 @@ enum L10n {
         ],
         "log_level_help": [
             .english: "Controls how much detail is written to the log file and Console. Debug is verbose; Error only records failures.",
-            .simplifiedChinese: "控制写入日志文件和 Console 的详细程度。Debug 最详细，Error 仅记录失败。",
-            .traditionalChinese: "控制寫入日誌檔案與 Console 的詳細程度。Debug 最詳細，Error 僅記錄失敗。",
-            .japanese: "ログファイルと Console に書き込む詳細度を制御します。Debug は詳細、Error は失敗のみ記録します。"
+            .simplifiedChinese: "控制写入日志文件和 Console 的详细程度。“调试”最详细，“错误”仅记录失败。",
+            .traditionalChinese: "控制寫入日誌檔案與 Console 的詳細程度。「除錯」最詳細，「錯誤」僅記錄失敗。",
+            .japanese: "ログファイルと Console に書き込む詳細度を制御します。「デバッグ」は詳細、「エラー」は失敗のみ記録します。"
+        ],
+        "log_level_debug": [
+            .english: "Debug",
+            .simplifiedChinese: "调试",
+            .traditionalChinese: "除錯",
+            .japanese: "デバッグ"
+        ],
+        "log_level_info": [
+            .english: "Info",
+            .simplifiedChinese: "信息",
+            .traditionalChinese: "資訊",
+            .japanese: "情報"
+        ],
+        "log_level_warn": [
+            .english: "Warning",
+            .simplifiedChinese: "警告",
+            .traditionalChinese: "警告",
+            .japanese: "警告"
+        ],
+        "log_level_error": [
+            .english: "Error",
+            .simplifiedChinese: "错误",
+            .traditionalChinese: "錯誤",
+            .japanese: "エラー"
+        ],
+        "log_level_off": [
+            .english: "Off",
+            .simplifiedChinese: "关闭",
+            .traditionalChinese: "關閉",
+            .japanese: "オフ"
         ],
         "launch_at_login": [
             .english: "Start at login",
@@ -497,6 +527,13 @@ enum L10n {
             .simplifiedChinese: "已是最新版本",
             .traditionalChinese: "已是最新版本",
             .japanese: "最新バージョンです"
+        ],
+        /// Full status line including version: "You’re up to date (0.0.13)"
+        "up_to_date_format": [
+            .english: "You’re up to date (%@)",
+            .simplifiedChinese: "已是最新版本（%@）",
+            .traditionalChinese: "已是最新版本（%@）",
+            .japanese: "最新バージョンです（%@）"
         ],
         "select_then_apply": [
             .english: "Select a proxy, then press Apply. The window stays open.",
@@ -1674,7 +1711,7 @@ final class AppSettings: ObservableObject {
             } else {
                 latestVersion = nil
                 isUpdateAvailable = false
-                updateMessage = L10n.t("up_to_date") + " (\(current.description))"
+                updateMessage = L10n.f("up_to_date_format", current.description)
                 updateURL = nil
                 downloadAssetURL = nil
                 checksumAssetURL = nil

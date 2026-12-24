@@ -36,14 +36,14 @@ enum LogLevel: String, CaseIterable, Comparable {
         }()
     }
 
-    /// User-facing label (English; localization can map these keys later).
+    /// User-facing label (localized via L10n).
     var displayName: String {
         switch self {
-        case .debug: return "Debug"
-        case .info:  return "Info"
-        case .warn:  return "Warning"
-        case .error: return "Error"
-        case .off:   return "Off"
+        case .debug: return L10n.t("log_level_debug")
+        case .info:  return L10n.t("log_level_info")
+        case .warn:  return L10n.t("log_level_warn")
+        case .error: return L10n.t("log_level_error")
+        case .off:   return L10n.t("log_level_off")
         }
     }
 }
