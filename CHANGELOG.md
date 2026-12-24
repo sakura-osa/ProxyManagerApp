@@ -1,83 +1,22 @@
 # Changelog
 ## [v0.0.13] - Unreleased
-### Fixed
-- External proxy UX (Windows and macOS):
-  - **Save as profile** on both platforms (Windows previously lacked it).
-  - Menu shows two lines under EXTERNAL: title (`EXTERNAL · AUTO|MANUAL`) and a
-    short DNS hint (`Check DNS (not managed)`); full DNS warning + endpoint in
-    the tooltip / help.
-  - Tray / menu-bar uses the warn icon while an external proxy is live.
 
-- DNS leak check is allowed while an **external** system proxy is active
-  (manual / PAC / WPAD), on Windows and macOS. The test uses the system proxy
-  path, which is the configuration under test.
-
-- DNS leak Test URL control is a fixed catalog drop-down on Windows and macOS
-  (no free-form / custom URL entry).
-- External system proxy selection (Windows and macOS):
-
-  - When the live system proxy (PAC / WPAD / manual) is not a saved profile in
-    Settings → Proxies, the menu selects only the EXTERNAL row — not a saved
-    profile from a previous session.
-  - macOS no longer marks a matching profile on another network service as active
-    while an external proxy is present.
-  - DNS warning notification for external proxies is retained on both platforms.
+### Added
+- Windows Settings now includes update-checking and DNS leak testing, bringing these features closer to the macOS experience.
+- External system proxies are more clearly identified on both platforms, with improved status indicators and an option to save them as profiles.
 
 ### Changed
-- macOS menu: remove **Toggle last profile** (and the related “enable last”
-  shortcut when the proxy is off). Proxy apply failures already roll back to the
-  previous proxy + DNS automatically and notify the user; no interactive
-  recovery step is required. Windows apply failures use the same pattern
-  (registry restore + notification, no modal prompt).
+- DNS leak checks can run through an active external proxy, and the test-site selector now uses a fixed list of supported services.
+- DNS configuration is applied only when a proxy profile is explicitly activated. Eligible physical network interfaces are handled while virtual, VPN, and tunnel interfaces are excluded.
+- Saving Settings now persists changed preferences without implicitly enabling, disabling, or reapplying the system proxy.
+- Proxy and DNS failure handling is more consistent, including automatic rollback and clearer notifications.
 
-- Detect external PAC/automatic and manual proxies on Windows and macOS.
-   - Do not classify a proxy as external when it matches a saved profile.
-   - Windows also detects WPAD/automatic proxy discovery.
-   - Tray/menu indicator uses concise labels such as EXTERNAL · AUTO,
-     EXTERNAL · MANUAL, and EXTERNAL · AUTO + MANUAL. Endpoint details are
-     shown as secondary text or a tooltip.
+### Fixed
+- Corrected external-proxy selection so an unrelated saved profile is not shown as active.
+- Improved DNS state verification and restoration during proxy changes.
+- Fixed Windows proxy rollback handling and related settings behavior.
 
-- Apply the profile DNS from Settings → Proxies on eligible active physical
-   network interfaces when a proxy is explicitly applied (Windows and macOS).
-   - Use the profile's configured DNS IP; on Windows, if unset, fall back to the
-     manual proxy host when that host is an IP address.
-   - Do not hardcode 127.0.0.1 (that broke verification on macOS and set the wrong
-     DNS on Windows).
-   - When no usable DNS IP is configured, leave system DNS unchanged.
-   - DNS changes exclude loopback, tunnel, PPP, VPN, and recognized virtual adapters;
-     existing proxy application still covers the active network services.
-   - Preserve original DNS configuration before changing it so the existing
-     disable/restore workflow can restore the prior settings.
-   - macOS verification now matches the DNS that was actually applied, fixing
-     "Proxy change verification failed; rolling back" when switching proxies.
 
-- Windows Settings save behavior
-   - Persist only changed settings/profile/bypass values.
-   - Saving Settings no longer enables, disables, or reapplies the system proxy.
-   - Proxy state changes remain explicit actions from the Proxies UI or menu.
-
-- Windows registry snapshot now reads ProxyOverride correctly when rolling
-   back a failed proxy change.
-- External proxy DNS warning:
-   - macOS and Windows notify once when an unmatched external PAC/WPAD or manual proxy is detected.
-   - The notification tells the user to manually set DNS to the correct server IP to avoid DNS leaks or network issues.
-   - External-proxy detection itself does not change DNS.
-   - Existing DNS handling for explicit ProxyManagerApp proxy apply/disable actions is retained.
-- Windows Settings > Updates:
-   - Displays the installed application version.
-   - Adds a manual Check for Updates action, using the repository/token currently entered in Settings.
-   - Starts the existing updater when the user confirms an available update.
-- Windows Settings > DNS Leak:
-   - Aligns the tab layout with macOS Settings → DNS Leak:
-     test URL, blacklist, Run / Cancel / Open in Browser, result banner, and
-     an embedded WebView2 page for the interactive check.
-   - Running the check loads the selected test URL in-tab and scrapes the page
-     against the blacklist (same approach as the tray DNS leak dialog).
-   - Open in Browser still opens the selected test site externally.
-- Merged the earlier Windows Settings-save correction:
-   - Saving Settings persists changed options only.
-   - It does not apply, reapply, enable, or disable the system proxy.
-   - Proxy changes remain explicit actions in the Proxies UI.
 
 ## [v0.0.12] - 2026-12-23
 
