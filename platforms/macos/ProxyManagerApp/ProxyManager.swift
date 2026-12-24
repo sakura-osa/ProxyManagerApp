@@ -16,10 +16,52 @@ struct ProxyProfile: Codable, Identifiable, Equatable {
     var dnsServer: String
     /// When true, DNS is set to the proxy host (field is filled in the editor). Uncheck to leave system DNS unchanged.
     var useProxyHostAsDNS: Bool = true
+    /// When false, profile is hidden from the tray/menu (still editable in Settings).
+    var enabled: Bool = true
     /// Deprecated: ignored. Kept so older profiles.json files still decode.
     var icon: String? = nil
     static func make() -> ProxyProfile {
-        ProxyProfile(id: UUID().uuidString, name: "", kind: .manual, endpoint: "", dnsServer: "", useProxyHostAsDNS: true, icon: nil)
+        ProxyProfile(id: UUID().uuidString, name: "", kind: .manual, endpoint: "", dnsServer: "", useProxyHostAsDNS: true, enabled: true, icon: nil)
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id, name, kind, endpoint, dnsServer, useProxyHostAsDNS, enabled, icon
+    }
+
+    init(id: String, name: String, kind: Kind, endpoint: String, dnsServer: String,
+         useProxyHostAsDNS: Bool = true, enabled: Bool = true, icon: String? = nil) {
+        self.id = id
+        self.name = name
+        self.kind = kind
+        self.endpoint = endpoint
+        self.dnsServer = dnsServer
+        self.useProxyHostAsDNS = useProxyHostAsDNS
+        self.enabled = enabled
+        self.icon = icon
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        kind = try c.decode(Kind.self, forKey: .kind)
+        endpoint = try c.decode(String.self, forKey: .endpoint)
+        dnsServer = try c.decodeIfPresent(String.self, forKey: .dnsServer) ?? ""
+        useProxyHostAsDNS = try c.decodeIfPresent(Bool.self, forKey: .useProxyHostAsDNS) ?? true
+        enabled = try c.decodeIfPresent(Bool.self, forKey: .enabled) ?? true
+        icon = try c.decodeIfPresent(String.self, forKey: .icon)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+        try c.encode(name, forKey: .name)
+        try c.encode(kind, forKey: .kind)
+        try c.encode(endpoint, forKey: .endpoint)
+        try c.encode(dnsServer, forKey: .dnsServer)
+        try c.encode(useProxyHostAsDNS, forKey: .useProxyHostAsDNS)
+        try c.encode(enabled, forKey: .enabled)
+        try c.encodeIfPresent(icon, forKey: .icon)
     }
 
     /// DNS to apply: explicit server, optional proxy-host fallback, or nil = leave system DNS unchanged.
@@ -79,6 +121,42 @@ final class ProxyManager: ObservableObject {
     @Published var usesManualStateIcon = false
     @Published var profiles: [ProxyProfile] = [] {
         didSet { saveProfiles() }
+    }
+
+    /// Distinct DNS servers currently configured on active (non-virtual) interfaces.
+    var currentDnsSummary: String {
+        let services = NetworkSetup.activeServices(includeVirtual: false)
+        var servers: [String] = []
+        var seen = Set<String>()
+        for service in services {
+            for dns in NetworkSetup.dnsServers(for: service) where seen.insert(dns).inserted {
+                servers.append(dns)
+            }
+        }
+        if servers.isEmpty {
+            return L10n.t("dns_automatic")
+        }
+        return servers.joined(separator: ", ")
+    }
+
+    /// "DNS: …" line for tooltips / menu hints.
+    var currentDnsHintLine: String {
+        "\(L10n.t("dns_label")): \(currentDnsSummary)"
+    }
+
+    /// Endpoint + DNS for a profile (menu/tooltip).
+    func endpointDnsHint(for profile: ProxyProfile) -> String {
+        let endpoint = profile.endpoint.trimmingCharacters(in: .whitespacesAndNewlines)
+        let line1 = endpoint.isEmpty ? L10n.t("not_configured") : endpoint
+        // Prefer profile-configured DNS when present; otherwise live system DNS.
+        let profileDns = profile.resolvedDNSIP()
+        let dnsLine: String
+        if let profileDns, !profileDns.isEmpty {
+            dnsLine = "\(L10n.t("dns_label")): \(profileDns)"
+        } else {
+            dnsLine = currentDnsHintLine
+        }
+        return "\(line1)\n\(dnsLine)"
     }
 
     func localizedName(for profile: ProxyProfile) -> String {

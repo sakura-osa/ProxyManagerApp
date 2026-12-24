@@ -165,6 +165,20 @@ struct ProxiesTab: View {
                     Image(systemName: manager.activePreset == profile.id ? "checkmark.circle.fill" : "circle")
                         .foregroundStyle(manager.activePreset == profile.id ? .blue : .secondary)
                 }.width(28)
+                TableColumn(L10n.t("column_enabled")) { (profile: ProxyProfile) in
+                    Toggle("", isOn: Binding(
+                        get: {
+                            manager.profiles.first(where: { $0.id == profile.id })?.enabled ?? true
+                        },
+                        set: { newValue in
+                            guard var updated = manager.profiles.first(where: { $0.id == profile.id }) else { return }
+                            updated.enabled = newValue
+                            manager.updateProfile(updated)
+                        }
+                    ))
+                    .labelsHidden()
+                    .toggleStyle(.checkbox)
+                }.width(70)
                 TableColumn(L10n.t("column_name")) { (profile: ProxyProfile) in Text(manager.localizedName(for: profile)) }
                     .width(min: 90, ideal: 120)
                 TableColumn(L10n.t("column_type")) { (profile: ProxyProfile) in
@@ -234,7 +248,7 @@ struct ProxiesTab: View {
             }
             HStack {
                 Spacer()
-                Button(manager.activePreset == "none" ? L10n.t("enable_proxy") : L10n.t("disable_proxy")) {
+                Button(manager.activePreset == "none" ? L10n.t("enable_proxy") : L10n.t("turn_off_system_proxy")) {
                     if manager.activePreset == "none" {
                         if let profile = selectedProfile ?? manager.lastAppliedProfile {
                             manager.applyProfile(id: profile.id)

@@ -227,7 +227,7 @@
   </data>
 
   <data name="Menu_ProxyOff" xml:space="preserve">
-    <value>停用代理</value>
+    <value>關閉系統代理</value>
   </data>
 
   <data name="Menu_Section_Manual" xml:space="preserve">
@@ -917,7 +917,7 @@
     <value>套用</value>
   </data>
   <data name="Button_DisableProxy" xml:space="preserve">
-    <value>停用代理</value>
+    <value>關閉系統代理</value>
   </data>
   <data name="LogLevel_Trace" xml:space="preserve">
     <value>追蹤</value>
@@ -963,5 +963,26 @@
   </data>
   <data name="Settings_Section_Application" xml:space="preserve">
     <value>應用程式</value>
+  </data>
+  <data name="Column_Enabled" xml:space="preserve">
+    <value>啟用</value>
+  </data>
+  <data name="Label_Dns" xml:space="preserve">
+    <value>DNS</value>
+  </data>
+  <data name="Dns_Automatic" xml:space="preserve">
+    <value>自動</value>
+  </data>
+  <data name="Shortcut_ToggleProxy" xml:space="preserve">
+    <value>Ctrl+Shift+P</value>
+  </data>
+  <data name="Shortcut_DnsLeak" xml:space="preserve">
+    <value>Ctrl+Shift+L</value>
+  </data>
+  <data name="Shortcut_ProxyDetails" xml:space="preserve">
+    <value>Ctrl+Shift+I</value>
+  </data>
+  <data name="Shortcut_CheckUpdates" xml:space="preserve">
+    <value>Ctrl+Shift+U</value>
   </data>
 </root>

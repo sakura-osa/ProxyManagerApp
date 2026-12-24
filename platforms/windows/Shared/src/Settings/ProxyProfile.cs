@@ -22,6 +22,9 @@ public sealed class ProxyProfile
 
     public string Name { get; set; } = "";
 
+    /// <summary>When false, profile is hidden from the tray menu (still editable in Settings).</summary>
+    public bool Enabled { get; set; } = true;
+
     /// <summary>
     /// Derived for apply/compat: <c>pac</c> when PacUrl is non-empty, else <c>manual</c>.
     /// Prefer setting PacUrl / ManualProxy; Normalize keeps this in sync.

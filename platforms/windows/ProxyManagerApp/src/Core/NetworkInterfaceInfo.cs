@@ -196,4 +196,30 @@ public static class NetworkInfoProvider
 
         return result;
     }
+
+    /// <summary>Distinct IPv4 DNS servers across active interfaces, or empty if none / automatic.</summary>
+    public static string CurrentDnsSummary()
+    {
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var list = new List<string>();
+        foreach (var ni in GetAll())
+        {
+            foreach (var dns in ni.DnsServers)
+            {
+                string s = dns.ToString();
+                if (seen.Add(s))
+                    list.Add(s);
+            }
+        }
+        return list.Count == 0 ? "" : string.Join(", ", list);
+    }
+
+    public static string CurrentDnsHintLine()
+    {
+        string summary = CurrentDnsSummary();
+        if (string.IsNullOrEmpty(summary))
+            summary = Localization.Get("Dns_Automatic");
+        return Localization.Get("Label_Dns") + ": " + summary;
+    }
+
 }

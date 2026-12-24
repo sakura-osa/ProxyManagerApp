@@ -90,14 +90,30 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
 
     public void ApplyLanguage()
     {
-        if (offItem != null) offItem.Text = Strings.Menu_ProxyOff;
+        if (offItem != null)
+        {
+            offItem.Text = Strings.Menu_ProxyOff;
+            offItem.ShortcutKeyDisplayString = Localization.Get("Shortcut_ToggleProxy");
+        }
         if (aboutItem != null) aboutItem.Text = Strings.Menu_About;
-        if (showDetailsItem != null) showDetailsItem.Text = Strings.Menu_ProxyDetails;
-        if (dnsLeakItem != null) dnsLeakItem.Text = Localization.Get("DnsLeak_Menu");
+        if (showDetailsItem != null)
+        {
+            showDetailsItem.Text = Strings.Menu_ProxyDetails;
+            showDetailsItem.ShortcutKeyDisplayString = Localization.Get("Shortcut_ProxyDetails");
+        }
+        if (dnsLeakItem != null)
+        {
+            dnsLeakItem.Text = Localization.Get("DnsLeak_Menu");
+            dnsLeakItem.ShortcutKeyDisplayString = Localization.Get("Shortcut_DnsLeak");
+        }
         if (alwaysOnTopItem != null) alwaysOnTopItem.Text = Strings.Menu_AlwaysOnTop;
         if (floatingItem != null) floatingItem.Text = Strings.Menu_ShowFloatingWindow;
         if (autoCheckItem != null) autoCheckItem.Text = Strings.Menu_AutoCheckUpdates;
-        if (checkUpdatesItem != null) checkUpdatesItem.Text = Strings.Menu_CheckForUpdates;
+        if (checkUpdatesItem != null)
+        {
+            checkUpdatesItem.Text = Strings.Menu_CheckForUpdates;
+            checkUpdatesItem.ShortcutKeyDisplayString = Localization.Get("Shortcut_CheckUpdates");
+        }
         if (exitItem != null) exitItem.Text = Strings.Menu_Exit;
         if (settingsItem != null) settingsItem.Text = Strings.Menu_Settings;
         if (systemProxyItem != null) UpdateDetectedSystemProxyMenuItem();
@@ -109,15 +125,23 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
         menu.ShowCheckMargin = true;
         menu.Margin = MENU_ITEM_PADDING;
 
-        offItem = CreateMenuItem(Strings.Menu_ProxyOff, () => DisablePacRequested?.Invoke());
+        offItem = CreateMenuItem(Strings.Menu_ProxyOff, () => ToggleEnablePacRequested?.Invoke());
+        offItem.ShortcutKeys = Keys.Control | Keys.Shift | Keys.P;
+        offItem.ShortcutKeyDisplayString = Localization.Get("Shortcut_ToggleProxy");
         aboutItem = CreateMenuItem(Strings.Menu_About, () => ShowAboutRequested?.Invoke());
         showDetailsItem = CreateMenuItem(Strings.Menu_ProxyDetails, () => ShowDetailsRequested?.Invoke());
+        showDetailsItem.ShortcutKeys = Keys.Control | Keys.Shift | Keys.I;
+        showDetailsItem.ShortcutKeyDisplayString = Localization.Get("Shortcut_ProxyDetails");
         dnsLeakItem = CreateMenuItem(Localization.Get("DnsLeak_Menu"), () => DnsLeakCheckRequested?.Invoke());
+        dnsLeakItem.ShortcutKeys = Keys.Control | Keys.Shift | Keys.L;
+        dnsLeakItem.ShortcutKeyDisplayString = Localization.Get("Shortcut_DnsLeak");
         alwaysOnTopItem = CreateMenuItem(Strings.Menu_AlwaysOnTop, () => ToggleAlwaysOnTopRequested?.Invoke());
         floatingItem = CreateMenuItem(Strings.Menu_ShowFloatingWindow, () => ToggleFloatingRequested?.Invoke());
         autoCheckItem = CreateMenuItem(Strings.Menu_AutoCheckUpdates, () => ToggleAutoCheckRequested?.Invoke());
         settingsItem = CreateMenuItem(Strings.Menu_Settings, () => SettingsRequested?.Invoke());
         checkUpdatesItem = CreateMenuItem(Strings.Menu_CheckForUpdates, () => CheckUpdateRequested?.Invoke());
+        checkUpdatesItem.ShortcutKeys = Keys.Control | Keys.Shift | Keys.U;
+        checkUpdatesItem.ShortcutKeyDisplayString = Localization.Get("Shortcut_CheckUpdates");
         exitItem = CreateMenuItem(Strings.Menu_Exit, () => ExitRequested?.Invoke());
         profilesOffSeparator = new ToolStripSeparator { Visible = false };
         profilesEndSeparator = new ToolStripSeparator();
@@ -241,13 +265,14 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
                     endpoint = profile?.EndpointFor(ProxyMode.Manual);
             }
             string text = $"{name}: {StateText(status.State)}" + (endpoint != null ? $"\n{endpoint}" : "");
-            // DNS is not managed for external proxies — surface that in the tray tooltip.
             if (externalActive)
             {
                 text += "\n" + Localization.Get("ExternalProxy_DnsHint");
-                if (!string.IsNullOrWhiteSpace(status.ExternalProxyDetails))
+                if (!string.IsNullOrWhiteSpace(status.ExternalProxyDetails)
+                    && status.ExternalProxyDetails != endpoint)
                     text += "\n" + status.ExternalProxyDetails;
             }
+            text += "\n" + NetworkInterfaceInfo.CurrentDnsHintLine();
             trayIcon.Text = TrayText(text);
             // Warn icon while external is live (same Mixed/warn artwork as reachability issues).
             var iconState = externalActive ? PacState.Mixed : status.State;
@@ -371,8 +396,8 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
 
         // PAC entries first, then manual ones, like the macOS menu. A profile that has both a PAC URL and a
         // manual proxy is listed in both sections. Captions only when both kinds exist.
-        var pacProfiles = profiles.Where(kv => kv.Value.HasPac).ToList();
-        var manualProfiles = profiles.Where(kv => kv.Value.HasManual).ToList();
+        var pacProfiles = profiles.Where(kv => kv.Value.Enabled && kv.Value.HasPac).ToList();
+        var manualProfiles = profiles.Where(kv => kv.Value.Enabled && kv.Value.HasManual).ToList();
         bool showCaptions = pacProfiles.Count > 0 && manualProfiles.Count > 0;
 
         int insertAt = menu.Items.IndexOf(profilesOffSeparator);
@@ -415,7 +440,13 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
                 var item = CreateMenuItem(itemCaption);
                 item.Tag = new ProfileTag(profileId, mode);
                 item.Enabled = invalid == null;
-                item.ToolTipText = invalid ?? kv.Value.EndpointFor(mode);
+                string endpointTip = kv.Value.EndpointFor(mode);
+                string dnsTip = !string.IsNullOrWhiteSpace(kv.Value.Dns)
+                    ? Localization.Get("Label_Dns") + ": " + kv.Value.Dns.Trim()
+                    : NetworkInterfaceInfo.CurrentDnsHintLine();
+                item.ToolTipText = invalid ?? (string.IsNullOrWhiteSpace(endpointTip)
+                    ? dnsTip
+                    : endpointTip + Environment.NewLine + dnsTip);
                 item.Click += (_, _) => DefaultProfileSelected?.Invoke(profileId, mode);
 
                 menu.Items.Insert(insertAt++, item);

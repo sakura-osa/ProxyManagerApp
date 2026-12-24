@@ -90,10 +90,20 @@ struct FloatingStatusView: View {
         .padding(.trailing, FloatingMetrics.padRight)
         .frame(width: FloatingMetrics.width(for: title), height: FloatingMetrics.height, alignment: .leading)
         .background(Capsule().fill(manager.floatingColor))
-        .help("\(title): \(manager.floatingStateText)")
+        .help({
+            var lines = ["\(title): \(manager.floatingStateText)"]
+            if let profile = manager.profiles.first(where: { $0.id == manager.activePreset }) {
+                let ep = profile.endpoint.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !ep.isEmpty { lines.append(ep) }
+            } else if let external = manager.externalProxy {
+                lines.append(external.detail ?? external.primary)
+            }
+            lines.append(manager.currentDnsHintLine)
+            return lines.joined(separator: "\n")
+        }())
         .contextMenu {
-            let pacProfiles = manager.profiles.filter { $0.kind == .pac }
-            let manualProfiles = manager.profiles.filter { $0.kind == .manual }
+            let pacProfiles = manager.profiles.filter { $0.kind == .pac && $0.enabled }
+            let manualProfiles = manager.profiles.filter { $0.kind == .manual && $0.enabled }
 
             if !pacProfiles.isEmpty && !manualProfiles.isEmpty {
                 Section {

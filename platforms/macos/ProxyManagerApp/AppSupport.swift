@@ -391,10 +391,58 @@ enum L10n {
             .japanese: "プロキシを有効にする"
         ],
         "disable_proxy": [
-            .english: "Disable Proxy",
-            .simplifiedChinese: "停用代理",
-            .traditionalChinese: "停用代理",
-            .japanese: "プロキシを無効にする"
+            .english: "Turn Off System Proxy",
+            .simplifiedChinese: "关闭系统代理",
+            .traditionalChinese: "關閉系統代理",
+            .japanese: "システムプロキシをオフ"
+        ],
+        "turn_off_system_proxy": [
+            .english: "Turn Off System Proxy",
+            .simplifiedChinese: "关闭系统代理",
+            .traditionalChinese: "關閉系統代理",
+            .japanese: "システムプロキシをオフ"
+        ],
+        "dns_label": [
+            .english: "DNS",
+            .simplifiedChinese: "DNS",
+            .traditionalChinese: "DNS",
+            .japanese: "DNS"
+        ],
+        "dns_automatic": [
+            .english: "Automatic",
+            .simplifiedChinese: "自动",
+            .traditionalChinese: "自動",
+            .japanese: "自動"
+        ],
+        "shortcut_toggle_proxy": [
+            .english: "⇧⌘P",
+            .simplifiedChinese: "⇧⌘P",
+            .traditionalChinese: "⇧⌘P",
+            .japanese: "⇧⌘P"
+        ],
+        "shortcut_dns_leak": [
+            .english: "⇧⌘L",
+            .simplifiedChinese: "⇧⌘L",
+            .traditionalChinese: "⇧⌘L",
+            .japanese: "⇧⌘L"
+        ],
+        "shortcut_proxy_details": [
+            .english: "⇧⌘I",
+            .simplifiedChinese: "⇧⌘I",
+            .traditionalChinese: "⇧⌘I",
+            .japanese: "⇧⌘I"
+        ],
+        "shortcut_check_updates": [
+            .english: "⇧⌘U",
+            .simplifiedChinese: "⇧⌘U",
+            .traditionalChinese: "⇧⌘U",
+            .japanese: "⇧⌘U"
+        ],
+        "column_enabled": [
+            .english: "Enabled",
+            .simplifiedChinese: "启用",
+            .traditionalChinese: "啟用",
+            .japanese: "有効"
         ],
         "delete_profile_confirmation": [
             .english: "Delete the selected proxy profile?",

@@ -25,15 +25,24 @@ internal sealed class ProfilesEditor : UserControl
         BorderStyle = BorderStyle.FixedSingle,
         ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize,
         Dock = DockStyle.Fill,
-        EditMode = DataGridViewEditMode.EditProgrammatically,
+        EditMode = DataGridViewEditMode.EditOnEnter,
         MultiSelect = false,
-        ReadOnly = true,
+        ReadOnly = false,
         RowHeadersVisible = false,
         SelectionMode = DataGridViewSelectionMode.FullRowSelect,
     };
-    private readonly DataGridViewTextBoxColumn nameColumn = new() { Name = "Name", FillWeight = 22, MinimumWidth = 80 };
-    private readonly DataGridViewTextBoxColumn pacColumn = new() { Name = "PacUrl", FillWeight = 40, MinimumWidth = 120 };
-    private readonly DataGridViewTextBoxColumn manualColumn = new() { Name = "ManualProxy", FillWeight = 38, MinimumWidth = 100 };
+    private readonly DataGridViewCheckBoxColumn enabledColumn = new()
+    {
+        Name = "Enabled",
+        FillWeight = 10,
+        MinimumWidth = 64,
+        TrueValue = true,
+        FalseValue = false,
+        ThreeState = false,
+    };
+    private readonly DataGridViewTextBoxColumn nameColumn = new() { Name = "Name", FillWeight = 20, MinimumWidth = 80, ReadOnly = true };
+    private readonly DataGridViewTextBoxColumn pacColumn = new() { Name = "PacUrl", FillWeight = 36, MinimumWidth = 120, ReadOnly = true };
+    private readonly DataGridViewTextBoxColumn manualColumn = new() { Name = "ManualProxy", FillWeight = 34, MinimumWidth = 100, ReadOnly = true };
 
     private readonly Button btnApply = new() { AutoSize = true };
     private readonly Button btnDisable = new() { AutoSize = true };
@@ -58,7 +67,7 @@ internal sealed class ProfilesEditor : UserControl
         foreach (var kv in ProxyProfileManager.Profiles)
             items.Add(FromProfile(kv.Key, kv.Value));
 
-        table.Columns.AddRange(nameColumn, pacColumn, manualColumn);
+        table.Columns.AddRange(enabledColumn, nameColumn, pacColumn, manualColumn);
 
         var root = new TableLayoutPanel
         {
@@ -101,7 +110,24 @@ internal sealed class ProfilesEditor : UserControl
         table.SelectionChanged += (_, _) => UpdateActionState();
         table.CellDoubleClick += (_, e) =>
         {
-            if (e.RowIndex >= 0) EditProfile();
+            // Ignore double-click on the Enabled checkbox column.
+            if (e.RowIndex >= 0 && e.ColumnIndex != enabledColumn.Index)
+                EditProfile();
+        };
+        table.CurrentCellDirtyStateChanged += (_, _) =>
+        {
+            if (table.IsCurrentCellDirty && table.CurrentCell is DataGridViewCheckBoxCell)
+                table.CommitEdit(DataGridViewDataErrorContexts.Commit);
+        };
+        table.CellValueChanged += (_, e) =>
+        {
+            if (e.RowIndex < 0 || e.ColumnIndex != enabledColumn.Index)
+                return;
+            if (table.Rows[e.RowIndex].Tag is not Item item)
+                return;
+            item.Profile.Enabled = table.Rows[e.RowIndex].Cells[enabledColumn.Index].Value is true;
+            IsDirty = true;
+            ProfilesChanged?.Invoke();
         };
         btnApply.Click += (_, _) => ApplySelected();
         btnDisable.Click += (_, _) => DisableProxy();
@@ -127,6 +153,7 @@ internal sealed class ProfilesEditor : UserControl
         btnMoveUp.Text = Localization.Get("Proxy_MoveUp");
         btnMoveDown.Text = Localization.Get("Proxy_MoveDown");
         btnDelete.Text = Strings.Profile_Delete;
+        enabledColumn.HeaderText = Localization.Get("Column_Enabled");
         nameColumn.HeaderText = Strings.Profile_Field_Name;
         pacColumn.HeaderText = Localization.Get("Profile_Field_PacUrlFull");
         manualColumn.HeaderText = Localization.Get("Profile_Field_ManualProxy");
@@ -144,6 +171,7 @@ internal sealed class ProfilesEditor : UserControl
         return new ProxyProfile
         {
             Name = profile.Name,
+            Enabled = profile.Enabled,
             Kind = profile.Kind,
             PacUrl = profile.PacUrl,
             ManualProxy = profile.ManualProxy,
@@ -159,7 +187,7 @@ internal sealed class ProfilesEditor : UserControl
         for (int i = 0; i < items.Count; i++)
         {
             var item = items[i];
-            int rowIndex = table.Rows.Add(item.Profile.Name, item.Profile.PacUrl, item.Profile.ManualProxy);
+            int rowIndex = table.Rows.Add(item.Profile.Enabled, item.Profile.Name, item.Profile.PacUrl, item.Profile.ManualProxy);
             table.Rows[rowIndex].Tag = item;
             if (selectId != null && item.Id.Equals(selectId, StringComparison.OrdinalIgnoreCase))
                 selectedIndex = rowIndex;

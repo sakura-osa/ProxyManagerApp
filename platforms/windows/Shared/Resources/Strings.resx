@@ -131,7 +131,7 @@
     <value>Proxy Details</value>
   </data>
   <data name="Menu_ProxyOff" xml:space="preserve">
-    <value>Disable Proxy</value>
+    <value>Turn Off System Proxy</value>
   </data>
   <data name="Tab_Profiles" xml:space="preserve">
     <value>Proxies</value>
@@ -751,7 +751,7 @@
     <value>Apply</value>
   </data>
   <data name="Button_DisableProxy" xml:space="preserve">
-    <value>Disable proxy</value>
+    <value>Turn Off System Proxy</value>
   </data>
   <data name="LogLevel_Trace" xml:space="preserve">
     <value>Trace</value>
@@ -797,5 +797,26 @@
   </data>
   <data name="Settings_Section_Application" xml:space="preserve">
     <value>Application</value>
+  </data>
+  <data name="Column_Enabled" xml:space="preserve">
+    <value>Enabled</value>
+  </data>
+  <data name="Label_Dns" xml:space="preserve">
+    <value>DNS</value>
+  </data>
+  <data name="Dns_Automatic" xml:space="preserve">
+    <value>Automatic</value>
+  </data>
+  <data name="Shortcut_ToggleProxy" xml:space="preserve">
+    <value>Ctrl+Shift+P</value>
+  </data>
+  <data name="Shortcut_DnsLeak" xml:space="preserve">
+    <value>Ctrl+Shift+L</value>
+  </data>
+  <data name="Shortcut_ProxyDetails" xml:space="preserve">
+    <value>Ctrl+Shift+I</value>
+  </data>
+  <data name="Shortcut_CheckUpdates" xml:space="preserve">
+    <value>Ctrl+Shift+U</value>
   </data>
 </root>

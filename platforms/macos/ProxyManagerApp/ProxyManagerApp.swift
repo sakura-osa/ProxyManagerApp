@@ -100,10 +100,15 @@ struct ProxyManagerApp: App {
     }
 
     private var trayTooltip: String {
-        if manager.activePreset == "none" {
-            return "\(AppBrand.name) — \(L10n.t("no_proxy"))"
+        var lines: [String] = ["\(AppBrand.name) — \(manager.activeSummary)"]
+        if let external = manager.externalProxy {
+            lines.append(external.detail ?? external.primary)
+        } else if let profile = manager.profiles.first(where: { $0.id == manager.activePreset }) {
+            let ep = profile.endpoint.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !ep.isEmpty { lines.append(ep) }
         }
-        return "\(AppBrand.name) — \(manager.activeSummary)"
+        lines.append(manager.currentDnsHintLine)
+        return lines.joined(separator: "\n")
     }
 }
 
@@ -116,8 +121,8 @@ struct MenuBarView: View {
     @ObservedObject private var settings = AppSettings.shared
 
     var body: some View {
-        let pacProfiles = manager.profiles.filter { $0.kind == .pac }
-        let manualProfiles = manager.profiles.filter { $0.kind == .manual }
+        let pacProfiles = manager.profiles.filter { $0.kind == .pac && $0.enabled }
+        let manualProfiles = manager.profiles.filter { $0.kind == .manual && $0.enabled }
 
         VStack(alignment: .leading, spacing: 0) {
             HStack {
@@ -199,12 +204,15 @@ struct MenuBarView: View {
             Divider().padding(.vertical, 4)
 
             Button {
-                manager.unsetAll()
+                manager.toggleProxy()
             } label: {
-                menuRow(title: L10n.t("disable_proxy"), systemImage: "xmark.circle",
-                        checked: manager.activePreset == "none", destructive: true)
+                menuRow(title: L10n.t("turn_off_system_proxy"), systemImage: "xmark.circle",
+                        checked: manager.activePreset == "none", destructive: true,
+                        shortcut: L10n.t("shortcut_toggle_proxy"))
             }
             .buttonStyle(.plain)
+            .keyboardShortcut("p", modifiers: [.command, .shift])
+            .help(manager.currentDnsHintLine)
 
             if manager.endpointReachable == false {
                 Text(manager.reachabilityDetail.isEmpty
@@ -220,9 +228,11 @@ struct MenuBarView: View {
             Button {
                 openMain(tab: "status")
             } label: {
-                menuRow(title: L10n.t("menu_proxy_details"), systemImage: "list.bullet.rectangle", checked: false)
+                menuRow(title: L10n.t("menu_proxy_details"), systemImage: "list.bullet.rectangle", checked: false,
+                        shortcut: L10n.t("shortcut_proxy_details"))
             }
             .buttonStyle(.plain)
+            .keyboardShortcut("i", modifiers: [.command, .shift])
 
             Button {
                 // Windows parity: API check + result card; optional open browser. Do not open Settings tab.
@@ -232,9 +242,11 @@ struct MenuBarView: View {
                     DnsLeakChecker.runFromTray(proxyActive: proxyActive)
                 }
             } label: {
-                menuRow(title: L10n.t("run_dns_test"), systemImage: "dot.radiowaves.left.and.right", checked: false)
+                menuRow(title: L10n.t("run_dns_test"), systemImage: "dot.radiowaves.left.and.right", checked: false,
+                        shortcut: L10n.t("shortcut_dns_leak"))
             }
             .buttonStyle(.plain)
+            .keyboardShortcut("l", modifiers: [.command, .shift])
 
             Divider().padding(.vertical, 4)
 
@@ -260,9 +272,11 @@ struct MenuBarView: View {
                     MenuActions.checkForUpdates()
                 }
             } label: {
-                menuRow(title: L10n.t("check_update"), systemImage: "arrow.triangle.2.circlepath", checked: false)
+                menuRow(title: L10n.t("check_update"), systemImage: "arrow.triangle.2.circlepath", checked: false,
+                        shortcut: L10n.t("shortcut_check_updates"))
             }
             .buttonStyle(.plain)
+            .keyboardShortcut("u", modifiers: [.command, .shift])
 
             Button {
                 settings.autoCheckUpdates.toggle()
@@ -342,9 +356,10 @@ struct MenuBarView: View {
             menuRow(title: manager.localizedName(for: profile), systemImage: nil, checked: manager.activePreset == profile.id)
         }
         .buttonStyle(.plain)
+        .help(manager.endpointDnsHint(for: profile))
     }
 
-    private func menuRow(title: String, systemImage: String?, checked: Bool, destructive: Bool = false) -> some View {
+    private func menuRow(title: String, systemImage: String?, checked: Bool, destructive: Bool = false, shortcut: String? = nil) -> some View {
         HStack {
             if let systemImage {
                 Image(systemName: systemImage)
@@ -353,6 +368,11 @@ struct MenuBarView: View {
             Text(title)
                 .foregroundStyle(destructive ? AnyShapeStyle(.red) : AnyShapeStyle(.primary))
             Spacer()
+            if let shortcut {
+                Text(shortcut)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
             if checked {
                 Image(systemName: "checkmark")
                     .font(.body.weight(.semibold))
