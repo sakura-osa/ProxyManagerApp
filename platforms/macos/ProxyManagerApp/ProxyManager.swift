@@ -123,32 +123,19 @@ final class ProxyManager: ObservableObject {
         didSet { saveProfiles() }
     }
 
-    /// Distinct DNS servers currently configured on active (non-virtual) interfaces.
-    var currentDnsSummary: String {
-        let services = NetworkSetup.activeServices(includeVirtual: false)
-        var servers: [String] = []
-        var seen = Set<String>()
-        for service in services {
-            for dns in NetworkSetup.dnsServers(for: service) where seen.insert(dns).inserted {
-                servers.append(dns)
-            }
-        }
-        if servers.isEmpty {
-            return L10n.t("dns_automatic")
-        }
-        return servers.joined(separator: ", ")
-    }
+    /// Cached from the last status snapshot — never probe networksetup on the UI path.
+    @Published private(set) var currentDnsSummary: String = ""
 
-    /// "DNS: …" line for tooltips / menu hints.
+    /// "DNS: …" line for tooltips / menu hints (uses cache only).
     var currentDnsHintLine: String {
-        "\(L10n.t("dns_label")): \(currentDnsSummary)"
+        let summary = currentDnsSummary.isEmpty ? L10n.t("dns_automatic") : currentDnsSummary
+        return "\(L10n.t("dns_label")): \(summary)"
     }
 
-    /// Endpoint + DNS for a profile (menu/tooltip).
+    /// Endpoint + DNS for a profile (menu/tooltip). Prefer profile DNS; else cached system DNS.
     func endpointDnsHint(for profile: ProxyProfile) -> String {
         let endpoint = profile.endpoint.trimmingCharacters(in: .whitespacesAndNewlines)
         let line1 = endpoint.isEmpty ? L10n.t("not_configured") : endpoint
-        // Prefer profile-configured DNS when present; otherwise live system DNS.
         let profileDns = profile.resolvedDNSIP()
         let dnsLine: String
         if let profileDns, !profileDns.isEmpty {
@@ -604,6 +591,16 @@ final class ProxyManager: ObservableObject {
     private func updateActive(from snapshot: [NetworkServiceStatus]) {
         detectedSystemManualProxy = nil
         externalProxy = nil
+        // Refresh DNS cache from the same snapshot used for proxy state (no extra networksetup).
+        var dnsSeen = Set<String>()
+        var dnsList: [String] = []
+        for service in snapshot {
+            for part in service.dns.split(separator: ",").map({ $0.trimmingCharacters(in: .whitespacesAndNewlines) })
+            where !part.isEmpty && dnsSeen.insert(part).inserted {
+                dnsList.append(part)
+            }
+        }
+        currentDnsSummary = dnsList.joined(separator: ", ")
         let autoServices = snapshot.filter { $0.autoEnabled && !$0.autoURL.isEmpty && $0.autoURL != "?" }
         let manualServices = snapshot.filter { $0.manual.contains(where: \.enabled) }
         let autoService = autoServices.first

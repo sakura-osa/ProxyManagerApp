@@ -202,38 +202,53 @@ final class FloatingStatusController {
         self.manager = manager
         let settings = AppSettings.shared
 
-        // @Published fires before the value changes; hopping to the next run-loop turn reads the new value.
+        // Use the published value directly (do not re-read settings in a deferred way —
+        // that could race and re-show the panel after the user hid it).
         settings.$showFloatingWindow
-            .receive(on: RunLoop.main)
-            .sink { [weak self] _ in self?.sync() }
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] show in self?.sync(show: show) }
             .store(in: &cancellables)
         settings.$floatingAlwaysOnTop
-            .receive(on: RunLoop.main)
-            .sink { [weak self] _ in self?.sync() }
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                // Level only; never force-show from this path.
+                self?.applyAlwaysOnTop()
+            }
             .store(in: &cancellables)
         // The pill's width depends on the name, which changes with the state and the language.
         manager.objectWillChange
-            .receive(on: RunLoop.main)
+            .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.resizeToFit() }
             .store(in: &cancellables)
         settings.objectWillChange
-            .receive(on: RunLoop.main)
+            .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.resizeToFit() }
             .store(in: &cancellables)
-        sync()   // apply the saved "show" setting at launch
+        sync(show: settings.showFloatingWindow)   // apply the saved "show" setting at launch
     }
 
-    private func sync() {
-        let settings = AppSettings.shared
-        guard settings.showFloatingWindow, let manager else {
+    private func sync(show: Bool) {
+        guard let manager else {
+            panel?.orderOut(nil)
+            return
+        }
+        if !show {
+            // Hide only — do not recreate or orderFront.
             panel?.orderOut(nil)
             return
         }
         let panel = self.panel ?? makePanel(manager: manager)
         self.panel = panel
-        panel.level = settings.floatingAlwaysOnTop ? .floating : .normal
+        applyAlwaysOnTop()
         resizeToFit()
-        panel.orderFrontRegardless()
+        if !panel.isVisible {
+            panel.orderFrontRegardless()
+        }
+    }
+
+    private func applyAlwaysOnTop() {
+        guard let panel, AppSettings.shared.showFloatingWindow else { return }
+        panel.level = AppSettings.shared.floatingAlwaysOnTop ? .floating : .normal
     }
 
     private func makePanel(manager: ProxyManager) -> NSPanel {
@@ -273,7 +288,10 @@ final class FloatingStatusController {
     }
 
     private func resizeToFit() {
-        guard let panel, let manager else { return }
+        // Never touch geometry while hidden — avoids side effects that can re-surface the panel.
+        guard AppSettings.shared.showFloatingWindow,
+              let panel, panel.isVisible,
+              let manager else { return }
         let size = NSSize(width: FloatingMetrics.width(for: manager.floatingTitle), height: FloatingMetrics.height)
         guard panel.frame.size != size else { return }
         var frame = panel.frame
