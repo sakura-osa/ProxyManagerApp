@@ -499,10 +499,10 @@ enum L10n {
             .japanese: "状態を更新"
         ],
         "window_section": [
-            .english: "Window",
-            .simplifiedChinese: "窗口",
-            .traditionalChinese: "視窗",
-            .japanese: "ウィンドウ"
+            .english: "Floating window",
+            .simplifiedChinese: "浮动窗口",
+            .traditionalChinese: "浮動視窗",
+            .japanese: "フローティングウィンドウ"
         ],
         "section_current_version": [
             .english: "Current version",

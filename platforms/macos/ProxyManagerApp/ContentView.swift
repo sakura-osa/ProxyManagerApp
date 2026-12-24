@@ -703,32 +703,21 @@ struct GeneralTab: View {
     var body: some View {
         Form {
             Section {
-                Picker(selection: $settings.language) {
+                Picker(L10n.t("language"), selection: $settings.language) {
                     ForEach(AppLanguage.allCases) { lang in
                         Text(lang.displayName).tag(lang)
                     }
-                } label: {
-                    EmptyView()
                 }
-                .labelsHidden()
-                .pickerStyle(.radioGroup)
-            } header: {
-                Text(L10n.t("language"))
-            }
+                .pickerStyle(.menu)
 
-            Section {
-                Picker(selection: $settings.defaultTab) {
+                Picker(L10n.t("default_tab"), selection: $settings.defaultTab) {
                     Text(L10n.t("tab_proxies")).tag("proxies")
                     Text(L10n.t("tab_bypass")).tag("bypass")
                     Text(L10n.t("tab_status")).tag("status")
                     Text(L10n.t("tab_dnsleak")).tag("dnsleak")
                     Text(L10n.t("tab_general")).tag("general")
-                } label: {
-                    EmptyView()
                 }
-                .labelsHidden()
-            } header: {
-                Text(L10n.t("default_tab"))
+                .pickerStyle(.menu)
             }
 
             Section {
@@ -864,11 +853,6 @@ struct GeneralTab: View {
                         .frame(width: 90)
                     }
                 }
-            } header: {
-                Text(L10n.t("section_automatic_updates"))
-            }
-
-            Section {
                 HStack {
                     TextField(L10n.t("github_repo"), text: $githubRepoDraft)
                         .textFieldStyle(.roundedBorder)
@@ -897,7 +881,7 @@ struct GeneralTab: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
             } header: {
-                Text(L10n.t("section_github"))
+                Text(L10n.t("section_automatic_updates"))
             }
 
             Section(L10n.t("support_section")) {
