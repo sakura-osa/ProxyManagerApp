@@ -21,6 +21,7 @@ public interface IAppViewAdapter : IDisposable
     event Action DisablePacRequested;
     event Action CheckUpdateRequested;
     event Action DnsLeakCheckRequested;
+    event Action SaveExternalAsProfileRequested;
     event Action SettingsRequested;
     event Action ExitRequested;
     event Action ShowAboutRequested;

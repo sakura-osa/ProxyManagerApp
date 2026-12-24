@@ -1,6 +1,17 @@
 # Changelog
 ## [v0.0.13] - Unreleased
 ### Fixed
+- External proxy UX (Windows and macOS):
+  - **Save as profile** on both platforms (Windows previously lacked it).
+  - Menu shows two lines under EXTERNAL: title (`EXTERNAL · AUTO|MANUAL`) and a
+    short DNS hint (`Check DNS (not managed)`); full DNS warning + endpoint in
+    the tooltip / help.
+  - Tray / menu-bar uses the warn icon while an external proxy is live.
+
+- DNS leak check is allowed while an **external** system proxy is active
+  (manual / PAC / WPAD), on Windows and macOS. The test uses the system proxy
+  path, which is the configuration under test.
+
 - DNS leak Test URL control is a fixed catalog drop-down on Windows and macOS
   (no free-form / custom URL entry).
 - External system proxy selection (Windows and macOS):

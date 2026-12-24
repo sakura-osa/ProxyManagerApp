@@ -949,6 +949,18 @@
   <data name="ExternalProxy_DnsWarning" xml:space="preserve">
     <value>偵測到外部代理。請手動將 DNS 設定為正確的伺服器 IP，以避免 DNS 洩漏或網路問題。</value>
   </data>
+  <data name="ExternalProxy_DnsHint" xml:space="preserve">
+    <value>請檢查 DNS（未託管）</value>
+  </data>
+  <data name="ExternalProxy_SaveAsProfile" xml:space="preserve">
+    <value>儲存為設定檔</value>
+  </data>
+  <data name="ExternalProxy_Saved" xml:space="preserve">
+    <value>已將外部代理儲存為設定檔「{0}」。</value>
+  </data>
+  <data name="ExternalProxy_SaveFailed" xml:space="preserve">
+    <value>無法將外部代理儲存為設定檔。</value>
+  </data>
   <data name="Settings_Section_Application" xml:space="preserve">
     <value>應用程式</value>
   </data>

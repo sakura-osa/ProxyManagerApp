@@ -25,6 +25,8 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
     private ToolStripSeparator profilesOffSeparator = null!;
     private ToolStripSeparator profilesEndSeparator = null!;
     private ToolStripMenuItem systemProxyItem = null!;
+    private ToolStripMenuItem systemProxyHintItem = null!;
+    private ToolStripMenuItem saveExternalItem = null!;
     private readonly List<ToolStripMenuItem> profileItems = new();
     private readonly List<ToolStripLabel> captionItems = new();
     private readonly List<ToolStripSeparator> profileGroupSeparators = new();
@@ -50,6 +52,7 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
     public event Action? DisablePacRequested;
     public event Action? CheckUpdateRequested;
     public event Action? DnsLeakCheckRequested;
+    public event Action? SaveExternalAsProfileRequested;
     public event Action? SettingsRequested;
     public event Action? ExitRequested;
 
@@ -121,6 +124,14 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
         systemProxyItem = CreateMenuItem("");
         systemProxyItem.Enabled = false;
         systemProxyItem.Visible = false;
+        systemProxyHintItem = CreateMenuItem(Localization.Get("ExternalProxy_DnsHint"));
+        systemProxyHintItem.Enabled = false;
+        systemProxyHintItem.Visible = false;
+        systemProxyHintItem.ForeColor = Color.DarkOrange;
+        saveExternalItem = CreateMenuItem(
+            Localization.Get("ExternalProxy_SaveAsProfile"),
+            () => SaveExternalAsProfileRequested?.Invoke());
+        saveExternalItem.Visible = false;
 
         // Keep the PAC/manual profiles visible like macOS, with Disable Proxy after the profile groups.
         menu.Items.Add(offItem);
@@ -230,9 +241,18 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
                     endpoint = profile?.EndpointFor(ProxyMode.Manual);
             }
             string text = $"{name}: {StateText(status.State)}" + (endpoint != null ? $"\n{endpoint}" : "");
+            // DNS is not managed for external proxies — surface that in the tray tooltip.
+            if (externalActive)
+            {
+                text += "\n" + Localization.Get("ExternalProxy_DnsHint");
+                if (!string.IsNullOrWhiteSpace(status.ExternalProxyDetails))
+                    text += "\n" + status.ExternalProxyDetails;
+            }
             trayIcon.Text = TrayText(text);
-            floatingForm.UpdateStatus(status.State, endpoint, status.UsesManualStateIcon);
-            trayIcon.Icon = IconStore.GetTrayIcon(status.State, status.UsesManualStateIcon);
+            // Warn icon while external is live (same Mixed/warn artwork as reachability issues).
+            var iconState = externalActive ? PacState.Mixed : status.State;
+            floatingForm.UpdateStatus(iconState, endpoint, status.UsesManualStateIcon || externalActive);
+            trayIcon.Icon = IconStore.GetTrayIcon(iconState, status.UsesManualStateIcon || externalActive);
         }
         catch (Exception ex)
         {
@@ -255,24 +275,60 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
         if (menu == null) return;
 
         menu.Items.Remove(systemProxyItem);
+        menu.Items.Remove(systemProxyHintItem);
+        menu.Items.Remove(saveExternalItem);
+
         bool detected = !string.IsNullOrWhiteSpace(externalProxyType)
             || !string.IsNullOrWhiteSpace(detectedSystemManualProxy);
         systemProxyItem.Visible = detected;
         systemProxyItem.Enabled = false;
         systemProxyItem.Checked = detected;
+        systemProxyHintItem.Visible = detected;
+        systemProxyHintItem.Enabled = false;
+        saveExternalItem.Visible = detected;
+        saveExternalItem.Enabled = detected && CanSaveExternalAsProfile();
+
         if (detected)
         {
             string type = externalProxyType ?? "MANUAL";
             string details = externalProxyDetails ?? detectedSystemManualProxy ?? "";
+            // Line 1: EXTERNAL · AUTO|MANUAL
             systemProxyItem.Text = $"EXTERNAL · {type}";
-            systemProxyItem.ToolTipText = details;
+            // Line 2: short DNS action (i18n); full warning + endpoint in tooltip
+            systemProxyHintItem.Text = "    " + Localization.Get("ExternalProxy_DnsHint");
+            systemProxyHintItem.ForeColor = Color.DarkOrange;
+            string tip = Localization.Get("ExternalProxy_DnsWarning");
+            if (!string.IsNullOrWhiteSpace(details))
+                tip = tip + Environment.NewLine + details;
+            systemProxyItem.ToolTipText = tip;
+            systemProxyHintItem.ToolTipText = tip;
+            saveExternalItem.Text = Localization.Get("ExternalProxy_SaveAsProfile");
+            saveExternalItem.ToolTipText = tip;
+
             int insertAt = menu.Items.IndexOf(profilesOffSeparator);
             if (insertAt >= 0)
+            {
                 menu.Items.Insert(insertAt, systemProxyItem);
+                menu.Items.Insert(insertAt + 1, systemProxyHintItem);
+                menu.Items.Insert(insertAt + 2, saveExternalItem);
+            }
         }
 
         profilesOffSeparator.Visible = profileItems.Count > 0 || detected;
         RefreshChecks();
+    }
+
+    /// <summary>True when external details include a PAC URL or manual host:port we can store.</summary>
+    private bool CanSaveExternalAsProfile()
+    {
+        string details = externalProxyDetails ?? detectedSystemManualProxy ?? "";
+        if (string.IsNullOrWhiteSpace(details))
+            return false;
+        // WPAD-only has no concrete endpoint to save.
+        if (details.Contains("WPAD", StringComparison.OrdinalIgnoreCase)
+            && !details.Contains("http", StringComparison.OrdinalIgnoreCase))
+            return false;
+        return true;
     }
 
     public void ShowPacChanged(string? oldUrl, string? newUrl)
@@ -291,6 +347,8 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
         var menu = trayIcon.ContextMenuStrip;
         if (menu == null) return;
         menu.Items.Remove(systemProxyItem);
+        menu.Items.Remove(systemProxyHintItem);
+        menu.Items.Remove(saveExternalItem);
 
         foreach (var old in profileItems)
         {

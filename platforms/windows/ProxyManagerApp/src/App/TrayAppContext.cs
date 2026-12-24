@@ -49,6 +49,7 @@ public partial class TrayAppContext : ApplicationContext
         view.ShowDetailsRequested += ShowDetails;
         view.CheckUpdateRequested += CheckUpdate;
         view.DnsLeakCheckRequested += RunDnsLeakCheck;
+        view.SaveExternalAsProfileRequested += SaveExternalAsProfile;
 
         view.RebuildProfiles(ProxyProfileManager.Profiles);
 
@@ -79,9 +80,28 @@ public partial class TrayAppContext : ApplicationContext
 
     private bool dnsLeakRunning;
 
+    /// <summary>
+    /// True when the system is using any proxy path the DNS leak test can exercise:
+    /// an app profile, an external PAC/manual proxy, or WPAD/auto-detect.
+    /// </summary>
+    private static bool IsSystemProxyActiveForDnsLeak()
+    {
+        if (AppSettings.EnablePac)
+            return true;
+        var snap = ProxyInfo.Read();
+        if (snap.State is PacState.Enabled or PacState.Manual or PacState.Mixed)
+            return true;
+        if (snap.AutoDetectRaw)
+            return true;
+        return RegistryUtils.IsProxyConfigured(out _, out _, out _)
+            || ProxyInfo.DetectExternalProxy(snap) != null;
+    }
+
     private async void RunDnsLeakCheck()
     {
-        if (!AppSettings.EnablePac && !RegistryUtils.IsProxyConfigured(out _, out _, out _))
+        // Allow DNS leak checks while an external system proxy (manual/PAC/WPAD) is live —
+        // the embedded WebView2 uses the system proxy, which is what we want to test.
+        if (!IsSystemProxyActiveForDnsLeak())
         {
             var open = MessageBox.Show(
                 Localization.Get("DnsLeak_NoProxyPrompt") + "\n\n" + Localization.Get("DnsLeak_OpenInteractive"),
@@ -105,6 +125,92 @@ public partial class TrayAppContext : ApplicationContext
         finally
         {
             dnsLeakRunning = false;
+        }
+    }
+
+    /// <summary>
+    /// Persist the live external system proxy as a normal profile (Windows parity with macOS).
+    /// </summary>
+    private void SaveExternalAsProfile()
+    {
+        try
+        {
+            var snap = ProxyInfo.Read();
+            var external = ProxyInfo.DetectExternalProxy(snap);
+            if (external == null)
+            {
+                view.ShowNotification(
+                    Localization.Get("ExternalProxy_DetectedTitle"),
+                    Localization.Get("ExternalProxy_SaveFailed"));
+                return;
+            }
+
+            bool hasPac = !string.IsNullOrWhiteSpace(snap.PacUrl)
+                && !snap.PacUrl.Contains("WPAD", StringComparison.OrdinalIgnoreCase);
+            bool hasManual = snap.ProxyEnableRaw && !string.IsNullOrWhiteSpace(snap.ProxyServer);
+            if (!hasPac && !hasManual)
+            {
+                // WPAD-only: no concrete URL/endpoint to store.
+                view.ShowNotification(
+                    Localization.Get("ExternalProxy_DetectedTitle"),
+                    Localization.Get("ExternalProxy_SaveFailed"));
+                return;
+            }
+
+            string baseName = hasPac && hasManual
+                ? "External Auto"
+                : hasPac
+                    ? "External PAC"
+                    : $"External {snap.ProxyServer!.Trim()}";
+            string name = baseName;
+            int n = 2;
+            while (ProxyProfileManager.Profiles.Values.Any(p =>
+                       p.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
+            {
+                name = $"{baseName} ({n})";
+                n++;
+            }
+
+            int idNum = 1;
+            string id;
+            do
+            {
+                id = $"external_{idNum}";
+                idNum++;
+            } while (ProxyProfileManager.Profiles.ContainsKey(id));
+
+            var profile = new ProxyProfile
+            {
+                Name = name,
+                PacUrl = hasPac ? snap.PacUrl!.Trim() : "",
+                ManualProxy = hasManual
+                    ? (snap.ProxyServer!.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                        .Select(e =>
+                        {
+                            int sep = e.IndexOf('=');
+                            return (sep >= 0 ? e[(sep + 1)..] : e).Trim();
+                        })
+                        .FirstOrDefault(e => e.Length > 0) ?? snap.ProxyServer!.Trim())
+                    : "",
+            };
+            // Kind is derived by Normalize from PacUrl/ManualProxy.
+            profile.Kind = hasPac ? ProxyProfile.KindPac : ProxyProfile.KindManual;
+
+            ConfigManager.Mutate(cfg => cfg.Profiles[id] = profile);
+            ConfigManager.Flush();
+            Info($"Saved external proxy as profile: {id} {name}");
+            view.ShowNotification(
+                Localization.Get("ExternalProxy_DetectedTitle"),
+                string.Format(Localization.Get("ExternalProxy_Saved"), name));
+            view.RebuildProfiles(ProxyProfileManager.Profiles);
+            RefreshStatusFromSystem();
+        }
+        catch (Exception ex)
+        {
+            Exception("SaveExternalAsProfile", ex);
+            view.ShowNotification(
+                Localization.Get("ExternalProxy_DetectedTitle"),
+                Localization.Get("ExternalProxy_SaveFailed"));
         }
     }
 

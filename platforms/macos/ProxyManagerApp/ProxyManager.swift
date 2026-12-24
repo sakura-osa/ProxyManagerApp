@@ -604,6 +604,10 @@ final class ProxyManager: ObservableObject {
         if endpointReachable == false, iconState == .enabled || iconState == .manual {
             iconState = .mixed
         }
+        // External proxy is outside app DNS management — use warn icon while it is live.
+        if externalProxy != nil, iconState == .enabled || iconState == .manual {
+            iconState = .mixed
+        }
 
         // External system proxy (not in Settings → Proxies) owns the selection.
         // Do not also mark a saved profile as active (multi-service machines can

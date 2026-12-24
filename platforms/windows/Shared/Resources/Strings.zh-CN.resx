@@ -855,6 +855,18 @@
   <data name="ExternalProxy_DnsWarning" xml:space="preserve">
     <value>检测到外部代理。请手动将 DNS 设置为正确的服务器 IP，以避免 DNS 泄漏或网络问题。</value>
   </data>
+  <data name="ExternalProxy_DnsHint" xml:space="preserve">
+    <value>请检查 DNS（未托管）</value>
+  </data>
+  <data name="ExternalProxy_SaveAsProfile" xml:space="preserve">
+    <value>保存为配置</value>
+  </data>
+  <data name="ExternalProxy_Saved" xml:space="preserve">
+    <value>已将外部代理保存为配置“{0}”。</value>
+  </data>
+  <data name="ExternalProxy_SaveFailed" xml:space="preserve">
+    <value>无法将外部代理保存为配置。</value>
+  </data>
   <data name="Settings_Section_Application" xml:space="preserve">
     <value>应用程序</value>
   </data>

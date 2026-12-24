@@ -156,22 +156,34 @@ struct MenuBarView: View {
                 profileRow(profile)
             }
             if let external = manager.externalProxy {
+                // Two-line layout:
+                //   ✓ EXTERNAL · AUTO|MANUAL
+                //     Check DNS (not managed)
+                //   endpoint detail (caption)
+                //   Save as profile
                 Button {} label: {
                     VStack(alignment: .leading, spacing: 2) {
                         menuRow(
                             title: external.displayTitle,
-                            systemImage: "network",
+                            systemImage: "exclamationmark.triangle",
                             checked: true
                         )
+                        Text(L10n.t("external_proxy_dns_hint"))
+                            .font(.caption)
+                            .foregroundStyle(.orange)
+                            .lineLimit(1)
+                            .padding(.leading, 28)
                         Text(external.detail ?? external.primary)
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                             .lineLimit(2)
                             .padding(.leading, 28)
+                            .help(L10n.t("external_proxy_dns_warning"))
                     }
                 }
                 .buttonStyle(.plain)
                 .disabled(true)
+                .help(L10n.t("external_proxy_dns_warning") + "\n" + (external.detail ?? external.primary))
                 Button {
                     _ = manager.saveExternalAsProfile()
                 } label: {
@@ -214,7 +226,7 @@ struct MenuBarView: View {
 
             Button {
                 // Windows parity: API check + result card; optional open browser. Do not open Settings tab.
-                let proxyActive = manager.activePreset != "none"
+                let proxyActive = manager.activePreset != "none" || manager.externalProxy != nil
                 dismiss()
                 DispatchQueue.main.async {
                     DnsLeakChecker.runFromTray(proxyActive: proxyActive)

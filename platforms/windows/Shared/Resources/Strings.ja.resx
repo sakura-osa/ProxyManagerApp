@@ -958,6 +958,18 @@
   <data name="ExternalProxy_DnsWarning" xml:space="preserve">
     <value>外部プロキシが有効です。DNS 漏洩やネットワークの問題を防ぐため、DNS を正しいサーバー IP に手動設定してください。</value>
   </data>
+  <data name="ExternalProxy_DnsHint" xml:space="preserve">
+    <value>DNS を確認（未管理）</value>
+  </data>
+  <data name="ExternalProxy_SaveAsProfile" xml:space="preserve">
+    <value>プロファイルとして保存</value>
+  </data>
+  <data name="ExternalProxy_Saved" xml:space="preserve">
+    <value>外部プロキシをプロファイル「{0}」として保存しました。</value>
+  </data>
+  <data name="ExternalProxy_SaveFailed" xml:space="preserve">
+    <value>外部プロキシをプロファイルとして保存できませんでした。</value>
+  </data>
   <data name="Settings_Section_Application" xml:space="preserve">
     <value>アプリケーション</value>
   </data>

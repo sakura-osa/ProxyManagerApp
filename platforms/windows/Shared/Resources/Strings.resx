@@ -783,6 +783,18 @@
   <data name="ExternalProxy_DnsWarning" xml:space="preserve">
     <value>An external proxy is active. Set DNS manually to the correct server IP to avoid DNS leaks or network issues.</value>
   </data>
+  <data name="ExternalProxy_DnsHint" xml:space="preserve">
+    <value>Check DNS (not managed)</value>
+  </data>
+  <data name="ExternalProxy_SaveAsProfile" xml:space="preserve">
+    <value>Save as profile</value>
+  </data>
+  <data name="ExternalProxy_Saved" xml:space="preserve">
+    <value>Saved external proxy as profile "{0}".</value>
+  </data>
+  <data name="ExternalProxy_SaveFailed" xml:space="preserve">
+    <value>Could not save external proxy as a profile.</value>
+  </data>
   <data name="Settings_Section_Application" xml:space="preserve">
     <value>Application</value>
   </data>

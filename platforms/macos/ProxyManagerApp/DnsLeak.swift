@@ -175,8 +175,15 @@ struct DNSLeakTab: View {
         }
     }
 
+    /// App profile, external PAC/manual, or any non-off selection — system proxy is live.
+    private var systemProxyActiveForDnsLeak: Bool {
+        manager.activePreset != "none" || manager.externalProxy != nil
+    }
+
     private func startTest() {
-        guard manager.activePreset != "none" else {
+        // External system proxies (Settings → Network, not in app profiles) still use the
+        // system resolver path under that proxy; allow the leak check in that case too.
+        guard systemProxyActiveForDnsLeak else {
             resultMessage = L10n.t("dns_need_proxy")
             isLeak = nil
             matchedTerms = []

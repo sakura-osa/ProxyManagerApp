@@ -822,6 +822,12 @@ enum L10n {
             .traditionalChinese: "請手動將 DNS 設定為正確的伺服器 IP，以避免 DNS 洩漏或網路問題。",
             .japanese: "DNS 漏洩やネットワークの問題を防ぐため、DNS を正しいサーバー IP に手動設定してください。"
         ],
+        "external_proxy_dns_hint": [
+            .english: "Check DNS (not managed)",
+            .simplifiedChinese: "请检查 DNS（未托管）",
+            .traditionalChinese: "請檢查 DNS（未託管）",
+            .japanese: "DNS を確認（未管理）"
+        ],
         "save_external_as_profile": [
             .english: "Save as profile",
             .simplifiedChinese: "保存为配置",
