@@ -57,7 +57,9 @@ public partial class SettingsDialog : Form, ILanguageAware
     private ProgressBar? _dnsProgress;
     private GroupBox? _dnsActionsSection;
     private GroupBox? _dnsPageSection;
-    private Button? _dnsPageToggle;
+    private Panel? _dnsPageHeader;
+    private Label? _dnsPageArrowLabel;
+    private Label? _dnsPageTitleLabel;
     private bool _dnsPageExpanded;
     private bool _dnsTestRunning;
     private bool _dnsWebReady;
@@ -428,10 +430,11 @@ public partial class SettingsDialog : Form, ILanguageAware
 
         actionsBox.Controls.Add(actionsInner);
 
-        var pageBox = _dnsPageSection = Section(Localization.Get("DnsLeak_PageSection"));
+        // Collapsible "Test page" (macOS DisclosureGroup parity). Header is fully clickable
+        // (arrow or label). GroupBox title left empty to avoid a non-clickable duplicate label.
+        var pageBox = _dnsPageSection = Section("");
         pageBox.Dock = DockStyle.Top;
         pageBox.Margin = new Padding(0, 0, 0, Dp(8));
-        // Collapsed by default (macOS DisclosureGroup parity); expand on Run or toggle.
         var pageInner = new TableLayoutPanel
         {
             Dock = DockStyle.Top,
@@ -441,17 +444,35 @@ public partial class SettingsDialog : Form, ILanguageAware
             Padding = Padding.Empty,
             Margin = Padding.Empty,
         };
-        _dnsPageToggle = new Button
+
+        _dnsPageHeader = new Panel
+        {
+            Dock = DockStyle.Top,
+            Height = Dp(28),
+            Cursor = Cursors.Hand,
+            Margin = new Padding(0, 0, 0, Dp(4)),
+        };
+        _dnsPageArrowLabel = new Label
         {
             AutoSize = true,
-            FlatStyle = FlatStyle.System,
-            TextAlign = ContentAlignment.MiddleLeft,
-            Margin = new Padding(0, 0, 0, Dp(4)),
+            Location = new Point(0, Dp(5)),
             Cursor = Cursors.Hand,
         };
+        _dnsPageTitleLabel = new Label
+        {
+            AutoSize = true,
+            Location = new Point(Dp(22), Dp(5)),
+            Cursor = Cursors.Hand,
+        };
+        void WireHeaderClick(Control c) =>
+            c.Click += (_, _) => SetDnsPageExpanded(!_dnsPageExpanded);
+        WireHeaderClick(_dnsPageHeader);
+        WireHeaderClick(_dnsPageArrowLabel);
+        WireHeaderClick(_dnsPageTitleLabel);
+        _dnsPageHeader.Controls.Add(_dnsPageArrowLabel);
+        _dnsPageHeader.Controls.Add(_dnsPageTitleLabel);
         UpdateDnsPageToggleText();
-        _dnsPageToggle.Click += (_, _) => SetDnsPageExpanded(!_dnsPageExpanded);
-        pageInner.Controls.Add(_dnsPageToggle, 0, 0);
+        pageInner.Controls.Add(_dnsPageHeader, 0, 0);
 
         _dnsWebHost = new Panel
         {
@@ -530,9 +551,14 @@ public partial class SettingsDialog : Form, ILanguageAware
 
     private void UpdateDnsPageToggleText()
     {
-        if (_dnsPageToggle == null) return;
         string title = Localization.Get("DnsLeak_PageSection");
-        _dnsPageToggle.Text = (_dnsPageExpanded ? "▼  " : "▶  ") + title;
+        if (_dnsPageArrowLabel != null)
+            _dnsPageArrowLabel.Text = _dnsPageExpanded ? "▼" : "▶";
+        if (_dnsPageTitleLabel != null)
+            _dnsPageTitleLabel.Text = title;
+        // Accessible name for the whole header.
+        if (_dnsPageHeader != null)
+            _dnsPageHeader.AccessibleName = title;
     }
 
     private void SetDnsPageExpanded(bool expanded)
@@ -541,9 +567,6 @@ public partial class SettingsDialog : Form, ILanguageAware
         if (_dnsWebHost != null)
             _dnsWebHost.Visible = expanded;
         UpdateDnsPageToggleText();
-        // Keep GroupBox title in sync for accessibility / ApplyLanguage.
-        if (_dnsPageSection != null)
-            _dnsPageSection.Text = Localization.Get("DnsLeak_PageSection");
     }
 
     private void BuildBypassTab()

@@ -126,7 +126,10 @@ struct DNSLeakTab: View {
                     )
                     .listRowSeparator(.hidden)
                 } label: {
+                    // Full-width row so both the disclosure chevron and the label toggle expand/collapse.
                     Text(L10n.t("dns_page_section"))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
                 }
             }
         }
