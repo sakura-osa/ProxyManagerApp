@@ -44,6 +44,23 @@ public partial class SettingsDialog : Form, ILanguageAware
         AcceptsReturn = true,
         WordWrap = false,
     };
+    // DNS leak interactive controls (macOS-parity layout in Settings → DNS Leak).
+    private Button? _dnsRunButton;
+    private Button? _dnsCancelButton;
+    private Button? _dnsOpenBrowserButton;
+    private Panel? _dnsResultBanner;
+    private Label? _dnsResultTitle;
+    private Label? _dnsResultSummary;
+    private Label? _dnsResultMatched;
+    private Panel? _dnsWebHost;
+    private Microsoft.Web.WebView2.WinForms.WebView2? _dnsWeb;
+    private ProgressBar? _dnsProgress;
+    private GroupBox? _dnsActionsSection;
+    private GroupBox? _dnsPageSection;
+    private bool _dnsTestRunning;
+    private bool _dnsWebReady;
+    private int _dnsScrapeGeneration;
+    private CancellationTokenSource? _dnsTimeoutCts;
     private GroupBox? proxySection;
     private GroupBox? windowSection;
     private GroupBox? systemSection;
@@ -85,8 +102,8 @@ public partial class SettingsDialog : Form, ILanguageAware
         MaximizeBox = false;
         MinimizeBox = false;
         StartPosition = FormStartPosition.CenterParent;
-        ClientSize = new Size(Dp(640), Dp(560));
-        MinimumSize = new Size(Dp(560), Dp(500));
+        ClientSize = new Size(Dp(680), Dp(640));
+        MinimumSize = new Size(Dp(580), Dp(560));
 
         var footer = new FlowLayoutPanel
         {
@@ -276,7 +293,7 @@ public partial class SettingsDialog : Form, ILanguageAware
 
     private void BuildNetworkTab()
     {
-        // DNS Leak only (formerly "Proxy & Network")
+        // macOS-parity DNS Leak tab: settings + run/cancel/open + result banner + embedded page.
         var dnsBox = dnsLeakSection = Section(Strings.Settings_Section_DnsLeak);
         dnsBox.Dock = DockStyle.Top;
         dnsBox.Margin = new Padding(0, 0, 0, Dp(8));
@@ -296,6 +313,120 @@ public partial class SettingsDialog : Form, ILanguageAware
         AddLabeled(dnsGrid, labelDnsTestUrl, cmbDnsTestUrl);
         dnsBox.Controls.Add(dnsGrid);
 
+        var actionsBox = _dnsActionsSection = Section(Localization.Get("DnsLeak_Title"));
+        actionsBox.Dock = DockStyle.Top;
+        actionsBox.Margin = new Padding(0, 0, 0, Dp(8));
+        var actionsInner = new TableLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            ColumnCount = 1,
+            Padding = Padding.Empty,
+            Margin = Padding.Empty,
+        };
+        actionsInner.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        actionsInner.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        actionsInner.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+
+        var buttonRow = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            FlowDirection = FlowDirection.LeftToRight,
+            WrapContents = false,
+            Padding = Padding.Empty,
+            Margin = new Padding(0, 0, 0, Dp(6)),
+        };
+        _dnsRunButton = new Button
+        {
+            AutoSize = true,
+            Text = Strings.DnsLeak_Menu,
+            Margin = new Padding(0, 0, Dp(8), 0),
+            MinimumSize = new Size(Dp(120), 0),
+        };
+        _dnsCancelButton = new Button
+        {
+            AutoSize = true,
+            Text = Localization.Get("Button_Cancel"),
+            Visible = false,
+            Enabled = false,
+            Margin = new Padding(0, 0, Dp(8), 0),
+            MinimumSize = new Size(Dp(88), 0),
+        };
+        _dnsOpenBrowserButton = new Button
+        {
+            AutoSize = true,
+            Text = Localization.Get("DnsLeak_OpenInteractive"),
+            Margin = new Padding(0, 0, 0, 0),
+            MinimumSize = new Size(Dp(140), 0),
+        };
+        _dnsProgress = new ProgressBar
+        {
+            Style = ProgressBarStyle.Marquee,
+            Visible = false,
+            Height = Dp(10),
+            Width = Dp(160),
+            Margin = new Padding(Dp(8), Dp(8), 0, 0),
+        };
+        buttonRow.Controls.Add(_dnsRunButton);
+        buttonRow.Controls.Add(_dnsCancelButton);
+        buttonRow.Controls.Add(_dnsOpenBrowserButton);
+        buttonRow.Controls.Add(_dnsProgress);
+        actionsInner.Controls.Add(buttonRow, 0, 0);
+
+        _dnsResultBanner = new Panel
+        {
+            Dock = DockStyle.Top,
+            Visible = false,
+            Height = Dp(86),
+            Padding = new Padding(Dp(12), Dp(10), Dp(12), Dp(10)),
+            Margin = new Padding(0, Dp(4), 0, Dp(4)),
+        };
+        _dnsResultTitle = new Label
+        {
+            AutoSize = false,
+            Font = new Font(Font.FontFamily, Font.Size + 1f, FontStyle.Bold),
+            Dock = DockStyle.Top,
+            Height = Dp(22),
+        };
+        _dnsResultSummary = new Label
+        {
+            AutoSize = false,
+            Dock = DockStyle.Top,
+            Height = Dp(20),
+        };
+        _dnsResultMatched = new Label
+        {
+            AutoSize = false,
+            Dock = DockStyle.Top,
+            Height = Dp(18),
+            ForeColor = Color.FromArgb(180, 35, 35),
+        };
+        _dnsResultBanner.Controls.Add(_dnsResultMatched);
+        _dnsResultBanner.Controls.Add(_dnsResultSummary);
+        _dnsResultBanner.Controls.Add(_dnsResultTitle);
+        actionsInner.Controls.Add(_dnsResultBanner, 0, 1);
+
+        actionsBox.Controls.Add(actionsInner);
+
+        var pageBox = _dnsPageSection = Section(Localization.Get("DnsLeak_OpenInteractive"));
+        pageBox.Dock = DockStyle.Top;
+        pageBox.Margin = new Padding(0, 0, 0, Dp(8));
+        pageBox.MinimumSize = new Size(0, Dp(260));
+        _dnsWebHost = new Panel
+        {
+            Dock = DockStyle.Fill,
+            MinimumSize = new Size(0, Dp(240)),
+            Height = Dp(240),
+            BorderStyle = BorderStyle.FixedSingle,
+            Padding = Padding.Empty,
+            Margin = Padding.Empty,
+        };
+        _dnsWeb = new Microsoft.Web.WebView2.WinForms.WebView2 { Dock = DockStyle.Fill };
+        _dnsWebHost.Controls.Add(_dnsWeb);
+        pageBox.Controls.Add(_dnsWebHost);
+
         var host = new TableLayoutPanel
         {
             Dock = DockStyle.Top,
@@ -306,7 +437,11 @@ public partial class SettingsDialog : Form, ILanguageAware
             Margin = Padding.Empty,
         };
         host.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        host.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        host.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         host.Controls.Add(dnsBox, 0, 0);
+        host.Controls.Add(actionsBox, 0, 1);
+        host.Controls.Add(pageBox, 0, 2);
 
         _tabNetwork.Name = "tabDnsLeak";
         PrepareTab(_tabNetwork, host);
@@ -316,6 +451,37 @@ public partial class SettingsDialog : Form, ILanguageAware
             int avail = Math.Max(Dp(200), _tabNetwork.ClientSize.Width - Dp(40));
             txtDnsBlacklist.Width = avail;
             cmbDnsTestUrl.Width = avail;
+            if (_dnsWebHost != null)
+                _dnsWebHost.Width = Math.Max(Dp(200), avail);
+        };
+
+        // Wire interactive handlers here so FeatureTabs only localizes labels.
+        _dnsRunButton.Click += async (_, _) => await RunDnsLeakInteractiveFromSettingsAsync();
+        _dnsCancelButton.Click += (_, _) => CancelDnsLeakInteractiveFromSettings();
+        _dnsOpenBrowserButton.Click += (_, _) =>
+        {
+            // Prefer the URL currently shown in the editor (may not be saved yet).
+            string url = DnsLeakSites.UrlForText(cmbDnsTestUrl.Text);
+            if (url.Length == 0)
+                url = AppSettings.DnsLeakTestUrl;
+            try
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                {
+                    FileName = url,
+                    UseShellExecute = true,
+                });
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, ex.Message, Strings.Title_Error, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        };
+
+        FormClosed += (_, _) =>
+        {
+            _dnsTimeoutCts?.Cancel();
+            try { _dnsWeb?.Dispose(); } catch { /* ignore */ }
         };
     }
 

@@ -39,9 +39,12 @@
    - Adds a manual Check for Updates action, using the repository/token currently entered in Settings.
    - Starts the existing updater when the user confirms an available update.
 - Windows Settings > DNS Leak:
-   - Adds a Run DNS Leak Check action.
-   - Uses the existing DNS resolver checker, cancellable progress dialog, and result dialog.
-   - Retains blacklist and interactive test URL settings.
+   - Aligns the tab layout with macOS Settings → DNS Leak:
+     test URL, blacklist, Run / Cancel / Open in Browser, result banner, and
+     an embedded WebView2 page for the interactive check.
+   - Running the check loads the selected test URL in-tab and scrapes the page
+     against the blacklist (same approach as the tray DNS leak dialog).
+   - Open in Browser still opens the selected test site externally.
 - Merged the earlier Windows Settings-save correction:
    - Saving Settings persists changed options only.
    - It does not apply, reapply, enable, or disable the system proxy.

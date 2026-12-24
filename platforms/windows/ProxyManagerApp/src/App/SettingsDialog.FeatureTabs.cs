@@ -7,7 +7,6 @@ using System.Diagnostics;
 public partial class SettingsDialog
 {
     private bool _featureTabsInitialized;
-    private Button? _dnsLeakCheckButton;
     private Button? _settingsUpdateButton;
     private Label? _currentVersionLabel;
 
@@ -18,28 +17,10 @@ public partial class SettingsDialog
             return;
 
         _featureTabsInitialized = true;
-        AddDnsLeakCheckAction();
+        // DNS leak interactive controls are built in BuildNetworkTab (macOS-parity layout).
         AddUpdateCheckAction();
         ApplyFeatureTabLanguage();
-    }
-
-    private void AddDnsLeakCheckAction()
-    {
-        if (_tabNetwork.Controls.OfType<TableLayoutPanel>().FirstOrDefault() is not { } host)
-            return;
-
-        _dnsLeakCheckButton = new Button
-        {
-            AutoSize = true,
-            Text = Strings.DnsLeak_Menu,
-            Margin = new Padding(0, Dp(8), 0, Dp(4)),
-        };
-        _dnsLeakCheckButton.Click += async (_, _) => await RunDnsLeakCheckFromSettingsAsync();
-
-        int row = host.RowCount;
-        host.RowCount = row + 1;
-        host.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        host.Controls.Add(_dnsLeakCheckButton, 0, row);
+        _ = EnsureDnsWebViewReadyAsync();
     }
 
     private void AddUpdateCheckAction()
@@ -103,58 +84,20 @@ public partial class SettingsDialog
 
     private void ApplyFeatureTabLanguage()
     {
-        if (_dnsLeakCheckButton != null)
-            _dnsLeakCheckButton.Text = Strings.DnsLeak_Menu;
+        if (_dnsRunButton != null)
+            _dnsRunButton.Text = Strings.DnsLeak_Menu;
+        if (_dnsCancelButton != null)
+            _dnsCancelButton.Text = Localization.Get("Button_Cancel");
+        if (_dnsOpenBrowserButton != null)
+            _dnsOpenBrowserButton.Text = Localization.Get("DnsLeak_OpenInteractive");
+        if (_dnsActionsSection != null)
+            _dnsActionsSection.Text = Localization.Get("DnsLeak_Title");
+        if (_dnsPageSection != null)
+            _dnsPageSection.Text = Localization.Get("DnsLeak_OpenInteractive");
         if (_settingsUpdateButton != null)
             _settingsUpdateButton.Text = Strings.Menu_CheckForUpdates;
         if (_currentVersionLabel != null)
             _currentVersionLabel.Text = $"{Strings.About_Version} {VersionHelper.GetCurrentVersion()}";
-    }
-
-    private async Task RunDnsLeakCheckFromSettingsAsync()
-    {
-        if (_dnsLeakCheckButton == null || !_dnsLeakCheckButton.Enabled)
-            return;
-
-        _dnsLeakCheckButton.Enabled = false;
-        using var cancellation = new CancellationTokenSource();
-        using var progress = new DnsLeakProgressDialog(() => cancellation.Cancel());
-        progress.Shown += async (_, _) =>
-        {
-            try
-            {
-                var result = await DnsLeakChecker.RunAsync(txtDnsBlacklist.Text, cancellation.Token);
-                if (progress.IsDisposed)
-                    return;
-
-                progress.Finished = true;
-                progress.Close();
-                using var resultDialog = new DnsLeakResultDialog(result);
-                resultDialog.ShowDialog(this);
-            }
-            catch (OperationCanceledException)
-            {
-                if (!progress.IsDisposed)
-                {
-                    progress.Finished = true;
-                    progress.Close();
-                }
-            }
-            catch (Exception ex)
-            {
-                if (!progress.IsDisposed)
-                {
-                    progress.Finished = true;
-                    progress.Close();
-                    MessageBox.Show(this, ex.Message, Strings.Title_Error,
-                        MessageBoxButtons.OK, MessageBoxIcon.Error);
-                }
-            }
-        };
-
-        progress.ShowDialog(this);
-        if (_dnsLeakCheckButton != null && !_dnsLeakCheckButton.IsDisposed)
-            _dnsLeakCheckButton.Enabled = true;
     }
 
     private async Task CheckUpdatesFromSettingsAsync()
