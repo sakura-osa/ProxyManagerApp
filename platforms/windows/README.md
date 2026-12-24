@@ -44,7 +44,7 @@ See [`DEVELOPER.md`](DEVELOPER.md) for publishing, configuration storage and tro
 
 **Settings > DNS Leak** mirrors the macOS layout: blacklist (comma-separated countries or regions that make the check
 report a leak, default `cn, jp, china, japan`), **Test URL** drop-down (BrowserLeaks default, ipleak.net,
-dnscheck.tools, DNSLeakTest.com, dnsleaktest.org, DNSLeak.com, bash.ws, or a custom URL), **Run** / **Cancel** /
+dnscheck.tools, DNSLeakTest.com, dnsleaktest.org, DNSLeak.com, bash.ws; list selection only), **Run** / **Cancel** /
 **Open in Browser**, a result banner, and an embedded WebView2 of the selected test page. Run loads that page in-tab
 and scrapes it against the blacklist. The tray **DNS Leak Check…** action still opens the dedicated interactive dialog.
 API-backed sites (ipleak.net, dnscheck.tools, bash.ws) remain available for the tray quick path; lookups use the system

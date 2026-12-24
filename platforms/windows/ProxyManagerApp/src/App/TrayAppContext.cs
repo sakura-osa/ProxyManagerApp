@@ -413,24 +413,24 @@ public partial class TrayAppContext : ApplicationContext
             Interlocked.Exchange(ref _toggleBusy, 0);
         }
 
+        // Always re-read system state so a failed apply (with automatic registry/DNS restore)
+        // is reflected in the tray without an interactive recovery step.
         RefreshStatusFromSystem();
 
         if (error != null)
         {
-            MessageBox.Show(error, Strings.Title_Error, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            view.ShowNotification(Strings.Title_Error, error);
         }
         else
         {
             bool regEnabled = RegistryUtils.IsProxyConfigured(out _, out _, out _);
             if (regEnabled != desired)
             {
-                MessageBox.Show(
+                view.ShowNotification(
+                    Strings.Title_Error,
                     desired
                         ? Localization.Get("Msg_Switch_EnableFailed")
-                        : Localization.Get("Msg_Switch_DisableFailed"),
-                    Strings.Title_Error,
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error);
+                        : Localization.Get("Msg_Switch_DisableFailed"));
                 RefreshStatusFromSystem();
             }
         }

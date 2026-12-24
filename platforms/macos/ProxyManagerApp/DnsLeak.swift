@@ -14,7 +14,6 @@ struct DNSLeakTab: View {
     @State private var reloadID = UUID()
     @State private var shouldLoad = false
     @State private var didAutoRun = false
-    @State private var customURL = false
     @State private var stopID = UUID()
     @State private var timeoutTask: Task<Void, Never>?
 
@@ -25,14 +24,8 @@ struct DNSLeakTab: View {
                     ForEach(DnsLeakSites.all) { site in
                         Text(site.name).tag(site.id)
                     }
-                    Text(L10n.t("dns_custom_url")).tag(DnsLeakSites.customID)
                 }
                 .pickerStyle(.menu)
-
-                if siteSelection.wrappedValue == DnsLeakSites.customID {
-                    TextField(L10n.t("dns_custom_url"), text: $settings.dnsLeakTestURL)
-                        .textFieldStyle(.roundedBorder)
-                }
 
                 HStack {
                     Text(L10n.t("dns_blacklist"))
@@ -133,7 +126,10 @@ struct DNSLeakTab: View {
         .formStyle(.grouped)
         .padding(.top, 4)
         .onAppear {
-            customURL = DnsLeakSites.find(url: settings.dnsLeakTestURL) == nil
+            // Catalog-only: if a legacy custom URL is stored, snap to the first known site.
+            if DnsLeakSites.find(url: settings.dnsLeakTestURL) == nil, let first = DnsLeakSites.all.first {
+                settings.dnsLeakTestURL = first.url
+            }
             // Auto-run once when switching to this tab (original behavior).
             guard !didAutoRun else { return }
             didAutoRun = true
@@ -141,19 +137,15 @@ struct DNSLeakTab: View {
         }
     }
 
-    /// Picker value: a catalog site, or "custom" when the stored URL is not in the catalog (or custom was picked).
+    /// Picker value: catalog site only (no free-form / custom URL).
     private var siteSelection: Binding<String> {
         Binding(
             get: {
-                if customURL { return DnsLeakSites.customID }
-                return DnsLeakSites.find(url: settings.dnsLeakTestURL)?.id ?? DnsLeakSites.customID
+                DnsLeakSites.find(url: settings.dnsLeakTestURL)?.id ?? DnsLeakSites.all.first?.id ?? ""
             },
             set: { id in
                 if let site = DnsLeakSites.all.first(where: { $0.id == id }) {
-                    customURL = false
                     settings.dnsLeakTestURL = site.url
-                } else {
-                    customURL = true
                 }
             }
         )

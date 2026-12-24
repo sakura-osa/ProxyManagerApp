@@ -139,19 +139,6 @@ struct MenuBarView: View {
 
             Divider()
 
-            // Windows parity: tray double-click toggles the default profile; Disable Proxy is always listed below.
-            if manager.activePreset == "none", let last = manager.lastAppliedProfile {
-                Button {
-                    manager.applyProfile(id: last.id)
-                } label: {
-                    menuRow(title: L10n.f("enable_profile_format", manager.localizedName(for: last)),
-                            systemImage: "power.circle", checked: false)
-                }
-                .buttonStyle(.plain)
-
-                Divider().padding(.vertical, 4)
-            }
-
             if !pacProfiles.isEmpty {
                 if !manualProfiles.isEmpty {
                     sectionHeader(L10n.t("section_auto"))
@@ -206,15 +193,6 @@ struct MenuBarView: View {
                         checked: manager.activePreset == "none", destructive: true)
             }
             .buttonStyle(.plain)
-
-            Button {
-                manager.toggleLastProfile()
-            } label: {
-                menuRow(title: L10n.t("toggle_last_profile"), systemImage: "arrow.left.arrow.right",
-                        checked: false)
-            }
-            .buttonStyle(.plain)
-            .keyboardShortcut("p", modifiers: [.command, .shift])
 
             if manager.endpointReachable == false {
                 Text(manager.reachabilityDetail.isEmpty

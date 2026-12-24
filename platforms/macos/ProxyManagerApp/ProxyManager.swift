@@ -408,7 +408,8 @@ final class ProxyManager: ObservableObject {
         case "disable":
             unsetAll()
         case "toggle":
-            toggleLastProfile()
+            // "Toggle last profile" is suppressed; deep link falls through to disable.
+            unsetAll()
         default:
             // proxymanager://enable/<id> sometimes parsed with host empty and path /enable/id
             let parts = url.path.split(separator: "/").map(String.init)
@@ -418,7 +419,7 @@ final class ProxyManager: ObservableObject {
             } else if parts.first == "disable" {
                 unsetAll()
             } else if parts.first == "toggle" {
-                toggleLastProfile()
+                unsetAll()
             } else {
                 AppLog.debug("Unhandled deep link: \(url.absoluteString)")
             }

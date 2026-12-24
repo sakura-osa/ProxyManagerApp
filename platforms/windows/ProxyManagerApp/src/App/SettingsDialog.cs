@@ -35,7 +35,7 @@ public partial class SettingsDialog : Form, ILanguageAware
     private readonly Label labelDnsTestUrl = new();
     private readonly TextBox txtDnsBlacklist = new();
     // Editable drop-down: pick a known test site or type a custom URL.
-    private readonly ComboBox cmbDnsTestUrl = new() { DropDownStyle = ComboBoxStyle.DropDown };
+    private readonly ComboBox cmbDnsTestUrl = new() { DropDownStyle = ComboBoxStyle.DropDownList };
     private readonly ComboBox cmbLanguage = new();
     private readonly TextBox txtBypass = new()
     {
@@ -735,7 +735,13 @@ public partial class SettingsDialog : Form, ILanguageAware
             txtBypass.Text = string.Join(Environment.NewLine, bypass);
 
             txtDnsBlacklist.Text = AppSettings.DnsLeakBlacklist;
-            cmbDnsTestUrl.Text = DnsLeakSites.TextForUrl(AppSettings.DnsLeakTestUrl);
+            // Drop-down is list-only: map stored URL to a catalog site, else default to first entry.
+            {
+                var site = DnsLeakSites.FindByUrl(AppSettings.DnsLeakTestUrl);
+                string label = site?.Name ?? (DnsLeakSites.All.Count > 0 ? DnsLeakSites.All[0].Name : "");
+                int idx = cmbDnsTestUrl.Items.IndexOf(label);
+                cmbDnsTestUrl.SelectedIndex = idx >= 0 ? idx : (cmbDnsTestUrl.Items.Count > 0 ? 0 : -1);
+            }
         }
         finally
         {

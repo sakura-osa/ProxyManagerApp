@@ -1,7 +1,10 @@
 # Changelog
 ## [v0.0.13] - Unreleased
 ### Fixed
+- DNS leak Test URL control is a fixed catalog drop-down on Windows and macOS
+  (no free-form / custom URL entry).
 - External system proxy selection (Windows and macOS):
+
   - When the live system proxy (PAC / WPAD / manual) is not a saved profile in
     Settings → Proxies, the menu selects only the EXTERNAL row — not a saved
     profile from a previous session.
@@ -10,6 +13,12 @@
   - DNS warning notification for external proxies is retained on both platforms.
 
 ### Changed
+- macOS menu: remove **Toggle last profile** (and the related “enable last”
+  shortcut when the proxy is off). Proxy apply failures already roll back to the
+  previous proxy + DNS automatically and notify the user; no interactive
+  recovery step is required. Windows apply failures use the same pattern
+  (registry restore + notification, no modal prompt).
+
 - Detect external PAC/automatic and manual proxies on Windows and macOS.
    - Do not classify a proxy as external when it matches a saved profile.
    - Windows also detects WPAD/automatic proxy discovery.
