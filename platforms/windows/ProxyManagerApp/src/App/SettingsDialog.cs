@@ -572,22 +572,32 @@ public partial class SettingsDialog : Form, ILanguageAware
         var checkBox = checksSection = Section(Localization.Get("Settings_Section_Checks"));
         checkBox.Dock = DockStyle.Top;
         var checkGrid = InnerGrid();
+        // Match other Settings sections: full-width checkboxes, then labeled rows.
         AddCheck(checkGrid, chkAutoCheck);
         AddCheck(checkGrid, chkAutoUpdate);
-        checkGrid.Controls.Add(labelAutoUpdateHelp);
+        // Help sits under the background-updates checkbox (caption style used elsewhere).
+        labelAutoUpdateHelp.AutoSize = true;
+        labelAutoUpdateHelp.MaximumSize = new Size(Dp(420), 0);
+        labelAutoUpdateHelp.Margin = new Padding(Dp(18), 0, 0, Dp(6));
+        labelAutoUpdateHelp.ForeColor = SystemColors.GrayText;
+        checkGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        int helpRow = checkGrid.RowCount++;
+        checkGrid.Controls.Add(labelAutoUpdateHelp, 0, helpRow);
         checkGrid.SetColumnSpan(labelAutoUpdateHelp, 2);
-        // Schedule: [interval] [time] on one row
+        // Schedule row: same label column as Version/GitHub sections.
         var schedulePanel = new FlowLayoutPanel
         {
             AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
             FlowDirection = FlowDirection.LeftToRight,
             WrapContents = false,
-            Margin = Padding.Empty,
+            Margin = new Padding(0, Dp(2), 0, Dp(2)),
             Padding = Padding.Empty,
         };
-        cmbAutoCheckInterval.Width = 120;
-        cmbAutoCheckInterval.Margin = new Padding(0, 0, 8, 0);
-        dtpAutoCheckTime.Width = 90;
+        cmbAutoCheckInterval.DropDownStyle = ComboBoxStyle.DropDownList;
+        cmbAutoCheckInterval.Width = Dp(130);
+        cmbAutoCheckInterval.Margin = new Padding(0, 0, Dp(8), 0);
+        dtpAutoCheckTime.Width = Dp(80);
         dtpAutoCheckTime.Margin = Padding.Empty;
         schedulePanel.Controls.Add(cmbAutoCheckInterval);
         schedulePanel.Controls.Add(dtpAutoCheckTime);

@@ -701,7 +701,7 @@
   </data>
 
   <data name="Settings_Section_Checks" xml:space="preserve">
-    <value>檢查</value>
+    <value>自動更新</value>
   </data>
 
   <data name="Settings_Section_DnsLeak" xml:space="preserve">

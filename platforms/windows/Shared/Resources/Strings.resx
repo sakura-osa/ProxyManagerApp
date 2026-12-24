@@ -415,7 +415,7 @@
     <value>Bypass (no proxy)</value>
   </data>
   <data name="Settings_Section_Checks" xml:space="preserve">
-    <value>Checks</value>
+    <value>Automatic updates</value>
   </data>
   <data name="Settings_Section_Version" xml:space="preserve">
     <value>Version</value>

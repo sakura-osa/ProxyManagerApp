@@ -9,6 +9,7 @@ public partial class SettingsDialog
     private bool _featureTabsInitialized;
     private Button? _settingsUpdateButton;
     private Label? _currentVersionLabel;
+    private GroupBox? _applicationSection;
 
     protected override void OnShown(EventArgs e)
     {
@@ -28,7 +29,7 @@ public partial class SettingsDialog
         if (tabUpdater.Controls.OfType<TableLayoutPanel>().FirstOrDefault() is not { } host)
             return;
 
-        var section = new GroupBox
+        var section = _applicationSection = new GroupBox
         {
             Text = Localization.Get("Settings_Section_Application"),
             AutoSize = true,
@@ -94,6 +95,8 @@ public partial class SettingsDialog
             _dnsActionsSection.Text = Localization.Get("DnsLeak_Title");
         if (_dnsPageSection != null)
             _dnsPageSection.Text = Localization.Get("DnsLeak_OpenInteractive");
+        if (_applicationSection != null)
+            _applicationSection.Text = Localization.Get("Settings_Section_Application");
         if (_settingsUpdateButton != null)
             _settingsUpdateButton.Text = Strings.Menu_CheckForUpdates;
         if (_currentVersionLabel != null)

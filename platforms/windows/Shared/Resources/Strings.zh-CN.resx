@@ -487,7 +487,7 @@
     <value>旁路（不使用代理）</value>
   </data>
   <data name="Settings_Section_Checks" xml:space="preserve">
-    <value>检查</value>
+    <value>自动更新</value>
   </data>
   <data name="Settings_Section_Version" xml:space="preserve">
     <value>版本</value>
