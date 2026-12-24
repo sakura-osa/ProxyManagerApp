@@ -122,8 +122,10 @@ public partial class SettingsDialog : Form, ILanguageAware
         MaximizeBox = false;
         MinimizeBox = false;
         StartPosition = FormStartPosition.CenterParent;
-        ClientSize = new Size(Dp(680), Dp(640));
-        MinimumSize = new Size(Dp(580), Dp(560));
+        // Prefer a compact default that still fits tab content without scrollbars.
+        // Users can enlarge; MinimumSize is a soft floor for usable controls.
+        ClientSize = new Size(Dp(620), Dp(520));
+        MinimumSize = new Size(Dp(560), Dp(440));
 
         var footer = new FlowLayoutPanel
         {
@@ -670,7 +672,11 @@ public partial class SettingsDialog : Form, ILanguageAware
         schedulePanel.Controls.Add(cmbAutoCheckInterval);
         schedulePanel.Controls.Add(dtpAutoCheckTime);
         AddLabeled(checkGrid, labelAutoCheckInterval, schedulePanel);
+        // Repository is update-related — under Schedule (macOS parity), not a separate panel.
+        AddLabeled(checkGrid, label4, txtGitHubRepo);
+        AddLabeled(checkGrid, label3, txtGitHubToken);
         checkBox.Controls.Add(checkGrid);
+        githubSection = null; // folded into Automatic updates
 
         // Skipped version (optional preference) — separate from current version status.
         var versionBox = versionSection = Section(Localization.Get("Settings_Section_Version"));
@@ -679,13 +685,6 @@ public partial class SettingsDialog : Form, ILanguageAware
         AddLabeled(versionGrid, label1, txtSkipVersion);
         AddCheck(versionGrid, chkUndoSkip);
         versionBox.Controls.Add(versionGrid);
-
-        var authBox = githubSection = Section(Localization.Get("Settings_Section_GitHub"));
-        authBox.Dock = DockStyle.Top;
-        var authGrid = InnerGrid();
-        AddLabeled(authGrid, label4, txtGitHubRepo);
-        AddLabeled(authGrid, label3, txtGitHubToken);
-        authBox.Controls.Add(authGrid);
 
         if (txtLastCheck != null)
         {
@@ -702,7 +701,6 @@ public partial class SettingsDialog : Form, ILanguageAware
         };
         host.Controls.Add(checkBox, 0, 0);
         host.Controls.Add(versionBox, 0, 1);
-        host.Controls.Add(authBox, 0, 2);
 
         PrepareTab(tabUpdater, host);
     }
@@ -769,7 +767,8 @@ public partial class SettingsDialog : Form, ILanguageAware
         labelDnsTestUrl.Text = Strings.Settings_DnsLeakTestUrl;
         checksSection!.Text = Localization.Get("Settings_Section_Checks");
         versionSection!.Text = Localization.Get("Settings_Section_Version");
-        githubSection!.Text = Localization.Get("Settings_Section_GitHub");
+        if (githubSection != null)
+            githubSection.Text = Localization.Get("Settings_Section_GitHub");
         _profilesEditor.ApplyLanguage();
         ApplyFeatureTabLanguage();
         // Refresh log-level display names for the current language
