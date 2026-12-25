@@ -915,4 +915,31 @@
   <data name="DnsLeak_PageSection" xml:space="preserve">
     <value>测试页面</value>
   </data>
+  <data name="DnsLeak_ScheduleSection" xml:space="preserve">
+    <value>定时检查</value>
+  </data>
+  <data name="DnsLeak_ScheduleEnabled" xml:space="preserve">
+    <value>按计划运行 DNS 泄漏检查</value>
+  </data>
+  <data name="DnsLeak_ScheduleEvery" xml:space="preserve">
+    <value>每隔</value>
+  </data>
+  <data name="DnsLeak_UnitHours" xml:space="preserve">
+    <value>小时</value>
+  </data>
+  <data name="DnsLeak_UnitDays" xml:space="preserve">
+    <value>天</value>
+  </data>
+  <data name="DnsLeak_CheckOnSwitch" xml:space="preserve">
+    <value>切换代理后检查 DNS 泄漏</value>
+  </data>
+  <data name="DnsLeak_ScheduleHint" xml:space="preserve">
+    <value>在后台静默运行。仅在发现可能泄漏时通知您。切换检查异步执行，不阻塞界面。</value>
+  </data>
+  <data name="DnsLeak_ScheduleLeakPrefix" xml:space="preserve">
+    <value>定时 DNS 泄漏检查：</value>
+  </data>
+  <data name="DnsLeak_SwitchLeakPrefix" xml:space="preserve">
+    <value>切换代理后的 DNS 泄漏检查：</value>
+  </data>
 </root>

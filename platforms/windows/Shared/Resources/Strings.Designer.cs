@@ -313,6 +313,87 @@ namespace Shared.Resources {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to Scheduled check.
+        /// </summary>
+        public static string DnsLeak_ScheduleSection {
+            get {
+                return ResourceManager.GetString("DnsLeak_ScheduleSection", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Run DNS leak check on a schedule.
+        /// </summary>
+        public static string DnsLeak_ScheduleEnabled {
+            get {
+                return ResourceManager.GetString("DnsLeak_ScheduleEnabled", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Every.
+        /// </summary>
+        public static string DnsLeak_ScheduleEvery {
+            get {
+                return ResourceManager.GetString("DnsLeak_ScheduleEvery", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Hours.
+        /// </summary>
+        public static string DnsLeak_UnitHours {
+            get {
+                return ResourceManager.GetString("DnsLeak_UnitHours", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Days.
+        /// </summary>
+        public static string DnsLeak_UnitDays {
+            get {
+                return ResourceManager.GetString("DnsLeak_UnitDays", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Check for DNS leak after switching proxy.
+        /// </summary>
+        public static string DnsLeak_CheckOnSwitch {
+            get {
+                return ResourceManager.GetString("DnsLeak_CheckOnSwitch", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Runs quietly in the background. You are notified only if a possible leak is found. Switch checks are asynchronous so the UI is not blocked..
+        /// </summary>
+        public static string DnsLeak_ScheduleHint {
+            get {
+                return ResourceManager.GetString("DnsLeak_ScheduleHint", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Scheduled DNS leak check:.
+        /// </summary>
+        public static string DnsLeak_ScheduleLeakPrefix {
+            get {
+                return ResourceManager.GetString("DnsLeak_ScheduleLeakPrefix", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to DNS leak check after proxy switch:.
+        /// </summary>
+        public static string DnsLeak_SwitchLeakPrefix {
+            get {
+                return ResourceManager.GetString("DnsLeak_SwitchLeakPrefix", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Matched terms: {0}.
         /// </summary>
         public static string DnsLeak_Matched_Format {

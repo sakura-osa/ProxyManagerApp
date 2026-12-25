@@ -415,6 +415,8 @@ final class ProxyManager: ObservableObject {
             if let appliedProfileID,
                let profile = self.profiles.first(where: { $0.id == appliedProfileID }) {
                 self.scheduleReachabilityCheck(for: profile)
+                // Background DNS leak check after a successful profile switch (async, non-blocking).
+                DnsLeakScheduler.shared.onProxySwitched()
             } else {
                 self.endpointReachable = nil
                 self.reachabilityDetail = ""

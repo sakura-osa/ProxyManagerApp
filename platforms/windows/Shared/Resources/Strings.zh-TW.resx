@@ -1009,4 +1009,31 @@
   <data name="DnsLeak_PageSection" xml:space="preserve">
     <value>測試頁面</value>
   </data>
+  <data name="DnsLeak_ScheduleSection" xml:space="preserve">
+    <value>定時檢查</value>
+  </data>
+  <data name="DnsLeak_ScheduleEnabled" xml:space="preserve">
+    <value>按計畫執行 DNS 洩漏檢查</value>
+  </data>
+  <data name="DnsLeak_ScheduleEvery" xml:space="preserve">
+    <value>每隔</value>
+  </data>
+  <data name="DnsLeak_UnitHours" xml:space="preserve">
+    <value>小時</value>
+  </data>
+  <data name="DnsLeak_UnitDays" xml:space="preserve">
+    <value>天</value>
+  </data>
+  <data name="DnsLeak_CheckOnSwitch" xml:space="preserve">
+    <value>切換代理後檢查 DNS 洩漏</value>
+  </data>
+  <data name="DnsLeak_ScheduleHint" xml:space="preserve">
+    <value>在背景靜默執行。僅在發現可能洩漏時通知您。切換檢查非同步執行，不阻塞介面。</value>
+  </data>
+  <data name="DnsLeak_ScheduleLeakPrefix" xml:space="preserve">
+    <value>定時 DNS 洩漏檢查：</value>
+  </data>
+  <data name="DnsLeak_SwitchLeakPrefix" xml:space="preserve">
+    <value>切換代理後的 DNS 洩漏檢查：</value>
+  </data>
 </root>

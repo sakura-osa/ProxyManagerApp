@@ -120,6 +120,43 @@ public static class AppSettings
         set => Set(A.Lang, string.IsNullOrWhiteSpace(value) ? "en-US" : value.Trim(), v => A.Lang = v);
     }
 
+    public static bool DnsLeakScheduleEnabled
+    {
+        get => A.DnsLeakScheduleEnabled;
+        set => Set(A.DnsLeakScheduleEnabled, value, v => A.DnsLeakScheduleEnabled = v);
+    }
+
+    public static string DnsLeakScheduleUnit
+    {
+        get => string.IsNullOrWhiteSpace(A.DnsLeakScheduleUnit) ? "hours" : A.DnsLeakScheduleUnit;
+        set => Set(A.DnsLeakScheduleUnit, value ?? "hours", v => A.DnsLeakScheduleUnit = v);
+    }
+
+    public static int DnsLeakScheduleValue
+    {
+        get => A.DnsLeakScheduleValue <= 0 ? 6 : A.DnsLeakScheduleValue;
+        set => Set(A.DnsLeakScheduleValue, value <= 0 ? 6 : value, v => A.DnsLeakScheduleValue = v);
+    }
+
+    public static bool DnsLeakCheckOnSwitch
+    {
+        get => A.DnsLeakCheckOnSwitch;
+        set => Set(A.DnsLeakCheckOnSwitch, value, v => A.DnsLeakCheckOnSwitch = v);
+    }
+
+    /// <summary>Scheduled interval in milliseconds.</summary>
+    public static int DnsLeakScheduleIntervalMs
+    {
+        get
+        {
+            int v = Math.Max(1, DnsLeakScheduleValue);
+            bool days = string.Equals(DnsLeakScheduleUnit, "days", StringComparison.OrdinalIgnoreCase);
+            if (days) return Math.Min(30, v) * 24 * 60 * 60 * 1000;
+            return Math.Min(168, v) * 60 * 60 * 1000;
+        }
+    }
+
+
     public static bool AutoStartup
     {
         get => A.AutoStartup;

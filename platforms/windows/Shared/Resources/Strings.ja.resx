@@ -1018,4 +1018,31 @@
   <data name="DnsLeak_PageSection" xml:space="preserve">
     <value>テストページ</value>
   </data>
+  <data name="DnsLeak_ScheduleSection" xml:space="preserve">
+    <value>スケジュールチェック</value>
+  </data>
+  <data name="DnsLeak_ScheduleEnabled" xml:space="preserve">
+    <value>スケジュールで DNS リークチェックを実行</value>
+  </data>
+  <data name="DnsLeak_ScheduleEvery" xml:space="preserve">
+    <value>間隔</value>
+  </data>
+  <data name="DnsLeak_UnitHours" xml:space="preserve">
+    <value>時間</value>
+  </data>
+  <data name="DnsLeak_UnitDays" xml:space="preserve">
+    <value>日</value>
+  </data>
+  <data name="DnsLeak_CheckOnSwitch" xml:space="preserve">
+    <value>プロキシ切替後に DNS リークをチェック</value>
+  </data>
+  <data name="DnsLeak_ScheduleHint" xml:space="preserve">
+    <value>バックグラウンドで静かに実行されます。リークの可能性がある場合のみ通知します。切替チェックは非同期で UI をブロックしません。</value>
+  </data>
+  <data name="DnsLeak_ScheduleLeakPrefix" xml:space="preserve">
+    <value>スケジュール DNS リークチェック：</value>
+  </data>
+  <data name="DnsLeak_SwitchLeakPrefix" xml:space="preserve">
+    <value>プロキシ切替後の DNS リークチェック：</value>
+  </data>
 </root>

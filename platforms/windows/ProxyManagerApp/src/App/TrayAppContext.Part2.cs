@@ -73,6 +73,17 @@ public partial class TrayAppContext
         if (!string.Equals(AppSettings.DnsLeakTestUrl, testUrl, StringComparison.Ordinal))
             AppSettings.DnsLeakTestUrl = testUrl;
 
+        if (AppSettings.DnsLeakScheduleEnabled != r.DnsLeakScheduleEnabled)
+            AppSettings.DnsLeakScheduleEnabled = r.DnsLeakScheduleEnabled;
+        string unit = string.IsNullOrWhiteSpace(r.DnsLeakScheduleUnit) ? "hours" : r.DnsLeakScheduleUnit;
+        if (!string.Equals(AppSettings.DnsLeakScheduleUnit, unit, StringComparison.OrdinalIgnoreCase))
+            AppSettings.DnsLeakScheduleUnit = unit;
+        if (AppSettings.DnsLeakScheduleValue != r.DnsLeakScheduleValue)
+            AppSettings.DnsLeakScheduleValue = r.DnsLeakScheduleValue;
+        if (AppSettings.DnsLeakCheckOnSwitch != r.DnsLeakCheckOnSwitch)
+            AppSettings.DnsLeakCheckOnSwitch = r.DnsLeakCheckOnSwitch;
+        DnsLeakScheduler.Reschedule();
+
         bool profilesChanged = r.Profiles != null &&
             !string.Equals(
                 System.Text.Json.JsonSerializer.Serialize(ConfigManager.Current.Profiles),

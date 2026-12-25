@@ -15,6 +15,10 @@ public class SettingsResult
     public string Lang = "en-US";
     public string? DnsLeakBlacklist;
     public string? DnsLeakTestUrl;
+    public bool DnsLeakScheduleEnabled;
+    public string DnsLeakScheduleUnit = "hours";
+    public int DnsLeakScheduleValue = 6;
+    public bool DnsLeakCheckOnSwitch = true;
     public Dictionary<string, Shared.Settings.ProxyProfile>? Profiles;
 
     /// <summary>Proxy bypass list (one host pattern per line or semicolon-separated).</summary>

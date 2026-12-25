@@ -330,6 +330,72 @@ enum L10n {
             .traditionalChinese: "預設設定頁",
             .japanese: "デフォルト設定タブ"
         ],
+        "dns_schedule_section": [
+            .english: "Scheduled check",
+            .simplifiedChinese: "定时检查",
+            .traditionalChinese: "定時檢查",
+            .japanese: "スケジュールチェック"
+        ],
+        "dns_schedule_enabled": [
+            .english: "Run DNS leak check on a schedule",
+            .simplifiedChinese: "按计划运行 DNS 泄漏检查",
+            .traditionalChinese: "按計畫執行 DNS 洩漏檢查",
+            .japanese: "スケジュールで DNS リークチェックを実行"
+        ],
+        "dns_schedule_every": [
+            .english: "Every",
+            .simplifiedChinese: "每隔",
+            .traditionalChinese: "每隔",
+            .japanese: "間隔"
+        ],
+        "dns_schedule_unit_hours": [
+            .english: "Hours",
+            .simplifiedChinese: "小时",
+            .traditionalChinese: "小時",
+            .japanese: "時間"
+        ],
+        "dns_schedule_unit_days": [
+            .english: "Days",
+            .simplifiedChinese: "天",
+            .traditionalChinese: "天",
+            .japanese: "日"
+        ],
+        "dns_schedule_hint": [
+            .english: "Runs quietly in the background. You are notified only if a possible leak is found.",
+            .simplifiedChinese: "在后台静默运行。仅在发现可能泄漏时通知您。",
+            .traditionalChinese: "在背景靜默執行。僅在發現可能洩漏時通知您。",
+            .japanese: "バックグラウンドで静かに実行されます。リークの可能性がある場合のみ通知します。"
+        ],
+        "dns_check_on_switch": [
+            .english: "Check for DNS leak after switching proxy",
+            .simplifiedChinese: "切换代理后检查 DNS 泄漏",
+            .traditionalChinese: "切換代理後檢查 DNS 洩漏",
+            .japanese: "プロキシ切替後に DNS リークをチェック"
+        ],
+        "dns_check_on_switch_hint": [
+            .english: "Runs asynchronously after a successful switch so the UI is not blocked.",
+            .simplifiedChinese: "切换成功后异步运行，不阻塞界面。",
+            .traditionalChinese: "切換成功後非同步執行，不阻塞介面。",
+            .japanese: "切替成功後に非同期実行し、UI をブロックしません。"
+        ],
+        "dns_schedule_leak_prefix": [
+            .english: "Scheduled DNS leak check:",
+            .simplifiedChinese: "定时 DNS 泄漏检查：",
+            .traditionalChinese: "定時 DNS 洩漏檢查：",
+            .japanese: "スケジュール DNS リークチェック："
+        ],
+        "dns_switch_leak_prefix": [
+            .english: "DNS leak check after proxy switch:",
+            .simplifiedChinese: "切换代理后的 DNS 泄漏检查：",
+            .traditionalChinese: "切換代理後的 DNS 洩漏檢查：",
+            .japanese: "プロキシ切替後の DNS リークチェック："
+        ],
+        "dns_open_interactive": [
+            .english: "Open interactive test",
+            .simplifiedChinese: "打开交互式测试",
+            .traditionalChinese: "開啟互動式測試",
+            .japanese: "対話型テストを開く"
+        ],
         "dns_blacklist": [
             .english: "Blacklist regions",
             .simplifiedChinese: "黑名单地区",
@@ -1698,6 +1764,42 @@ final class AppSettings: ObservableObject {
     @Published var dnsLeakTestURL: String {
         didSet { defaults.set(dnsLeakTestURL, forKey: "dnsLeakTestURL") }
     }
+    /// When enabled, a background DNS leak check runs on a fixed interval.
+    @Published var dnsLeakScheduleEnabled: Bool {
+        didSet {
+            defaults.set(dnsLeakScheduleEnabled, forKey: "dnsLeakScheduleEnabled")
+            DnsLeakScheduler.shared.reschedule()
+        }
+    }
+    /// Interval unit for scheduled checks: "hours" or "days".
+    @Published var dnsLeakScheduleUnit: String {
+        didSet {
+            defaults.set(dnsLeakScheduleUnit, forKey: "dnsLeakScheduleUnit")
+            DnsLeakScheduler.shared.reschedule()
+        }
+    }
+    /// Interval value (hours or days depending on unit). Clamped 1…168 (hours) or 1…30 (days).
+    @Published var dnsLeakScheduleValue: Int {
+        didSet {
+            defaults.set(dnsLeakScheduleValue, forKey: "dnsLeakScheduleValue")
+            DnsLeakScheduler.shared.reschedule()
+        }
+    }
+    /// When enabled, run a background DNS leak check after a successful proxy switch.
+    @Published var dnsLeakCheckOnSwitch: Bool {
+        didSet { defaults.set(dnsLeakCheckOnSwitch, forKey: "dnsLeakCheckOnSwitch") }
+    }
+
+    /// Computed interval in seconds for the scheduler.
+    var dnsLeakScheduleIntervalSeconds: TimeInterval {
+        let unit = dnsLeakScheduleUnit.lowercased()
+        let v = max(1, dnsLeakScheduleValue)
+        if unit == "days" {
+            return TimeInterval(min(30, v) * 24 * 3600)
+        }
+        return TimeInterval(min(168, v) * 3600)
+    }
+
     /// Minimum log level written to file / Console. Hot-applied via AppLog.setMinLevel.
     @Published var logLevel: LogLevel {
         didSet {
@@ -1734,6 +1836,11 @@ final class AppSettings: ObservableObject {
         defaultTab = defaults.string(forKey: "defaultTab") ?? "proxies"
         dnsLeakBlacklist = defaults.string(forKey: "dnsLeakBlacklist") ?? "cn, jp, china, japan"
         dnsLeakTestURL = defaults.string(forKey: "dnsLeakTestURL") ?? "https://browserleaks.com/dns"
+        dnsLeakScheduleEnabled = defaults.object(forKey: "dnsLeakScheduleEnabled") as? Bool ?? false
+        dnsLeakScheduleUnit = defaults.string(forKey: "dnsLeakScheduleUnit") ?? "hours"
+        let schedVal = defaults.object(forKey: "dnsLeakScheduleValue") as? Int ?? 6
+        dnsLeakScheduleValue = max(1, schedVal)
+        dnsLeakCheckOnSwitch = defaults.object(forKey: "dnsLeakCheckOnSwitch") as? Bool ?? true
         let storedLevel = LogLevel.from(defaults.string(forKey: "logLevel"))
         logLevel = storedLevel
         AppLog.setMinLevel(storedLevel)

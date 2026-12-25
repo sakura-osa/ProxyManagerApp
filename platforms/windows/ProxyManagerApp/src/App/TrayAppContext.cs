@@ -65,6 +65,7 @@ public partial class TrayAppContext : ApplicationContext
 
         AlignRegAndConf();
         ApplyAllOptionsFromSettings();
+        DnsLeakScheduler.Initialize(view);
         RefreshStatusFromSystem();
         ProcessPendingDeepLink();
         StartBackgroundWatchers();
@@ -543,6 +544,11 @@ public partial class TrayAppContext : ApplicationContext
                         ? Localization.Get("Msg_Switch_EnableFailed")
                         : Localization.Get("Msg_Switch_DisableFailed"));
                 RefreshStatusFromSystem();
+            }
+            else if (desired)
+            {
+                // Background DNS leak check after a successful enable/switch (async, non-blocking).
+                DnsLeakScheduler.OnProxySwitched();
             }
         }
 

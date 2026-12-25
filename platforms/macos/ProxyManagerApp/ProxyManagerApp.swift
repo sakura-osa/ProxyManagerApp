@@ -32,6 +32,8 @@ struct ProxyManagerApp: App {
                 await AppSettings.shared.checkForUpdates(silent: true)
             }
         }
+        // Start background DNS leak schedule (no-op when disabled).
+        _ = DnsLeakScheduler.shared
     }
 
     @StateObject private var manager = ProxyManager()

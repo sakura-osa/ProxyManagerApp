@@ -47,6 +47,35 @@ struct DNSLeakTab: View {
             .textCase(nil)
 
             Section {
+                Toggle(L10n.t("dns_schedule_enabled"), isOn: $settings.dnsLeakScheduleEnabled)
+                if settings.dnsLeakScheduleEnabled {
+                    HStack {
+                        Text(L10n.t("dns_schedule_every"))
+                        TextField("", value: $settings.dnsLeakScheduleValue, format: .number)
+                            .frame(width: 56)
+                            .textFieldStyle(.roundedBorder)
+                        Picker("", selection: $settings.dnsLeakScheduleUnit) {
+                            Text(L10n.t("dns_schedule_unit_hours")).tag("hours")
+                            Text(L10n.t("dns_schedule_unit_days")).tag("days")
+                        }
+                        .pickerStyle(.segmented)
+                        .frame(maxWidth: 180)
+                        Spacer(minLength: 0)
+                    }
+                }
+                Toggle(L10n.t("dns_check_on_switch"), isOn: $settings.dnsLeakCheckOnSwitch)
+            } header: {
+                Text(L10n.t("dns_schedule_section"))
+            } footer: {
+                Text(L10n.t("dns_schedule_hint") + "\n" + L10n.t("dns_check_on_switch_hint"))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .textCase(nil)
+
+            Section {
                 HStack(spacing: 10) {
                     Spacer(minLength: 0)
                     Button(L10n.t("run_dns_test")) {

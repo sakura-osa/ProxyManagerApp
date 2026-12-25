@@ -843,4 +843,31 @@
   <data name="DnsLeak_PageSection" xml:space="preserve">
     <value>Test page</value>
   </data>
+  <data name="DnsLeak_ScheduleSection" xml:space="preserve">
+    <value>Scheduled check</value>
+  </data>
+  <data name="DnsLeak_ScheduleEnabled" xml:space="preserve">
+    <value>Run DNS leak check on a schedule</value>
+  </data>
+  <data name="DnsLeak_ScheduleEvery" xml:space="preserve">
+    <value>Every</value>
+  </data>
+  <data name="DnsLeak_UnitHours" xml:space="preserve">
+    <value>Hours</value>
+  </data>
+  <data name="DnsLeak_UnitDays" xml:space="preserve">
+    <value>Days</value>
+  </data>
+  <data name="DnsLeak_CheckOnSwitch" xml:space="preserve">
+    <value>Check for DNS leak after switching proxy</value>
+  </data>
+  <data name="DnsLeak_ScheduleHint" xml:space="preserve">
+    <value>Runs quietly in the background. You are notified only if a possible leak is found. Switch checks are asynchronous so the UI is not blocked.</value>
+  </data>
+  <data name="DnsLeak_ScheduleLeakPrefix" xml:space="preserve">
+    <value>Scheduled DNS leak check:</value>
+  </data>
+  <data name="DnsLeak_SwitchLeakPrefix" xml:space="preserve">
+    <value>DNS leak check after proxy switch:</value>
+  </data>
 </root>

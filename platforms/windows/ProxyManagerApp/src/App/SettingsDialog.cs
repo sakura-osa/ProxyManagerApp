@@ -36,6 +36,13 @@ public partial class SettingsDialog : Form, ILanguageAware
     private readonly TextBox txtDnsBlacklist = new();
     // Editable drop-down: pick a known test site or type a custom URL.
     private readonly ComboBox cmbDnsTestUrl = new() { DropDownStyle = ComboBoxStyle.DropDownList };
+    private readonly CheckBox chkDnsScheduleEnabled = new();
+    private readonly Label labelDnsScheduleEvery = new();
+    private readonly NumericUpDown nudDnsScheduleValue = new() { Minimum = 1, Maximum = 168, Value = 6, Width = 60 };
+    private readonly ComboBox cmbDnsScheduleUnit = new() { DropDownStyle = ComboBoxStyle.DropDownList };
+    private readonly CheckBox chkDnsCheckOnSwitch = new();
+    private readonly Label labelDnsScheduleHint = new();
+    private GroupBox? dnsScheduleSection;
     private readonly ComboBox cmbLanguage = new();
     private readonly TextBox txtBypass = new()
     {
@@ -335,6 +342,64 @@ public partial class SettingsDialog : Form, ILanguageAware
         AddLabeled(dnsGrid, labelDnsTestUrl, cmbDnsTestUrl);
         dnsBox.Controls.Add(dnsGrid);
 
+        var scheduleBox = dnsScheduleSection = Section(Localization.Get("DnsLeak_ScheduleSection"));
+        scheduleBox.Dock = DockStyle.Top;
+        scheduleBox.Margin = new Padding(0, 0, 0, Dp(8));
+        var scheduleGrid = InnerGrid();
+        chkDnsScheduleEnabled.AutoSize = true;
+        chkDnsScheduleEnabled.Text = Localization.Get("DnsLeak_ScheduleEnabled");
+        scheduleGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        int schRow0 = scheduleGrid.RowCount++;
+        scheduleGrid.Controls.Add(chkDnsScheduleEnabled, 0, schRow0);
+        scheduleGrid.SetColumnSpan(chkDnsScheduleEnabled, 2);
+
+        var everyRow = new FlowLayoutPanel
+        {
+            AutoSize = true,
+            FlowDirection = FlowDirection.LeftToRight,
+            WrapContents = false,
+            Margin = Padding.Empty,
+            Padding = Padding.Empty,
+        };
+        labelDnsScheduleEvery.AutoSize = true;
+        labelDnsScheduleEvery.Text = Localization.Get("DnsLeak_ScheduleEvery");
+        labelDnsScheduleEvery.Margin = new Padding(0, Dp(6), Dp(6), 0);
+        cmbDnsScheduleUnit.Items.Clear();
+        cmbDnsScheduleUnit.Items.Add(new ComboboxItem { Text = Localization.Get("DnsLeak_UnitHours"), Value = "hours" });
+        cmbDnsScheduleUnit.Items.Add(new ComboboxItem { Text = Localization.Get("DnsLeak_UnitDays"), Value = "days" });
+        cmbDnsScheduleUnit.Width = Dp(100);
+        everyRow.Controls.Add(labelDnsScheduleEvery);
+        everyRow.Controls.Add(nudDnsScheduleValue);
+        everyRow.Controls.Add(cmbDnsScheduleUnit);
+        scheduleGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        int schRow1 = scheduleGrid.RowCount++;
+        scheduleGrid.Controls.Add(everyRow, 0, schRow1);
+        scheduleGrid.SetColumnSpan(everyRow, 2);
+
+        chkDnsCheckOnSwitch.AutoSize = true;
+        chkDnsCheckOnSwitch.Text = Localization.Get("DnsLeak_CheckOnSwitch");
+        scheduleGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        int schRow2 = scheduleGrid.RowCount++;
+        scheduleGrid.Controls.Add(chkDnsCheckOnSwitch, 0, schRow2);
+        scheduleGrid.SetColumnSpan(chkDnsCheckOnSwitch, 2);
+
+        labelDnsScheduleHint.AutoSize = true;
+        labelDnsScheduleHint.MaximumSize = new Size(Dp(560), 0);
+        labelDnsScheduleHint.ForeColor = SystemColors.GrayText;
+        labelDnsScheduleHint.Text = Localization.Get("DnsLeak_ScheduleHint");
+        scheduleGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        int schRow3 = scheduleGrid.RowCount++;
+        scheduleGrid.Controls.Add(labelDnsScheduleHint, 0, schRow3);
+        scheduleGrid.SetColumnSpan(labelDnsScheduleHint, 2);
+
+        chkDnsScheduleEnabled.CheckedChanged += (_, _) =>
+        {
+            bool on = chkDnsScheduleEnabled.Checked;
+            nudDnsScheduleValue.Enabled = on;
+            cmbDnsScheduleUnit.Enabled = on;
+        };
+        scheduleBox.Controls.Add(scheduleGrid);
+
         var actionsBox = _dnsActionsSection = Section(Localization.Get("DnsLeak_Title"));
         actionsBox.Dock = DockStyle.Top;
         actionsBox.Margin = new Padding(0, 0, 0, Dp(8));
@@ -504,9 +569,11 @@ public partial class SettingsDialog : Form, ILanguageAware
         host.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         host.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         host.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        host.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         host.Controls.Add(dnsBox, 0, 0);
-        host.Controls.Add(actionsBox, 0, 1);
-        host.Controls.Add(pageBox, 0, 2);
+        host.Controls.Add(scheduleBox, 0, 1);
+        host.Controls.Add(actionsBox, 0, 2);
+        host.Controls.Add(pageBox, 0, 3);
 
         _tabNetwork.Name = "tabDnsLeak";
         PrepareTab(_tabNetwork, host);
@@ -864,6 +931,26 @@ public partial class SettingsDialog : Form, ILanguageAware
                 int idx = cmbDnsTestUrl.Items.IndexOf(label);
                 cmbDnsTestUrl.SelectedIndex = idx >= 0 ? idx : (cmbDnsTestUrl.Items.Count > 0 ? 0 : -1);
             }
+
+            chkDnsScheduleEnabled.Checked = AppSettings.DnsLeakScheduleEnabled;
+            int sv = AppSettings.DnsLeakScheduleValue;
+            if (sv < (int)nudDnsScheduleValue.Minimum) sv = (int)nudDnsScheduleValue.Minimum;
+            if (sv > (int)nudDnsScheduleValue.Maximum) sv = (int)nudDnsScheduleValue.Maximum;
+            nudDnsScheduleValue.Value = sv;
+            {
+                string unit = AppSettings.DnsLeakScheduleUnit ?? "hours";
+                int uidx = -1;
+                for (int i = 0; i < cmbDnsScheduleUnit.Items.Count; i++)
+                {
+                    if (cmbDnsScheduleUnit.Items[i] is ComboboxItem ci &&
+                        string.Equals(ci.Value, unit, StringComparison.OrdinalIgnoreCase))
+                    { uidx = i; break; }
+                }
+                cmbDnsScheduleUnit.SelectedIndex = uidx >= 0 ? uidx : 0;
+            }
+            chkDnsCheckOnSwitch.Checked = AppSettings.DnsLeakCheckOnSwitch;
+            nudDnsScheduleValue.Enabled = chkDnsScheduleEnabled.Checked;
+            cmbDnsScheduleUnit.Enabled = chkDnsScheduleEnabled.Checked;
         }
         finally
         {
@@ -1018,6 +1105,10 @@ public partial class SettingsDialog : Form, ILanguageAware
             BypassDomains = BypassDefaults.ParseOverrideString(txtBypass.Text),
             DnsLeakBlacklist = txtDnsBlacklist.Text.Trim(),
             DnsLeakTestUrl = dnsTestUrl,
+            DnsLeakScheduleEnabled = chkDnsScheduleEnabled.Checked,
+            DnsLeakScheduleUnit = (cmbDnsScheduleUnit.SelectedItem as ComboboxItem)?.Value ?? "hours",
+            DnsLeakScheduleValue = (int)nudDnsScheduleValue.Value,
+            DnsLeakCheckOnSwitch = chkDnsCheckOnSwitch.Checked,
         };
 
         if (chkUndoSkip.Checked)
