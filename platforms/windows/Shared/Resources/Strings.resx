@@ -844,7 +844,7 @@
     <value>Test page</value>
   </data>
   <data name="DnsLeak_ScheduleSection" xml:space="preserve">
-    <value>Scheduled check</value>
+    <value>Automatic</value>
   </data>
   <data name="DnsLeak_ScheduleEnabled" xml:space="preserve">
     <value>Run DNS leak check on a schedule</value>
@@ -869,5 +869,14 @@
   </data>
   <data name="DnsLeak_SwitchLeakPrefix" xml:space="preserve">
     <value>DNS leak check after proxy switch:</value>
+  </data>
+  <data name="DnsLeak_SectionDetection" xml:space="preserve">
+    <value>Detection</value>
+  </data>
+  <data name="DnsLeak_SectionManual" xml:space="preserve">
+    <value>Manual</value>
+  </data>
+  <data name="DnsLeak_RunCheck" xml:space="preserve">
+    <value>Run check…</value>
   </data>
 </root>

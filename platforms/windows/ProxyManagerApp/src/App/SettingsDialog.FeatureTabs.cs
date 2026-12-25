@@ -98,13 +98,13 @@ public partial class SettingsDialog
     private void ApplyFeatureTabLanguage()
     {
         if (_dnsRunButton != null)
-            _dnsRunButton.Text = Strings.DnsLeak_Menu;
+            _dnsRunButton.Text = Localization.Get("DnsLeak_RunCheck");
         if (_dnsCancelButton != null)
             _dnsCancelButton.Text = Localization.Get("Button_Cancel");
         if (_dnsOpenBrowserButton != null)
             _dnsOpenBrowserButton.Text = Localization.Get("DnsLeak_OpenInteractive");
         if (_dnsActionsSection != null)
-            _dnsActionsSection.Text = Localization.Get("DnsLeak_Title");
+            _dnsActionsSection.Text = Localization.Get("DnsLeak_SectionManual");
         UpdateDnsPageToggleText();
         if (_applicationSection != null)
             _applicationSection.Text = Localization.Get("Settings_Section_Application");

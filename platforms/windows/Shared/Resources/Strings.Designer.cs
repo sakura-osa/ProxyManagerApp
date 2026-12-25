@@ -313,6 +313,33 @@ namespace Shared.Resources {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to Run check….
+        /// </summary>
+        public static string DnsLeak_RunCheck {
+            get {
+                return ResourceManager.GetString("DnsLeak_RunCheck", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Manual.
+        /// </summary>
+        public static string DnsLeak_SectionManual {
+            get {
+                return ResourceManager.GetString("DnsLeak_SectionManual", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Detection.
+        /// </summary>
+        public static string DnsLeak_SectionDetection {
+            get {
+                return ResourceManager.GetString("DnsLeak_SectionDetection", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Scheduled check.
         /// </summary>
         public static string DnsLeak_ScheduleSection {

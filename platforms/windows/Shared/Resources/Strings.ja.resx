@@ -1019,7 +1019,7 @@
     <value>テストページ</value>
   </data>
   <data name="DnsLeak_ScheduleSection" xml:space="preserve">
-    <value>スケジュールチェック</value>
+    <value>自動</value>
   </data>
   <data name="DnsLeak_ScheduleEnabled" xml:space="preserve">
     <value>スケジュールで DNS リークチェックを実行</value>
@@ -1044,5 +1044,14 @@
   </data>
   <data name="DnsLeak_SwitchLeakPrefix" xml:space="preserve">
     <value>プロキシ切替後の DNS リークチェック：</value>
+  </data>
+  <data name="DnsLeak_SectionDetection" xml:space="preserve">
+    <value>検出</value>
+  </data>
+  <data name="DnsLeak_SectionManual" xml:space="preserve">
+    <value>手動</value>
+  </data>
+  <data name="DnsLeak_RunCheck" xml:space="preserve">
+    <value>チェックを実行…</value>
   </data>
 </root>
