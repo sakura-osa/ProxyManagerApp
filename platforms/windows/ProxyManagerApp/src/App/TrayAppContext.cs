@@ -20,7 +20,8 @@ public partial class TrayAppContext : ApplicationContext
     private readonly System.Windows.Forms.Timer _registryDebounce = new() { Interval = 250 };
     private readonly System.Windows.Forms.Timer _stableTimer = new() { Interval = 10_000 };
     /// <summary>Poll schedule every 15 minutes so daily/weekly/monthly checks fire without restart.</summary>
-    private readonly System.Windows.Forms.Timer _updateScheduleTimer = new() { Interval = 60 * 1000 }; // 60s so daily clock schedule is not missed by up to 15 min
+    // Auto-update uses UpdateUtils one-shot timer (exact schedule). Keep a slow backup poll.
+    private readonly System.Windows.Forms.Timer _updateScheduleTimer = new() { Interval = 60 * 60 * 1000 }; // 1h backup
 
     private int _toggleBusy;
 
@@ -58,9 +59,8 @@ public partial class TrayAppContext : ApplicationContext
         if (UpdaterSettings.AutoUpdate)
             LaunchUpdater(forceShow: false);
 
-        if (UpdaterSettings.AutoCheckEnabled)
-            UpdateUtils.TryAutoCheckOnStartup();
-        _updateScheduleTimer.Tick += (_, _) => UpdateUtils.TryAutoCheckOnStartup();
+        UpdateUtils.RescheduleAutoCheck();
+        _updateScheduleTimer.Tick += (_, _) => UpdateUtils.RescheduleAutoCheck();
         _updateScheduleTimer.Start();
 
         AlignRegAndConf();
@@ -478,6 +478,7 @@ public partial class TrayAppContext : ApplicationContext
     {
         bool newValue = !UpdaterSettings.AutoCheckEnabled;
         UpdaterSettings.AutoCheckEnabled = newValue;
+        UpdateUtils.RescheduleAutoCheck();
         DelayRefresh();
         view.ApplyAutoCheck(newValue);
         ApplyAllOptionsFromSettings();

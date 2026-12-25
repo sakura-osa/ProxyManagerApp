@@ -104,6 +104,46 @@ public static class UpdaterSettings
         return now >= nextDue;
     }
 
+    /// <summary>
+    /// Next local time an automatic check should run, or null when auto-check is off.
+    /// Aligns with <see cref="IsTimeToCheck"/>.
+    /// </summary>
+    public static DateTime? GetNextDueTime(DateTime? now = null)
+    {
+        if (!AutoCheckEnabled)
+            return null;
+        var n = now ?? DateTime.Now;
+        var last = U.LastCheck;
+        var scheduledToday = new DateTime(n.Year, n.Month, n.Day, AutoCheckHour, AutoCheckMinute, 0);
+
+        if (last == default || last == DateTime.MinValue)
+            return scheduledToday;
+
+        if (AutoCheckInterval == "daily" && last < scheduledToday)
+            return scheduledToday;
+
+        var baseDate = last.Date;
+        DateTime nextDate = AutoCheckInterval switch
+        {
+            "weekly" => baseDate.AddDays(7),
+            "monthly" => baseDate.AddMonths(1),
+            _ => baseDate.AddDays(1),
+        };
+        var nextDue = new DateTime(nextDate.Year, nextDate.Month, nextDate.Day, AutoCheckHour, AutoCheckMinute, 0);
+        // If nextDue is still at/before last, advance one more interval from scheduled clock on last's day.
+        if (nextDue <= last)
+        {
+            nextDate = AutoCheckInterval switch
+            {
+                "weekly" => last.Date.AddDays(7),
+                "monthly" => last.Date.AddMonths(1),
+                _ => last.Date.AddDays(1),
+            };
+            nextDue = new DateTime(nextDate.Year, nextDate.Month, nextDate.Day, AutoCheckHour, AutoCheckMinute, 0);
+        }
+        return nextDue;
+    }
+
     public static string LastCheckDisplay
     {
         get
