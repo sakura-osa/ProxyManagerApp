@@ -1974,11 +1974,17 @@ final class AppSettings: ObservableObject {
     func checkForUpdates(silent: Bool = false) async {
         // Silent checks respect the configured interval and time of day.
         if silent, !isAutoUpdateDue() {
+            AppLog.debug("Update check skipped (silent): not due for the configured schedule yet.")
             return
         }
 
+        let mode = silent ? "silent/scheduled" : "manual"
+        let currentVersion = Self.appVersion
+        AppLog.info("Update check started (\(mode)), current version \(currentVersion).")
+
         let repo = githubRepo.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !repo.isEmpty, repo.contains("/") else {
+            AppLog.warn("Update check aborted: GitHub repository is not set (expected owner/repo).")
             if !silent { updateMessage = L10n.t("github_repo") + L10n.t("update_repo_not_set") }
             return
         }
@@ -1986,7 +1992,13 @@ final class AppSettings: ObservableObject {
         isCheckingUpdate = true
         defer { isCheckingUpdate = false }
 
-        guard let url = URL(string: "https://api.github.com/repos/\(repo)/releases/latest") else { return }
+        guard let url = URL(string: "https://api.github.com/repos/\(repo)/releases/latest") else {
+            AppLog.error("Update check aborted: invalid releases URL for repo '\(repo)'.")
+            return
+        }
+
+        let hasToken = !githubToken.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        AppLog.info("Fetching latest release from \(url.absoluteString) (auth token \(hasToken ? "present" : "absent")).")
 
         do {
             let req = githubRequest(url, accept: "application/vnd.github+json")
@@ -1994,6 +2006,15 @@ final class AppSettings: ObservableObject {
             let (data, response) = try await URLSession.shared.data(for: req)
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
             guard status == 200 else {
+                let detail: String
+                if status == 404 {
+                    detail = "release or repository not found (404)"
+                } else if status == 401 || status == 403 {
+                    detail = "authentication failed (\(status)); check token for private repos"
+                } else {
+                    detail = "HTTP \(status)"
+                }
+                AppLog.warn("Update check failed for \(repo): \(detail).")
                 if !silent {
                     if status == 404 {
                         updateMessage = L10n.t("update_not_found")
@@ -2006,9 +2027,14 @@ final class AppSettings: ObservableObject {
                 return
             }
 
-            guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
+            guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+                AppLog.error("Update check failed: response JSON could not be parsed.")
+                return
+            }
             let tag = (json["tag_name"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            AppLog.info("Latest release tag from GitHub: '\(tag)'.")
             guard let latest = SemVer(tag) else {
+                AppLog.warn("Update check failed: invalid release tag '\(tag)'.")
                 if !silent { updateMessage = L10n.t("update_invalid_tag") + tag }
                 return
             }
@@ -2020,13 +2046,20 @@ final class AppSettings: ObservableObject {
             defaults.set(checkedAt, forKey: "lastUpdateCheck")
             lastCheckedAt = checkedAt
             releaseNotes = json["body"] as? String ?? ""
-            let found = ReleaseSupport.findMacAssets(in: json["assets"] as? [[String: Any]] ?? [])
+            let assets = json["assets"] as? [[String: Any]] ?? []
+            let found = ReleaseSupport.findMacAssets(in: assets)
             downloadAssetURL = found?.zip
             checksumAssetURL = found?.checksum
+            if let zip = found?.zip {
+                AppLog.info("macOS package asset found: \(zip.lastPathComponent) (checksum companion \(found?.checksum != nil ? "yes" : "no")).")
+            } else {
+                AppLog.warn("No macOS package asset in release \(version) (looked for \(ReleaseContract.macAsset) / legacy). Asset count=\(assets.count).")
+            }
 
             if latest > current {
                 if silent && skippedVersion == version {
                     isUpdateAvailable = false
+                    AppLog.info("Update \(version) available but skipped by user preference (silent check).")
                     return
                 }
                 latestVersion = version
@@ -2035,10 +2068,13 @@ final class AppSettings: ObservableObject {
                 updateURL = htmlURL.flatMap { URL(string: $0) }
                 if downloadAssetURL == nil {
                     updateMessage += " — \(L10n.t("update_no_package"))"
+                    AppLog.warn("Update \(version) is newer than \(current.description) but has no downloadable package.")
+                } else {
+                    AppLog.info("Update available: \(current.description) → \(version).")
                 }
                 // Quiet auto-install (Windows AutoUpdate parity): only on scheduled/silent checks.
                 if silent, autoInstallUpdates, downloadAssetURL != nil {
-                    AppLog.info("Quiet auto-install: \(version)")
+                    AppLog.info("Quiet auto-install starting for \(version).")
                     await installUpdate()
                     return
                 }
@@ -2051,14 +2087,14 @@ final class AppSettings: ObservableObject {
                 downloadAssetURL = nil
                 checksumAssetURL = nil
                 releaseNotes = ""
+                AppLog.info("Already up to date (\(current.description); remote \(version)).")
             }
         } catch {
+            AppLog.error("Update check error: \(error.localizedDescription)")
             if !silent { updateMessage = error.localizedDescription }
         }
     }
 
-    /// Downloads the release archive, validates its bundle identity/version, then
-    /// replaces the installed app after this process exits and relaunches it.
     func installUpdate() async {
         guard isUpdateAvailable, let assetURL = downloadAssetURL else {
             updateMessage = L10n.t("update_no_package")
@@ -2068,6 +2104,8 @@ final class AppSettings: ObservableObject {
         isInstallingUpdate = true
         defer { isInstallingUpdate = false }
 
+        AppLog.info("Update install starting (version \(latestVersion ?? "unknown")).")
+
         let workDirectory = FileManager.default.temporaryDirectory
             .appendingPathComponent("\(AppBrand.name)-update-\(UUID().uuidString)", isDirectory: true)
 
@@ -2076,7 +2114,10 @@ final class AppSettings: ObservableObject {
             defer { try? FileManager.default.removeItem(at: workDirectory) }
 
             // The release must ship a valid SHA-256 companion file; refuse to install without one.
-            guard let checksumURL = checksumAssetURL else { throw UpdateError.checksumMissing }
+            guard let checksumURL = checksumAssetURL else {
+                AppLog.error("Update install refused: SHA-256 checksum asset is missing.")
+                throw UpdateError.checksumMissing
+            }
             let (sumData, sumResponse) = try await URLSession.shared.data(
                 for: githubRequest(checksumURL, accept: "application/octet-stream"))
             guard (sumResponse as? HTTPURLResponse)?.statusCode == 200,
@@ -2087,8 +2128,12 @@ final class AppSettings: ObservableObject {
             let request = githubRequest(assetURL, accept: "application/octet-stream")
             let (archiveURL, response) = try await URLSession.shared.download(for: request)
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-            guard status == 200 else { throw UpdateError.downloadFailed(status) }
+            guard status == 200 else {
+                AppLog.error("Update download failed with HTTP \(status).")
+                throw UpdateError.downloadFailed(status)
+            }
             guard try ReleaseChecksum.sha256Hex(of: archiveURL) == expectedHash else {
+                AppLog.error("Update install refused: SHA-256 checksum mismatch.")
                 throw UpdateError.checksumMismatch
             }
 
@@ -2217,9 +2262,11 @@ final class AppSettings: ObservableObject {
                 throw UpdateError.installerAuthorizationFailed
             }
 
+            AppLog.info("Update install authorized; terminating app to apply \(downloadedVersion).")
             updateMessage = "\(L10n.t("update_installing"))\(downloadedVersion)\(L10n.t("update_restart_notice"))"
             NSApp.terminate(nil)
         } catch {
+            AppLog.error("Update install failed: \(error.localizedDescription)")
             updateMessage = L10n.t("update_failed") + error.localizedDescription
         }
     }
