@@ -101,7 +101,7 @@ internal static class DnsLeakScheduler
     {
         if (!result.Ran)
         {
-            Warning($"DNS leak background check did not complete ({reason}): {result.Summary}");
+            Warn($"DNS leak background check did not complete ({reason}): {result.Summary}");
             return;
         }
 
@@ -111,7 +111,7 @@ internal static class DnsLeakScheduler
             return;
         }
 
-        Warning($"DNS leak detected ({reason}): {result.Summary}\n{result.Detail}");
+        Warn($"DNS leak detected ({reason}): {result.Summary}\n{result.Detail}");
         string title = Localization.Get("DnsLeak_LeakTitle");
         string prefix = reason == "scheduled"
             ? Localization.Get("DnsLeak_ScheduleLeakPrefix")
