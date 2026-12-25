@@ -104,6 +104,17 @@ public static class UpdaterSettings
         return now >= nextDue;
     }
 
+    public static string LastCheckDisplay
+    {
+        get
+        {
+            var last = U.LastCheck;
+            if (last == default || last == DateTime.MinValue)
+                return "never";
+            return last.ToString("o");
+        }
+    }
+
     public static void MarkCheckedNow()
     {
         U.LastCheck = DateTime.Now;

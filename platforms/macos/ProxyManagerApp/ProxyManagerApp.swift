@@ -25,12 +25,12 @@ struct ProxyManagerApp: App {
     init() {
         let notificationCenter = UNUserNotificationCenter.current()
         notificationCenter.delegate = AppNotificationDelegate.shared
-        let shouldCheckForUpdates = AppSettings.shared.autoCheckUpdates
-        notificationCenter.requestAuthorization(options: [.alert, .sound]) { _, _ in
-            guard shouldCheckForUpdates else { return }
-            Task { @MainActor in
-                await AppSettings.shared.checkForUpdates(silent: true)
-            }
+        notificationCenter.requestAuthorization(options: [.alert, .sound]) { _, _ in }
+
+        // Update check must not wait on notification permission (denied/pending would skip it).
+        // Silent path respects schedule via isAutoUpdateDue and logs why it ran or skipped.
+        Task { @MainActor in
+            AppSettings.shared.runLaunchUpdateCheck()
         }
         // Start background DNS leak schedule (no-op when disabled).
         _ = DnsLeakScheduler.shared

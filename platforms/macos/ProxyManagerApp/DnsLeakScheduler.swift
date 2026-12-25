@@ -26,7 +26,13 @@ final class DnsLeakScheduler {
         scheduleTimer?.invalidate()
         scheduleTimer = nil
         let settings = AppSettings.shared
-        guard settings.dnsLeakScheduleEnabled else { return }
+        guard settings.dnsLeakScheduleEnabled else {
+            AppLog.info("DNS leak schedule timer stopped (schedule disabled).")
+            return
+        }
+
+        let interval = settings.dnsLeakScheduleIntervalSeconds
+        AppLog.info("DNS leak schedule timer armed (every \(Int(interval))s / unit=\(settings.dnsLeakScheduleUnit) value=\(settings.dnsLeakScheduleValue)).")
 
         // Poll every minute; decide whether an interval has elapsed.
         let timer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
@@ -70,14 +76,20 @@ final class DnsLeakScheduler {
         let settings = AppSettings.shared
         guard settings.dnsLeakScheduleEnabled else { return }
         let interval = settings.dnsLeakScheduleIntervalSeconds
-        guard interval > 0 else { return }
+        guard interval > 0 else {
+            AppLog.warning("DNS leak schedule skipped: invalid interval \(interval).")
+            return
+        }
 
         let now = Date()
         if let last = lastScheduledRun, now.timeIntervalSince(last) < interval {
+            // Avoid log spam on the 60s poll; only debug.
+            AppLog.debug("DNS leak schedule tick: waiting \(Int(interval - now.timeIntervalSince(last)))s more.")
             return
         }
         lastScheduledRun = now
         UserDefaults.standard.set(now, forKey: "lastDnsLeakScheduleCheck")
+        AppLog.info("DNS leak schedule interval elapsed; starting background check.")
         startBackgroundCheck(reason: .schedule)
     }
 

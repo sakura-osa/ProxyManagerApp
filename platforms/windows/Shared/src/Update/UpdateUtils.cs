@@ -13,12 +13,12 @@ public static class UpdateUtils
     {
         if (!UpdaterSettings.AutoCheckEnabled)
         {
-            Debug("Automatic update check skipped (auto-check disabled).");
+            Info("Automatic update check skipped (auto-check disabled).");
             return;
         }
         if (!UpdaterSettings.IsTimeToCheck())
         {
-            Debug("Automatic update check skipped (not due yet for the configured schedule).");
+            Info($"Automatic update check skipped (not due yet; last={UpdaterSettings.LastCheckDisplay}, schedule={UpdaterSettings.AutoCheckInterval} @ {UpdaterSettings.AutoCheckHour:D2}:{UpdaterSettings.AutoCheckMinute:D2}).");
             return;
         }
 

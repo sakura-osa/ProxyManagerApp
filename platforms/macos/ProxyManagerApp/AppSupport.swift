@@ -1853,6 +1853,15 @@ final class AppSettings: ObservableObject {
     /// Whether a silent check is due for the configured interval and local time of day.
     func isAutoUpdateDue(now: Date = Date()) -> Bool {
         guard autoCheckUpdates else { return false }
+        if let next = nextAutoUpdateDate(now: now) {
+            return now >= next
+        }
+        return false
+    }
+
+    /// Next wall-clock time a silent check should run, or nil when auto-check is off.
+    func nextAutoUpdateDate(now: Date = Date()) -> Date? {
+        guard autoCheckUpdates else { return nil }
         let cal = Calendar.current
         let last = defaults.object(forKey: "lastUpdateCheck") as? Date
         let scheduledToday = cal.date(
@@ -1860,11 +1869,12 @@ final class AppSettings: ObservableObject {
         ) ?? now
 
         guard let last else {
-            return now >= scheduledToday
+            // Never checked: due once today's scheduled time has passed (or immediately if already past).
+            return scheduledToday
         }
 
-        if autoCheckInterval == .daily, last < scheduledToday, now >= scheduledToday {
-            return true
+        if autoCheckInterval == .daily, last < scheduledToday {
+            return scheduledToday
         }
 
         var next = cal.date(
@@ -1883,21 +1893,56 @@ final class AppSettings: ObservableObject {
                 bySettingHour: autoCheckHour, minute: autoCheckMinute, second: 0, of: next
             ) ?? next
         }
-        return now >= next
+        return next
     }
 
     private func rescheduleAutoUpdateTimer() {
         autoUpdateTimer?.invalidate()
         autoUpdateTimer = nil
-        guard autoCheckUpdates else { return }
+        guard autoCheckUpdates else {
+            AppLog.info("Auto update timer stopped (auto-check disabled).")
+            return
+        }
+
         let timer = Timer.scheduledTimer(withTimeInterval: 15 * 60, repeats: true) { [weak self] _ in
             Task { @MainActor in
-                guard let self, self.isAutoUpdateDue() else { return }
-                await self.checkForUpdates(silent: true)
+                self?.runSilentUpdateCheckIfDue(trigger: "timer")
             }
         }
         RunLoop.main.add(timer, forMode: .common)
         autoUpdateTimer = timer
+
+        let next = nextAutoUpdateDate()
+        let nextDesc = next.map { ISO8601DateFormatter().string(from: $0) } ?? "unknown"
+        AppLog.info("Auto update timer armed (interval \(autoCheckInterval.rawValue) at \(String(format: "%02d:%02d", autoCheckHour, autoCheckMinute)); next due \(nextDesc)).")
+
+        // Evaluate immediately so a due check is not deferred up to 15 minutes.
+        Task { @MainActor in
+            self.runSilentUpdateCheckIfDue(trigger: "schedule")
+        }
+    }
+
+    /// Called at app launch so silent checks are not gated on notification permission.
+    func runLaunchUpdateCheck() {
+        runSilentUpdateCheckIfDue(trigger: "launch")
+    }
+
+    /// Shared entry for timer / launch / setting changes. Always leaves an Info breadcrumb when skipped.
+    private func runSilentUpdateCheckIfDue(trigger: String) {
+        guard autoCheckUpdates else {
+            AppLog.info("Silent update check skipped (\(trigger)): auto-check disabled.")
+            return
+        }
+        let now = Date()
+        guard isAutoUpdateDue(now: now) else {
+            let next = nextAutoUpdateDate(now: now)
+            let nextDesc = next.map { ISO8601DateFormatter().string(from: $0) } ?? "n/a"
+            AppLog.info("Silent update check skipped (\(trigger)): not due yet (next \(nextDesc)).")
+            return
+        }
+        Task { @MainActor in
+            await self.checkForUpdates(silent: true)
+        }
     }
 
     // MARK: Login item (macOS 13+)
@@ -1974,7 +2019,7 @@ final class AppSettings: ObservableObject {
     func checkForUpdates(silent: Bool = false) async {
         // Silent checks respect the configured interval and time of day.
         if silent, !isAutoUpdateDue() {
-            AppLog.debug("Update check skipped (silent): not due for the configured schedule yet.")
+            AppLog.info("Update check skipped (silent): not due for the configured schedule yet.")
             return
         }
 

@@ -32,8 +32,13 @@ internal static class DnsLeakScheduler
             _timer?.Dispose();
             _timer = null;
             if (!AppSettings.DnsLeakScheduleEnabled)
+            {
+                Info("DNS leak schedule timer stopped (schedule disabled).");
                 return;
+            }
 
+            int intervalMs = AppSettings.DnsLeakScheduleIntervalMs;
+            Info($"DNS leak schedule timer armed (every {intervalMs}ms, unit={AppSettings.DnsLeakScheduleUnit}, value={AppSettings.DnsLeakScheduleValue}).");
             // Poll every 60s; decide whether the configured interval has elapsed.
             _timer = new System.Threading.Timer(_ => TickSchedule(), null, TimeSpan.FromSeconds(15), TimeSpan.FromMinutes(1));
         }
@@ -63,8 +68,12 @@ internal static class DnsLeakScheduler
             if (intervalMs <= 0)
                 return;
             if (DateTime.UtcNow - _lastScheduledRun < TimeSpan.FromMilliseconds(intervalMs))
+            {
+                Debug($"DNS leak schedule tick: waiting more (interval {intervalMs}ms).");
                 return;
+            }
             _lastScheduledRun = DateTime.UtcNow;
+            Info("DNS leak schedule interval elapsed; starting background check.");
             _ = StartBackgroundCheckAsync("scheduled");
         }
         catch (Exception ex)
