@@ -1984,7 +1984,7 @@ final class AppSettings: ObservableObject {
 
         let repo = githubRepo.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !repo.isEmpty, repo.contains("/") else {
-            AppLog.warn("Update check aborted: GitHub repository is not set (expected owner/repo).")
+            AppLog.warning("Update check aborted: GitHub repository is not set (expected owner/repo).")
             if !silent { updateMessage = L10n.t("github_repo") + L10n.t("update_repo_not_set") }
             return
         }
@@ -2014,7 +2014,7 @@ final class AppSettings: ObservableObject {
                 } else {
                     detail = "HTTP \(status)"
                 }
-                AppLog.warn("Update check failed for \(repo): \(detail).")
+                AppLog.warning("Update check failed for \(repo): \(detail).")
                 if !silent {
                     if status == 404 {
                         updateMessage = L10n.t("update_not_found")
@@ -2034,7 +2034,7 @@ final class AppSettings: ObservableObject {
             let tag = (json["tag_name"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             AppLog.info("Latest release tag from GitHub: '\(tag)'.")
             guard let latest = SemVer(tag) else {
-                AppLog.warn("Update check failed: invalid release tag '\(tag)'.")
+                AppLog.warning("Update check failed: invalid release tag '\(tag)'.")
                 if !silent { updateMessage = L10n.t("update_invalid_tag") + tag }
                 return
             }
@@ -2053,7 +2053,7 @@ final class AppSettings: ObservableObject {
             if let zip = found?.zip {
                 AppLog.info("macOS package asset found: \(zip.lastPathComponent) (checksum companion \(found?.checksum != nil ? "yes" : "no")).")
             } else {
-                AppLog.warn("No macOS package asset in release \(version) (looked for \(ReleaseContract.macAsset) / legacy). Asset count=\(assets.count).")
+                AppLog.warning("No macOS package asset in release \(version) (looked for \(ReleaseContract.macAsset) / legacy). Asset count=\(assets.count).")
             }
 
             if latest > current {
@@ -2068,7 +2068,7 @@ final class AppSettings: ObservableObject {
                 updateURL = htmlURL.flatMap { URL(string: $0) }
                 if downloadAssetURL == nil {
                     updateMessage += " — \(L10n.t("update_no_package"))"
-                    AppLog.warn("Update \(version) is newer than \(current.description) but has no downloadable package.")
+                    AppLog.warning("Update \(version) is newer than \(current.description) but has no downloadable package.")
                 } else {
                     AppLog.info("Update available: \(current.description) → \(version).")
                 }
