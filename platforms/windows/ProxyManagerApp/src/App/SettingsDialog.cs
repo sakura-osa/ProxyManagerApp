@@ -38,7 +38,7 @@ public partial class SettingsDialog : Form, ILanguageAware
     private readonly ComboBox cmbDnsTestUrl = new() { DropDownStyle = ComboBoxStyle.DropDownList };
     private readonly CheckBox chkDnsScheduleEnabled = new();
     private readonly Label labelDnsScheduleEvery = new();
-    private readonly NumericUpDown nudDnsScheduleValue = new() { Minimum = 1, Maximum = 168, Value = 6, Width = 60 };
+    private readonly NumericUpDown nudDnsScheduleValue = new() { Minimum = 1, Maximum = 168, Value = 6 };
     private readonly ComboBox cmbDnsScheduleUnit = new() { DropDownStyle = ComboBoxStyle.DropDownList };
     private readonly CheckBox chkDnsCheckOnSwitch = new();
     private readonly Label labelDnsScheduleHint = new();
@@ -337,59 +337,74 @@ public partial class SettingsDialog : Form, ILanguageAware
         dnsGrid.SetColumnSpan(labelDnsHint, 2);
         labelDnsBlacklist.Text = Strings.Settings_DnsLeakBlacklist;
         labelDnsTestUrl.Text = Strings.Settings_DnsLeakTestUrl;
+        if (dnsScheduleSection != null)
+            dnsScheduleSection.Text = Localization.Get("DnsLeak_ScheduleSection");
+        chkDnsScheduleEnabled.Text = Localization.Get("DnsLeak_ScheduleEnabled");
+        labelDnsScheduleEvery.Text = Localization.Get("DnsLeak_ScheduleEvery");
+        chkDnsCheckOnSwitch.Text = Localization.Get("DnsLeak_CheckOnSwitch");
+        labelDnsScheduleHint.Text = Localization.Get("DnsLeak_ScheduleHint");
+        if (cmbDnsScheduleUnit.Items.Count >= 2)
+        {
+            string? unitVal = (cmbDnsScheduleUnit.SelectedItem as ComboboxItem)?.Value;
+            cmbDnsScheduleUnit.Items.Clear();
+            cmbDnsScheduleUnit.Items.Add(new ComboboxItem { Text = Localization.Get("DnsLeak_UnitHours"), Value = "hours" });
+            cmbDnsScheduleUnit.Items.Add(new ComboboxItem { Text = Localization.Get("DnsLeak_UnitDays"), Value = "days" });
+            int uidx = 0;
+            for (int i = 0; i < cmbDnsScheduleUnit.Items.Count; i++)
+            {
+                if (cmbDnsScheduleUnit.Items[i] is ComboboxItem ci &&
+                    string.Equals(ci.Value, unitVal, StringComparison.OrdinalIgnoreCase))
+                { uidx = i; break; }
+            }
+            cmbDnsScheduleUnit.SelectedIndex = uidx;
+        }
         AddLabeled(dnsGrid, labelDnsBlacklist, txtDnsBlacklist);
         foreach (var site in DnsLeakSites.All) cmbDnsTestUrl.Items.Add(site.Name);
         AddLabeled(dnsGrid, labelDnsTestUrl, cmbDnsTestUrl);
         dnsBox.Controls.Add(dnsGrid);
 
+        // Match Updates tab: AddCheck for toggles, AddLabeled for interval row, indented caption.
         var scheduleBox = dnsScheduleSection = Section(Localization.Get("DnsLeak_ScheduleSection"));
         scheduleBox.Dock = DockStyle.Top;
         scheduleBox.Margin = new Padding(0, 0, 0, Dp(8));
         var scheduleGrid = InnerGrid();
-        chkDnsScheduleEnabled.AutoSize = true;
-        chkDnsScheduleEnabled.Text = Localization.Get("DnsLeak_ScheduleEnabled");
-        scheduleGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        int schRow0 = scheduleGrid.RowCount++;
-        scheduleGrid.Controls.Add(chkDnsScheduleEnabled, 0, schRow0);
-        scheduleGrid.SetColumnSpan(chkDnsScheduleEnabled, 2);
 
-        var everyRow = new FlowLayoutPanel
+        chkDnsScheduleEnabled.Text = Localization.Get("DnsLeak_ScheduleEnabled");
+        AddCheck(scheduleGrid, chkDnsScheduleEnabled);
+
+        labelDnsScheduleEvery.Text = Localization.Get("DnsLeak_ScheduleEvery");
+        var everyPanel = new FlowLayoutPanel
         {
             AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
             FlowDirection = FlowDirection.LeftToRight,
             WrapContents = false,
-            Margin = Padding.Empty,
+            Margin = new Padding(0, Dp(2), 0, Dp(2)),
             Padding = Padding.Empty,
         };
-        labelDnsScheduleEvery.AutoSize = true;
-        labelDnsScheduleEvery.Text = Localization.Get("DnsLeak_ScheduleEvery");
-        labelDnsScheduleEvery.Margin = new Padding(0, Dp(6), Dp(6), 0);
+        nudDnsScheduleValue.Width = Dp(64);
+        nudDnsScheduleValue.Margin = new Padding(0, 0, Dp(8), 0);
         cmbDnsScheduleUnit.Items.Clear();
         cmbDnsScheduleUnit.Items.Add(new ComboboxItem { Text = Localization.Get("DnsLeak_UnitHours"), Value = "hours" });
         cmbDnsScheduleUnit.Items.Add(new ComboboxItem { Text = Localization.Get("DnsLeak_UnitDays"), Value = "days" });
         cmbDnsScheduleUnit.Width = Dp(100);
-        everyRow.Controls.Add(labelDnsScheduleEvery);
-        everyRow.Controls.Add(nudDnsScheduleValue);
-        everyRow.Controls.Add(cmbDnsScheduleUnit);
-        scheduleGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        int schRow1 = scheduleGrid.RowCount++;
-        scheduleGrid.Controls.Add(everyRow, 0, schRow1);
-        scheduleGrid.SetColumnSpan(everyRow, 2);
+        cmbDnsScheduleUnit.Margin = Padding.Empty;
+        everyPanel.Controls.Add(nudDnsScheduleValue);
+        everyPanel.Controls.Add(cmbDnsScheduleUnit);
+        AddLabeled(scheduleGrid, labelDnsScheduleEvery, everyPanel);
 
-        chkDnsCheckOnSwitch.AutoSize = true;
         chkDnsCheckOnSwitch.Text = Localization.Get("DnsLeak_CheckOnSwitch");
-        scheduleGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        int schRow2 = scheduleGrid.RowCount++;
-        scheduleGrid.Controls.Add(chkDnsCheckOnSwitch, 0, schRow2);
-        scheduleGrid.SetColumnSpan(chkDnsCheckOnSwitch, 2);
+        AddCheck(scheduleGrid, chkDnsCheckOnSwitch);
 
+        // Caption under the switch-check toggle (same style as Updates → auto-update help).
         labelDnsScheduleHint.AutoSize = true;
-        labelDnsScheduleHint.MaximumSize = new Size(Dp(560), 0);
+        labelDnsScheduleHint.MaximumSize = new Size(Dp(520), 0);
+        labelDnsScheduleHint.Margin = new Padding(Dp(18), 0, 0, Dp(6));
         labelDnsScheduleHint.ForeColor = SystemColors.GrayText;
         labelDnsScheduleHint.Text = Localization.Get("DnsLeak_ScheduleHint");
         scheduleGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        int schRow3 = scheduleGrid.RowCount++;
-        scheduleGrid.Controls.Add(labelDnsScheduleHint, 0, schRow3);
+        int schHintRow = scheduleGrid.RowCount++;
+        scheduleGrid.Controls.Add(labelDnsScheduleHint, 0, schHintRow);
         scheduleGrid.SetColumnSpan(labelDnsScheduleHint, 2);
 
         chkDnsScheduleEnabled.CheckedChanged += (_, _) =>
@@ -397,6 +412,7 @@ public partial class SettingsDialog : Form, ILanguageAware
             bool on = chkDnsScheduleEnabled.Checked;
             nudDnsScheduleValue.Enabled = on;
             cmbDnsScheduleUnit.Enabled = on;
+            labelDnsScheduleEvery.Enabled = on;
         };
         scheduleBox.Controls.Add(scheduleGrid);
 
