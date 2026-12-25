@@ -12,7 +12,10 @@ public static class UpdateUtils
     public static void TryAutoCheckOnStartup()
     {
         if (!UpdaterSettings.AutoCheckEnabled)
+        {
+            Debug("Automatic update check skipped (auto-check disabled).");
             return;
+        }
         if (!UpdaterSettings.IsTimeToCheck())
         {
             Debug("Automatic update check skipped (not due yet for the configured schedule).");
@@ -21,7 +24,10 @@ public static class UpdateUtils
 
         string updaterPath = Path.Combine(AppContext.BaseDirectory, "ProxyPacUpdater.exe");
         if (!File.Exists(updaterPath))
+        {
+            Warn($"Automatic update check skipped: updater not found at {updaterPath}.");
             return;
+        }
 
         string mainExe = Path.Combine(AppContext.BaseDirectory, "ProxyManagerApp.exe");
 

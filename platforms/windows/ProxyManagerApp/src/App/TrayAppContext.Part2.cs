@@ -133,6 +133,7 @@ public partial class TrayAppContext
         string updaterPath = Path.Combine(AppContext.BaseDirectory, "ProxyPacUpdater.exe");
         if (!File.Exists(updaterPath))
         {
+            Warn($"Manual update check aborted: updater not found at {updaterPath}.");
             MessageBox.Show(
                 Strings.Msg_Updater_NotFound,
                 Strings.Title_Error,
@@ -144,9 +145,10 @@ public partial class TrayAppContext
 
         try
         {
+            Info("Manual update check requested.");
             var result = await Shared.Update.GitHubUpdateChecker.CheckAsync(UpdaterSettings.GitHubToken, UpdaterSettings.GitHubRepository);
 
-            Debug($"Manual CheckUpdate: hasUpdate={result?.HasUpdate}, latest={result?.LatestVersion}");
+            Info($"Manual CheckUpdate: hasUpdate={result?.HasUpdate}, current={result?.CurrentVersion}, latest={result?.LatestVersion}");
 
             if (result == null || !result.HasUpdate)
             {
@@ -164,6 +166,7 @@ public partial class TrayAppContext
         }
         catch (Exception ex)
         {
+            Exception("Manual update check failed", ex);
             MessageBox.Show(
                 string.Format(Strings.Msg_UpdateCheckFailed_Format, ex.Message),
                 Strings.Title_Update,
