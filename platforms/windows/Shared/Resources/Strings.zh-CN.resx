@@ -916,7 +916,7 @@
     <value>测试页面</value>
   </data>
   <data name="DnsLeak_ScheduleSection" xml:space="preserve">
-    <value>定时检查</value>
+    <value>自动</value>
   </data>
   <data name="DnsLeak_ScheduleEnabled" xml:space="preserve">
     <value>按计划运行 DNS 泄漏检查</value>
@@ -941,5 +941,14 @@
   </data>
   <data name="DnsLeak_SwitchLeakPrefix" xml:space="preserve">
     <value>切换代理后的 DNS 泄漏检查：</value>
+  </data>
+  <data name="DnsLeak_SectionDetection" xml:space="preserve">
+    <value>检测</value>
+  </data>
+  <data name="DnsLeak_SectionManual" xml:space="preserve">
+    <value>手动</value>
+  </data>
+  <data name="DnsLeak_RunCheck" xml:space="preserve">
+    <value>运行检查…</value>
   </data>
 </root>

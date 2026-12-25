@@ -131,7 +131,7 @@ public partial class SettingsDialog : Form, ILanguageAware
         StartPosition = FormStartPosition.CenterParent;
         // Prefer a compact default that still fits tab content without scrollbars.
         // Users can enlarge; MinimumSize is a soft floor for usable controls.
-        ClientSize = new Size(Dp(620), Dp(520));
+        ClientSize = new Size(Dp(620), Dp(580));
         MinimumSize = new Size(Dp(560), Dp(440));
 
         var footer = new FlowLayoutPanel
@@ -323,44 +323,25 @@ public partial class SettingsDialog : Form, ILanguageAware
     private void BuildNetworkTab()
     {
         // macOS-parity DNS Leak tab: settings + run/cancel/open + result banner + embedded page.
-        var dnsBox = dnsLeakSection = Section(Strings.Settings_Section_DnsLeak);
+        var dnsBox = dnsLeakSection = Section(Localization.Get("DnsLeak_SectionDetection"));
         dnsBox.Dock = DockStyle.Top;
         dnsBox.Margin = new Padding(0, 0, 0, Dp(8));
         var dnsGrid = InnerGrid();
+        labelDnsBlacklist.Text = Strings.Settings_DnsLeakBlacklist;
+        labelDnsTestUrl.Text = Strings.Settings_DnsLeakTestUrl;
+        AddLabeled(dnsGrid, labelDnsBlacklist, txtDnsBlacklist);
+        foreach (var site in DnsLeakSites.All) cmbDnsTestUrl.Items.Add(site.Name);
+        AddLabeled(dnsGrid, labelDnsTestUrl, cmbDnsTestUrl);
+        // Hint under blacklist + test URL (not above the fields).
         labelDnsHint.AutoSize = true;
         labelDnsHint.MaximumSize = new Size(Dp(560), 0);
-        labelDnsHint.Margin = new Padding(0, 0, 0, Dp(4));
+        labelDnsHint.Margin = new Padding(0, Dp(2), 0, Dp(2));
+        labelDnsHint.ForeColor = SystemColors.GrayText;
         labelDnsHint.Text = Strings.Settings_DnsLeakHint;
         dnsGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         int dnsHintRow = dnsGrid.RowCount++;
         dnsGrid.Controls.Add(labelDnsHint, 0, dnsHintRow);
         dnsGrid.SetColumnSpan(labelDnsHint, 2);
-        labelDnsBlacklist.Text = Strings.Settings_DnsLeakBlacklist;
-        labelDnsTestUrl.Text = Strings.Settings_DnsLeakTestUrl;
-        if (dnsScheduleSection != null)
-            dnsScheduleSection.Text = Localization.Get("DnsLeak_ScheduleSection");
-        chkDnsScheduleEnabled.Text = Localization.Get("DnsLeak_ScheduleEnabled");
-        labelDnsScheduleEvery.Text = Localization.Get("DnsLeak_ScheduleEvery");
-        chkDnsCheckOnSwitch.Text = Localization.Get("DnsLeak_CheckOnSwitch");
-        labelDnsScheduleHint.Text = Localization.Get("DnsLeak_ScheduleHint");
-        if (cmbDnsScheduleUnit.Items.Count >= 2)
-        {
-            string? unitVal = (cmbDnsScheduleUnit.SelectedItem as ComboboxItem)?.Value;
-            cmbDnsScheduleUnit.Items.Clear();
-            cmbDnsScheduleUnit.Items.Add(new ComboboxItem { Text = Localization.Get("DnsLeak_UnitHours"), Value = "hours" });
-            cmbDnsScheduleUnit.Items.Add(new ComboboxItem { Text = Localization.Get("DnsLeak_UnitDays"), Value = "days" });
-            int uidx = 0;
-            for (int i = 0; i < cmbDnsScheduleUnit.Items.Count; i++)
-            {
-                if (cmbDnsScheduleUnit.Items[i] is ComboboxItem ci &&
-                    string.Equals(ci.Value, unitVal, StringComparison.OrdinalIgnoreCase))
-                { uidx = i; break; }
-            }
-            cmbDnsScheduleUnit.SelectedIndex = uidx;
-        }
-        AddLabeled(dnsGrid, labelDnsBlacklist, txtDnsBlacklist);
-        foreach (var site in DnsLeakSites.All) cmbDnsTestUrl.Items.Add(site.Name);
-        AddLabeled(dnsGrid, labelDnsTestUrl, cmbDnsTestUrl);
         dnsBox.Controls.Add(dnsGrid);
 
         // Match Updates tab: AddCheck for toggles, AddLabeled for interval row, indented caption.
@@ -416,7 +397,7 @@ public partial class SettingsDialog : Form, ILanguageAware
         };
         scheduleBox.Controls.Add(scheduleGrid);
 
-        var actionsBox = _dnsActionsSection = Section(Localization.Get("DnsLeak_Title"));
+        var actionsBox = _dnsActionsSection = Section(Localization.Get("DnsLeak_SectionManual"));
         actionsBox.Dock = DockStyle.Top;
         actionsBox.Margin = new Padding(0, 0, 0, Dp(8));
         var actionsInner = new TableLayoutPanel
@@ -444,7 +425,7 @@ public partial class SettingsDialog : Form, ILanguageAware
         _dnsRunButton = new Button
         {
             AutoSize = true,
-            Text = Strings.DnsLeak_Menu,
+            Text = Localization.Get("DnsLeak_RunCheck"),
             Margin = new Padding(0, 0, Dp(8), 0),
             MinimumSize = new Size(Dp(120), 0),
         };
@@ -844,10 +825,35 @@ public partial class SettingsDialog : Form, ILanguageAware
         systemSection!.Text = Localization.Get("Settings_Section_System");
         if (bypassSection != null) bypassSection.Text = Localization.Get("Settings_Section_Bypass");
         btnResetBypass.Text = Strings.Settings_BypassReset;
-        if (dnsLeakSection != null) dnsLeakSection.Text = Strings.Settings_Section_DnsLeak;
+        if (dnsLeakSection != null) dnsLeakSection.Text = Localization.Get("DnsLeak_SectionDetection");
         labelDnsHint.Text = Strings.Settings_DnsLeakHint;
         labelDnsBlacklist.Text = Strings.Settings_DnsLeakBlacklist;
         labelDnsTestUrl.Text = Strings.Settings_DnsLeakTestUrl;
+        if (dnsScheduleSection != null)
+            dnsScheduleSection.Text = Localization.Get("DnsLeak_ScheduleSection");
+        chkDnsScheduleEnabled.Text = Localization.Get("DnsLeak_ScheduleEnabled");
+        labelDnsScheduleEvery.Text = Localization.Get("DnsLeak_ScheduleEvery");
+        chkDnsCheckOnSwitch.Text = Localization.Get("DnsLeak_CheckOnSwitch");
+        labelDnsScheduleHint.Text = Localization.Get("DnsLeak_ScheduleHint");
+        if (cmbDnsScheduleUnit.Items.Count >= 2)
+        {
+            string? unitVal = (cmbDnsScheduleUnit.SelectedItem as ComboboxItem)?.Value;
+            cmbDnsScheduleUnit.Items.Clear();
+            cmbDnsScheduleUnit.Items.Add(new ComboboxItem { Text = Localization.Get("DnsLeak_UnitHours"), Value = "hours" });
+            cmbDnsScheduleUnit.Items.Add(new ComboboxItem { Text = Localization.Get("DnsLeak_UnitDays"), Value = "days" });
+            int uidx = 0;
+            for (int i = 0; i < cmbDnsScheduleUnit.Items.Count; i++)
+            {
+                if (cmbDnsScheduleUnit.Items[i] is ComboboxItem ci &&
+                    string.Equals(ci.Value, unitVal, StringComparison.OrdinalIgnoreCase))
+                { uidx = i; break; }
+            }
+            cmbDnsScheduleUnit.SelectedIndex = uidx;
+        }
+        if (_dnsActionsSection != null)
+            _dnsActionsSection.Text = Localization.Get("DnsLeak_SectionManual");
+        if (_dnsRunButton != null)
+            _dnsRunButton.Text = Localization.Get("DnsLeak_RunCheck");
         checksSection!.Text = Localization.Get("Settings_Section_Checks");
         versionSection!.Text = Localization.Get("Settings_Section_Version");
         if (githubSection != null)
