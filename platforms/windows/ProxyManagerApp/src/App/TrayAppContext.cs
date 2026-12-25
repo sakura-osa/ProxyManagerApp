@@ -20,7 +20,7 @@ public partial class TrayAppContext : ApplicationContext
     private readonly System.Windows.Forms.Timer _registryDebounce = new() { Interval = 250 };
     private readonly System.Windows.Forms.Timer _stableTimer = new() { Interval = 10_000 };
     /// <summary>Poll schedule every 15 minutes so daily/weekly/monthly checks fire without restart.</summary>
-    private readonly System.Windows.Forms.Timer _updateScheduleTimer = new() { Interval = 15 * 60 * 1000 };
+    private readonly System.Windows.Forms.Timer _updateScheduleTimer = new() { Interval = 60 * 1000 }; // 60s so daily clock schedule is not missed by up to 15 min
 
     private int _toggleBusy;
 

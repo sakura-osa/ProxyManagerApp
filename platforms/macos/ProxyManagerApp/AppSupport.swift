@@ -1904,22 +1904,38 @@ final class AppSettings: ObservableObject {
             return
         }
 
-        let timer = Timer.scheduledTimer(withTimeInterval: 15 * 60, repeats: true) { [weak self] _ in
+        let now = Date()
+        guard let next = nextAutoUpdateDate(now: now) else {
+            AppLog.warning("Auto update timer not armed: could not compute next due time.")
+            return
+        }
+
+        // Already due (or within 2s): run now, then re-arm for the following interval.
+        if next.timeIntervalSince(now) <= 2 {
+            AppLog.info("Auto update due now (scheduled \(ISO8601DateFormatter().string(from: next))); starting silent check.")
             Task { @MainActor in
-                self?.runSilentUpdateCheckIfDue(trigger: "timer")
+                await self.checkForUpdates(silent: true)
+                // lastUpdateCheck advanced inside checkForUpdates — schedule the next occurrence.
+                self.rescheduleAutoUpdateTimer()
+            }
+            return
+        }
+
+        // One-shot at the exact local schedule time (not a 15-minute poll).
+        let timer = Timer(fire: next, interval: 0, repeats: false) { [weak self] _ in
+            Task { @MainActor in
+                guard let self else { return }
+                AppLog.info("Auto update timer fired at scheduled time.")
+                await self.checkForUpdates(silent: true)
+                self.rescheduleAutoUpdateTimer()
             }
         }
+        timer.tolerance = 5
         RunLoop.main.add(timer, forMode: .common)
         autoUpdateTimer = timer
 
-        let next = nextAutoUpdateDate()
-        let nextDesc = next.map { ISO8601DateFormatter().string(from: $0) } ?? "unknown"
-        AppLog.info("Auto update timer armed (interval \(autoCheckInterval.rawValue) at \(String(format: "%02d:%02d", autoCheckHour, autoCheckMinute)); next due \(nextDesc)).")
-
-        // Evaluate immediately so a due check is not deferred up to 15 minutes.
-        Task { @MainActor in
-            self.runSilentUpdateCheckIfDue(trigger: "schedule")
-        }
+        let secs = Int(next.timeIntervalSince(now))
+        AppLog.info("Auto update timer armed for \(ISO8601DateFormatter().string(from: next)) (in \(secs)s; \(autoCheckInterval.rawValue) at \(String(format: "%02d:%02d", autoCheckHour, autoCheckMinute))).")
     }
 
     /// Called at app launch so silent checks are not gated on notification permission.
