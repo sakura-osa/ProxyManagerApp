@@ -58,6 +58,8 @@ enum AppLog {
     private static let dateFormatter: ISO8601DateFormatter = {
         let f = ISO8601DateFormatter()
         f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        // Use system local timezone (not UTC) so log timestamps match the host clock.
+        f.timeZone = TimeZone.current
         return f
     }()
     private static let maxBytes: UInt64 = 5 * 1024 * 1024
