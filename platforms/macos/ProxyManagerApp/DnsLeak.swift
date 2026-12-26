@@ -131,7 +131,7 @@ struct DNSLeakTab: View {
                         }
                     }
                     .listRowSeparator(.hidden)
-
+                    Divider()
                     Text(lastCheckLine)
                         .font(.caption)
                         .foregroundStyle(.secondary)
