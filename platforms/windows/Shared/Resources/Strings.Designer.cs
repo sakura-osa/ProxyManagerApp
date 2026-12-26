@@ -10,8 +10,8 @@
 
 namespace Shared.Resources {
     using System;
-
-
+    
+    
     /// <summary>
     ///   A strongly-typed resource class, for looking up localized strings, etc.
     /// </summary>
@@ -23,15 +23,15 @@ namespace Shared.Resources {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
     [global::System.Runtime.CompilerServices.CompilerGeneratedAttribute()]
     public class Strings {
-
+        
         private static global::System.Resources.ResourceManager resourceMan;
-
+        
         private static global::System.Globalization.CultureInfo resourceCulture;
-
+        
         [global::System.Diagnostics.CodeAnalysis.SuppressMessageAttribute("Microsoft.Performance", "CA1811:AvoidUncalledPrivateCode")]
-        public Strings() {
+        internal Strings() {
         }
-
+        
         /// <summary>
         ///   Returns the cached ResourceManager instance used by this class.
         /// </summary>
@@ -45,7 +45,7 @@ namespace Shared.Resources {
                 return resourceMan;
             }
         }
-
+        
         /// <summary>
         ///   Overrides the current thread's CurrentUICulture property for all
         ///   resource lookups using this strongly typed resource class.
@@ -59,7 +59,7 @@ namespace Shared.Resources {
                 resourceCulture = value;
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Company.
         /// </summary>
@@ -68,7 +68,7 @@ namespace Shared.Resources {
                 return ResourceManager.GetString("About_Company", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Copyright.
         /// </summary>
@@ -77,7 +77,7 @@ namespace Shared.Resources {
                 return ResourceManager.GetString("About_Copyright", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Description.
         /// </summary>
@@ -86,7 +86,7 @@ namespace Shared.Resources {
                 return ResourceManager.GetString("About_Description", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to details.
         /// </summary>
@@ -95,7 +95,16 @@ namespace Shared.Resources {
                 return ResourceManager.GetString("About_Details", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open config folder.
+        /// </summary>
+        public static string About_OpenConfig {
+            get {
+                return ResourceManager.GetString("About_OpenConfig", resourceCulture);
+            }
+        }
+        
         /// <summary>
         ///   Looks up a localized string similar to Product.
         /// </summary>
@@ -104,7 +113,7 @@ namespace Shared.Resources {
                 return ResourceManager.GetString("About_Product", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Product Name.
         /// </summary>
@@ -113,43 +122,7 @@ namespace Shared.Resources {
                 return ResourceManager.GetString("About_ProductName", resourceCulture);
             }
         }
-
-        /// <summary>
-        ///   Looks up a localized string similar to TargetFramework.
-        /// </summary>
-        public static string About_TargetFramework {
-            get {
-                return ResourceManager.GetString("About_TargetFramework", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Version.
-        /// </summary>
-        public static string About_Version {
-            get {
-                return ResourceManager.GetString("About_Version", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Show logs.
-        /// </summary>
-        public static string About_ShowLogs {
-            get {
-                return ResourceManager.GetString("About_ShowLogs", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Open config file.
-        /// </summary>
-        public static string About_OpenConfig {
-            get {
-                return ResourceManager.GetString("About_OpenConfig", resourceCulture);
-            }
-        }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Release notes.
         /// </summary>
@@ -158,7 +131,34 @@ namespace Shared.Resources {
                 return ResourceManager.GetString("About_ReleaseNotes", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show logs.
+        /// </summary>
+        public static string About_ShowLogs {
+            get {
+                return ResourceManager.GetString("About_ShowLogs", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to TargetFramework.
+        /// </summary>
+        public static string About_TargetFramework {
+            get {
+                return ResourceManager.GetString("About_TargetFramework", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Version.
+        /// </summary>
+        public static string About_Version {
+            get {
+                return ResourceManager.GetString("About_Version", resourceCulture);
+            }
+        }
+        
         /// <summary>
         ///   Looks up a localized string similar to ProxyManagerApp.
         /// </summary>
@@ -167,1951 +167,7 @@ namespace Shared.Resources {
                 return ResourceManager.GetString("AppName", resourceCulture);
             }
         }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Cancel.
-        /// </summary>
-        public static string Button_Cancel {
-            get {
-                return ResourceManager.GetString("Button_Cancel", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to &amp;OK.
-        /// </summary>
-        public static string Button_OK {
-            get {
-                return ResourceManager.GetString("Button_OK", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Save.
-        /// </summary>
-        public static string Button_Save {
-            get {
-                return ResourceManager.GetString("Button_Save", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Auto Proxy URL.
-        /// </summary>
-        public static string Details_AutoProxyURL {
-            get {
-                return ResourceManager.GetString("Details_AutoProxyURL", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Proxy Raw.
-        /// </summary>
-        public static string Details_ProxyRaw {
-            get {
-                return ResourceManager.GetString("Details_ProxyRaw", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Proxy Status.
-        /// </summary>
-        public static string Details_ProxyStatus {
-            get {
-                return ResourceManager.GetString("Details_ProxyStatus", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Blacklist.
-        /// </summary>
-        public static string DnsLeak_Blacklist {
-            get {
-                return ResourceManager.GetString("DnsLeak_Blacklist", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to No DNS leak detected.
-        /// </summary>
-        public static string DnsLeak_ClearTitle {
-            get {
-                return ResourceManager.GetString("DnsLeak_ClearTitle", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Close.
-        /// </summary>
-        public static string DnsLeak_Close {
-            get {
-                return ResourceManager.GetString("DnsLeak_Close", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Country.
-        /// </summary>
-        public static string DnsLeak_Detail_Country {
-            get {
-                return ResourceManager.GetString("DnsLeak_Detail_Country", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Country name.
-        /// </summary>
-        public static string DnsLeak_Detail_CountryName {
-            get {
-                return ResourceManager.GetString("DnsLeak_Detail_CountryName", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to DNS servers.
-        /// </summary>
-        public static string DnsLeak_Detail_DnsServers {
-            get {
-                return ResourceManager.GetString("DnsLeak_Detail_DnsServers", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to IP.
-        /// </summary>
-        public static string DnsLeak_Detail_Ip {
-            get {
-                return ResourceManager.GetString("DnsLeak_Detail_Ip", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to You can still open the interactive browser test for more detail..
-        /// </summary>
-        public static string DnsLeak_Detail_OpenBrowser {
-            get {
-                return ResourceManager.GetString("DnsLeak_Detail_OpenBrowser", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to DNS leak check failed.
-        /// </summary>
-        public static string DnsLeak_FailedTitle {
-            get {
-                return ResourceManager.GetString("DnsLeak_FailedTitle", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Possible DNS leak detected.
-        /// </summary>
-        public static string DnsLeak_LeakTitle {
-            get {
-                return ResourceManager.GetString("DnsLeak_LeakTitle", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Run check….
-        /// </summary>
-        public static string DnsLeak_RunCheck {
-            get {
-                return ResourceManager.GetString("DnsLeak_RunCheck", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Manual.
-        /// </summary>
-        public static string DnsLeak_SectionManual {
-            get {
-                return ResourceManager.GetString("DnsLeak_SectionManual", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Detection.
-        /// </summary>
-        public static string DnsLeak_SectionDetection {
-            get {
-                return ResourceManager.GetString("DnsLeak_SectionDetection", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Scheduled check.
-        /// </summary>
-        public static string DnsLeak_ScheduleSection {
-            get {
-                return ResourceManager.GetString("DnsLeak_ScheduleSection", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Run DNS leak check on a schedule.
-        /// </summary>
-        public static string DnsLeak_ScheduleEnabled {
-            get {
-                return ResourceManager.GetString("DnsLeak_ScheduleEnabled", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Every.
-        /// </summary>
-        public static string DnsLeak_ScheduleEvery {
-            get {
-                return ResourceManager.GetString("DnsLeak_ScheduleEvery", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Hours.
-        /// </summary>
-        public static string DnsLeak_UnitHours {
-            get {
-                return ResourceManager.GetString("DnsLeak_UnitHours", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Days.
-        /// </summary>
-        public static string DnsLeak_UnitDays {
-            get {
-                return ResourceManager.GetString("DnsLeak_UnitDays", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Check for DNS leak after switching proxy.
-        /// </summary>
-        public static string DnsLeak_CheckOnSwitch {
-            get {
-                return ResourceManager.GetString("DnsLeak_CheckOnSwitch", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Runs quietly in the background. You are notified only if a possible leak is found. Switch checks are asynchronous so the UI is not blocked..
-        /// </summary>
-        public static string DnsLeak_ScheduleHint {
-            get {
-                return ResourceManager.GetString("DnsLeak_ScheduleHint", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Scheduled DNS leak check:.
-        /// </summary>
-        public static string DnsLeak_ScheduleLeakPrefix {
-            get {
-                return ResourceManager.GetString("DnsLeak_ScheduleLeakPrefix", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to DNS leak check after proxy switch:.
-        /// </summary>
-        public static string DnsLeak_SwitchLeakPrefix {
-            get {
-                return ResourceManager.GetString("DnsLeak_SwitchLeakPrefix", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Matched terms: {0}.
-        /// </summary>
-        public static string DnsLeak_Matched_Format {
-            get {
-                return ResourceManager.GetString("DnsLeak_Matched_Format", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to DNS Leak Check….
-        /// </summary>
-        public static string DnsLeak_Menu {
-            get {
-                return ResourceManager.GetString("DnsLeak_Menu", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to No proxy is active. Set a proxy before running the DNS leak check..
-        /// </summary>
-        public static string DnsLeak_NoProxyPrompt {
-            get {
-                return ResourceManager.GetString("DnsLeak_NoProxyPrompt", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Open interactive browser test.
-        /// </summary>
-        public static string DnsLeak_OpenInteractive {
-            get {
-                return ResourceManager.GetString("DnsLeak_OpenInteractive", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Checking DNS for leaks….
-        /// </summary>
-        public static string DnsLeak_Running {
-            get {
-                return ResourceManager.GetString("DnsLeak_Running", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to No blacklisted region was found in the results..
-        /// </summary>
-        public static string DnsLeak_Summary_Clear {
-            get {
-                return ResourceManager.GetString("DnsLeak_Summary_Clear", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to The check could not complete: {0}.
-        /// </summary>
-        public static string DnsLeak_Summary_Failed_Format {
-            get {
-                return ResourceManager.GetString("DnsLeak_Summary_Failed_Format", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to A blacklisted region was detected: {0}.
-        /// </summary>
-        public static string DnsLeak_Summary_Leak_Format {
-            get {
-                return ResourceManager.GetString("DnsLeak_Summary_Leak_Format", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to DNS Leak Check.
-        /// </summary>
-        public static string DnsLeak_Title {
-            get {
-                return ResourceManager.GetString("DnsLeak_Title", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to About.
-        /// </summary>
-        public static string Form_About_Title {
-            get {
-                return ResourceManager.GetString("Form_About_Title", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to About Proxy and Networks.
-        /// </summary>
-        public static string Form_Details_Title {
-            get {
-                return ResourceManager.GetString("Form_Details_Title", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Not Available.
-        /// </summary>
-        public static string Global_NA {
-            get {
-                return ResourceManager.GetString("Global_NA", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to GitHub Token:.
-        /// </summary>
-        public static string Label_GithubToken {
-            get {
-                return ResourceManager.GetString("Label_GithubToken", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Language.
-        /// </summary>
-        public static string Label_Language {
-            get {
-                return ResourceManager.GetString("Label_Language", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Last Checked:.
-        /// </summary>
-        public static string Label_LastChecked {
-            get {
-                return ResourceManager.GetString("Label_LastChecked", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Skipped Version:.
-        /// </summary>
-        public static string Label_SkippedVersion {
-            get {
-                return ResourceManager.GetString("Label_SkippedVersion", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to English (US).
-        /// </summary>
-        public static string Lang_English_Display {
-            get {
-                return ResourceManager.GetString("Lang_English_Display", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to 简体中文.
-        /// </summary>
-        public static string Lang_ZhCN_Display {
-            get {
-                return ResourceManager.GetString("Lang_ZhCN_Display", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to 繁體中文.
-        /// </summary>
-        public static string Lang_ZhTW_Display {
-            get {
-                return ResourceManager.GetString("Lang_ZhTW_Display", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to 日本語.
-        /// </summary>
-        public static string Lang_Ja_Display {
-            get {
-                return ResourceManager.GetString("Lang_Ja_Display", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to About.
-        /// </summary>
-        public static string Menu_About {
-            get {
-                return ResourceManager.GetString("Menu_About", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Always On Top.
-        /// </summary>
-        public static string Menu_AlwaysOnTop {
-            get {
-                return ResourceManager.GetString("Menu_AlwaysOnTop", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Auto-check updates.
-        /// </summary>
-        public static string Menu_AutoCheckUpdates {
-            get {
-                return ResourceManager.GetString("Menu_AutoCheckUpdates", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Check for Updates.
-        /// </summary>
-        public static string Menu_CheckForUpdates {
-            get {
-                return ResourceManager.GetString("Menu_CheckForUpdates", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Default Profile.
-        /// </summary>
-        public static string Menu_DefaultProfile {
-            get {
-                return ResourceManager.GetString("Menu_DefaultProfile", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Enable Proxy.
-        /// </summary>
-        public static string Menu_EnableProxy {
-            get {
-                return ResourceManager.GetString("Menu_EnableProxy", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Exit.
-        /// </summary>
-        public static string Menu_Exit {
-            get {
-                return ResourceManager.GetString("Menu_Exit", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Proxy Details.
-        /// </summary>
-        public static string Menu_ProxyDetails {
-            get {
-                return ResourceManager.GetString("Menu_ProxyDetails", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Off.
-        /// </summary>
-        public static string Menu_ProxyOff {
-            get {
-                return ResourceManager.GetString("Menu_ProxyOff", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Settings.
-        /// </summary>
-        public static string Menu_Settings {
-            get {
-                return ResourceManager.GetString("Menu_Settings", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Show Floating Window.
-        /// </summary>
-        public static string Menu_ShowFloatingWindow {
-            get {
-                return ResourceManager.GetString("Menu_ShowFloatingWindow", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Already up to date..
-        /// </summary>
-        public static string Msg_AlreadyUpToDate {
-            get {
-                return ResourceManager.GetString("Msg_AlreadyUpToDate", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Apply proxy failed: {0}.
-        /// </summary>
-        public static string Msg_ApplyProxyFailed_Format {
-            get {
-                return ResourceManager.GetString("Msg_ApplyProxyFailed_Format", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Disable proxy failed: {0}.
-        /// </summary>
-        public static string Msg_DisableProxyFailed_Format {
-            get {
-                return ResourceManager.GetString("Msg_DisableProxyFailed_Format", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Enable proxy failed: {0}.
-        /// </summary>
-        public static string Msg_EnableProxyFailed_Format {
-            get {
-                return ResourceManager.GetString("Msg_EnableProxyFailed_Format", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Cannot open the Internet Settings registry key..
-        /// </summary>
-        public static string Msg_InternetSettingsRegistryUnavailable {
-            get {
-                return ResourceManager.GetString("Msg_InternetSettingsRegistryUnavailable", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Windows did not accept the manual proxy (registry read-back mismatch)..
-        /// </summary>
-        public static string Msg_ManualProxyRegistryMismatch {
-            get {
-                return ResourceManager.GetString("Msg_ManualProxyRegistryMismatch", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Administrator privileges required to run this application..
-        /// </summary>
-        public static string Msg_NeedAdmin {
-            get {
-                return ResourceManager.GetString("Msg_NeedAdmin", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to No profile available..
-        /// </summary>
-        public static string Msg_NoProfileAvailable {
-            get {
-                return ResourceManager.GetString("Msg_NoProfileAvailable", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Windows did not accept the PAC URL (registry read-back mismatch)..
-        /// </summary>
-        public static string Msg_PacRegistryMismatch {
-            get {
-                return ResourceManager.GetString("Msg_PacRegistryMismatch", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Windows did not clear the PAC URL (registry read-back mismatch)..
-        /// </summary>
-        public static string Msg_PacRegistryNotCleared {
-            get {
-                return ResourceManager.GetString("Msg_PacRegistryNotCleared", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Profile &apos;{0}&apos; is invalid: {1}.
-        /// </summary>
-        public static string Msg_ProfileInvalidFormat {
-            get {
-                return ResourceManager.GetString("Msg_ProfileInvalidFormat", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Windows did not clear ProxyEnable (registry read-back mismatch)..
-        /// </summary>
-        public static string Msg_ProxyEnableRegistryNotCleared {
-            get {
-                return ResourceManager.GetString("Msg_ProxyEnableRegistryNotCleared", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Release notes not found..
-        /// </summary>
-        public static string Msg_ReleaseNotes_NotFound {
-            get {
-                return ResourceManager.GetString("Msg_ReleaseNotes_NotFound", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Enter a GitHub repository in owner/name format..
-        /// </summary>
-        public static string Msg_RepositoryFormat {
-            get {
-                return ResourceManager.GetString("Msg_RepositoryFormat", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Failed to disable proxy. System status was reverted..
-        /// </summary>
-        public static string Msg_Switch_DisableFailed {
-            get {
-                return ResourceManager.GetString("Msg_Switch_DisableFailed", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Failed to enable proxy. System status was reverted..
-        /// </summary>
-        public static string Msg_Switch_EnableFailed {
-            get {
-                return ResourceManager.GetString("Msg_Switch_EnableFailed", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Proxy switch failed: system proxy is still disabled after apply..
-        /// </summary>
-        public static string Msg_Switch_StillDisabled {
-            get {
-                return ResourceManager.GetString("Msg_Switch_StillDisabled", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Proxy switch failed: system proxy is still enabled after disable..
-        /// </summary>
-        public static string Msg_Switch_StillEnabled {
-            get {
-                return ResourceManager.GetString("Msg_Switch_StillEnabled", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Version [{0}] is skipped..
-        /// </summary>
-        public static string Msg_ThisVersionSkipped {
-            get {
-                return ResourceManager.GetString("Msg_ThisVersionSkipped", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Update canceled..
-        /// </summary>
-        public static string Msg_Update_Canceled {
-            get {
-                return ResourceManager.GetString("Msg_Update_Canceled", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Update completed successfully. Restart application now?.
-        /// </summary>
-        public static string Msg_Update_Completed_AskRestart {
-            get {
-                return ResourceManager.GetString("Msg_Update_Completed_AskRestart", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Update failed: {0}.
-        /// </summary>
-        public static string Msg_Update_Failed_Format {
-            get {
-                return ResourceManager.GetString("Msg_Update_Failed_Format", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Failed to restart application: {0}.
-        /// </summary>
-        public static string Msg_Update_RestartFailed_Format {
-            get {
-                return ResourceManager.GetString("Msg_Update_RestartFailed_Format", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Update check failed: {0}.
-        /// </summary>
-        public static string Msg_UpdateCheckFailed_Format {
-            get {
-                return ResourceManager.GetString("Msg_UpdateCheckFailed_Format", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Updater not found..
-        /// </summary>
-        public static string Msg_Updater_NotFound {
-            get {
-                return ResourceManager.GetString("Msg_Updater_NotFound", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Usage: ProxyPacUpdater.exe --target &lt;MainExePath&gt; --version &lt;Version&gt; [--force].
-        /// </summary>
-        public static string Msg_Updater_Usage {
-            get {
-                return ResourceManager.GetString("Msg_Updater_Usage", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Dependencies not detected. Click OK to install..
-        /// </summary>
-        public static string Msg_WebView2_Dependency {
-            get {
-                return ResourceManager.GetString("Msg_WebView2_Dependency", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Failed to download MicrosoftEdgeWebview2Setup.exe: {0}.
-        /// </summary>
-        public static string Msg_WebView2_DownloadFailed_Format {
-            get {
-                return ResourceManager.GetString("Msg_WebView2_DownloadFailed_Format", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Failed to launch MicrosoftEdgeWebview2Setup.exe: {0}.
-        /// </summary>
-        public static string Msg_WebView2_LaunchFailed_Format {
-            get {
-                return ResourceManager.GetString("Msg_WebView2_LaunchFailed_Format", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Description.
-        /// </summary>
-        public static string Network_Description {
-            get {
-                return ResourceManager.GetString("Network_Description", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to DHCP Enabled.
-        /// </summary>
-        public static string Network_DhcpEnabled {
-            get {
-                return ResourceManager.GetString("Network_DhcpEnabled", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to No.
-        /// </summary>
-        public static string Network_DhcpNo {
-            get {
-                return ResourceManager.GetString("Network_DhcpNo", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Yes.
-        /// </summary>
-        public static string Network_DhcpYes {
-            get {
-                return ResourceManager.GetString("Network_DhcpYes", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to DNS Servers.
-        /// </summary>
-        public static string Network_DnsServers {
-            get {
-                return ResourceManager.GetString("Network_DnsServers", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Gateway.
-        /// </summary>
-        public static string Network_Gateway {
-            get {
-                return ResourceManager.GetString("Network_Gateway", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Gateways.
-        /// </summary>
-        public static string Network_Gateways {
-            get {
-                return ResourceManager.GetString("Network_Gateways", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to IP Address.
-        /// </summary>
-        public static string Network_IpAddress {
-            get {
-                return ResourceManager.GetString("Network_IpAddress", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to IPv4 Addresses.
-        /// </summary>
-        public static string Network_Ipv4Addresses {
-            get {
-                return ResourceManager.GetString("Network_Ipv4Addresses", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to MAC Address.
-        /// </summary>
-        public static string Network_MacAddress {
-            get {
-                return ResourceManager.GetString("Network_MacAddress", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to config.json could not be read and no backup was usable; default settings were loaded..
-        /// </summary>
-        public static string Notice_ConfigNoBackup {
-            get {
-                return ResourceManager.GetString("Notice_ConfigNoBackup", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to config.json could not be read and no backup was usable; default settings were loaded. The broken file was kept as {0}..
-        /// </summary>
-        public static string Notice_ConfigNoBackup_KeptFileFormat {
-            get {
-                return ResourceManager.GetString("Notice_ConfigNoBackup_KeptFileFormat", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to config.json could not be read; settings were restored from a backup..
-        /// </summary>
-        public static string Notice_ConfigRestoredBackup {
-            get {
-                return ResourceManager.GetString("Notice_ConfigRestoredBackup", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to config.json could not be read (kept as {0}); settings were restored from a backup..
-        /// </summary>
-        public static string Notice_ConfigRestoredBackup_KeptFileFormat {
-            get {
-                return ResourceManager.GetString("Notice_ConfigRestoredBackup_KeptFileFormat", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to config.default.json is missing or unreadable; starting with an empty profile list..
-        /// </summary>
-        public static string Notice_DefaultsMissing {
-            get {
-                return ResourceManager.GetString("Notice_DefaultsMissing", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to config.json was written by a newer version (schema {0}); settings are read-only in this version..
-        /// </summary>
-        public static string Notice_NewerSchema_Format {
-            get {
-                return ResourceManager.GetString("Notice_NewerSchema_Format", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to New profile(s) added: {0}..
-        /// </summary>
-        public static string Notice_ProfilesAddedFormat {
-            get {
-                return ResourceManager.GetString("Notice_ProfilesAddedFormat", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to The app failed to start several times, so default settings were loaded..
-        /// </summary>
-        public static string Notice_SafeMode {
-            get {
-                return ResourceManager.GetString("Notice_SafeMode", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Your previous settings were kept as {0}..
-        /// </summary>
-        public static string Notice_SafeMode_KeptFileFormat {
-            get {
-                return ResourceManager.GetString("Notice_SafeMode_KeptFileFormat", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Already up to date..
-        /// </summary>
-        public static string Notification_AlreadyCurrent {
-            get {
-                return ResourceManager.GetString("Notification_AlreadyCurrent", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to config.json uses unsupported schema {0}; the external change was rejected..
-        /// </summary>
-        public static string Notification_ConfigNewerSchemaRejectedFormat {
-            get {
-                return ResourceManager.GetString("Notification_ConfigNewerSchemaRejectedFormat", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to config.json was changed and has been reloaded..
-        /// </summary>
-        public static string Notification_ConfigReloaded {
-            get {
-                return ResourceManager.GetString("Notification_ConfigReloaded", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to config.json has errors and was ignored: {0}.
-        /// </summary>
-        public static string Notification_ConfigReloadFailedFormat {
-            get {
-                return ResourceManager.GetString("Notification_ConfigReloadFailedFormat", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to A new update is available..
-        /// </summary>
-        public static string Notification_NewUpdate {
-            get {
-                return ResourceManager.GetString("Notification_NewUpdate", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to PAC URL Changed.
-        /// </summary>
-        public static string Notification_PacUrlChanged {
-            get {
-                return ResourceManager.GetString("Notification_PacUrlChanged", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Settings.
-        /// </summary>
-        public static string Notification_Settings {
-            get {
-                return ResourceManager.GetString("Notification_Settings", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Settings reloaded.
-        /// </summary>
-        public static string Notification_SettingsReloaded {
-            get {
-                return ResourceManager.GetString("Notification_SettingsReloaded", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Update.
-        /// </summary>
-        public static string Notification_Update {
-            get {
-                return ResourceManager.GetString("Notification_Update", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Update available.
-        /// </summary>
-        public static string Notification_UpdateAvailable {
-            get {
-                return ResourceManager.GetString("Notification_UpdateAvailable", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Add.
-        /// </summary>
-        public static string Profile_Add {
-            get {
-                return ResourceManager.GetString("Profile_Add", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Add profile.
-        /// </summary>
-        public static string Profile_AddTitle {
-            get {
-                return ResourceManager.GetString("Profile_AddTitle", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Delete.
-        /// </summary>
-        public static string Profile_Delete {
-            get {
-                return ResourceManager.GetString("Profile_Delete", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Delete profile &quot;{0}&quot;?.
-        /// </summary>
-        public static string Profile_DeleteConfirm {
-            get {
-                return ResourceManager.GetString("Profile_DeleteConfirm", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Delete profile.
-        /// </summary>
-        public static string Profile_DeleteTitle {
-            get {
-                return ResourceManager.GetString("Profile_DeleteTitle", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to The repository is changing from &quot;{0}&quot; to &quot;{1}&quot;. Is the new repository correct?.
-        /// </summary>
-        public static string Msg_RepositoryChangeConfirm {
-            get {
-                return ResourceManager.GetString("Msg_RepositoryChangeConfirm", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Confirm GitHub repository.
-        /// </summary>
-        public static string Msg_RepositoryChangeTitle {
-            get {
-                return ResourceManager.GetString("Msg_RepositoryChangeTitle", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Edit.
-        /// </summary>
-        public static string Profile_Edit {
-            get {
-                return ResourceManager.GetString("Profile_Edit", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Edit profile.
-        /// </summary>
-        public static string Profile_EditTitle {
-            get {
-                return ResourceManager.GetString("Profile_EditTitle", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to DNS.
-        /// </summary>
-        public static string Profile_Field_Dns {
-            get {
-                return ResourceManager.GetString("Profile_Field_Dns", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Id.
-        /// </summary>
-        public static string Profile_Field_Id {
-            get {
-                return ResourceManager.GetString("Profile_Field_Id", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Manual proxy.
-        /// </summary>
-        public static string Profile_Field_ManualProxy {
-            get {
-                return ResourceManager.GetString("Profile_Field_ManualProxy", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Name.
-        /// </summary>
-        public static string Profile_Field_Name {
-            get {
-                return ResourceManager.GetString("Profile_Field_Name", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to PAC URL.
-        /// </summary>
-        public static string Profile_Field_PacUrl {
-            get {
-                return ResourceManager.GetString("Profile_Field_PacUrl", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to PAC URL (auto proxy).
-        /// </summary>
-        public static string Profile_Field_PacUrlFull {
-            get {
-                return ResourceManager.GetString("Profile_Field_PacUrlFull", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to WinHTTP proxy.
-        /// </summary>
-        public static string Profile_Field_WinHttp {
-            get {
-                return ResourceManager.GetString("Profile_Field_WinHttp", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Optional IP address. Empty = DNS is not changed..
-        /// </summary>
-        public static string Profile_Hint_Dns {
-            get {
-                return ResourceManager.GetString("Profile_Hint_Dns", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Fixed after saving..
-        /// </summary>
-        public static string Profile_Hint_Id {
-            get {
-                return ResourceManager.GetString("Profile_Hint_Id", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Optional host:port. Used when the PAC URL is empty..
-        /// </summary>
-        public static string Profile_Hint_Manual {
-            get {
-                return ResourceManager.GetString("Profile_Hint_Manual", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Optional absolute http(s) PAC URL. When set, this profile applies as PAC..
-        /// </summary>
-        public static string Profile_Hint_Pac {
-            get {
-                return ResourceManager.GetString("Profile_Hint_Pac", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Optional host:port. Empty = use the Windows (IE) proxy..
-        /// </summary>
-        public static string Profile_Hint_WinHttp {
-            get {
-                return ResourceManager.GetString("Profile_Hint_WinHttp", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to New profile.
-        /// </summary>
-        public static string Profile_NewName {
-            get {
-                return ResourceManager.GetString("Profile_NewName", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Failed: {0}.
-        /// </summary>
-        public static string Profile_Test_Failed {
-            get {
-                return ResourceManager.GetString("Profile_Test_Failed", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Server answered {0} {1}..
-        /// </summary>
-        public static string Profile_Test_Http {
-            get {
-                return ResourceManager.GetString("Profile_Test_Http", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Enter an absolute http(s) URL first..
-        /// </summary>
-        public static string Profile_Test_NeedUrl {
-            get {
-                return ResourceManager.GetString("Profile_Test_NeedUrl", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Reachable, but the content does not look like a PAC file..
-        /// </summary>
-        public static string Profile_Test_NotPac {
-            get {
-                return ResourceManager.GetString("Profile_Test_NotPac", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to OK: reachable and looks like a PAC file..
-        /// </summary>
-        public static string Profile_Test_Ok {
-            get {
-                return ResourceManager.GetString("Profile_Test_Ok", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Testing....
-        /// </summary>
-        public static string Profile_Test_Testing {
-            get {
-                return ResourceManager.GetString("Profile_Test_Testing", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to timed out.
-        /// </summary>
-        public static string Profile_Test_Timeout {
-            get {
-                return ResourceManager.GetString("Profile_Test_Timeout", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Test PAC URL.
-        /// </summary>
-        public static string Profile_TestPac {
-            get {
-                return ResourceManager.GetString("Profile_TestPac", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to DNS must be a valid IP address..
-        /// </summary>
-        public static string Profile_Validation_DnsInvalid {
-            get {
-                return ResourceManager.GetString("Profile_Validation_DnsInvalid", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Id &quot;{0}&quot; is used more than once..
-        /// </summary>
-        public static string Profile_Validation_DuplicateId {
-            get {
-                return ResourceManager.GetString("Profile_Validation_DuplicateId", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Set a PAC URL and/or a manual proxy (host:port)..
-        /// </summary>
-        public static string Profile_Validation_EndpointRequired {
-            get {
-                return ResourceManager.GetString("Profile_Validation_EndpointRequired", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Id may only contain letters, digits, &apos;_&apos; and &apos;-&apos;..
-        /// </summary>
-        public static string Profile_Validation_IdChars {
-            get {
-                return ResourceManager.GetString("Profile_Validation_IdChars", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Id is required..
-        /// </summary>
-        public static string Profile_Validation_IdRequired {
-            get {
-                return ResourceManager.GetString("Profile_Validation_IdRequired", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Manual proxy must look like host:port..
-        /// </summary>
-        public static string Profile_Validation_ManualInvalid {
-            get {
-                return ResourceManager.GetString("Profile_Validation_ManualInvalid", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Profile is missing..
-        /// </summary>
-        public static string Profile_Validation_Missing {
-            get {
-                return ResourceManager.GetString("Profile_Validation_Missing", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Name is required..
-        /// </summary>
-        public static string Profile_Validation_NameRequired {
-            get {
-                return ResourceManager.GetString("Profile_Validation_NameRequired", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to PAC URL must be an absolute http(s) URL..
-        /// </summary>
-        public static string Profile_Validation_PacInvalid {
-            get {
-                return ResourceManager.GetString("Profile_Validation_PacInvalid", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to WinHTTP proxy must look like host:port..
-        /// </summary>
-        public static string Profile_Validation_WinHttpInvalid {
-            get {
-                return ResourceManager.GetString("Profile_Validation_WinHttpInvalid", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to DISABLED.
-        /// </summary>
-        public static string Proxy_Status_DISABLED {
-            get {
-                return ResourceManager.GetString("Proxy_Status_DISABLED", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to ENABLED.
-        /// </summary>
-        public static string Proxy_Status_ENABLED {
-            get {
-                return ResourceManager.GetString("Proxy_Status_ENABLED", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to PAC + MANUAL.
-        /// </summary>
-        public static string Proxy_Status_MIXED {
-            get {
-                return ResourceManager.GetString("Proxy_Status_MIXED", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to UNKNOWN.
-        /// </summary>
-        public static string Proxy_Status_UNKNOWN {
-            get {
-                return ResourceManager.GetString("Proxy_Status_UNKNOWN", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to MANUAL.
-        /// </summary>
-        public static string Proxy_Status_MANUAL {
-            get {
-                return ResourceManager.GetString("Proxy_Status_MANUAL", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Automatic (PAC).
-        /// </summary>
-        public static string Menu_Section_Pac {
-            get {
-                return ResourceManager.GetString("Menu_Section_Pac", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Manual.
-        /// </summary>
-        public static string Menu_Section_Manual {
-            get {
-                return ResourceManager.GetString("Menu_Section_Manual", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to DNS leak check.
-        /// </summary>
-        public static string Settings_Section_DnsLeak {
-            get {
-                return ResourceManager.GetString("Settings_Section_DnsLeak", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Countries or regions (comma-separated) that make the check report a leak..
-        /// </summary>
-        public static string Settings_DnsLeakHint {
-            get {
-                return ResourceManager.GetString("Settings_DnsLeakHint", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Blacklist.
-        /// </summary>
-        public static string Settings_DnsLeakBlacklist {
-            get {
-                return ResourceManager.GetString("Settings_DnsLeakBlacklist", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Reset to Defaults.
-        /// </summary>
-        public static string Settings_BypassReset {
-            get {
-                return ResourceManager.GetString("Settings_BypassReset", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Test URL.
-        /// </summary>
-        public static string Settings_DnsLeakTestUrl {
-            get {
-                return ResourceManager.GetString("Settings_DnsLeakTestUrl", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to The test URL must be an absolute http(s) address..
-        /// </summary>
-        public static string Msg_DnsLeakUrlFormat {
-            get {
-                return ResourceManager.GetString("Msg_DnsLeakUrlFormat", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Always On Top.
-        /// </summary>
-        public static string Settings_AlwaysOnTop {
-            get {
-                return ResourceManager.GetString("Settings_AlwaysOnTop", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Automatically Update.
-        /// </summary>
-        public static string Settings_AutomaticallyUpdate {
-            get {
-                return ResourceManager.GetString("Settings_AutomaticallyUpdate", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Startup with Windows.
-        /// </summary>
-        public static string Settings_AutoStartup {
-            get {
-                return ResourceManager.GetString("Settings_AutoStartup", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to One host or CIDR per line:.
-        /// </summary>
-        public static string Settings_BypassHint {
-            get {
-                return ResourceManager.GetString("Settings_BypassHint", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Enable Proxy.
-        /// </summary>
-        public static string Settings_EnablePac {
-            get {
-                return ResourceManager.GetString("Settings_EnablePac", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Repository (owner/name):.
-        /// </summary>
-        public static string Settings_RepositoryLabel {
-            get {
-                return ResourceManager.GetString("Settings_RepositoryLabel", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Bypass (no proxy).
-        /// </summary>
-        public static string Settings_Section_Bypass {
-            get {
-                return ResourceManager.GetString("Settings_Section_Bypass", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Checks.
-        /// </summary>
-        public static string Settings_Section_Checks {
-            get {
-                return ResourceManager.GetString("Settings_Section_Checks", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to GitHub.
-        /// </summary>
-        public static string Settings_Section_GitHub {
-            get {
-                return ResourceManager.GetString("Settings_Section_GitHub", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Proxy.
-        /// </summary>
-        public static string Settings_Section_Proxy {
-            get {
-                return ResourceManager.GetString("Settings_Section_Proxy", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to System.
-        /// </summary>
-        public static string Settings_Section_System {
-            get {
-                return ResourceManager.GetString("Settings_Section_System", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Version.
-        /// </summary>
-        public static string Settings_Section_Version {
-            get {
-                return ResourceManager.GetString("Settings_Section_Version", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Window.
-        /// </summary>
-        public static string Settings_Section_Window {
-            get {
-                return ResourceManager.GetString("Settings_Section_Window", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Show Floating Bar.
-        /// </summary>
-        public static string Settings_ShowFloating {
-            get {
-                return ResourceManager.GetString("Settings_ShowFloating", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Settings.
-        /// </summary>
-        public static string Settings_Title {
-            get {
-                return ResourceManager.GetString("Settings_Title", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to General.
-        /// </summary>
-        public static string Tab_General {
-            get {
-                return ResourceManager.GetString("Tab_General", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Proxy &amp; Network.
-        /// </summary>
-        public static string Tab_Network {
-            get {
-                return ResourceManager.GetString("Tab_Network", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Profiles.
-        /// </summary>
-        public static string Tab_Profiles {
-            get {
-                return ResourceManager.GetString("Tab_Profiles", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Updater.
-        /// </summary>
-        public static string Tab_Updater {
-            get {
-                return ResourceManager.GetString("Tab_Updater", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Error.
-        /// </summary>
-        public static string Title_Error {
-            get {
-                return ResourceManager.GetString("Title_Error", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Permission Denied.
-        /// </summary>
-        public static string Title_PermissionDenied {
-            get {
-                return ResourceManager.GetString("Title_PermissionDenied", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Update.
-        /// </summary>
-        public static string Title_Update {
-            get {
-                return ResourceManager.GetString("Title_Update", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to WebView2 Runtime Required.
-        /// </summary>
-        public static string Title_WebView2 {
-            get {
-                return ResourceManager.GetString("Title_WebView2", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Completed.
-        /// </summary>
-        public static string Update_Completed {
-            get {
-                return ResourceManager.GetString("Update_Completed", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Update ProxyManagerApp.
-        /// </summary>
-        public static string Update_DialogTitle {
-            get {
-                return ResourceManager.GetString("Update_DialogTitle", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Downloading....
-        /// </summary>
-        public static string Update_Downloading {
-            get {
-                return ResourceManager.GetString("Update_Downloading", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Earlier Releases.
-        /// </summary>
-        public static string Update_EarlierReleases {
-            get {
-                return ResourceManager.GetString("Update_EarlierReleases", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Auto check updates.
-        /// </summary>
-        public static string Update_EnableAutoCheck {
-            get {
-                return ResourceManager.GetString("Update_EnableAutoCheck", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Could not reach the GitHub release API. Check network or access token..
-        /// </summary>
-        public static string Update_Error_ApiUnreachable {
-            get {
-                return ResourceManager.GetString("Update_Error_ApiUnreachable", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to GitHub auth failed (HTTP {0}). Use a fine-grained token with Contents: Read on {1}, or a classic PAT with repo scope..
-        /// </summary>
-        public static string Update_Error_AuthenticationFormat {
-            get {
-                return ResourceManager.GetString("Update_Error_AuthenticationFormat", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to GitHub repository &apos;{0}&apos; must use owner/name format..
-        /// </summary>
-        public static string Update_Error_InvalidRepositoryFormat {
-            get {
-                return ResourceManager.GetString("Update_Error_InvalidRepositoryFormat", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to No release found for {0} (HTTP 404). Publish a GitHub Release with assets, and ensure the token has Contents: Read (fine-grained) or the repo scope (classic)..
-        /// </summary>
-        public static string Update_Error_ReleaseNotFoundFormat {
-            get {
-                return ResourceManager.GetString("Update_Error_ReleaseNotFoundFormat", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to GitHub release API returned HTTP {0}. Check network or access token..
-        /// </summary>
-        public static string Update_Error_StatusFormat {
-            get {
-                return ResourceManager.GetString("Update_Error_StatusFormat", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to No update package is published for {0}..
-        /// </summary>
-        public static string Update_Error_UnsupportedArchitectureFormat {
-            get {
-                return ResourceManager.GetString("Update_Error_UnsupportedArchitectureFormat", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Extracting files....
-        /// </summary>
-        public static string Update_Extracting {
-            get {
-                return ResourceManager.GetString("Update_Extracting", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Failed.
-        /// </summary>
-        public static string Update_Failed {
-            get {
-                return ResourceManager.GetString("Update_Failed", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Initializing....
-        /// </summary>
-        public static string Update_Initializing {
-            get {
-                return ResourceManager.GetString("Update_Initializing", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Installing....
-        /// </summary>
-        public static string Update_Installing {
-            get {
-                return ResourceManager.GetString("Update_Installing", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to New Release: v{0}.
-        /// </summary>
-        public static string Update_NewReleaseFormat {
-            get {
-                return ResourceManager.GetString("Update_NewReleaseFormat", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to New Release [v{0}] Is Available!.
-        /// </summary>
-        public static string Update_NewReleaseNoticeFormat {
-            get {
-                return ResourceManager.GetString("Update_NewReleaseNoticeFormat", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Processing....
-        /// </summary>
-        public static string Update_Processing {
-            get {
-                return ResourceManager.GetString("Update_Processing", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Skip this version.
-        /// </summary>
-        public static string Update_SkipThisVersion {
-            get {
-                return ResourceManager.GetString("Update_SkipThisVersion", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Starting....
-        /// </summary>
-        public static string Update_Starting {
-            get {
-                return ResourceManager.GetString("Update_Starting", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Clean Skipped Version.
-        /// </summary>
-        public static string Update_UndoSkip {
-            get {
-                return ResourceManager.GetString("Update_UndoSkip", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Update Now.
-        /// </summary>
-        public static string Update_UpdateNow {
-            get {
-                return ResourceManager.GetString("Update_UpdateNow", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Looks up a localized string similar to Updating....
-        /// </summary>
-        public static string Update_Updating {
-            get {
-                return ResourceManager.GetString("Update_Updating", resourceCulture);
-            }
-        }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Apply.
         /// </summary>
@@ -2120,16 +176,583 @@ namespace Shared.Resources {
                 return ResourceManager.GetString("Button_Apply", resourceCulture);
             }
         }
-
+        
         /// <summary>
-        ///   Looks up a localized string similar to Disable proxy.
+        ///   Looks up a localized string similar to Cancel.
+        /// </summary>
+        public static string Button_Cancel {
+            get {
+                return ResourceManager.GetString("Button_Cancel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Turn Off System Proxy.
         /// </summary>
         public static string Button_DisableProxy {
             get {
                 return ResourceManager.GetString("Button_DisableProxy", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to &amp;OK.
+        /// </summary>
+        public static string Button_OK {
+            get {
+                return ResourceManager.GetString("Button_OK", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save.
+        /// </summary>
+        public static string Button_Save {
+            get {
+                return ResourceManager.GetString("Button_Save", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enabled.
+        /// </summary>
+        public static string Column_Enabled {
+            get {
+                return ResourceManager.GetString("Column_Enabled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Auto Proxy URL.
+        /// </summary>
+        public static string Details_AutoProxyURL {
+            get {
+                return ResourceManager.GetString("Details_AutoProxyURL", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Proxy Raw.
+        /// </summary>
+        public static string Details_ProxyRaw {
+            get {
+                return ResourceManager.GetString("Details_ProxyRaw", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Proxy Status.
+        /// </summary>
+        public static string Details_ProxyStatus {
+            get {
+                return ResourceManager.GetString("Details_ProxyStatus", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Automatic.
+        /// </summary>
+        public static string Dns_Automatic {
+            get {
+                return ResourceManager.GetString("Dns_Automatic", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Blacklist.
+        /// </summary>
+        public static string DnsLeak_Blacklist {
+            get {
+                return ResourceManager.GetString("DnsLeak_Blacklist", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Check for DNS leak after switching proxy.
+        /// </summary>
+        public static string DnsLeak_CheckOnSwitch {
+            get {
+                return ResourceManager.GetString("DnsLeak_CheckOnSwitch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No DNS leak detected.
+        /// </summary>
+        public static string DnsLeak_ClearTitle {
+            get {
+                return ResourceManager.GetString("DnsLeak_ClearTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Close.
+        /// </summary>
+        public static string DnsLeak_Close {
+            get {
+                return ResourceManager.GetString("DnsLeak_Close", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Country.
+        /// </summary>
+        public static string DnsLeak_Detail_Country {
+            get {
+                return ResourceManager.GetString("DnsLeak_Detail_Country", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Country name.
+        /// </summary>
+        public static string DnsLeak_Detail_CountryName {
+            get {
+                return ResourceManager.GetString("DnsLeak_Detail_CountryName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to DNS servers.
+        /// </summary>
+        public static string DnsLeak_Detail_DnsServers {
+            get {
+                return ResourceManager.GetString("DnsLeak_Detail_DnsServers", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to IP.
+        /// </summary>
+        public static string DnsLeak_Detail_Ip {
+            get {
+                return ResourceManager.GetString("DnsLeak_Detail_Ip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You can still open the interactive browser test for more detail..
+        /// </summary>
+        public static string DnsLeak_Detail_OpenBrowser {
+            get {
+                return ResourceManager.GetString("DnsLeak_Detail_OpenBrowser", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to DNS leak check failed.
+        /// </summary>
+        public static string DnsLeak_FailedTitle {
+            get {
+                return ResourceManager.GetString("DnsLeak_FailedTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Last check.
+        /// </summary>
+        public static string DnsLeak_LastCheck {
+            get {
+                return ResourceManager.GetString("DnsLeak_LastCheck", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Never.
+        /// </summary>
+        public static string DnsLeak_LastNever {
+            get {
+                return ResourceManager.GetString("DnsLeak_LastNever", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Possible DNS leak detected.
+        /// </summary>
+        public static string DnsLeak_LeakTitle {
+            get {
+                return ResourceManager.GetString("DnsLeak_LeakTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Matched terms: {0}.
+        /// </summary>
+        public static string DnsLeak_Matched_Format {
+            get {
+                return ResourceManager.GetString("DnsLeak_Matched_Format", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to DNS Leak Check….
+        /// </summary>
+        public static string DnsLeak_Menu {
+            get {
+                return ResourceManager.GetString("DnsLeak_Menu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No proxy is active. Set a proxy before running the DNS leak check..
+        /// </summary>
+        public static string DnsLeak_NoProxyPrompt {
+            get {
+                return ResourceManager.GetString("DnsLeak_NoProxyPrompt", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open interactive browser test.
+        /// </summary>
+        public static string DnsLeak_OpenInteractive {
+            get {
+                return ResourceManager.GetString("DnsLeak_OpenInteractive", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open test page….
+        /// </summary>
+        public static string DnsLeak_OpenTestPage {
+            get {
+                return ResourceManager.GetString("DnsLeak_OpenTestPage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Test page.
+        /// </summary>
+        public static string DnsLeak_PageSection {
+            get {
+                return ResourceManager.GetString("DnsLeak_PageSection", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Clear.
+        /// </summary>
+        public static string DnsLeak_ResultClear {
+            get {
+                return ResourceManager.GetString("DnsLeak_ResultClear", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed.
+        /// </summary>
+        public static string DnsLeak_ResultFailed {
+            get {
+                return ResourceManager.GetString("DnsLeak_ResultFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Possible leak.
+        /// </summary>
+        public static string DnsLeak_ResultLeak {
+            get {
+                return ResourceManager.GetString("DnsLeak_ResultLeak", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Run check….
+        /// </summary>
+        public static string DnsLeak_RunCheck {
+            get {
+                return ResourceManager.GetString("DnsLeak_RunCheck", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Checking DNS for leaks….
+        /// </summary>
+        public static string DnsLeak_Running {
+            get {
+                return ResourceManager.GetString("DnsLeak_Running", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Run DNS leak check on a schedule.
+        /// </summary>
+        public static string DnsLeak_ScheduleEnabled {
+            get {
+                return ResourceManager.GetString("DnsLeak_ScheduleEnabled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Every.
+        /// </summary>
+        public static string DnsLeak_ScheduleEvery {
+            get {
+                return ResourceManager.GetString("DnsLeak_ScheduleEvery", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Runs quietly in the background. You are notified only if a possible leak is found. Switch checks are asynchronous so the UI is not blocked..
+        /// </summary>
+        public static string DnsLeak_ScheduleHint {
+            get {
+                return ResourceManager.GetString("DnsLeak_ScheduleHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Scheduled DNS leak check:.
+        /// </summary>
+        public static string DnsLeak_ScheduleLeakPrefix {
+            get {
+                return ResourceManager.GetString("DnsLeak_ScheduleLeakPrefix", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Automatic.
+        /// </summary>
+        public static string DnsLeak_ScheduleSection {
+            get {
+                return ResourceManager.GetString("DnsLeak_ScheduleSection", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Detection.
+        /// </summary>
+        public static string DnsLeak_SectionDetection {
+            get {
+                return ResourceManager.GetString("DnsLeak_SectionDetection", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to DNS Leak.
+        /// </summary>
+        public static string DnsLeak_SectionDns {
+            get {
+                return ResourceManager.GetString("DnsLeak_SectionDns", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Manual.
+        /// </summary>
+        public static string DnsLeak_SectionManual {
+            get {
+                return ResourceManager.GetString("DnsLeak_SectionManual", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Manual.
+        /// </summary>
+        public static string DnsLeak_SourceManual {
+            get {
+                return ResourceManager.GetString("DnsLeak_SourceManual", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Scheduled.
+        /// </summary>
+        public static string DnsLeak_SourceScheduled {
+            get {
+                return ResourceManager.GetString("DnsLeak_SourceScheduled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to On switch.
+        /// </summary>
+        public static string DnsLeak_SourceSwitch {
+            get {
+                return ResourceManager.GetString("DnsLeak_SourceSwitch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No blacklisted region was found in the results..
+        /// </summary>
+        public static string DnsLeak_Summary_Clear {
+            get {
+                return ResourceManager.GetString("DnsLeak_Summary_Clear", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The check could not complete: {0}.
+        /// </summary>
+        public static string DnsLeak_Summary_Failed_Format {
+            get {
+                return ResourceManager.GetString("DnsLeak_Summary_Failed_Format", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A blacklisted region was detected: {0}.
+        /// </summary>
+        public static string DnsLeak_Summary_Leak_Format {
+            get {
+                return ResourceManager.GetString("DnsLeak_Summary_Leak_Format", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to DNS leak check after proxy switch:.
+        /// </summary>
+        public static string DnsLeak_SwitchLeakPrefix {
+            get {
+                return ResourceManager.GetString("DnsLeak_SwitchLeakPrefix", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to DNS Leak Check.
+        /// </summary>
+        public static string DnsLeak_Title {
+            get {
+                return ResourceManager.GetString("DnsLeak_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Days.
+        /// </summary>
+        public static string DnsLeak_UnitDays {
+            get {
+                return ResourceManager.GetString("DnsLeak_UnitDays", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Hours.
+        /// </summary>
+        public static string DnsLeak_UnitHours {
+            get {
+                return ResourceManager.GetString("DnsLeak_UnitHours", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to External proxy detected.
+        /// </summary>
+        public static string ExternalProxy_DetectedTitle {
+            get {
+                return ResourceManager.GetString("ExternalProxy_DetectedTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Check DNS (not managed).
+        /// </summary>
+        public static string ExternalProxy_DnsHint {
+            get {
+                return ResourceManager.GetString("ExternalProxy_DnsHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to An external proxy is active. Set DNS manually to the correct server IP to avoid DNS leaks or network issues..
+        /// </summary>
+        public static string ExternalProxy_DnsWarning {
+            get {
+                return ResourceManager.GetString("ExternalProxy_DnsWarning", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save as profile.
+        /// </summary>
+        public static string ExternalProxy_SaveAsProfile {
+            get {
+                return ResourceManager.GetString("ExternalProxy_SaveAsProfile", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Saved external proxy as profile &quot;{0}&quot;..
+        /// </summary>
+        public static string ExternalProxy_Saved {
+            get {
+                return ResourceManager.GetString("ExternalProxy_Saved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not save external proxy as a profile..
+        /// </summary>
+        public static string ExternalProxy_SaveFailed {
+            get {
+                return ResourceManager.GetString("ExternalProxy_SaveFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to About.
+        /// </summary>
+        public static string Form_About_Title {
+            get {
+                return ResourceManager.GetString("Form_About_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to About Proxy and Networks.
+        /// </summary>
+        public static string Form_Details_Title {
+            get {
+                return ResourceManager.GetString("Form_Details_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Not Available.
+        /// </summary>
+        public static string Global_NA {
+            get {
+                return ResourceManager.GetString("Global_NA", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to DNS.
+        /// </summary>
+        public static string Label_Dns {
+            get {
+                return ResourceManager.GetString("Label_Dns", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to GitHub Token:.
+        /// </summary>
+        public static string Label_GithubToken {
+            get {
+                return ResourceManager.GetString("Label_GithubToken", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Language.
+        /// </summary>
+        public static string Label_Language {
+            get {
+                return ResourceManager.GetString("Label_Language", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Last Checked:.
+        /// </summary>
+        public static string Label_LastChecked {
+            get {
+                return ResourceManager.GetString("Label_LastChecked", resourceCulture);
+            }
+        }
+        
         /// <summary>
         ///   Looks up a localized string similar to Log level.
         /// </summary>
@@ -2138,7 +761,52 @@ namespace Shared.Resources {
                 return ResourceManager.GetString("Label_LogLevel", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Skipped Version:.
+        /// </summary>
+        public static string Label_SkippedVersion {
+            get {
+                return ResourceManager.GetString("Label_SkippedVersion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to English (US).
+        /// </summary>
+        public static string Lang_English_Display {
+            get {
+                return ResourceManager.GetString("Lang_English_Display", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 日本語.
+        /// </summary>
+        public static string Lang_Ja_Display {
+            get {
+                return ResourceManager.GetString("Lang_Ja_Display", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 简体中文.
+        /// </summary>
+        public static string Lang_ZhCN_Display {
+            get {
+                return ResourceManager.GetString("Lang_ZhCN_Display", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 繁體中文.
+        /// </summary>
+        public static string Lang_ZhTW_Display {
+            get {
+                return ResourceManager.GetString("Lang_ZhTW_Display", resourceCulture);
+            }
+        }
+        
         /// <summary>
         ///   Looks up a localized string similar to Debug.
         /// </summary>
@@ -2147,7 +815,7 @@ namespace Shared.Resources {
                 return ResourceManager.GetString("LogLevel_Debug", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Error.
         /// </summary>
@@ -2156,7 +824,7 @@ namespace Shared.Resources {
                 return ResourceManager.GetString("LogLevel_Error", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Info.
         /// </summary>
@@ -2165,7 +833,7 @@ namespace Shared.Resources {
                 return ResourceManager.GetString("LogLevel_Info", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Off.
         /// </summary>
@@ -2174,7 +842,7 @@ namespace Shared.Resources {
                 return ResourceManager.GetString("LogLevel_Off", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Trace.
         /// </summary>
@@ -2183,7 +851,7 @@ namespace Shared.Resources {
                 return ResourceManager.GetString("LogLevel_Trace", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Warning.
         /// </summary>
@@ -2192,7 +860,124 @@ namespace Shared.Resources {
                 return ResourceManager.GetString("LogLevel_Warn", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to About.
+        /// </summary>
+        public static string Menu_About {
+            get {
+                return ResourceManager.GetString("Menu_About", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Always On Top.
+        /// </summary>
+        public static string Menu_AlwaysOnTop {
+            get {
+                return ResourceManager.GetString("Menu_AlwaysOnTop", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Auto-check updates.
+        /// </summary>
+        public static string Menu_AutoCheckUpdates {
+            get {
+                return ResourceManager.GetString("Menu_AutoCheckUpdates", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Check for Updates.
+        /// </summary>
+        public static string Menu_CheckForUpdates {
+            get {
+                return ResourceManager.GetString("Menu_CheckForUpdates", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Default Proxy.
+        /// </summary>
+        public static string Menu_DefaultProfile {
+            get {
+                return ResourceManager.GetString("Menu_DefaultProfile", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enable Proxy.
+        /// </summary>
+        public static string Menu_EnableProxy {
+            get {
+                return ResourceManager.GetString("Menu_EnableProxy", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Exit.
+        /// </summary>
+        public static string Menu_Exit {
+            get {
+                return ResourceManager.GetString("Menu_Exit", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Proxy Details.
+        /// </summary>
+        public static string Menu_ProxyDetails {
+            get {
+                return ResourceManager.GetString("Menu_ProxyDetails", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Turn Off System Proxy.
+        /// </summary>
+        public static string Menu_ProxyOff {
+            get {
+                return ResourceManager.GetString("Menu_ProxyOff", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Manual.
+        /// </summary>
+        public static string Menu_Section_Manual {
+            get {
+                return ResourceManager.GetString("Menu_Section_Manual", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Automatic (PAC).
+        /// </summary>
+        public static string Menu_Section_Pac {
+            get {
+                return ResourceManager.GetString("Menu_Section_Pac", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Settings.
+        /// </summary>
+        public static string Menu_Settings {
+            get {
+                return ResourceManager.GetString("Menu_Settings", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show Floating Window.
+        /// </summary>
+        public static string Menu_ShowFloatingWindow {
+            get {
+                return ResourceManager.GetString("Menu_ShowFloatingWindow", resourceCulture);
+            }
+        }
+        
         /// <summary>
         ///   Looks up a localized string similar to Toggle Last Proxy.
         /// </summary>
@@ -2201,7 +986,115 @@ namespace Shared.Resources {
                 return ResourceManager.GetString("Menu_ToggleLastProxy", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Already up to date..
+        /// </summary>
+        public static string Msg_AlreadyUpToDate {
+            get {
+                return ResourceManager.GetString("Msg_AlreadyUpToDate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Apply proxy failed: {0}.
+        /// </summary>
+        public static string Msg_ApplyProxyFailed_Format {
+            get {
+                return ResourceManager.GetString("Msg_ApplyProxyFailed_Format", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Disable proxy failed: {0}.
+        /// </summary>
+        public static string Msg_DisableProxyFailed_Format {
+            get {
+                return ResourceManager.GetString("Msg_DisableProxyFailed_Format", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The test URL must be an absolute http(s) address..
+        /// </summary>
+        public static string Msg_DnsLeakUrlFormat {
+            get {
+                return ResourceManager.GetString("Msg_DnsLeakUrlFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enable proxy failed: {0}.
+        /// </summary>
+        public static string Msg_EnableProxyFailed_Format {
+            get {
+                return ResourceManager.GetString("Msg_EnableProxyFailed_Format", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cannot open the Internet Settings registry key..
+        /// </summary>
+        public static string Msg_InternetSettingsRegistryUnavailable {
+            get {
+                return ResourceManager.GetString("Msg_InternetSettingsRegistryUnavailable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Windows did not accept the manual proxy (registry read-back mismatch)..
+        /// </summary>
+        public static string Msg_ManualProxyRegistryMismatch {
+            get {
+                return ResourceManager.GetString("Msg_ManualProxyRegistryMismatch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Administrator privileges required to run this application..
+        /// </summary>
+        public static string Msg_NeedAdmin {
+            get {
+                return ResourceManager.GetString("Msg_NeedAdmin", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No profile available..
+        /// </summary>
+        public static string Msg_NoProfileAvailable {
+            get {
+                return ResourceManager.GetString("Msg_NoProfileAvailable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Windows did not accept the PAC URL (registry read-back mismatch)..
+        /// </summary>
+        public static string Msg_PacRegistryMismatch {
+            get {
+                return ResourceManager.GetString("Msg_PacRegistryMismatch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Windows did not clear the PAC URL (registry read-back mismatch)..
+        /// </summary>
+        public static string Msg_PacRegistryNotCleared {
+            get {
+                return ResourceManager.GetString("Msg_PacRegistryNotCleared", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Profile &apos;{0}&apos; is invalid: {1}.
+        /// </summary>
+        public static string Msg_ProfileInvalidFormat {
+            get {
+                return ResourceManager.GetString("Msg_ProfileInvalidFormat", resourceCulture);
+            }
+        }
+        
         /// <summary>
         ///   Looks up a localized string similar to Applied: {0}.
         /// </summary>
@@ -2210,7 +1103,7 @@ namespace Shared.Resources {
                 return ResourceManager.GetString("Msg_ProxyApplied_Format", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Proxy disabled.
         /// </summary>
@@ -2219,7 +1112,448 @@ namespace Shared.Resources {
                 return ResourceManager.GetString("Msg_ProxyDisabled", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Windows did not clear ProxyEnable (registry read-back mismatch)..
+        /// </summary>
+        public static string Msg_ProxyEnableRegistryNotCleared {
+            get {
+                return ResourceManager.GetString("Msg_ProxyEnableRegistryNotCleared", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Release notes not found..
+        /// </summary>
+        public static string Msg_ReleaseNotes_NotFound {
+            get {
+                return ResourceManager.GetString("Msg_ReleaseNotes_NotFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The repository is changing from &quot;{0}&quot; to &quot;{1}&quot;. Is the new repository correct?.
+        /// </summary>
+        public static string Msg_RepositoryChangeConfirm {
+            get {
+                return ResourceManager.GetString("Msg_RepositoryChangeConfirm", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Confirm GitHub repository.
+        /// </summary>
+        public static string Msg_RepositoryChangeTitle {
+            get {
+                return ResourceManager.GetString("Msg_RepositoryChangeTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter a GitHub repository in owner/name format..
+        /// </summary>
+        public static string Msg_RepositoryFormat {
+            get {
+                return ResourceManager.GetString("Msg_RepositoryFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed to disable proxy. System status was reverted..
+        /// </summary>
+        public static string Msg_Switch_DisableFailed {
+            get {
+                return ResourceManager.GetString("Msg_Switch_DisableFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed to enable proxy. System status was reverted..
+        /// </summary>
+        public static string Msg_Switch_EnableFailed {
+            get {
+                return ResourceManager.GetString("Msg_Switch_EnableFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Proxy switch failed: system proxy is still disabled after apply..
+        /// </summary>
+        public static string Msg_Switch_StillDisabled {
+            get {
+                return ResourceManager.GetString("Msg_Switch_StillDisabled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Proxy switch failed: system proxy is still enabled after disable..
+        /// </summary>
+        public static string Msg_Switch_StillEnabled {
+            get {
+                return ResourceManager.GetString("Msg_Switch_StillEnabled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Version [{0}] is skipped..
+        /// </summary>
+        public static string Msg_ThisVersionSkipped {
+            get {
+                return ResourceManager.GetString("Msg_ThisVersionSkipped", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Update canceled..
+        /// </summary>
+        public static string Msg_Update_Canceled {
+            get {
+                return ResourceManager.GetString("Msg_Update_Canceled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Update completed successfully. Restart application now?.
+        /// </summary>
+        public static string Msg_Update_Completed_AskRestart {
+            get {
+                return ResourceManager.GetString("Msg_Update_Completed_AskRestart", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Update failed: {0}.
+        /// </summary>
+        public static string Msg_Update_Failed_Format {
+            get {
+                return ResourceManager.GetString("Msg_Update_Failed_Format", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed to restart application: {0}.
+        /// </summary>
+        public static string Msg_Update_RestartFailed_Format {
+            get {
+                return ResourceManager.GetString("Msg_Update_RestartFailed_Format", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Update check failed: {0}.
+        /// </summary>
+        public static string Msg_UpdateCheckFailed_Format {
+            get {
+                return ResourceManager.GetString("Msg_UpdateCheckFailed_Format", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Updater not found..
+        /// </summary>
+        public static string Msg_Updater_NotFound {
+            get {
+                return ResourceManager.GetString("Msg_Updater_NotFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Usage: ProxyPacUpdater.exe --target &lt;MainExePath&gt; --version &lt;Version&gt; [--force].
+        /// </summary>
+        public static string Msg_Updater_Usage {
+            get {
+                return ResourceManager.GetString("Msg_Updater_Usage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Dependencies not detected. Click OK to install..
+        /// </summary>
+        public static string Msg_WebView2_Dependency {
+            get {
+                return ResourceManager.GetString("Msg_WebView2_Dependency", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed to download MicrosoftEdgeWebview2Setup.exe: {0}.
+        /// </summary>
+        public static string Msg_WebView2_DownloadFailed_Format {
+            get {
+                return ResourceManager.GetString("Msg_WebView2_DownloadFailed_Format", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed to launch MicrosoftEdgeWebview2Setup.exe: {0}.
+        /// </summary>
+        public static string Msg_WebView2_LaunchFailed_Format {
+            get {
+                return ResourceManager.GetString("Msg_WebView2_LaunchFailed_Format", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Description.
+        /// </summary>
+        public static string Network_Description {
+            get {
+                return ResourceManager.GetString("Network_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to DHCP Enabled.
+        /// </summary>
+        public static string Network_DhcpEnabled {
+            get {
+                return ResourceManager.GetString("Network_DhcpEnabled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No.
+        /// </summary>
+        public static string Network_DhcpNo {
+            get {
+                return ResourceManager.GetString("Network_DhcpNo", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Yes.
+        /// </summary>
+        public static string Network_DhcpYes {
+            get {
+                return ResourceManager.GetString("Network_DhcpYes", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to DNS Servers.
+        /// </summary>
+        public static string Network_DnsServers {
+            get {
+                return ResourceManager.GetString("Network_DnsServers", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Gateway.
+        /// </summary>
+        public static string Network_Gateway {
+            get {
+                return ResourceManager.GetString("Network_Gateway", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Gateways.
+        /// </summary>
+        public static string Network_Gateways {
+            get {
+                return ResourceManager.GetString("Network_Gateways", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to IP Address.
+        /// </summary>
+        public static string Network_IpAddress {
+            get {
+                return ResourceManager.GetString("Network_IpAddress", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to IPv4 Addresses.
+        /// </summary>
+        public static string Network_Ipv4Addresses {
+            get {
+                return ResourceManager.GetString("Network_Ipv4Addresses", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to MAC Address.
+        /// </summary>
+        public static string Network_MacAddress {
+            get {
+                return ResourceManager.GetString("Network_MacAddress", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to config.json could not be read and no backup was usable; default settings were loaded..
+        /// </summary>
+        public static string Notice_ConfigNoBackup {
+            get {
+                return ResourceManager.GetString("Notice_ConfigNoBackup", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to config.json could not be read and no backup was usable; default settings were loaded. The broken file was kept as {0}..
+        /// </summary>
+        public static string Notice_ConfigNoBackup_KeptFileFormat {
+            get {
+                return ResourceManager.GetString("Notice_ConfigNoBackup_KeptFileFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to config.json could not be read; settings were restored from a backup..
+        /// </summary>
+        public static string Notice_ConfigRestoredBackup {
+            get {
+                return ResourceManager.GetString("Notice_ConfigRestoredBackup", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to config.json could not be read (kept as {0}); settings were restored from a backup..
+        /// </summary>
+        public static string Notice_ConfigRestoredBackup_KeptFileFormat {
+            get {
+                return ResourceManager.GetString("Notice_ConfigRestoredBackup_KeptFileFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to config.default.json is missing or unreadable; starting with an empty profile list..
+        /// </summary>
+        public static string Notice_DefaultsMissing {
+            get {
+                return ResourceManager.GetString("Notice_DefaultsMissing", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to config.json was written by a newer version (schema {0}); settings are read-only in this version..
+        /// </summary>
+        public static string Notice_NewerSchema_Format {
+            get {
+                return ResourceManager.GetString("Notice_NewerSchema_Format", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to New profile(s) added: {0}..
+        /// </summary>
+        public static string Notice_ProfilesAddedFormat {
+            get {
+                return ResourceManager.GetString("Notice_ProfilesAddedFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The app failed to start several times, so default settings were loaded..
+        /// </summary>
+        public static string Notice_SafeMode {
+            get {
+                return ResourceManager.GetString("Notice_SafeMode", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Your previous settings were kept as {0}..
+        /// </summary>
+        public static string Notice_SafeMode_KeptFileFormat {
+            get {
+                return ResourceManager.GetString("Notice_SafeMode_KeptFileFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Already up to date..
+        /// </summary>
+        public static string Notification_AlreadyCurrent {
+            get {
+                return ResourceManager.GetString("Notification_AlreadyCurrent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to config.json uses unsupported schema {0}; the external change was rejected..
+        /// </summary>
+        public static string Notification_ConfigNewerSchemaRejectedFormat {
+            get {
+                return ResourceManager.GetString("Notification_ConfigNewerSchemaRejectedFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to config.json was changed and has been reloaded..
+        /// </summary>
+        public static string Notification_ConfigReloaded {
+            get {
+                return ResourceManager.GetString("Notification_ConfigReloaded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to config.json has errors and was ignored: {0}.
+        /// </summary>
+        public static string Notification_ConfigReloadFailedFormat {
+            get {
+                return ResourceManager.GetString("Notification_ConfigReloadFailedFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A new update is available..
+        /// </summary>
+        public static string Notification_NewUpdate {
+            get {
+                return ResourceManager.GetString("Notification_NewUpdate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to PAC URL Changed.
+        /// </summary>
+        public static string Notification_PacUrlChanged {
+            get {
+                return ResourceManager.GetString("Notification_PacUrlChanged", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Settings.
+        /// </summary>
+        public static string Notification_Settings {
+            get {
+                return ResourceManager.GetString("Notification_Settings", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Settings reloaded.
+        /// </summary>
+        public static string Notification_SettingsReloaded {
+            get {
+                return ResourceManager.GetString("Notification_SettingsReloaded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Update.
+        /// </summary>
+        public static string Notification_Update {
+            get {
+                return ResourceManager.GetString("Notification_Update", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Update available.
+        /// </summary>
+        public static string Notification_UpdateAvailable {
+            get {
+                return ResourceManager.GetString("Notification_UpdateAvailable", resourceCulture);
+            }
+        }
+        
         /// <summary>
         ///   Looks up a localized string similar to Evaluate.
         /// </summary>
@@ -2228,7 +1562,7 @@ namespace Shared.Resources {
                 return ResourceManager.GetString("Pac_Eval_Button", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Read-only. Does not change the system proxy..
         /// </summary>
@@ -2237,7 +1571,7 @@ namespace Shared.Resources {
                 return ResourceManager.GetString("Pac_Eval_Help", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Could not load the PAC script..
         /// </summary>
@@ -2246,7 +1580,7 @@ namespace Shared.Resources {
                 return ResourceManager.GetString("Pac_Eval_NeedPac", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Enter a full URL to evaluate..
         /// </summary>
@@ -2255,7 +1589,7 @@ namespace Shared.Resources {
                 return ResourceManager.GetString("Pac_Eval_NeedUrl", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Evaluating….
         /// </summary>
@@ -2264,7 +1598,7 @@ namespace Shared.Resources {
                 return ResourceManager.GetString("Pac_Eval_Running", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to What would this URL use?.
         /// </summary>
@@ -2273,7 +1607,349 @@ namespace Shared.Resources {
                 return ResourceManager.GetString("Pac_Eval_Section", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add.
+        /// </summary>
+        public static string Profile_Add {
+            get {
+                return ResourceManager.GetString("Profile_Add", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add proxy.
+        /// </summary>
+        public static string Profile_AddTitle {
+            get {
+                return ResourceManager.GetString("Profile_AddTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete.
+        /// </summary>
+        public static string Profile_Delete {
+            get {
+                return ResourceManager.GetString("Profile_Delete", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete proxy &quot;{0}&quot;?.
+        /// </summary>
+        public static string Profile_DeleteConfirm {
+            get {
+                return ResourceManager.GetString("Profile_DeleteConfirm", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete proxy.
+        /// </summary>
+        public static string Profile_DeleteTitle {
+            get {
+                return ResourceManager.GetString("Profile_DeleteTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Edit.
+        /// </summary>
+        public static string Profile_Edit {
+            get {
+                return ResourceManager.GetString("Profile_Edit", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Edit proxy.
+        /// </summary>
+        public static string Profile_EditTitle {
+            get {
+                return ResourceManager.GetString("Profile_EditTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to DNS.
+        /// </summary>
+        public static string Profile_Field_Dns {
+            get {
+                return ResourceManager.GetString("Profile_Field_Dns", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Id.
+        /// </summary>
+        public static string Profile_Field_Id {
+            get {
+                return ResourceManager.GetString("Profile_Field_Id", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Manual proxy.
+        /// </summary>
+        public static string Profile_Field_ManualProxy {
+            get {
+                return ResourceManager.GetString("Profile_Field_ManualProxy", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Name.
+        /// </summary>
+        public static string Profile_Field_Name {
+            get {
+                return ResourceManager.GetString("Profile_Field_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to PAC URL.
+        /// </summary>
+        public static string Profile_Field_PacUrl {
+            get {
+                return ResourceManager.GetString("Profile_Field_PacUrl", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to PAC URL (auto proxy).
+        /// </summary>
+        public static string Profile_Field_PacUrlFull {
+            get {
+                return ResourceManager.GetString("Profile_Field_PacUrlFull", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to WinHTTP proxy.
+        /// </summary>
+        public static string Profile_Field_WinHttp {
+            get {
+                return ResourceManager.GetString("Profile_Field_WinHttp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Defaults to the manual proxy IP when its host is an IP address. Change to override; empty = DNS is not changed..
+        /// </summary>
+        public static string Profile_Hint_Dns {
+            get {
+                return ResourceManager.GetString("Profile_Hint_Dns", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Fixed after saving..
+        /// </summary>
+        public static string Profile_Hint_Id {
+            get {
+                return ResourceManager.GetString("Profile_Hint_Id", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Optional host:port. Shown in the Manual section of the menu; fill both fields to offer both..
+        /// </summary>
+        public static string Profile_Hint_Manual {
+            get {
+                return ResourceManager.GetString("Profile_Hint_Manual", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Optional absolute http(s) PAC URL. Shown in the Automatic (PAC) section of the menu..
+        /// </summary>
+        public static string Profile_Hint_Pac {
+            get {
+                return ResourceManager.GetString("Profile_Hint_Pac", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Defaults to the manual proxy address when set. Change to override; empty = use the Windows (IE) proxy..
+        /// </summary>
+        public static string Profile_Hint_WinHttp {
+            get {
+                return ResourceManager.GetString("Profile_Hint_WinHttp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to New profile.
+        /// </summary>
+        public static string Profile_NewName {
+            get {
+                return ResourceManager.GetString("Profile_NewName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed: {0}.
+        /// </summary>
+        public static string Profile_Test_Failed {
+            get {
+                return ResourceManager.GetString("Profile_Test_Failed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Server answered {0} {1}..
+        /// </summary>
+        public static string Profile_Test_Http {
+            get {
+                return ResourceManager.GetString("Profile_Test_Http", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter an absolute http(s) URL first..
+        /// </summary>
+        public static string Profile_Test_NeedUrl {
+            get {
+                return ResourceManager.GetString("Profile_Test_NeedUrl", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reachable, but the content does not look like a PAC file..
+        /// </summary>
+        public static string Profile_Test_NotPac {
+            get {
+                return ResourceManager.GetString("Profile_Test_NotPac", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to OK: reachable and looks like a PAC file..
+        /// </summary>
+        public static string Profile_Test_Ok {
+            get {
+                return ResourceManager.GetString("Profile_Test_Ok", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Testing....
+        /// </summary>
+        public static string Profile_Test_Testing {
+            get {
+                return ResourceManager.GetString("Profile_Test_Testing", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to timed out.
+        /// </summary>
+        public static string Profile_Test_Timeout {
+            get {
+                return ResourceManager.GetString("Profile_Test_Timeout", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Test PAC URL.
+        /// </summary>
+        public static string Profile_TestPac {
+            get {
+                return ResourceManager.GetString("Profile_TestPac", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to DNS must be a valid IP address..
+        /// </summary>
+        public static string Profile_Validation_DnsInvalid {
+            get {
+                return ResourceManager.GetString("Profile_Validation_DnsInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Id &quot;{0}&quot; is used more than once..
+        /// </summary>
+        public static string Profile_Validation_DuplicateId {
+            get {
+                return ResourceManager.GetString("Profile_Validation_DuplicateId", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Set a PAC URL and/or a manual proxy (host:port)..
+        /// </summary>
+        public static string Profile_Validation_EndpointRequired {
+            get {
+                return ResourceManager.GetString("Profile_Validation_EndpointRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Id may only contain letters, digits, &apos;_&apos; and &apos;-&apos;..
+        /// </summary>
+        public static string Profile_Validation_IdChars {
+            get {
+                return ResourceManager.GetString("Profile_Validation_IdChars", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Id is required..
+        /// </summary>
+        public static string Profile_Validation_IdRequired {
+            get {
+                return ResourceManager.GetString("Profile_Validation_IdRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Manual proxy must look like host:port..
+        /// </summary>
+        public static string Profile_Validation_ManualInvalid {
+            get {
+                return ResourceManager.GetString("Profile_Validation_ManualInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Profile is missing..
+        /// </summary>
+        public static string Profile_Validation_Missing {
+            get {
+                return ResourceManager.GetString("Profile_Validation_Missing", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Name is required..
+        /// </summary>
+        public static string Profile_Validation_NameRequired {
+            get {
+                return ResourceManager.GetString("Profile_Validation_NameRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to PAC URL must be an absolute http(s) URL..
+        /// </summary>
+        public static string Profile_Validation_PacInvalid {
+            get {
+                return ResourceManager.GetString("Profile_Validation_PacInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to WinHTTP proxy must look like host:port..
+        /// </summary>
+        public static string Profile_Validation_WinHttpInvalid {
+            get {
+                return ResourceManager.GetString("Profile_Validation_WinHttpInvalid", resourceCulture);
+            }
+        }
+        
         /// <summary>
         ///   Looks up a localized string similar to Duplicate.
         /// </summary>
@@ -2282,7 +1958,7 @@ namespace Shared.Resources {
                 return ResourceManager.GetString("Proxy_Duplicate", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Down.
         /// </summary>
@@ -2291,7 +1967,7 @@ namespace Shared.Resources {
                 return ResourceManager.GetString("Proxy_MoveDown", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Up.
         /// </summary>
@@ -2300,7 +1976,52 @@ namespace Shared.Resources {
                 return ResourceManager.GetString("Proxy_MoveUp", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to DISABLED.
+        /// </summary>
+        public static string Proxy_Status_DISABLED {
+            get {
+                return ResourceManager.GetString("Proxy_Status_DISABLED", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to ENABLED.
+        /// </summary>
+        public static string Proxy_Status_ENABLED {
+            get {
+                return ResourceManager.GetString("Proxy_Status_ENABLED", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to MANUAL.
+        /// </summary>
+        public static string Proxy_Status_MANUAL {
+            get {
+                return ResourceManager.GetString("Proxy_Status_MANUAL", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to PAC + MANUAL.
+        /// </summary>
+        public static string Proxy_Status_MIXED {
+            get {
+                return ResourceManager.GetString("Proxy_Status_MIXED", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to UNKNOWN.
+        /// </summary>
+        public static string Proxy_Status_UNKNOWN {
+            get {
+                return ResourceManager.GetString("Proxy_Status_UNKNOWN", resourceCulture);
+            }
+        }
+        
         /// <summary>
         ///   Looks up a localized string similar to Endpoint unreachable.
         /// </summary>
@@ -2309,7 +2030,7 @@ namespace Shared.Resources {
                 return ResourceManager.GetString("Reachability_Failed", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Endpoint reachable.
         /// </summary>
@@ -2318,7 +2039,7 @@ namespace Shared.Resources {
                 return ResourceManager.GetString("Reachability_Ok", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Timed out.
         /// </summary>
@@ -2327,7 +2048,97 @@ namespace Shared.Resources {
                 return ResourceManager.GetString("Reachability_Timeout", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Always On Top.
+        /// </summary>
+        public static string Settings_AlwaysOnTop {
+            get {
+                return ResourceManager.GetString("Settings_AlwaysOnTop", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Automatic background updates.
+        /// </summary>
+        public static string Settings_AutomaticallyUpdate {
+            get {
+                return ResourceManager.GetString("Settings_AutomaticallyUpdate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to When enabled, available updates are downloaded and installed without a confirmation dialog..
+        /// </summary>
+        public static string Settings_AutomaticallyUpdate_Help {
+            get {
+                return ResourceManager.GetString("Settings_AutomaticallyUpdate_Help", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Startup with Windows.
+        /// </summary>
+        public static string Settings_AutoStartup {
+            get {
+                return ResourceManager.GetString("Settings_AutoStartup", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to One host or CIDR per line:.
+        /// </summary>
+        public static string Settings_BypassHint {
+            get {
+                return ResourceManager.GetString("Settings_BypassHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reset to Defaults.
+        /// </summary>
+        public static string Settings_BypassReset {
+            get {
+                return ResourceManager.GetString("Settings_BypassReset", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Blacklist.
+        /// </summary>
+        public static string Settings_DnsLeakBlacklist {
+            get {
+                return ResourceManager.GetString("Settings_DnsLeakBlacklist", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Countries or regions (comma-separated) that make the check report a leak..
+        /// </summary>
+        public static string Settings_DnsLeakHint {
+            get {
+                return ResourceManager.GetString("Settings_DnsLeakHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Test URL.
+        /// </summary>
+        public static string Settings_DnsLeakTestUrl {
+            get {
+                return ResourceManager.GetString("Settings_DnsLeakTestUrl", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enable Proxy.
+        /// </summary>
+        public static string Settings_EnablePac {
+            get {
+                return ResourceManager.GetString("Settings_EnablePac", resourceCulture);
+            }
+        }
+        
         /// <summary>
         ///   Looks up a localized string similar to Open config folder.
         /// </summary>
@@ -2336,7 +2147,7 @@ namespace Shared.Resources {
                 return ResourceManager.GetString("Settings_OpenConfigFolder", resourceCulture);
             }
         }
-
+        
         /// <summary>
         ///   Looks up a localized string similar to Open log file.
         /// </summary>
@@ -2345,7 +2156,70 @@ namespace Shared.Resources {
                 return ResourceManager.GetString("Settings_OpenLogFile", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Repository (owner/name):.
+        /// </summary>
+        public static string Settings_RepositoryLabel {
+            get {
+                return ResourceManager.GetString("Settings_RepositoryLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Current version.
+        /// </summary>
+        public static string Settings_Section_Application {
+            get {
+                return ResourceManager.GetString("Settings_Section_Application", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Bypass (no proxy).
+        /// </summary>
+        public static string Settings_Section_Bypass {
+            get {
+                return ResourceManager.GetString("Settings_Section_Bypass", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Automatic updates.
+        /// </summary>
+        public static string Settings_Section_Checks {
+            get {
+                return ResourceManager.GetString("Settings_Section_Checks", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to DNS leak check.
+        /// </summary>
+        public static string Settings_Section_DnsLeak {
+            get {
+                return ResourceManager.GetString("Settings_Section_DnsLeak", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to GitHub.
+        /// </summary>
+        public static string Settings_Section_GitHub {
+            get {
+                return ResourceManager.GetString("Settings_Section_GitHub", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Proxy.
+        /// </summary>
+        public static string Settings_Section_Proxy {
+            get {
+                return ResourceManager.GetString("Settings_Section_Proxy", resourceCulture);
+            }
+        }
+        
         /// <summary>
         ///   Looks up a localized string similar to Support.
         /// </summary>
@@ -2354,13 +2228,490 @@ namespace Shared.Resources {
                 return ResourceManager.GetString("Settings_Section_Support", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to System.
+        /// </summary>
+        public static string Settings_Section_System {
+            get {
+                return ResourceManager.GetString("Settings_Section_System", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Skipped version.
+        /// </summary>
+        public static string Settings_Section_Version {
+            get {
+                return ResourceManager.GetString("Settings_Section_Version", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Window.
+        /// </summary>
+        public static string Settings_Section_Window {
+            get {
+                return ResourceManager.GetString("Settings_Section_Window", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Show Floating Bar.
+        /// </summary>
+        public static string Settings_ShowFloating {
+            get {
+                return ResourceManager.GetString("Settings_ShowFloating", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Settings.
+        /// </summary>
+        public static string Settings_Title {
+            get {
+                return ResourceManager.GetString("Settings_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ctrl+Shift+U.
+        /// </summary>
+        public static string Shortcut_CheckUpdates {
+            get {
+                return ResourceManager.GetString("Shortcut_CheckUpdates", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ctrl+Shift+L.
+        /// </summary>
+        public static string Shortcut_DnsLeak {
+            get {
+                return ResourceManager.GetString("Shortcut_DnsLeak", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ctrl+Shift+I.
+        /// </summary>
+        public static string Shortcut_ProxyDetails {
+            get {
+                return ResourceManager.GetString("Shortcut_ProxyDetails", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ctrl+Shift+P.
+        /// </summary>
+        public static string Shortcut_ToggleProxy {
+            get {
+                return ResourceManager.GetString("Shortcut_ToggleProxy", resourceCulture);
+            }
+        }
+        
         /// <summary>
         ///   Looks up a localized string similar to Bypass.
         /// </summary>
         public static string Tab_Bypass {
             get {
                 return ResourceManager.GetString("Tab_Bypass", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to General.
+        /// </summary>
+        public static string Tab_General {
+            get {
+                return ResourceManager.GetString("Tab_General", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Proxy &amp; Network.
+        /// </summary>
+        public static string Tab_Network {
+            get {
+                return ResourceManager.GetString("Tab_Network", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Privacy.
+        /// </summary>
+        public static string Tab_Privacy {
+            get {
+                return ResourceManager.GetString("Tab_Privacy", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Proxies.
+        /// </summary>
+        public static string Tab_Profiles {
+            get {
+                return ResourceManager.GetString("Tab_Profiles", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Updates.
+        /// </summary>
+        public static string Tab_Updater {
+            get {
+                return ResourceManager.GetString("Tab_Updater", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Error.
+        /// </summary>
+        public static string Title_Error {
+            get {
+                return ResourceManager.GetString("Title_Error", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Permission Denied.
+        /// </summary>
+        public static string Title_PermissionDenied {
+            get {
+                return ResourceManager.GetString("Title_PermissionDenied", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Update.
+        /// </summary>
+        public static string Title_Update {
+            get {
+                return ResourceManager.GetString("Title_Update", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to WebView2 Runtime Required.
+        /// </summary>
+        public static string Title_WebView2 {
+            get {
+                return ResourceManager.GetString("Title_WebView2", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Check interval.
+        /// </summary>
+        public static string Update_CheckInterval {
+            get {
+                return ResourceManager.GetString("Update_CheckInterval", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Check at.
+        /// </summary>
+        public static string Update_CheckTime {
+            get {
+                return ResourceManager.GetString("Update_CheckTime", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Completed.
+        /// </summary>
+        public static string Update_Completed {
+            get {
+                return ResourceManager.GetString("Update_Completed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Update ProxyManagerApp.
+        /// </summary>
+        public static string Update_DialogTitle {
+            get {
+                return ResourceManager.GetString("Update_DialogTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Downloading....
+        /// </summary>
+        public static string Update_Downloading {
+            get {
+                return ResourceManager.GetString("Update_Downloading", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Earlier Releases.
+        /// </summary>
+        public static string Update_EarlierReleases {
+            get {
+                return ResourceManager.GetString("Update_EarlierReleases", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Auto check updates.
+        /// </summary>
+        public static string Update_EnableAutoCheck {
+            get {
+                return ResourceManager.GetString("Update_EnableAutoCheck", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not reach the GitHub release API. Check network or access token..
+        /// </summary>
+        public static string Update_Error_ApiUnreachable {
+            get {
+                return ResourceManager.GetString("Update_Error_ApiUnreachable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to GitHub auth failed (HTTP {0}). Use a fine-grained token with Contents: Read on {1}, or a classic PAT with repo scope..
+        /// </summary>
+        public static string Update_Error_AuthenticationFormat {
+            get {
+                return ResourceManager.GetString("Update_Error_AuthenticationFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to GitHub repository &apos;{0}&apos; must use owner/name format..
+        /// </summary>
+        public static string Update_Error_InvalidRepositoryFormat {
+            get {
+                return ResourceManager.GetString("Update_Error_InvalidRepositoryFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No release found for {0} (HTTP 404). Publish a GitHub Release with assets, and ensure the token has Contents: Read (fine-grained) or the repo scope (classic)..
+        /// </summary>
+        public static string Update_Error_ReleaseNotFoundFormat {
+            get {
+                return ResourceManager.GetString("Update_Error_ReleaseNotFoundFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to GitHub release API returned HTTP {0}. Check network or access token..
+        /// </summary>
+        public static string Update_Error_StatusFormat {
+            get {
+                return ResourceManager.GetString("Update_Error_StatusFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No update package is published for {0}..
+        /// </summary>
+        public static string Update_Error_UnsupportedArchitectureFormat {
+            get {
+                return ResourceManager.GetString("Update_Error_UnsupportedArchitectureFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Extracting files....
+        /// </summary>
+        public static string Update_Extracting {
+            get {
+                return ResourceManager.GetString("Update_Extracting", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed.
+        /// </summary>
+        public static string Update_Failed {
+            get {
+                return ResourceManager.GetString("Update_Failed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Initializing....
+        /// </summary>
+        public static string Update_Initializing {
+            get {
+                return ResourceManager.GetString("Update_Initializing", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Installing....
+        /// </summary>
+        public static string Update_Installing {
+            get {
+                return ResourceManager.GetString("Update_Installing", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Every day.
+        /// </summary>
+        public static string Update_Interval_Daily {
+            get {
+                return ResourceManager.GetString("Update_Interval_Daily", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Every month.
+        /// </summary>
+        public static string Update_Interval_Monthly {
+            get {
+                return ResourceManager.GetString("Update_Interval_Monthly", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Every week.
+        /// </summary>
+        public static string Update_Interval_Weekly {
+            get {
+                return ResourceManager.GetString("Update_Interval_Weekly", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to New Release: v{0}.
+        /// </summary>
+        public static string Update_NewReleaseFormat {
+            get {
+                return ResourceManager.GetString("Update_NewReleaseFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to New Release [v{0}] Is Available!.
+        /// </summary>
+        public static string Update_NewReleaseNoticeFormat {
+            get {
+                return ResourceManager.GetString("Update_NewReleaseNoticeFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Processing....
+        /// </summary>
+        public static string Update_Processing {
+            get {
+                return ResourceManager.GetString("Update_Processing", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Schedule.
+        /// </summary>
+        public static string Update_Schedule {
+            get {
+                return ResourceManager.GetString("Update_Schedule", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Skip this version.
+        /// </summary>
+        public static string Update_SkipThisVersion {
+            get {
+                return ResourceManager.GetString("Update_SkipThisVersion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Starting....
+        /// </summary>
+        public static string Update_Starting {
+            get {
+                return ResourceManager.GetString("Update_Starting", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Clean Skipped Version.
+        /// </summary>
+        public static string Update_UndoSkip {
+            get {
+                return ResourceManager.GetString("Update_UndoSkip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Update Now.
+        /// </summary>
+        public static string Update_UpdateNow {
+            get {
+                return ResourceManager.GetString("Update_UpdateNow", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Updating....
+        /// </summary>
+        public static string Update_Updating {
+            get {
+                return ResourceManager.GetString("Update_Updating", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Opens in your default browser. WebRTC is handled by the browser; a system proxy may not apply..
+        /// </summary>
+        public static string WebRTC_Hint {
+            get {
+                return ResourceManager.GetString("WebRTC_Hint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Last tested.
+        /// </summary>
+        public static string WebRTC_LastTested {
+            get {
+                return ResourceManager.GetString("WebRTC_LastTested", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to WebRTC leak test….
+        /// </summary>
+        public static string WebRTC_Menu {
+            get {
+                return ResourceManager.GetString("WebRTC_Menu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open WebRTC test….
+        /// </summary>
+        public static string WebRTC_OpenTest {
+            get {
+                return ResourceManager.GetString("WebRTC_OpenTest", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to WebRTC.
+        /// </summary>
+        public static string WebRTC_Section {
+            get {
+                return ResourceManager.GetString("WebRTC_Section", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Test URL.
+        /// </summary>
+        public static string WebRTC_TestUrl {
+            get {
+                return ResourceManager.GetString("WebRTC_TestUrl", resourceCulture);
             }
         }
     }
