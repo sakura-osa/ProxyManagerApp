@@ -227,7 +227,7 @@
   </data>
 
   <data name="Menu_ProxyOff" xml:space="preserve">
-    <value>停用代理</value>
+    <value>關閉系統代理</value>
   </data>
 
   <data name="Menu_Section_Manual" xml:space="preserve">
@@ -665,7 +665,7 @@
   </data>
 
   <data name="Settings_AutomaticallyUpdate" xml:space="preserve">
-    <value>自動更新</value>
+    <value>自動背景更新</value>
   </data>
 
   <data name="Settings_BypassHint" xml:space="preserve">
@@ -701,7 +701,7 @@
   </data>
 
   <data name="Settings_Section_Checks" xml:space="preserve">
-    <value>檢查</value>
+    <value>自動更新</value>
   </data>
 
   <data name="Settings_Section_DnsLeak" xml:space="preserve">
@@ -721,7 +721,7 @@
   </data>
 
   <data name="Settings_Section_Version" xml:space="preserve">
-    <value>版本</value>
+    <value>已略過版本</value>
   </data>
 
   <data name="Settings_Section_Window" xml:space="preserve">
@@ -917,7 +917,7 @@
     <value>套用</value>
   </data>
   <data name="Button_DisableProxy" xml:space="preserve">
-    <value>停用代理</value>
+    <value>關閉系統代理</value>
   </data>
   <data name="LogLevel_Trace" xml:space="preserve">
     <value>追蹤</value>
@@ -942,5 +942,158 @@
   </data>
   <data name="Msg_ProxyDisabled" xml:space="preserve">
     <value>代理已停用</value>
+  </data>
+  <data name="ExternalProxy_DetectedTitle" xml:space="preserve">
+    <value>偵測到外部代理</value>
+  </data>
+  <data name="ExternalProxy_DnsWarning" xml:space="preserve">
+    <value>偵測到外部代理。請手動將 DNS 設定為正確的伺服器 IP，以避免 DNS 洩漏或網路問題。</value>
+  </data>
+  <data name="ExternalProxy_DnsHint" xml:space="preserve">
+    <value>請檢查 DNS（未託管）</value>
+  </data>
+  <data name="ExternalProxy_SaveAsProfile" xml:space="preserve">
+    <value>儲存為設定檔</value>
+  </data>
+  <data name="ExternalProxy_Saved" xml:space="preserve">
+    <value>已將外部代理儲存為設定檔「{0}」。</value>
+  </data>
+  <data name="ExternalProxy_SaveFailed" xml:space="preserve">
+    <value>無法將外部代理儲存為設定檔。</value>
+  </data>
+  <data name="Settings_Section_Application" xml:space="preserve">
+    <value>目前版本</value>
+  </data>
+  <data name="Column_Enabled" xml:space="preserve">
+    <value>啟用</value>
+  </data>
+  <data name="Label_Dns" xml:space="preserve">
+    <value>DNS</value>
+  </data>
+  <data name="Dns_Automatic" xml:space="preserve">
+    <value>自動</value>
+  </data>
+  <data name="Shortcut_ToggleProxy" xml:space="preserve">
+    <value>Ctrl+Shift+P</value>
+  </data>
+  <data name="Shortcut_DnsLeak" xml:space="preserve">
+    <value>Ctrl+Shift+L</value>
+  </data>
+  <data name="Shortcut_ProxyDetails" xml:space="preserve">
+    <value>Ctrl+Shift+I</value>
+  </data>
+  <data name="Shortcut_CheckUpdates" xml:space="preserve">
+    <value>Ctrl+Shift+U</value>
+  </data>
+  <data name="Update_CheckInterval" xml:space="preserve">
+    <value>檢查間隔</value>
+  </data>
+  <data name="Update_CheckTime" xml:space="preserve">
+    <value>檢查時間</value>
+  </data>
+  <data name="Update_Interval_Daily" xml:space="preserve">
+    <value>每天</value>
+  </data>
+  <data name="Update_Interval_Weekly" xml:space="preserve">
+    <value>每週</value>
+  </data>
+  <data name="Update_Interval_Monthly" xml:space="preserve">
+    <value>每月</value>
+  </data>
+  <data name="Settings_AutomaticallyUpdate_Help" xml:space="preserve">
+    <value>啟用後，有可用更新時將自動下載並安裝，無需確認對話框。</value>
+  </data>
+  <data name="Update_Schedule" xml:space="preserve">
+    <value>排程</value>
+  </data>
+  <data name="DnsLeak_PageSection" xml:space="preserve">
+    <value>測試頁面</value>
+  </data>
+  <data name="DnsLeak_ScheduleSection" xml:space="preserve">
+    <value>自動</value>
+  </data>
+  <data name="DnsLeak_ScheduleEnabled" xml:space="preserve">
+    <value>按計畫執行 DNS 洩漏檢查</value>
+  </data>
+  <data name="DnsLeak_ScheduleEvery" xml:space="preserve">
+    <value>每隔</value>
+  </data>
+  <data name="DnsLeak_UnitHours" xml:space="preserve">
+    <value>小時</value>
+  </data>
+  <data name="DnsLeak_UnitDays" xml:space="preserve">
+    <value>天</value>
+  </data>
+  <data name="DnsLeak_CheckOnSwitch" xml:space="preserve">
+    <value>切換代理後檢查 DNS 洩漏</value>
+  </data>
+  <data name="DnsLeak_ScheduleHint" xml:space="preserve">
+    <value>在背景靜默執行。僅在發現可能洩漏時通知您。切換檢查非同步執行，不阻塞介面。</value>
+  </data>
+  <data name="DnsLeak_ScheduleLeakPrefix" xml:space="preserve">
+    <value>定時 DNS 洩漏檢查：</value>
+  </data>
+  <data name="DnsLeak_SwitchLeakPrefix" xml:space="preserve">
+    <value>切換代理後的 DNS 洩漏檢查：</value>
+  </data>
+  <data name="DnsLeak_SectionDetection" xml:space="preserve">
+    <value>偵測</value>
+  </data>
+  <data name="DnsLeak_SectionManual" xml:space="preserve">
+    <value>手動</value>
+  </data>
+  <data name="DnsLeak_RunCheck" xml:space="preserve">
+    <value>執行檢查…</value>
+  </data>
+  <data name="Tab_Privacy" xml:space="preserve">
+    <value>隱私檢測</value>
+  </data>
+  <data name="DnsLeak_OpenTestPage" xml:space="preserve">
+    <value>打開測試頁…</value>
+  </data>
+  <data name="DnsLeak_LastCheck" xml:space="preserve">
+    <value>上次檢測</value>
+  </data>
+  <data name="DnsLeak_LastNever" xml:space="preserve">
+    <value>從未</value>
+  </data>
+  <data name="DnsLeak_ResultClear" xml:space="preserve">
+    <value>正常</value>
+  </data>
+  <data name="DnsLeak_ResultLeak" xml:space="preserve">
+    <value>可能洩漏</value>
+  </data>
+  <data name="DnsLeak_ResultFailed" xml:space="preserve">
+    <value>失敗</value>
+  </data>
+  <data name="DnsLeak_SourceManual" xml:space="preserve">
+    <value>手動</value>
+  </data>
+  <data name="DnsLeak_SourceScheduled" xml:space="preserve">
+    <value>排程</value>
+  </data>
+  <data name="DnsLeak_SourceSwitch" xml:space="preserve">
+    <value>切換代理時</value>
+  </data>
+  <data name="WebRTC_Section" xml:space="preserve">
+    <value>WebRTC</value>
+  </data>
+  <data name="WebRTC_TestUrl" xml:space="preserve">
+    <value>測試網址</value>
+  </data>
+  <data name="WebRTC_OpenTest" xml:space="preserve">
+    <value>開啟 WebRTC 測試…</value>
+  </data>
+  <data name="WebRTC_Hint" xml:space="preserve">
+    <value>將在預設瀏覽器中開啟。WebRTC 由瀏覽器處理，系統代理未必生效。</value>
+  </data>
+  <data name="WebRTC_LastTested" xml:space="preserve">
+    <value>上次測試</value>
+  </data>
+  <data name="WebRTC_Menu" xml:space="preserve">
+    <value>WebRTC 洩漏測試…</value>
+  </data>
+  <data name="DnsLeak_SectionDns" xml:space="preserve">
+    <value>DNS 洩漏</value>
   </data>
 </root>

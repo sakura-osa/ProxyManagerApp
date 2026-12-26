@@ -120,6 +120,102 @@ public static class AppSettings
         set => Set(A.Lang, string.IsNullOrWhiteSpace(value) ? "en-US" : value.Trim(), v => A.Lang = v);
     }
 
+    public static bool DnsLeakScheduleEnabled
+    {
+        get => A.DnsLeakScheduleEnabled;
+        set => Set(A.DnsLeakScheduleEnabled, value, v => A.DnsLeakScheduleEnabled = v);
+    }
+
+    public static string DnsLeakScheduleUnit
+    {
+        get => string.IsNullOrWhiteSpace(A.DnsLeakScheduleUnit) ? "hours" : A.DnsLeakScheduleUnit;
+        set => Set(A.DnsLeakScheduleUnit, value ?? "hours", v => A.DnsLeakScheduleUnit = v);
+    }
+
+    public static int DnsLeakScheduleValue
+    {
+        get => A.DnsLeakScheduleValue <= 0 ? 6 : A.DnsLeakScheduleValue;
+        set => Set(A.DnsLeakScheduleValue, value <= 0 ? 6 : value, v => A.DnsLeakScheduleValue = v);
+    }
+
+    public static bool DnsLeakCheckOnSwitch
+    {
+        get => A.DnsLeakCheckOnSwitch;
+        set => Set(A.DnsLeakCheckOnSwitch, value, v => A.DnsLeakCheckOnSwitch = v);
+    }
+
+    public static string DnsLeakLastCheckAt
+    {
+        get => A.DnsLeakLastCheckAt ?? "";
+        set => Set(A.DnsLeakLastCheckAt, value ?? "", v => A.DnsLeakLastCheckAt = v);
+    }
+    public static string DnsLeakLastResult
+    {
+        get => A.DnsLeakLastResult ?? "";
+        set => Set(A.DnsLeakLastResult, value ?? "", v => A.DnsLeakLastResult = v);
+    }
+    public static string DnsLeakLastSource
+    {
+        get => A.DnsLeakLastSource ?? "";
+        set => Set(A.DnsLeakLastSource, value ?? "", v => A.DnsLeakLastSource = v);
+    }
+
+    public static string WebRTCTestUrl
+    {
+        get => string.IsNullOrWhiteSpace(A.WebRTCTestUrl) ? AppSection.DefaultWebRTCTestUrl : A.WebRTCTestUrl;
+        set => Set(A.WebRTCTestUrl, value ?? "", v => A.WebRTCTestUrl = v);
+    }
+    public static string WebRTCLastTestedAt
+    {
+        get => A.WebRTCLastTestedAt ?? "";
+        set => Set(A.WebRTCLastTestedAt, value ?? "", v => A.WebRTCLastTestedAt = v);
+    }
+
+    public static void RecordDnsLeakCheck(string result, string source)
+    {
+        DnsLeakLastCheckAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+        DnsLeakLastResult = result;
+        DnsLeakLastSource = source;
+    }
+
+    public static void RecordWebRTCTestOpened()
+    {
+        WebRTCLastTestedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+    }
+
+    public static void OpenWebRTCTest()
+    {
+        string url = (WebRTCTestUrl ?? "").Trim();
+        if (url.Length == 0)
+            url = AppSection.DefaultWebRTCTestUrl;
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)
+            || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+            return;
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = uri.AbsoluteUri,
+                UseShellExecute = true,
+            });
+            RecordWebRTCTestOpened();
+        }
+        catch { /* ignore */ }
+    }
+
+    /// <summary>Scheduled interval in milliseconds.</summary>
+    public static int DnsLeakScheduleIntervalMs
+    {
+        get
+        {
+            int v = Math.Max(1, DnsLeakScheduleValue);
+            bool days = string.Equals(DnsLeakScheduleUnit, "days", StringComparison.OrdinalIgnoreCase);
+            if (days) return Math.Min(30, v) * 24 * 60 * 60 * 1000;
+            return Math.Min(168, v) * 60 * 60 * 1000;
+        }
+    }
+
+
     public static bool AutoStartup
     {
         get => A.AutoStartup;

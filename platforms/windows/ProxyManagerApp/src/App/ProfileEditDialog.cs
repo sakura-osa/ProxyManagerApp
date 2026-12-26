@@ -44,7 +44,8 @@ internal sealed class ProfileEditDialog : Form
         MinimizeBox = false;
         MaximizeBox = false;
         AutoScaleMode = AutoScaleMode.Dpi;
-        ClientSize = new Size(Dp(600), Dp(360));
+        // Slightly taller so fields + actions fit without cramped spacing.
+        ClientSize = new Size(Dp(560), Dp(400));
 
         txtId.Text = id;
         txtId.ReadOnly = !isNew;
@@ -54,13 +55,15 @@ internal sealed class ProfileEditDialog : Form
         txtWinHttpProxy.Text = profile.WinHttpProxy ?? "";
         txtDns.Text = profile.Dns ?? "";
 
+        // Match Settings dialog InnerGrid: label column + expanding field column.
         fields.Dock = DockStyle.Top;
         fields.AutoSize = true;
         fields.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         fields.ColumnCount = 2;
-        fields.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Dp(150)));
+        fields.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Dp(140)));
         fields.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         fields.Padding = Padding.Empty;
+        fields.Margin = Padding.Empty;
 
         AddField(Strings.Profile_Field_Id, txtId);
         AddField(Strings.Profile_Field_Name, txtName);
@@ -73,18 +76,20 @@ internal sealed class ProfileEditDialog : Form
         var testArea = new FlowLayoutPanel
         {
             AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
             Dock = DockStyle.Fill,
             FlowDirection = FlowDirection.LeftToRight,
             WrapContents = true,
             Margin = Padding.Empty,
+            Padding = Padding.Empty,
         };
         btnTest.Text = Strings.Profile_TestPac;
         btnEval.Text = Localization.Get("Pac_Eval_Button");
-        btnTest.MinimumSize = new Size(Dp(120), 0);
-        btnEval.MinimumSize = new Size(Dp(100), 0);
-        btnTest.Margin = new Padding(0, Dp(2), Dp(8), Dp(2));
-        btnEval.Margin = new Padding(0, Dp(2), 0, Dp(2));
-        lblStatus.MaximumSize = new Size(Dp(520), 0);
+        btnTest.MinimumSize = new Size(Dp(96), Dp(UiFont.StandardButtonHeight));
+        btnEval.MinimumSize = new Size(Dp(96), Dp(UiFont.StandardButtonHeight));
+        btnTest.Margin = new Padding(0, 0, Dp(8), 0);
+        btnEval.Margin = Padding.Empty;
+        lblStatus.MaximumSize = new Size(Dp(480), 0);
         lblStatus.AutoSize = true;
         lblStatus.Margin = new Padding(0, Dp(4), 0, 0);
         testArea.Controls.Add(btnTest);
@@ -93,15 +98,26 @@ internal sealed class ProfileEditDialog : Form
         // Status on its own row so long evaluate results can wrap fully
         AddControlRow(lblStatus);
 
-        var scroll = new Panel { Dock = DockStyle.Fill, AutoScroll = true };
+        var scroll = new Panel
+        {
+            Dock = DockStyle.Fill,
+            AutoScroll = true,
+            Padding = Padding.Empty,
+            Margin = Padding.Empty,
+        };
         scroll.Controls.Add(fields);
         scroll.SizeChanged += (_, _) =>
         {
-            fields.Width = Math.Max(Dp(300), scroll.ClientSize.Width - Dp(4));
+            // Full client width — no extra inset beyond dialog edge padding.
+            fields.Width = Math.Max(Dp(300), scroll.ClientSize.Width);
         };
 
         btnSave.Text = Strings.Button_Save;
         btnCancel.Text = Strings.Button_Cancel;
+        btnSave.AutoSize = false;
+        btnCancel.AutoSize = false;
+        btnSave.Size = new Size(Dp(96), Dp(UiFont.StandardButtonHeight));
+        btnCancel.Size = new Size(Dp(96), Dp(UiFont.StandardButtonHeight));
         btnSave.Click += (_, _) => SaveProfile();
         btnTest.Click += async (_, _) => await TestPacAsync();
         btnEval.Click += async (_, _) => await EvaluateUrlAsync();
@@ -124,25 +140,29 @@ internal sealed class ProfileEditDialog : Form
                 await EvaluateUrlAsync();
         };
 
+        // Footer matches Settings dialog: right-aligned Save/Cancel, consistent sizes.
         var footer = new FlowLayoutPanel
         {
             Dock = DockStyle.Fill,
             AutoSize = true,
             FlowDirection = FlowDirection.RightToLeft,
             WrapContents = false,
-            Margin = new Padding(0, Dp(2), 0, 0),
+            Margin = Padding.Empty,
+            Padding = new Padding(0, Dp(8), 0, 0),
         };
         btnSave.Margin = new Padding(Dp(8), 0, 0, 0);
-        btnCancel.Margin = new Padding(0);
+        btnCancel.Margin = Padding.Empty;
         footer.Controls.Add(btnSave);
         footer.Controls.Add(btnCancel);
 
+        // Outer edge padding matches Settings tab content pad (12).
         var root = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
             RowCount = 2,
-            Padding = new Padding(Dp(8)),
+            Padding = new Padding(Dp(12)),
+            Margin = Padding.Empty,
         };
         root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
@@ -158,6 +178,7 @@ internal sealed class ProfileEditDialog : Form
 
     private void AddField(string labelText, TextBox input)
     {
+        // Same margins as SettingsDialog.AddLabeled.
         var label = new Label
         {
             Text = labelText,
@@ -166,6 +187,7 @@ internal sealed class ProfileEditDialog : Form
             TextAlign = ContentAlignment.MiddleLeft,
             Dock = DockStyle.Fill,
             Margin = new Padding(0, Dp(4), Dp(8), Dp(4)),
+            Height = Dp(24),
         };
         input.Dock = DockStyle.Fill;
         input.Margin = new Padding(0, Dp(4), 0, Dp(4));
@@ -177,6 +199,7 @@ internal sealed class ProfileEditDialog : Form
     private void AddControlRow(Control control)
     {
         int row = AddRow();
+        control.Margin = new Padding(0, Dp(4), 0, Dp(4));
         fields.Controls.Add(new Panel { Margin = Padding.Empty }, 0, row);
         fields.Controls.Add(control, 1, row);
     }

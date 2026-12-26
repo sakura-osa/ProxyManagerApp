@@ -307,16 +307,112 @@ enum L10n {
             .japanese: "一般"
         ],
         "tab_dnsleak": [
+            .english: "Privacy",
+            .simplifiedChinese: "隐私检测",
+            .traditionalChinese: "隱私檢測",
+            .japanese: "プライバシー"
+        ],
+        "dns_section_manual": [
+            .english: "Manual",
+            .simplifiedChinese: "手动",
+            .traditionalChinese: "手動",
+            .japanese: "手動"
+        ],
+        "dns_open_test_page": [
+            .english: "Open test page…",
+            .simplifiedChinese: "打开测试页…",
+            .traditionalChinese: "打開測試頁…",
+            .japanese: "テストページを開く…"
+        ],
+        "dns_last_check": [
+            .english: "Last check",
+            .simplifiedChinese: "上次检测",
+            .traditionalChinese: "上次檢測",
+            .japanese: "前回のチェック"
+        ],
+        "dns_last_never": [
+            .english: "Never",
+            .simplifiedChinese: "从未",
+            .traditionalChinese: "從未",
+            .japanese: "なし"
+        ],
+        "dns_check_source_manual": [
+            .english: "Manual",
+            .simplifiedChinese: "手动",
+            .traditionalChinese: "手動",
+            .japanese: "手動"
+        ],
+        "dns_check_source_scheduled": [
+            .english: "Scheduled",
+            .simplifiedChinese: "定时",
+            .traditionalChinese: "排程",
+            .japanese: "スケジュール"
+        ],
+        "dns_check_source_switch": [
+            .english: "On switch",
+            .simplifiedChinese: "切换代理时",
+            .traditionalChinese: "切換代理時",
+            .japanese: "切替時"
+        ],
+        "dns_result_clear_short": [
+            .english: "Clear",
+            .simplifiedChinese: "正常",
+            .traditionalChinese: "正常",
+            .japanese: "問題なし"
+        ],
+        "dns_result_leak_short": [
+            .english: "Possible leak",
+            .simplifiedChinese: "可能泄漏",
+            .traditionalChinese: "可能洩漏",
+            .japanese: "リークの可能性"
+        ],
+        "dns_result_failed_short": [
+            .english: "Failed",
+            .simplifiedChinese: "失败",
+            .traditionalChinese: "失敗",
+            .japanese: "失敗"
+        ],
+        "webrtc_section": [
+            .english: "WebRTC",
+            .simplifiedChinese: "WebRTC",
+            .traditionalChinese: "WebRTC",
+            .japanese: "WebRTC"
+        ],
+        "webrtc_test_url": [
+            .english: "Test URL",
+            .simplifiedChinese: "测试地址",
+            .traditionalChinese: "測試網址",
+            .japanese: "テスト URL"
+        ],
+        "webrtc_open_test": [
+            .english: "Open WebRTC test…",
+            .simplifiedChinese: "打开 WebRTC 测试…",
+            .traditionalChinese: "開啟 WebRTC 測試…",
+            .japanese: "WebRTC テストを開く…"
+        ],
+        "webrtc_hint": [
+            .english: "Opens in your default browser. WebRTC is handled by the browser; a system proxy may not apply.",
+            .simplifiedChinese: "将在默认浏览器中打开。WebRTC 由浏览器处理，系统代理未必生效。",
+            .traditionalChinese: "將在預設瀏覽器中開啟。WebRTC 由瀏覽器處理，系統代理未必生效。",
+            .japanese: "デフォルトブラウザで開きます。WebRTC はブラウザ側の機能で、システムプロキシが適用されない場合があります。"
+        ],
+        "webrtc_last_tested": [
+            .english: "Last tested",
+            .simplifiedChinese: "上次测试",
+            .traditionalChinese: "上次測試",
+            .japanese: "前回のテスト"
+        ],
+        "webrtc_menu": [
+            .english: "WebRTC leak test…",
+            .simplifiedChinese: "WebRTC 泄漏测试…",
+            .traditionalChinese: "WebRTC 洩漏測試…",
+            .japanese: "WebRTC リークテスト…"
+        ],
+        "dns_settings_section": [
             .english: "DNS Leak",
             .simplifiedChinese: "DNS 泄漏",
             .traditionalChinese: "DNS 洩漏",
             .japanese: "DNS リーク"
-        ],
-        "dns_settings_section": [
-            .english: "Test settings",
-            .simplifiedChinese: "测试设置",
-            .traditionalChinese: "測試設定",
-            .japanese: "テスト設定"
         ],
         "dns_page_section": [
             .english: "Test page",
@@ -329,6 +425,72 @@ enum L10n {
             .simplifiedChinese: "默认设置页",
             .traditionalChinese: "預設設定頁",
             .japanese: "デフォルト設定タブ"
+        ],
+        "dns_schedule_section": [
+            .english: "Automatic",
+            .simplifiedChinese: "自动",
+            .traditionalChinese: "自動",
+            .japanese: "自動"
+        ],
+        "dns_schedule_enabled": [
+            .english: "Run DNS leak check on a schedule",
+            .simplifiedChinese: "按计划运行 DNS 泄漏检查",
+            .traditionalChinese: "按計畫執行 DNS 洩漏檢查",
+            .japanese: "スケジュールで DNS リークチェックを実行"
+        ],
+        "dns_schedule_every": [
+            .english: "Every",
+            .simplifiedChinese: "每隔",
+            .traditionalChinese: "每隔",
+            .japanese: "間隔"
+        ],
+        "dns_schedule_unit_hours": [
+            .english: "Hours",
+            .simplifiedChinese: "小时",
+            .traditionalChinese: "小時",
+            .japanese: "時間"
+        ],
+        "dns_schedule_unit_days": [
+            .english: "Days",
+            .simplifiedChinese: "天",
+            .traditionalChinese: "天",
+            .japanese: "日"
+        ],
+        "dns_schedule_hint": [
+            .english: "Runs quietly in the background. You are notified only if a possible leak is found.",
+            .simplifiedChinese: "在后台静默运行。仅在发现可能泄漏时通知您。",
+            .traditionalChinese: "在背景靜默執行。僅在發現可能洩漏時通知您。",
+            .japanese: "バックグラウンドで静かに実行されます。リークの可能性がある場合のみ通知します。"
+        ],
+        "dns_check_on_switch": [
+            .english: "Check for DNS leak after switching proxy",
+            .simplifiedChinese: "切换代理后检查 DNS 泄漏",
+            .traditionalChinese: "切換代理後檢查 DNS 洩漏",
+            .japanese: "プロキシ切替後に DNS リークをチェック"
+        ],
+        "dns_check_on_switch_hint": [
+            .english: "Runs asynchronously after a successful switch so the UI is not blocked.",
+            .simplifiedChinese: "切换成功后异步运行，不阻塞界面。",
+            .traditionalChinese: "切換成功後非同步執行，不阻塞介面。",
+            .japanese: "切替成功後に非同期実行し、UI をブロックしません。"
+        ],
+        "dns_schedule_leak_prefix": [
+            .english: "Scheduled DNS leak check:",
+            .simplifiedChinese: "定时 DNS 泄漏检查：",
+            .traditionalChinese: "定時 DNS 洩漏檢查：",
+            .japanese: "スケジュール DNS リークチェック："
+        ],
+        "dns_switch_leak_prefix": [
+            .english: "DNS leak check after proxy switch:",
+            .simplifiedChinese: "切换代理后的 DNS 泄漏检查：",
+            .traditionalChinese: "切換代理後的 DNS 洩漏檢查：",
+            .japanese: "プロキシ切替後の DNS リークチェック："
+        ],
+        "dns_open_interactive": [
+            .english: "Open interactive test",
+            .simplifiedChinese: "打开交互式测试",
+            .traditionalChinese: "開啟互動式測試",
+            .japanese: "対話型テストを開く"
         ],
         "dns_blacklist": [
             .english: "Blacklist regions",
@@ -391,10 +553,58 @@ enum L10n {
             .japanese: "プロキシを有効にする"
         ],
         "disable_proxy": [
-            .english: "Disable Proxy",
-            .simplifiedChinese: "停用代理",
-            .traditionalChinese: "停用代理",
-            .japanese: "プロキシを無効にする"
+            .english: "Turn Off System Proxy",
+            .simplifiedChinese: "关闭系统代理",
+            .traditionalChinese: "關閉系統代理",
+            .japanese: "システムプロキシをオフ"
+        ],
+        "turn_off_system_proxy": [
+            .english: "Turn Off System Proxy",
+            .simplifiedChinese: "关闭系统代理",
+            .traditionalChinese: "關閉系統代理",
+            .japanese: "システムプロキシをオフ"
+        ],
+        "dns_label": [
+            .english: "DNS",
+            .simplifiedChinese: "DNS",
+            .traditionalChinese: "DNS",
+            .japanese: "DNS"
+        ],
+        "dns_automatic": [
+            .english: "Automatic",
+            .simplifiedChinese: "自动",
+            .traditionalChinese: "自動",
+            .japanese: "自動"
+        ],
+        "shortcut_toggle_proxy": [
+            .english: "⇧⌘P",
+            .simplifiedChinese: "⇧⌘P",
+            .traditionalChinese: "⇧⌘P",
+            .japanese: "⇧⌘P"
+        ],
+        "shortcut_dns_leak": [
+            .english: "⇧⌘L",
+            .simplifiedChinese: "⇧⌘L",
+            .traditionalChinese: "⇧⌘L",
+            .japanese: "⇧⌘L"
+        ],
+        "shortcut_proxy_details": [
+            .english: "⇧⌘I",
+            .simplifiedChinese: "⇧⌘I",
+            .traditionalChinese: "⇧⌘I",
+            .japanese: "⇧⌘I"
+        ],
+        "shortcut_check_updates": [
+            .english: "⇧⌘U",
+            .simplifiedChinese: "⇧⌘U",
+            .traditionalChinese: "⇧⌘U",
+            .japanese: "⇧⌘U"
+        ],
+        "column_enabled": [
+            .english: "Enabled",
+            .simplifiedChinese: "启用",
+            .traditionalChinese: "啟用",
+            .japanese: "有効"
         ],
         "delete_profile_confirmation": [
             .english: "Delete the selected proxy profile?",
@@ -450,6 +660,36 @@ enum L10n {
             .traditionalChinese: "重新整理狀態",
             .japanese: "状態を更新"
         ],
+        "window_section": [
+            .english: "Floating window",
+            .simplifiedChinese: "浮动窗口",
+            .traditionalChinese: "浮動視窗",
+            .japanese: "フローティングウィンドウ"
+        ],
+        "section_current_version": [
+            .english: "Current version",
+            .simplifiedChinese: "当前版本",
+            .traditionalChinese: "目前版本",
+            .japanese: "現在のバージョン"
+        ],
+        "section_automatic_updates": [
+            .english: "Automatic updates",
+            .simplifiedChinese: "自动更新",
+            .traditionalChinese: "自動更新",
+            .japanese: "自動更新"
+        ],
+        "section_github": [
+            .english: "GitHub",
+            .simplifiedChinese: "GitHub",
+            .traditionalChinese: "GitHub",
+            .japanese: "GitHub"
+        ],
+        "section_skipped_version": [
+            .english: "Skipped version",
+            .simplifiedChinese: "已跳过版本",
+            .traditionalChinese: "已略過版本",
+            .japanese: "スキップしたバージョン"
+        ],
         "language": [
             .english: "Language",
             .simplifiedChinese: "语言",
@@ -464,9 +704,39 @@ enum L10n {
         ],
         "log_level_help": [
             .english: "Controls how much detail is written to the log file and Console. Debug is verbose; Error only records failures.",
-            .simplifiedChinese: "控制写入日志文件和 Console 的详细程度。Debug 最详细，Error 仅记录失败。",
-            .traditionalChinese: "控制寫入日誌檔案與 Console 的詳細程度。Debug 最詳細，Error 僅記錄失敗。",
-            .japanese: "ログファイルと Console に書き込む詳細度を制御します。Debug は詳細、Error は失敗のみ記録します。"
+            .simplifiedChinese: "控制写入日志文件和 Console 的详细程度。“调试”最详细，“错误”仅记录失败。",
+            .traditionalChinese: "控制寫入日誌檔案與 Console 的詳細程度。「除錯」最詳細，「錯誤」僅記錄失敗。",
+            .japanese: "ログファイルと Console に書き込む詳細度を制御します。「デバッグ」は詳細、「エラー」は失敗のみ記録します。"
+        ],
+        "log_level_debug": [
+            .english: "Debug",
+            .simplifiedChinese: "调试",
+            .traditionalChinese: "除錯",
+            .japanese: "デバッグ"
+        ],
+        "log_level_info": [
+            .english: "Info",
+            .simplifiedChinese: "信息",
+            .traditionalChinese: "資訊",
+            .japanese: "情報"
+        ],
+        "log_level_warn": [
+            .english: "Warning",
+            .simplifiedChinese: "警告",
+            .traditionalChinese: "警告",
+            .japanese: "警告"
+        ],
+        "log_level_error": [
+            .english: "Error",
+            .simplifiedChinese: "错误",
+            .traditionalChinese: "錯誤",
+            .japanese: "エラー"
+        ],
+        "log_level_off": [
+            .english: "Off",
+            .simplifiedChinese: "关闭",
+            .traditionalChinese: "關閉",
+            .japanese: "オフ"
         ],
         "launch_at_login": [
             .english: "Start at login",
@@ -479,6 +749,54 @@ enum L10n {
             .simplifiedChinese: "自动检查更新",
             .traditionalChinese: "自動檢查更新",
             .japanese: "アップデートを自動で確認"
+        ],
+        "auto_install_updates": [
+            .english: "Automatic background updates",
+            .simplifiedChinese: "自动后台更新",
+            .traditionalChinese: "自動背景更新",
+            .japanese: "自動バックグラウンド更新"
+        ],
+        "auto_install_updates_help": [
+            .english: "When enabled, available updates are downloaded and installed without a confirmation dialog.",
+            .simplifiedChinese: "启用后，有可用更新时将自动下载并安装，无需确认对话框。",
+            .traditionalChinese: "啟用後，有可用更新時將自動下載並安裝，無需確認對話框。",
+            .japanese: "有効にすると、利用可能なアップデートを確認ダイアログなしでダウンロードしてインストールします。"
+        ],
+        "update_schedule": [
+            .english: "Schedule",
+            .simplifiedChinese: "计划",
+            .traditionalChinese: "排程",
+            .japanese: "スケジュール"
+        ],
+        "update_check_interval": [
+            .english: "Check interval",
+            .simplifiedChinese: "检查间隔",
+            .traditionalChinese: "檢查間隔",
+            .japanese: "確認間隔"
+        ],
+        "update_check_time": [
+            .english: "Check at",
+            .simplifiedChinese: "检查时间",
+            .traditionalChinese: "檢查時間",
+            .japanese: "確認時刻"
+        ],
+        "update_interval_daily": [
+            .english: "Every day",
+            .simplifiedChinese: "每天",
+            .traditionalChinese: "每天",
+            .japanese: "毎日"
+        ],
+        "update_interval_weekly": [
+            .english: "Every week",
+            .simplifiedChinese: "每周",
+            .traditionalChinese: "每週",
+            .japanese: "毎週"
+        ],
+        "update_interval_monthly": [
+            .english: "Every month",
+            .simplifiedChinese: "每月",
+            .traditionalChinese: "每月",
+            .japanese: "毎月"
         ],
         "check_update": [
             .english: "Check for Updates…",
@@ -497,6 +815,13 @@ enum L10n {
             .simplifiedChinese: "已是最新版本",
             .traditionalChinese: "已是最新版本",
             .japanese: "最新バージョンです"
+        ],
+        /// Full status line including version: "You’re up to date (0.0.13)"
+        "up_to_date_format": [
+            .english: "You’re up to date (%@)",
+            .simplifiedChinese: "已是最新版本（%@）",
+            .traditionalChinese: "已是最新版本（%@）",
+            .japanese: "最新バージョンです（%@）"
         ],
         "select_then_apply": [
             .english: "Select a proxy, then press Apply. The window stays open.",
@@ -816,13 +1141,25 @@ enum L10n {
             .traditionalChinese: "偵測到外部代理",
             .japanese: "外部プロキシを検出"
         ],
+        "external_proxy_dns_warning": [
+            .english: "Set DNS manually to the correct server IP to avoid DNS leaks or network issues.",
+            .simplifiedChinese: "请手动将 DNS 设置为正确的服务器 IP，以避免 DNS 泄漏或网络问题。",
+            .traditionalChinese: "請手動將 DNS 設定為正確的伺服器 IP，以避免 DNS 洩漏或網路問題。",
+            .japanese: "DNS 漏洩やネットワークの問題を防ぐため、DNS を正しいサーバー IP に手動設定してください。"
+        ],
+        "external_proxy_dns_hint": [
+            .english: "Check DNS (not managed)",
+            .simplifiedChinese: "请检查 DNS（未托管）",
+            .traditionalChinese: "請檢查 DNS（未託管）",
+            .japanese: "DNS を確認（未管理）"
+        ],
         "save_external_as_profile": [
             .english: "Save as profile",
             .simplifiedChinese: "保存为配置",
             .traditionalChinese: "儲存為設定檔",
             .japanese: "プロファイルとして保存"
         ],
-        
+
         "reachability_timeout": [
             .english: "Timed out",
             .simplifiedChinese: "连接超时",
@@ -1433,6 +1770,18 @@ final class AppNotificationDelegate: NSObject, UNUserNotificationCenterDelegate 
 
 // MARK: - App-wide settings (language, update, login)
 
+enum UpdateCheckInterval: String, CaseIterable, Identifiable {
+    case daily, weekly, monthly
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .daily: return L10n.t("update_interval_daily")
+        case .weekly: return L10n.t("update_interval_weekly")
+        case .monthly: return L10n.t("update_interval_monthly")
+        }
+    }
+}
+
 @MainActor
 final class AppSettings: ObservableObject {
     static let shared = AppSettings()
@@ -1448,7 +1797,34 @@ final class AppSettings: ObservableObject {
         didSet { defaults.set(floatingAlwaysOnTop, forKey: "floatingAlwaysOnTop") }
     }
     @Published var autoCheckUpdates: Bool {
-        didSet { defaults.set(autoCheckUpdates, forKey: "autoCheckUpdates") }
+        didSet {
+            defaults.set(autoCheckUpdates, forKey: "autoCheckUpdates")
+            rescheduleAutoUpdateTimer()
+        }
+    }
+    /// Quiet install: after a successful auto-check, download and apply without asking.
+    @Published var autoInstallUpdates: Bool {
+        didSet { defaults.set(autoInstallUpdates, forKey: "autoInstallUpdates") }
+    }
+    @Published var autoCheckInterval: UpdateCheckInterval {
+        didSet {
+            defaults.set(autoCheckInterval.rawValue, forKey: "autoCheckInterval")
+            rescheduleAutoUpdateTimer()
+        }
+    }
+    /// Local hour (0–23) for scheduled auto-check.
+    @Published var autoCheckHour: Int {
+        didSet {
+            defaults.set(autoCheckHour, forKey: "autoCheckHour")
+            rescheduleAutoUpdateTimer()
+        }
+    }
+    /// Local minute (0–59) for scheduled auto-check.
+    @Published var autoCheckMinute: Int {
+        didSet {
+            defaults.set(autoCheckMinute, forKey: "autoCheckMinute")
+            rescheduleAutoUpdateTimer()
+        }
     }
     /// GitHub "owner/repo" used for release checks, e.g. "sakura-osa/ProxyManagerApp"
     @Published var githubRepo: String {
@@ -1484,6 +1860,79 @@ final class AppSettings: ObservableObject {
     @Published var dnsLeakTestURL: String {
         didSet { defaults.set(dnsLeakTestURL, forKey: "dnsLeakTestURL") }
     }
+    /// When enabled, a background DNS leak check runs on a fixed interval.
+    @Published var dnsLeakScheduleEnabled: Bool {
+        didSet {
+            defaults.set(dnsLeakScheduleEnabled, forKey: "dnsLeakScheduleEnabled")
+            DnsLeakScheduler.shared.reschedule()
+        }
+    }
+    /// Interval unit for scheduled checks: "hours" or "days".
+    @Published var dnsLeakScheduleUnit: String {
+        didSet {
+            defaults.set(dnsLeakScheduleUnit, forKey: "dnsLeakScheduleUnit")
+            DnsLeakScheduler.shared.reschedule()
+        }
+    }
+    /// Interval value (hours or days depending on unit). Clamped 1…168 (hours) or 1…30 (days).
+    @Published var dnsLeakScheduleValue: Int {
+        didSet {
+            defaults.set(dnsLeakScheduleValue, forKey: "dnsLeakScheduleValue")
+            DnsLeakScheduler.shared.reschedule()
+        }
+    }
+    /// When enabled, run a background DNS leak check after a successful proxy switch.
+    @Published var dnsLeakCheckOnSwitch: Bool {
+        didSet { defaults.set(dnsLeakCheckOnSwitch, forKey: "dnsLeakCheckOnSwitch") }
+    }
+
+    /// Last completed DNS leak check (any trigger).
+    @Published private(set) var dnsLeakLastCheckAt: Date?
+    @Published private(set) var dnsLeakLastResult: String = "" // clear | leak | failed
+    @Published private(set) var dnsLeakLastSource: String = "" // manual | scheduled | switch
+
+    @Published var webrtcTestURL: String {
+        didSet { defaults.set(webrtcTestURL, forKey: "webrtcTestURL") }
+    }
+    @Published private(set) var webrtcLastTestedAt: Date?
+
+    static let defaultWebRTCTestURL = "https://browserleaks.com/webrtc"
+
+    func recordDnsLeakCheck(result: String, source: String) {
+        let at = Date()
+        dnsLeakLastCheckAt = at
+        dnsLeakLastResult = result
+        dnsLeakLastSource = source
+        defaults.set(at, forKey: "dnsLeakLastCheckAt")
+        defaults.set(result, forKey: "dnsLeakLastResult")
+        defaults.set(source, forKey: "dnsLeakLastSource")
+    }
+
+    func recordWebRTCTestOpened() {
+        let at = Date()
+        webrtcLastTestedAt = at
+        defaults.set(at, forKey: "webrtcLastTestedAt")
+    }
+
+    func openWebRTCTest() {
+        let raw = webrtcTestURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        let urlString = raw.isEmpty ? Self.defaultWebRTCTestURL : raw
+        if let u = URL(string: urlString), u.scheme == "http" || u.scheme == "https" {
+            NSWorkspace.shared.open(u)
+            recordWebRTCTestOpened()
+        }
+    }
+
+    /// Computed interval in seconds for the scheduler.
+    var dnsLeakScheduleIntervalSeconds: TimeInterval {
+        let unit = dnsLeakScheduleUnit.lowercased()
+        let v = max(1, dnsLeakScheduleValue)
+        if unit == "days" {
+            return TimeInterval(min(30, v) * 24 * 3600)
+        }
+        return TimeInterval(min(168, v) * 3600)
+    }
+
     /// Minimum log level written to file / Console. Hot-applied via AppLog.setMinLevel.
     @Published var logLevel: LogLevel {
         didSet {
@@ -1505,6 +1954,11 @@ final class AppSettings: ObservableObject {
         showFloatingWindow = defaults.object(forKey: "showFloatingWindow") as? Bool ?? false
         floatingAlwaysOnTop = defaults.object(forKey: "floatingAlwaysOnTop") as? Bool ?? true
         autoCheckUpdates = defaults.object(forKey: "autoCheckUpdates") as? Bool ?? true
+        autoInstallUpdates = defaults.object(forKey: "autoInstallUpdates") as? Bool ?? false
+        let intervalRaw = defaults.string(forKey: "autoCheckInterval") ?? "daily"
+        autoCheckInterval = UpdateCheckInterval(rawValue: intervalRaw) ?? .daily
+        autoCheckHour = min(23, max(0, defaults.object(forKey: "autoCheckHour") as? Int ?? 9))
+        autoCheckMinute = min(59, max(0, defaults.object(forKey: "autoCheckMinute") as? Int ?? 0))
         lastCheckedAt = defaults.object(forKey: "lastUpdateCheck") as? Date
         skippedVersionText = defaults.string(forKey: "skippedVersion")
         // The retired ProxySwitcher repository is migrated to the unified one; custom values are kept.
@@ -1515,10 +1969,134 @@ final class AppSettings: ObservableObject {
         defaultTab = defaults.string(forKey: "defaultTab") ?? "proxies"
         dnsLeakBlacklist = defaults.string(forKey: "dnsLeakBlacklist") ?? "cn, jp, china, japan"
         dnsLeakTestURL = defaults.string(forKey: "dnsLeakTestURL") ?? "https://browserleaks.com/dns"
+        dnsLeakScheduleEnabled = defaults.object(forKey: "dnsLeakScheduleEnabled") as? Bool ?? false
+        dnsLeakScheduleUnit = defaults.string(forKey: "dnsLeakScheduleUnit") ?? "hours"
+        let schedVal = defaults.object(forKey: "dnsLeakScheduleValue") as? Int ?? 6
+        dnsLeakScheduleValue = max(1, schedVal)
+        dnsLeakCheckOnSwitch = defaults.object(forKey: "dnsLeakCheckOnSwitch") as? Bool ?? true
+        dnsLeakLastCheckAt = defaults.object(forKey: "dnsLeakLastCheckAt") as? Date
+        dnsLeakLastResult = defaults.string(forKey: "dnsLeakLastResult") ?? ""
+        dnsLeakLastSource = defaults.string(forKey: "dnsLeakLastSource") ?? ""
+        webrtcTestURL = defaults.string(forKey: "webrtcTestURL") ?? Self.defaultWebRTCTestURL
+        webrtcLastTestedAt = defaults.object(forKey: "webrtcLastTestedAt") as? Date
         let storedLevel = LogLevel.from(defaults.string(forKey: "logLevel"))
         logLevel = storedLevel
         AppLog.setMinLevel(storedLevel)
         refreshLaunchAtLoginStatus()
+        rescheduleAutoUpdateTimer()
+    }
+
+    private var autoUpdateTimer: Timer?
+
+    /// Whether a silent check is due for the configured interval and local time of day.
+    func isAutoUpdateDue(now: Date = Date()) -> Bool {
+        guard autoCheckUpdates else { return false }
+        if let next = nextAutoUpdateDate(now: now) {
+            return now >= next
+        }
+        return false
+    }
+
+    /// Next wall-clock time a silent check should run, or nil when auto-check is off.
+    func nextAutoUpdateDate(now: Date = Date()) -> Date? {
+        guard autoCheckUpdates else { return nil }
+        let cal = Calendar.current
+        let last = defaults.object(forKey: "lastUpdateCheck") as? Date
+        let scheduledToday = cal.date(
+            bySettingHour: autoCheckHour, minute: autoCheckMinute, second: 0, of: now
+        ) ?? now
+
+        guard let last else {
+            // Never checked: due once today's scheduled time has passed (or immediately if already past).
+            return scheduledToday
+        }
+
+        if autoCheckInterval == .daily, last < scheduledToday {
+            return scheduledToday
+        }
+
+        var next = cal.date(
+            bySettingHour: autoCheckHour, minute: autoCheckMinute, second: 0, of: last
+        ) ?? last
+        if next <= last {
+            switch autoCheckInterval {
+            case .daily:
+                next = cal.date(byAdding: .day, value: 1, to: next) ?? next
+            case .weekly:
+                next = cal.date(byAdding: .weekOfYear, value: 1, to: next) ?? next
+            case .monthly:
+                next = cal.date(byAdding: .month, value: 1, to: next) ?? next
+            }
+            next = cal.date(
+                bySettingHour: autoCheckHour, minute: autoCheckMinute, second: 0, of: next
+            ) ?? next
+        }
+        return next
+    }
+
+    private func rescheduleAutoUpdateTimer() {
+        autoUpdateTimer?.invalidate()
+        autoUpdateTimer = nil
+        guard autoCheckUpdates else {
+            AppLog.info("Auto update timer stopped (auto-check disabled).")
+            return
+        }
+
+        let now = Date()
+        guard let next = nextAutoUpdateDate(now: now) else {
+            AppLog.warning("Auto update timer not armed: could not compute next due time.")
+            return
+        }
+
+        // Already due (or within 2s): run now, then re-arm for the following interval.
+        if next.timeIntervalSince(now) <= 2 {
+            AppLog.info("Auto update due now (scheduled \(ISO8601DateFormatter().string(from: next))); starting silent check.")
+            Task { @MainActor in
+                await self.checkForUpdates(silent: true)
+                // lastUpdateCheck advanced inside checkForUpdates — schedule the next occurrence.
+                self.rescheduleAutoUpdateTimer()
+            }
+            return
+        }
+
+        // One-shot at the exact local schedule time (not a 15-minute poll).
+        let timer = Timer(fire: next, interval: 0, repeats: false) { [weak self] _ in
+            Task { @MainActor in
+                guard let self else { return }
+                AppLog.info("Auto update timer fired at scheduled time.")
+                await self.checkForUpdates(silent: true)
+                self.rescheduleAutoUpdateTimer()
+            }
+        }
+        timer.tolerance = 5
+        RunLoop.main.add(timer, forMode: .common)
+        autoUpdateTimer = timer
+
+        let secs = Int(next.timeIntervalSince(now))
+        AppLog.info("Auto update timer armed for \(ISO8601DateFormatter().string(from: next)) (in \(secs)s; \(autoCheckInterval.rawValue) at \(String(format: "%02d:%02d", autoCheckHour, autoCheckMinute))).")
+    }
+
+    /// Called at app launch so silent checks are not gated on notification permission.
+    func runLaunchUpdateCheck() {
+        runSilentUpdateCheckIfDue(trigger: "launch")
+    }
+
+    /// Shared entry for timer / launch / setting changes. Always leaves an Info breadcrumb when skipped.
+    private func runSilentUpdateCheckIfDue(trigger: String) {
+        guard autoCheckUpdates else {
+            AppLog.info("Silent update check skipped (\(trigger)): auto-check disabled.")
+            return
+        }
+        let now = Date()
+        guard isAutoUpdateDue(now: now) else {
+            let next = nextAutoUpdateDate(now: now)
+            let nextDesc = next.map { ISO8601DateFormatter().string(from: $0) } ?? "n/a"
+            AppLog.info("Silent update check skipped (\(trigger)): not due yet (next \(nextDesc)).")
+            return
+        }
+        Task { @MainActor in
+            await self.checkForUpdates(silent: true)
+        }
     }
 
     // MARK: Login item (macOS 13+)
@@ -1593,14 +2171,19 @@ final class AppSettings: ObservableObject {
     }
 
     func checkForUpdates(silent: Bool = false) async {
-        // Silent (automatic) checks run at most once a day, like the Windows app.
-        if silent, let last = defaults.object(forKey: "lastUpdateCheck") as? Date,
-           Date().timeIntervalSince(last) < 24 * 3600 {
+        // Silent checks respect the configured interval and time of day.
+        if silent, !isAutoUpdateDue() {
+            AppLog.info("Update check skipped (silent): not due for the configured schedule yet.")
             return
         }
 
+        let mode = silent ? "silent/scheduled" : "manual"
+        let currentVersion = Self.appVersion
+        AppLog.info("Update check started (\(mode)), current version \(currentVersion).")
+
         let repo = githubRepo.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !repo.isEmpty, repo.contains("/") else {
+            AppLog.warning("Update check aborted: GitHub repository is not set (expected owner/repo).")
             if !silent { updateMessage = L10n.t("github_repo") + L10n.t("update_repo_not_set") }
             return
         }
@@ -1608,7 +2191,13 @@ final class AppSettings: ObservableObject {
         isCheckingUpdate = true
         defer { isCheckingUpdate = false }
 
-        guard let url = URL(string: "https://api.github.com/repos/\(repo)/releases/latest") else { return }
+        guard let url = URL(string: "https://api.github.com/repos/\(repo)/releases/latest") else {
+            AppLog.error("Update check aborted: invalid releases URL for repo '\(repo)'.")
+            return
+        }
+
+        let hasToken = !githubToken.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        AppLog.info("Fetching latest release from \(url.absoluteString) (auth token \(hasToken ? "present" : "absent")).")
 
         do {
             let req = githubRequest(url, accept: "application/vnd.github+json")
@@ -1616,6 +2205,15 @@ final class AppSettings: ObservableObject {
             let (data, response) = try await URLSession.shared.data(for: req)
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
             guard status == 200 else {
+                let detail: String
+                if status == 404 {
+                    detail = "release or repository not found (404)"
+                } else if status == 401 || status == 403 {
+                    detail = "authentication failed (\(status)); check token for private repos"
+                } else {
+                    detail = "HTTP \(status)"
+                }
+                AppLog.warning("Update check failed for \(repo): \(detail).")
                 if !silent {
                     if status == 404 {
                         updateMessage = L10n.t("update_not_found")
@@ -1628,9 +2226,14 @@ final class AppSettings: ObservableObject {
                 return
             }
 
-            guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
+            guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+                AppLog.error("Update check failed: response JSON could not be parsed.")
+                return
+            }
             let tag = (json["tag_name"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            AppLog.info("Latest release tag from GitHub: '\(tag)'.")
             guard let latest = SemVer(tag) else {
+                AppLog.warning("Update check failed: invalid release tag '\(tag)'.")
                 if !silent { updateMessage = L10n.t("update_invalid_tag") + tag }
                 return
             }
@@ -1642,39 +2245,55 @@ final class AppSettings: ObservableObject {
             defaults.set(checkedAt, forKey: "lastUpdateCheck")
             lastCheckedAt = checkedAt
             releaseNotes = json["body"] as? String ?? ""
-            let found = ReleaseSupport.findMacAssets(in: json["assets"] as? [[String: Any]] ?? [])
+            let assets = json["assets"] as? [[String: Any]] ?? []
+            let found = ReleaseSupport.findMacAssets(in: assets)
             downloadAssetURL = found?.zip
             checksumAssetURL = found?.checksum
+            if let zip = found?.zip {
+                AppLog.info("macOS package asset found: \(zip.lastPathComponent) (checksum companion \(found?.checksum != nil ? "yes" : "no")).")
+            } else {
+                AppLog.warning("No macOS package asset in release \(version) (looked for \(ReleaseContract.macAsset) / legacy). Asset count=\(assets.count).")
+            }
 
             if latest > current {
                 if silent && skippedVersion == version {
                     isUpdateAvailable = false
+                    AppLog.info("Update \(version) available but skipped by user preference (silent check).")
                     return
                 }
                 latestVersion = version
                 isUpdateAvailable = true
                 updateMessage = "\(L10n.t("update_available")): \(version)"
                 updateURL = htmlURL.flatMap { URL(string: $0) }
-                notifyNewRelease(version: version)
                 if downloadAssetURL == nil {
                     updateMessage += " — \(L10n.t("update_no_package"))"
+                    AppLog.warning("Update \(version) is newer than \(current.description) but has no downloadable package.")
+                } else {
+                    AppLog.info("Update available: \(current.description) → \(version).")
                 }
+                // Quiet auto-install (Windows AutoUpdate parity): only on scheduled/silent checks.
+                if silent, autoInstallUpdates, downloadAssetURL != nil {
+                    AppLog.info("Quiet auto-install starting for \(version).")
+                    await installUpdate()
+                    return
+                }
+                notifyNewRelease(version: version)
             } else {
                 latestVersion = nil
                 isUpdateAvailable = false
-                updateMessage = L10n.t("up_to_date") + " (\(current.description))"
+                updateMessage = L10n.f("up_to_date_format", current.description)
                 updateURL = nil
                 downloadAssetURL = nil
                 checksumAssetURL = nil
                 releaseNotes = ""
+                AppLog.info("Already up to date (\(current.description); remote \(version)).")
             }
         } catch {
+            AppLog.error("Update check error: \(error.localizedDescription)")
             if !silent { updateMessage = error.localizedDescription }
         }
     }
 
-    /// Downloads the release archive, validates its bundle identity/version, then
-    /// replaces the installed app after this process exits and relaunches it.
     func installUpdate() async {
         guard isUpdateAvailable, let assetURL = downloadAssetURL else {
             updateMessage = L10n.t("update_no_package")
@@ -1684,6 +2303,8 @@ final class AppSettings: ObservableObject {
         isInstallingUpdate = true
         defer { isInstallingUpdate = false }
 
+        AppLog.info("Update install starting (version \(latestVersion ?? "unknown")).")
+
         let workDirectory = FileManager.default.temporaryDirectory
             .appendingPathComponent("\(AppBrand.name)-update-\(UUID().uuidString)", isDirectory: true)
 
@@ -1692,7 +2313,10 @@ final class AppSettings: ObservableObject {
             defer { try? FileManager.default.removeItem(at: workDirectory) }
 
             // The release must ship a valid SHA-256 companion file; refuse to install without one.
-            guard let checksumURL = checksumAssetURL else { throw UpdateError.checksumMissing }
+            guard let checksumURL = checksumAssetURL else {
+                AppLog.error("Update install refused: SHA-256 checksum asset is missing.")
+                throw UpdateError.checksumMissing
+            }
             let (sumData, sumResponse) = try await URLSession.shared.data(
                 for: githubRequest(checksumURL, accept: "application/octet-stream"))
             guard (sumResponse as? HTTPURLResponse)?.statusCode == 200,
@@ -1703,8 +2327,12 @@ final class AppSettings: ObservableObject {
             let request = githubRequest(assetURL, accept: "application/octet-stream")
             let (archiveURL, response) = try await URLSession.shared.download(for: request)
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-            guard status == 200 else { throw UpdateError.downloadFailed(status) }
+            guard status == 200 else {
+                AppLog.error("Update download failed with HTTP \(status).")
+                throw UpdateError.downloadFailed(status)
+            }
             guard try ReleaseChecksum.sha256Hex(of: archiveURL) == expectedHash else {
+                AppLog.error("Update install refused: SHA-256 checksum mismatch.")
                 throw UpdateError.checksumMismatch
             }
 
@@ -1833,9 +2461,11 @@ final class AppSettings: ObservableObject {
                 throw UpdateError.installerAuthorizationFailed
             }
 
+            AppLog.info("Update install authorized; terminating app to apply \(downloadedVersion).")
             updateMessage = "\(L10n.t("update_installing"))\(downloadedVersion)\(L10n.t("update_restart_notice"))"
             NSApp.terminate(nil)
         } catch {
+            AppLog.error("Update install failed: \(error.localizedDescription)")
             updateMessage = L10n.t("update_failed") + error.localizedDescription
         }
     }

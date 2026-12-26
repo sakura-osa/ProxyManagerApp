@@ -1,4 +1,4 @@
-using Shared.Lang;
+﻿using Shared.Lang;
 using System.Diagnostics;
 using Shared.Settings;
 using Shared.Update;
@@ -35,7 +35,14 @@ public partial class SettingsDialog : Form, ILanguageAware
     private readonly Label labelDnsTestUrl = new();
     private readonly TextBox txtDnsBlacklist = new();
     // Editable drop-down: pick a known test site or type a custom URL.
-    private readonly ComboBox cmbDnsTestUrl = new() { DropDownStyle = ComboBoxStyle.DropDown };
+    private readonly ComboBox cmbDnsTestUrl = new() { DropDownStyle = ComboBoxStyle.DropDownList };
+    private readonly CheckBox chkDnsScheduleEnabled = new();
+    private readonly Label labelDnsScheduleEvery = new();
+    private readonly NumericUpDown nudDnsScheduleValue = new() { Minimum = 1, Maximum = 168, Value = 6 };
+    private readonly ComboBox cmbDnsScheduleUnit = new() { DropDownStyle = ComboBoxStyle.DropDownList };
+    private readonly CheckBox chkDnsCheckOnSwitch = new();
+    private readonly Label labelDnsScheduleHint = new();
+    private GroupBox? dnsScheduleSection;
     private readonly ComboBox cmbLanguage = new();
     private readonly TextBox txtBypass = new()
     {
@@ -44,12 +51,49 @@ public partial class SettingsDialog : Form, ILanguageAware
         AcceptsReturn = true,
         WordWrap = false,
     };
+    // DNS leak interactive controls (macOS-parity layout in Settings → DNS Leak).
+    private Button? _dnsRunButton;
+    private Button? _dnsCancelButton;
+    private Button? _dnsOpenBrowserButton;
+    private Panel? _dnsResultBanner;
+    private Label? _dnsResultTitle;
+    private Label? _dnsResultSummary;
+    private Label? _dnsResultMatched;
+    private Panel? _dnsWebHost;
+    private Microsoft.Web.WebView2.WinForms.WebView2? _dnsWeb;
+    private ProgressBar? _dnsProgress;
+    private GroupBox? _dnsActionsSection;
+    private GroupBox? _dnsPageSection;
+    private Panel? _dnsPageHeader;
+    private Label? _dnsPageArrowLabel;
+    private Label? _dnsPageTitleLabel;
+    private bool _dnsPageExpanded;
+    private bool _dnsTestRunning;
+    private bool _dnsWebReady;
+    private int _dnsScrapeGeneration;
+    private CancellationTokenSource? _dnsTimeoutCts;
     private GroupBox? proxySection;
     private GroupBox? windowSection;
     private GroupBox? systemSection;
     private GroupBox? bypassSection;
     private GroupBox? dnsLeakSection;
     private GroupBox? checksSection;
+    private readonly Label labelAutoCheckInterval = new();
+    private readonly ComboBox cmbAutoCheckInterval = new() { DropDownStyle = ComboBoxStyle.DropDownList };
+    private readonly Label labelAutoCheckTime = new();
+    private readonly DateTimePicker dtpAutoCheckTime = new()
+    {
+        Format = DateTimePickerFormat.Custom,
+        CustomFormat = "HH:mm",
+        ShowUpDown = true,
+        Width = 80,
+    };
+    private readonly Label labelAutoUpdateHelp = new()
+    {
+        AutoSize = true,
+        MaximumSize = new Size(480, 0),
+        ForeColor = SystemColors.GrayText,
+    };
     private GroupBox? versionSection;
     private GroupBox? githubSection;
 
@@ -85,8 +129,10 @@ public partial class SettingsDialog : Form, ILanguageAware
         MaximizeBox = false;
         MinimizeBox = false;
         StartPosition = FormStartPosition.CenterParent;
-        ClientSize = new Size(Dp(640), Dp(560));
-        MinimumSize = new Size(Dp(560), Dp(500));
+        // Prefer a compact default that still fits tab content without scrollbars.
+        // Users can enlarge; MinimumSize is a soft floor for usable controls.
+        ClientSize = new Size(Dp(550), Dp(680));
+        MinimumSize = new Size(Dp(500), Dp(540));
 
         var footer = new FlowLayoutPanel
         {
@@ -144,7 +190,10 @@ public partial class SettingsDialog : Form, ILanguageAware
         UiFont.ApplyTo(this);
     }
 
-    private void PrepareTab(TabPage tab, Control content, int pad = 12, bool fill = false)
+    /// <summary>Outer inset from tab edge to the outermost GroupBox — same on every tab.</summary>
+    private const int TabContentPad = 12;
+
+    private void PrepareTab(TabPage tab, Control content, int pad = TabContentPad, bool fill = false)
     {
         tab.Controls.Clear();
         tab.BorderStyle = BorderStyle.None;
@@ -166,8 +215,9 @@ public partial class SettingsDialog : Form, ILanguageAware
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
             Dock = DockStyle.Fill,
+            // Symmetric inset; no side margin that creates a light fringe beside the panel.
             Padding = new Padding(Dp(10), Dp(14), Dp(10), Dp(8)),
-            Margin = new Padding(0, 0, Dp(6), Dp(8)),
+            Margin = new Padding(0, 0, 0, Dp(8)),
         };
     }
 
@@ -273,29 +323,232 @@ public partial class SettingsDialog : Form, ILanguageAware
         PrepareTab(tabGeneral, host);
     }
 
-    
+
+    private GroupBox? _dnsOuterSection;
+    private GroupBox? _webrtcSection;
+
     private void BuildNetworkTab()
     {
-        // DNS Leak only (formerly "Proxy & Network")
-        var dnsBox = dnsLeakSection = Section(Strings.Settings_Section_DnsLeak);
-        dnsBox.Dock = DockStyle.Top;
-        dnsBox.Margin = new Padding(0, 0, 0, Dp(8));
+        // Privacy tab: one DNS group (flat controls — no nested GroupBoxes) + WebRTC.
+        // Nested GroupBoxes inside GroupBox/FlowLayout collapse under WinForms docking.
+
+        var dnsOuter = _dnsOuterSection = Section(Localization.Get("DnsLeak_SectionDns"));
+        dnsOuter.Dock = DockStyle.Top;
         var dnsGrid = InnerGrid();
-        labelDnsHint.AutoSize = true;
-        labelDnsHint.MaximumSize = new Size(Dp(560), 0);
-        labelDnsHint.Margin = new Padding(0, 0, 0, Dp(4));
-        labelDnsHint.Text = Strings.Settings_DnsLeakHint;
-        dnsGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        int dnsHintRow = dnsGrid.RowCount++;
-        dnsGrid.Controls.Add(labelDnsHint, 0, dnsHintRow);
-        dnsGrid.SetColumnSpan(labelDnsHint, 2);
+
+        int r;
+
         labelDnsBlacklist.Text = Strings.Settings_DnsLeakBlacklist;
         labelDnsTestUrl.Text = Strings.Settings_DnsLeakTestUrl;
         AddLabeled(dnsGrid, labelDnsBlacklist, txtDnsBlacklist);
+        cmbDnsTestUrl.Items.Clear();
         foreach (var site in DnsLeakSites.All) cmbDnsTestUrl.Items.Add(site.Name);
         AddLabeled(dnsGrid, labelDnsTestUrl, cmbDnsTestUrl);
-        dnsBox.Controls.Add(dnsGrid);
+        labelDnsHint.AutoSize = true;
+        labelDnsHint.MaximumSize = new Size(Dp(560), 0);
+        labelDnsHint.Margin = new Padding(0, Dp(2), 0, Dp(6));
+        labelDnsHint.ForeColor = SystemColors.GrayText;
+        labelDnsHint.Text = Strings.Settings_DnsLeakHint;
+        dnsGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        r = dnsGrid.RowCount++;
+        dnsGrid.Controls.Add(labelDnsHint, 0, r);
+        dnsGrid.SetColumnSpan(labelDnsHint, 2);
 
+        // --- Separator ---
+        dnsGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        r = dnsGrid.RowCount++;
+        var separator = new Panel
+        {
+            Height = Dp(1),
+            Dock = DockStyle.Top,
+            BackColor = SystemColors.ControlLight,
+            Margin = new Padding(0, Dp(8), 0, Dp(8)),
+        };
+        dnsGrid.Controls.Add(separator, 0, r);
+        dnsGrid.SetColumnSpan(separator, 2);
+
+        // --- Automatic ---
+        var lblAuto = new Label
+        {
+            Text = Localization.Get("DnsLeak_ScheduleSection"),
+            AutoSize = true,
+            Font = new Font(Font, FontStyle.Bold),
+            Margin = new Padding(0, Dp(8), 0, Dp(4)),
+        };
+        dnsGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        r = dnsGrid.RowCount++;
+        dnsGrid.Controls.Add(lblAuto, 0, r);
+        dnsGrid.SetColumnSpan(lblAuto, 2);
+        _dnsAutomaticHeader = lblAuto;
+
+        chkDnsScheduleEnabled.Text = Localization.Get("DnsLeak_ScheduleEnabled");
+        AddCheck(dnsGrid, chkDnsScheduleEnabled);
+        labelDnsScheduleEvery.Text = Localization.Get("DnsLeak_ScheduleEvery");
+        // Align "Every" with the checkbox text (after the checkbox glyph and its gap).
+        labelDnsScheduleEvery.Margin = new Padding(Dp(18), Dp(4), Dp(8), Dp(4));
+        var everyPanel = new FlowLayoutPanel
+        {
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            FlowDirection = FlowDirection.LeftToRight,
+            WrapContents = false,
+            Margin = new Padding(0, Dp(2), 0, Dp(2)),
+            Padding = Padding.Empty,
+        };
+        nudDnsScheduleValue.Width = Dp(64);
+        nudDnsScheduleValue.Margin = new Padding(0, 0, Dp(8), 0);
+        cmbDnsScheduleUnit.Items.Clear();
+        cmbDnsScheduleUnit.Items.Add(new ComboboxItem { Text = Localization.Get("DnsLeak_UnitHours"), Value = "hours" });
+        cmbDnsScheduleUnit.Items.Add(new ComboboxItem { Text = Localization.Get("DnsLeak_UnitDays"), Value = "days" });
+        cmbDnsScheduleUnit.Width = Dp(100);
+        cmbDnsScheduleUnit.Margin = Padding.Empty;
+        everyPanel.Controls.Add(nudDnsScheduleValue);
+        everyPanel.Controls.Add(cmbDnsScheduleUnit);
+        AddLabeled(dnsGrid, labelDnsScheduleEvery, everyPanel);
+        chkDnsCheckOnSwitch.Text = Localization.Get("DnsLeak_CheckOnSwitch");
+        AddCheck(dnsGrid, chkDnsCheckOnSwitch);
+        labelDnsScheduleHint.AutoSize = true;
+        labelDnsScheduleHint.MaximumSize = new Size(Dp(520), 0);
+        labelDnsScheduleHint.Margin = new Padding(Dp(18), 0, 0, Dp(6));
+        labelDnsScheduleHint.ForeColor = SystemColors.GrayText;
+        labelDnsScheduleHint.Text = Localization.Get("DnsLeak_ScheduleHint");
+        dnsGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        r = dnsGrid.RowCount++;
+        dnsGrid.Controls.Add(labelDnsScheduleHint, 0, r);
+        dnsGrid.SetColumnSpan(labelDnsScheduleHint, 2);
+        chkDnsScheduleEnabled.CheckedChanged += (_, _) =>
+        {
+            bool on = chkDnsScheduleEnabled.Checked;
+            nudDnsScheduleValue.Enabled = on;
+            cmbDnsScheduleUnit.Enabled = on;
+            labelDnsScheduleEvery.Enabled = on;
+        };
+
+        // --- Separator ---
+        dnsGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        r = dnsGrid.RowCount++;
+        var separator1 = new Panel
+        {
+            Height = Dp(1),
+            Dock = DockStyle.Top,
+            BackColor = SystemColors.ControlLight,
+            Margin = new Padding(0, Dp(8), 0, Dp(8)),
+        };
+        dnsGrid.Controls.Add(separator1, 0, r);
+        dnsGrid.SetColumnSpan(separator1, 2);
+
+        // --- Manual ---
+        var lblMan = new Label
+        {
+            Text = Localization.Get("DnsLeak_SectionManual"),
+            AutoSize = true,
+            Font = new Font(Font, FontStyle.Bold),
+            Margin = new Padding(0, Dp(8), 0, Dp(4)),
+        };
+        dnsGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        r = dnsGrid.RowCount++;
+        dnsGrid.Controls.Add(lblMan, 0, r);
+        dnsGrid.SetColumnSpan(lblMan, 2);
+        _dnsManualHeader = lblMan;
+
+        var buttonRow = new FlowLayoutPanel
+        {
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            FlowDirection = FlowDirection.LeftToRight,
+            WrapContents = false,
+            Margin = new Padding(0, Dp(2), 0, Dp(2)),
+            Padding = Padding.Empty,
+        };
+        _dnsRunButton = new Button
+        {
+            AutoSize = true,
+            Text = Localization.Get("DnsLeak_RunCheck"),
+            Margin = new Padding(0, 0, Dp(8), 0),
+        };
+        _dnsOpenBrowserButton = new Button
+        {
+            AutoSize = true,
+            Text = Localization.Get("DnsLeak_OpenTestPage"),
+            Margin = new Padding(0, 0, Dp(8), 0),
+        };
+        buttonRow.Controls.Add(_dnsRunButton);
+        buttonRow.Controls.Add(_dnsOpenBrowserButton);
+        dnsGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        r = dnsGrid.RowCount++;
+        dnsGrid.Controls.Add(buttonRow, 0, r);
+        dnsGrid.SetColumnSpan(buttonRow, 2);
+
+        _dnsLastCheckLabel = new Label
+        {
+            AutoSize = true,
+            ForeColor = SystemColors.GrayText,
+            Margin = new Padding(0, Dp(4), 0, Dp(2)),
+        };
+        dnsGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        r = dnsGrid.RowCount++;
+        dnsGrid.Controls.Add(_dnsLastCheckLabel, 0, r);
+        dnsGrid.SetColumnSpan(_dnsLastCheckLabel, 2);
+
+        dnsOuter.Controls.Add(dnsGrid);
+
+        // --- WebRTC ---
+        var webrtcBox = _webrtcSection = Section(Localization.Get("WebRTC_Section"));
+        webrtcBox.Dock = DockStyle.Top;
+        var webrtcGrid = InnerGrid();
+        labelWebRTCUrl = new Label { Text = Localization.Get("WebRTC_TestUrl"), AutoSize = true };
+        txtWebRTCUrl = new TextBox { Width = Dp(360) };
+        AddLabeled(webrtcGrid, labelWebRTCUrl, txtWebRTCUrl);
+        labelWebRTCHint = new Label
+        {
+            AutoSize = true,
+            MaximumSize = new Size(Dp(560), 0),
+            ForeColor = SystemColors.GrayText,
+            Margin = new Padding(0, Dp(4), 0, Dp(2)),
+            Text = Localization.Get("WebRTC_Hint"),
+        };
+
+        btnOpenWebRTC = new Button
+        {
+            AutoSize = true,
+            Text = Localization.Get("WebRTC_OpenTest"),
+            Margin = new Padding(0, Dp(2), 0, Dp(2)),
+        };
+        var webrtcBtnRow = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            AutoSize = false,
+            Height = Dp(34),
+            FlowDirection = FlowDirection.LeftToRight,
+            WrapContents = false,
+            Margin = new Padding(0, Dp(2), 0, Dp(2)),
+            Padding = Padding.Empty,
+        };
+        webrtcBtnRow.Controls.Add(btnOpenWebRTC);
+        webrtcGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        r = webrtcGrid.RowCount++;
+        webrtcGrid.Controls.Add(webrtcBtnRow, 0, r);
+        webrtcGrid.SetColumnSpan(webrtcBtnRow, 2);
+
+        _webrtcLastLabel = new Label
+        {
+            AutoSize = true,
+            ForeColor = SystemColors.GrayText,
+            Margin = new Padding(0, Dp(4), 0, 0),
+        };
+        webrtcGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        r = webrtcGrid.RowCount++;
+        webrtcGrid.Controls.Add(_webrtcLastLabel, 0, r);
+        webrtcGrid.SetColumnSpan(_webrtcLastLabel, 2);
+
+        webrtcGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        r = webrtcGrid.RowCount++;
+        webrtcGrid.Controls.Add(labelWebRTCHint, 0, r);
+        webrtcGrid.SetColumnSpan(labelWebRTCHint, 2);
+        webrtcBox.Controls.Add(webrtcGrid);
+
+        // Same host pattern as Updates/General: no extra panel padding (that left a
+        // light fringe around the GroupBoxes and made the panel look darker).
         var host = new TableLayoutPanel
         {
             Dock = DockStyle.Top,
@@ -306,17 +559,109 @@ public partial class SettingsDialog : Form, ILanguageAware
             Margin = Padding.Empty,
         };
         host.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        host.Controls.Add(dnsBox, 0, 0);
+        host.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        host.Controls.Add(dnsOuter, 0, 0);
+        host.Controls.Add(webrtcBox, 0, 1);
 
-        _tabNetwork.Name = "tabDnsLeak";
         PrepareTab(_tabNetwork, host);
 
-        _tabNetwork.Layout += (_, _) =>
+        _dnsRunButton.Click += (_, _) =>
         {
-            int avail = Math.Max(Dp(200), _tabNetwork.ClientSize.Width - Dp(40));
-            txtDnsBlacklist.Width = avail;
-            cmbDnsTestUrl.Width = avail;
+            string url = DnsLeakSites.UrlForText(cmbDnsTestUrl.Text).Trim();
+            if (url.Length > 0) AppSettings.DnsLeakTestUrl = url;
+            AppSettings.DnsLeakBlacklist = txtDnsBlacklist.Text.Trim();
+            using var web = new DnsLeakWebDialog();
+            web.ShowDialog(this);
+            RefreshPrivacyStatusLabels();
         };
+        _dnsOpenBrowserButton.Click += (_, _) =>
+        {
+            string url = DnsLeakSites.UrlForText(cmbDnsTestUrl.Text).Trim();
+            if (url.Length == 0) url = AppSettings.DnsLeakTestUrl;
+            try
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                {
+                    FileName = url,
+                    UseShellExecute = true,
+                });
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, ex.Message, Strings.Title_Error, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        };
+        btnOpenWebRTC.Click += (_, _) =>
+        {
+            AppSettings.WebRTCTestUrl = txtWebRTCUrl.Text.Trim();
+            AppSettings.OpenWebRTCTest();
+            RefreshPrivacyStatusLabels();
+        };
+    }
+
+    private Label? _dnsLastCheckLabel;
+    private Label? _webrtcLastLabel;
+    private Label? labelWebRTCUrl;
+    private TextBox? txtWebRTCUrl;
+    private Label? labelWebRTCHint;
+    private Button? btnOpenWebRTC;
+    private Label? _dnsAutomaticHeader;
+    private Label? _dnsManualHeader;
+
+    private void RefreshPrivacyStatusLabels()
+    {
+        if (_dnsLastCheckLabel != null)
+        {
+            string when = string.IsNullOrWhiteSpace(AppSettings.DnsLeakLastCheckAt)
+                ? Localization.Get("DnsLeak_LastNever")
+                : AppSettings.DnsLeakLastCheckAt;
+            string result = AppSettings.DnsLeakLastResult switch
+            {
+                "leak" => Localization.Get("DnsLeak_ResultLeak"),
+                "clear" => Localization.Get("DnsLeak_ResultClear"),
+                "failed" => Localization.Get("DnsLeak_ResultFailed"),
+                _ => "",
+            };
+            string source = AppSettings.DnsLeakLastSource switch
+            {
+                "manual" => Localization.Get("DnsLeak_SourceManual"),
+                "scheduled" => Localization.Get("DnsLeak_SourceScheduled"),
+                "switch" => Localization.Get("DnsLeak_SourceSwitch"),
+                _ => AppSettings.DnsLeakLastSource,
+            };
+            string line = Localization.Get("DnsLeak_LastCheck") + ": " + when;
+            if (!string.IsNullOrEmpty(result)) line += "    " + result;
+            if (!string.IsNullOrEmpty(source) && when != Localization.Get("DnsLeak_LastNever"))
+                line += "    · " + source;
+            _dnsLastCheckLabel.Text = line;
+        }
+        if (_webrtcLastLabel != null)
+        {
+            string when = string.IsNullOrWhiteSpace(AppSettings.WebRTCLastTestedAt)
+                ? Localization.Get("DnsLeak_LastNever")
+                : AppSettings.WebRTCLastTestedAt;
+            _webrtcLastLabel.Text = Localization.Get("WebRTC_LastTested") + ": " + when;
+        }
+    }
+
+    private void UpdateDnsPageToggleText()
+    {
+        string title = Localization.Get("DnsLeak_PageSection");
+        if (_dnsPageArrowLabel != null)
+            _dnsPageArrowLabel.Text = _dnsPageExpanded ? "▼" : "▶";
+        if (_dnsPageTitleLabel != null)
+            _dnsPageTitleLabel.Text = title;
+        // Accessible name for the whole header.
+        if (_dnsPageHeader != null)
+            _dnsPageHeader.AccessibleName = title;
+    }
+
+    private void SetDnsPageExpanded(bool expanded)
+    {
+        _dnsPageExpanded = expanded;
+        if (_dnsWebHost != null)
+            _dnsWebHost.Visible = expanded;
+        UpdateDnsPageToggleText();
     }
 
     private void BuildBypassTab()
@@ -372,7 +717,7 @@ public partial class SettingsDialog : Form, ILanguageAware
         host.Controls.Add(bypassBox, 0, 0);
 
         _tabBypass.Name = "tabBypass";
-        PrepareTab(_tabBypass, host, pad: 10, fill: true);
+        PrepareTab(_tabBypass, host, fill: true);
     }
 
 
@@ -381,7 +726,7 @@ public partial class SettingsDialog : Form, ILanguageAware
     {
         // The profile table fills the tab; profile details open in a separate dialog.
         _tabProfiles.Name = "tabProfiles";
-        PrepareTab(_tabProfiles, _profilesEditor, pad: 10, fill: true);
+        PrepareTab(_tabProfiles, _profilesEditor, fill: true);
         _profilesEditor.ProfilesChanged += RefreshDefaultProfileCombo;
     }
 
@@ -390,37 +735,71 @@ public partial class SettingsDialog : Form, ILanguageAware
         var checkBox = checksSection = Section(Localization.Get("Settings_Section_Checks"));
         checkBox.Dock = DockStyle.Top;
         var checkGrid = InnerGrid();
+        // Match other Settings sections: full-width checkboxes, then labeled rows.
         AddCheck(checkGrid, chkAutoCheck);
         AddCheck(checkGrid, chkAutoUpdate);
+        // Help sits under the background-updates checkbox (caption style used elsewhere).
+        labelAutoUpdateHelp.AutoSize = true;
+        labelAutoUpdateHelp.MaximumSize = new Size(Dp(420), 0);
+        labelAutoUpdateHelp.Margin = new Padding(Dp(18), 0, 0, Dp(6));
+        labelAutoUpdateHelp.ForeColor = SystemColors.GrayText;
+        checkGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        int helpRow = checkGrid.RowCount++;
+        checkGrid.Controls.Add(labelAutoUpdateHelp, 0, helpRow);
+        checkGrid.SetColumnSpan(labelAutoUpdateHelp, 2);
+        // Schedule row: same label column as Version/GitHub sections.
+        var schedulePanel = new FlowLayoutPanel
+        {
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            FlowDirection = FlowDirection.LeftToRight,
+            WrapContents = false,
+            Margin = new Padding(0, Dp(2), 0, Dp(2)),
+            Padding = Padding.Empty,
+        };
+        cmbAutoCheckInterval.DropDownStyle = ComboBoxStyle.DropDownList;
+        cmbAutoCheckInterval.Width = Dp(130);
+        cmbAutoCheckInterval.Margin = new Padding(0, 0, Dp(8), 0);
+        dtpAutoCheckTime.Width = Dp(80);
+        dtpAutoCheckTime.Margin = Padding.Empty;
+        schedulePanel.Controls.Add(cmbAutoCheckInterval);
+        schedulePanel.Controls.Add(dtpAutoCheckTime);
+        AddLabeled(checkGrid, labelAutoCheckInterval, schedulePanel);
+        // Repository is update-related — under Schedule (macOS parity), not a separate panel.
+        AddLabeled(checkGrid, label4, txtGitHubRepo);
+        AddLabeled(checkGrid, label3, txtGitHubToken);
         checkBox.Controls.Add(checkGrid);
+        githubSection = null; // folded into Automatic updates
 
+        // Skipped version (optional preference) — separate from current version status.
         var versionBox = versionSection = Section(Localization.Get("Settings_Section_Version"));
         versionBox.Dock = DockStyle.Top;
         var versionGrid = InnerGrid();
         AddLabeled(versionGrid, label1, txtSkipVersion);
         AddCheck(versionGrid, chkUndoSkip);
-        AddLabeled(versionGrid, label2, txtLastCheck);
         versionBox.Controls.Add(versionGrid);
 
-        var authBox = githubSection = Section(Localization.Get("Settings_Section_GitHub"));
-        authBox.Dock = DockStyle.Top;
-        var authGrid = InnerGrid();
-        AddLabeled(authGrid, label4, txtGitHubRepo);
-        AddLabeled(authGrid, label3, txtGitHubToken);
-        authBox.Controls.Add(authGrid);
-
-        txtLastCheck.ReadOnly = true;
+        if (txtLastCheck != null)
+        {
+            txtLastCheck.ReadOnly = true;
+            txtLastCheck.Visible = false;
+        }
         txtSkipVersion.ReadOnly = true;
 
         var host = new TableLayoutPanel
         {
             Dock = DockStyle.Top,
             AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
             ColumnCount = 1,
+            Padding = Padding.Empty,
+            Margin = Padding.Empty,
         };
+        host.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        host.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        host.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         host.Controls.Add(checkBox, 0, 0);
         host.Controls.Add(versionBox, 0, 1);
-        host.Controls.Add(authBox, 0, 2);
 
         PrepareTab(tabUpdater, host);
     }
@@ -450,7 +829,50 @@ public partial class SettingsDialog : Form, ILanguageAware
         tabGeneral.Text = Strings.Tab_General;
         _tabProfiles.Text = Strings.Tab_Profiles;
         _tabBypass.Text = TryTab("Tab_Bypass", "Bypass");
-        _tabNetwork.Text = TryTab("Tab_DnsLeak", Strings.Settings_Section_DnsLeak);
+        _tabNetwork.Text = TryTab("Tab_Privacy", Localization.Get("Tab_Privacy"));
+        if (_dnsOuterSection != null)
+            _dnsOuterSection.Text = Localization.Get("DnsLeak_SectionDns");
+        if (_dnsAutomaticHeader != null)
+            _dnsAutomaticHeader.Text = Localization.Get("DnsLeak_ScheduleSection");
+        if (_dnsManualHeader != null)
+            _dnsManualHeader.Text = Localization.Get("DnsLeak_SectionManual");
+        if (_webrtcSection != null)
+            _webrtcSection.Text = Localization.Get("WebRTC_Section");
+        labelDnsBlacklist.Text = Strings.Settings_DnsLeakBlacklist;
+        labelDnsTestUrl.Text = Strings.Settings_DnsLeakTestUrl;
+        labelDnsHint.Text = Strings.Settings_DnsLeakHint;
+        chkDnsScheduleEnabled.Text = Localization.Get("DnsLeak_ScheduleEnabled");
+        labelDnsScheduleEvery.Text = Localization.Get("DnsLeak_ScheduleEvery");
+        chkDnsCheckOnSwitch.Text = Localization.Get("DnsLeak_CheckOnSwitch");
+        labelDnsScheduleHint.Text = Localization.Get("DnsLeak_ScheduleHint");
+        if (_dnsRunButton != null)
+            _dnsRunButton.Text = Localization.Get("DnsLeak_RunCheck");
+        if (_dnsOpenBrowserButton != null)
+            _dnsOpenBrowserButton.Text = Localization.Get("DnsLeak_OpenTestPage");
+        if (labelWebRTCUrl != null)
+            labelWebRTCUrl.Text = Localization.Get("WebRTC_TestUrl");
+        if (labelWebRTCHint != null)
+            labelWebRTCHint.Text = Localization.Get("WebRTC_Hint");
+        if (btnOpenWebRTC != null)
+            btnOpenWebRTC.Text = Localization.Get("WebRTC_OpenTest");
+        // Refresh unit combo display texts
+        if (cmbDnsScheduleUnit.Items.Count >= 2)
+        {
+            string unitVal = (cmbDnsScheduleUnit.SelectedItem as ComboboxItem)?.Value ?? "hours";
+            cmbDnsScheduleUnit.Items.Clear();
+            cmbDnsScheduleUnit.Items.Add(new ComboboxItem { Text = Localization.Get("DnsLeak_UnitHours"), Value = "hours" });
+            cmbDnsScheduleUnit.Items.Add(new ComboboxItem { Text = Localization.Get("DnsLeak_UnitDays"), Value = "days" });
+            for (int i = 0; i < cmbDnsScheduleUnit.Items.Count; i++)
+            {
+                if ((cmbDnsScheduleUnit.Items[i] as ComboboxItem)?.Value == unitVal)
+                {
+                    cmbDnsScheduleUnit.SelectedIndex = i;
+                    break;
+                }
+            }
+        }
+        RefreshPrivacyStatusLabels();
+
         tabUpdater.Text = Strings.Tab_Updater;
         chkAutoUpdate.Text = Strings.Settings_AutomaticallyUpdate;
         chkAutoStartup.Text = Strings.Settings_AutoStartup;
@@ -458,6 +880,9 @@ public partial class SettingsDialog : Form, ILanguageAware
         chkAlwaysOnTop.Text = Strings.Settings_AlwaysOnTop;
         chkEnablePac.Text = Strings.Settings_EnablePac;
         chkAutoCheck.Text = Strings.Update_EnableAutoCheck;
+        labelAutoUpdateHelp.Text = Localization.Get("Settings_AutomaticallyUpdate_Help");
+        labelAutoCheckInterval.Text = Localization.Get("Update_Schedule");
+        FillAutoCheckIntervalCombo(UpdaterSettings.AutoCheckInterval);
         chkUndoSkip.Text = Strings.Update_UndoSkip;
         btnSave.Text = Strings.Button_Save;
         btnCancel.Text = Strings.Button_Cancel;
@@ -478,14 +903,41 @@ public partial class SettingsDialog : Form, ILanguageAware
         systemSection!.Text = Localization.Get("Settings_Section_System");
         if (bypassSection != null) bypassSection.Text = Localization.Get("Settings_Section_Bypass");
         btnResetBypass.Text = Strings.Settings_BypassReset;
-        if (dnsLeakSection != null) dnsLeakSection.Text = Strings.Settings_Section_DnsLeak;
+        if (dnsLeakSection != null) dnsLeakSection.Text = Localization.Get("DnsLeak_SectionDetection");
         labelDnsHint.Text = Strings.Settings_DnsLeakHint;
         labelDnsBlacklist.Text = Strings.Settings_DnsLeakBlacklist;
         labelDnsTestUrl.Text = Strings.Settings_DnsLeakTestUrl;
+        if (dnsScheduleSection != null)
+            dnsScheduleSection.Text = Localization.Get("DnsLeak_ScheduleSection");
+        chkDnsScheduleEnabled.Text = Localization.Get("DnsLeak_ScheduleEnabled");
+        labelDnsScheduleEvery.Text = Localization.Get("DnsLeak_ScheduleEvery");
+        chkDnsCheckOnSwitch.Text = Localization.Get("DnsLeak_CheckOnSwitch");
+        labelDnsScheduleHint.Text = Localization.Get("DnsLeak_ScheduleHint");
+        if (cmbDnsScheduleUnit.Items.Count >= 2)
+        {
+            string? unitVal = (cmbDnsScheduleUnit.SelectedItem as ComboboxItem)?.Value;
+            cmbDnsScheduleUnit.Items.Clear();
+            cmbDnsScheduleUnit.Items.Add(new ComboboxItem { Text = Localization.Get("DnsLeak_UnitHours"), Value = "hours" });
+            cmbDnsScheduleUnit.Items.Add(new ComboboxItem { Text = Localization.Get("DnsLeak_UnitDays"), Value = "days" });
+            int uidx = 0;
+            for (int i = 0; i < cmbDnsScheduleUnit.Items.Count; i++)
+            {
+                if (cmbDnsScheduleUnit.Items[i] is ComboboxItem ci &&
+                    string.Equals(ci.Value, unitVal, StringComparison.OrdinalIgnoreCase))
+                { uidx = i; break; }
+            }
+            cmbDnsScheduleUnit.SelectedIndex = uidx;
+        }
+        if (_dnsActionsSection != null)
+            _dnsActionsSection.Text = Localization.Get("DnsLeak_SectionManual");
+        if (_dnsRunButton != null)
+            _dnsRunButton.Text = Localization.Get("DnsLeak_RunCheck");
         checksSection!.Text = Localization.Get("Settings_Section_Checks");
         versionSection!.Text = Localization.Get("Settings_Section_Version");
-        githubSection!.Text = Localization.Get("Settings_Section_GitHub");
+        if (githubSection != null)
+            githubSection.Text = Localization.Get("Settings_Section_GitHub");
         _profilesEditor.ApplyLanguage();
+        ApplyFeatureTabLanguage();
         // Refresh log-level display names for the current language
         if (cmbLogLevel.Items.Count > 0)
         {
@@ -535,6 +987,12 @@ public partial class SettingsDialog : Form, ILanguageAware
             chkAlwaysOnTop!.Checked = AppSettings.AlwaysOnTop;
             chkShowFloatingForm!.Checked = AppSettings.ShowFloatingForm;
             chkAutoCheck!.Checked = UpdaterSettings.AutoCheckEnabled;
+            FillAutoCheckIntervalCombo(UpdaterSettings.AutoCheckInterval);
+            var t = DateTime.Today.AddHours(UpdaterSettings.AutoCheckHour).AddMinutes(UpdaterSettings.AutoCheckMinute);
+            dtpAutoCheckTime.Value = t;
+            UpdateAutoCheckScheduleEnabled();
+            chkAutoCheck.CheckedChanged -= ChkAutoCheck_CheckedChanged;
+            chkAutoCheck.CheckedChanged += ChkAutoCheck_CheckedChanged;
             chkAutoStartup!.Checked = AppSettings.AutoStartup;
             chkAutoUpdate!.Checked = UpdaterSettings.AutoUpdate;
 
@@ -553,9 +1011,7 @@ public partial class SettingsDialog : Form, ILanguageAware
                         FillLogLevelCombo(AppSettings.LogLevel.ToString());
 
             txtSkipVersion.Text = UpdaterSettings.SkipVersion;
-            txtLastCheck!.Text = UpdaterSettings.LastCheck != DateTime.MinValue
-                ? UpdaterSettings.LastCheck.ToString("yyyy-MM-dd HH:mm:ss")
-                : DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+            RefreshLastCheckedLabel();
             txtGitHubRepo!.Text = UpdaterSettings.GitHubRepository;
             txtGitHubToken!.Text = UpdaterSettings.GitHubToken ?? "";
             txtGitHubRepo.TextChanged -= GitHubRepo_TextChanged;
@@ -568,7 +1024,36 @@ public partial class SettingsDialog : Form, ILanguageAware
             txtBypass.Text = string.Join(Environment.NewLine, bypass);
 
             txtDnsBlacklist.Text = AppSettings.DnsLeakBlacklist;
-            cmbDnsTestUrl.Text = DnsLeakSites.TextForUrl(AppSettings.DnsLeakTestUrl);
+            if (txtWebRTCUrl != null)
+                txtWebRTCUrl.Text = AppSettings.WebRTCTestUrl;
+            RefreshPrivacyStatusLabels();
+            // Drop-down is list-only: map stored URL to a catalog site, else default to first entry.
+            {
+                var site = DnsLeakSites.FindByUrl(AppSettings.DnsLeakTestUrl);
+                string label = site?.Name ?? (DnsLeakSites.All.Count > 0 ? DnsLeakSites.All[0].Name : "");
+                int idx = cmbDnsTestUrl.Items.IndexOf(label);
+                cmbDnsTestUrl.SelectedIndex = idx >= 0 ? idx : (cmbDnsTestUrl.Items.Count > 0 ? 0 : -1);
+            }
+
+            chkDnsScheduleEnabled.Checked = AppSettings.DnsLeakScheduleEnabled;
+            int sv = AppSettings.DnsLeakScheduleValue;
+            if (sv < (int)nudDnsScheduleValue.Minimum) sv = (int)nudDnsScheduleValue.Minimum;
+            if (sv > (int)nudDnsScheduleValue.Maximum) sv = (int)nudDnsScheduleValue.Maximum;
+            nudDnsScheduleValue.Value = sv;
+            {
+                string unit = AppSettings.DnsLeakScheduleUnit ?? "hours";
+                int uidx = -1;
+                for (int i = 0; i < cmbDnsScheduleUnit.Items.Count; i++)
+                {
+                    if (cmbDnsScheduleUnit.Items[i] is ComboboxItem ci &&
+                        string.Equals(ci.Value, unit, StringComparison.OrdinalIgnoreCase))
+                    { uidx = i; break; }
+                }
+                cmbDnsScheduleUnit.SelectedIndex = uidx >= 0 ? uidx : 0;
+            }
+            chkDnsCheckOnSwitch.Checked = AppSettings.DnsLeakCheckOnSwitch;
+            nudDnsScheduleValue.Enabled = chkDnsScheduleEnabled.Checked;
+            cmbDnsScheduleUnit.Enabled = chkDnsScheduleEnabled.Checked;
         }
         finally
         {
@@ -711,6 +1196,9 @@ public partial class SettingsDialog : Form, ILanguageAware
             ShowFloating = chkShowFloatingForm!.Checked,
             DefaultProfileId = AppSettings.DefaultProfileId, // set via Proxies tab Apply
             AutoCheck = chkAutoCheck!.Checked,
+            AutoCheckInterval = (cmbAutoCheckInterval.SelectedItem as ComboboxItem)?.Value ?? "daily",
+            AutoCheckHour = dtpAutoCheckTime.Value.Hour,
+            AutoCheckMinute = dtpAutoCheckTime.Value.Minute,
             GitHubRepository = repository,
             GitHubToken = txtGitHubToken!.Text.Trim(),
             AutoStartup = chkAutoStartup!.Checked,
@@ -719,7 +1207,12 @@ public partial class SettingsDialog : Form, ILanguageAware
             Profiles = profiles,
             BypassDomains = BypassDefaults.ParseOverrideString(txtBypass.Text),
             DnsLeakBlacklist = txtDnsBlacklist.Text.Trim(),
+            WebRTCTestUrl = txtWebRTCUrl?.Text.Trim() ?? AppSettings.WebRTCTestUrl,
             DnsLeakTestUrl = dnsTestUrl,
+            DnsLeakScheduleEnabled = chkDnsScheduleEnabled.Checked,
+            DnsLeakScheduleUnit = (cmbDnsScheduleUnit.SelectedItem as ComboboxItem)?.Value ?? "hours",
+            DnsLeakScheduleValue = (int)nudDnsScheduleValue.Value,
+            DnsLeakCheckOnSwitch = chkDnsCheckOnSwitch.Checked,
         };
 
         if (chkUndoSkip.Checked)
@@ -753,6 +1246,41 @@ public partial class SettingsDialog : Form, ILanguageAware
     {
         LanguageManager.Unregister(this);
         base.OnClosed(e);
+    }
+
+
+    private void ChkAutoCheck_CheckedChanged(object? sender, EventArgs e) =>
+        UpdateAutoCheckScheduleEnabled();
+
+    private void UpdateAutoCheckScheduleEnabled()
+    {
+        bool on = chkAutoCheck?.Checked == true;
+        cmbAutoCheckInterval.Enabled = on;
+        dtpAutoCheckTime.Enabled = on;
+        labelAutoCheckInterval.Enabled = on;
+    }
+
+    private void FillAutoCheckIntervalCombo(string? selectValue)
+    {
+        string selected = (selectValue ?? "daily").ToLowerInvariant();
+        cmbAutoCheckInterval.Items.Clear();
+        foreach (var (key, labelKey) in new[]
+                 {
+                     ("daily", "Update_Interval_Daily"),
+                     ("weekly", "Update_Interval_Weekly"),
+                     ("monthly", "Update_Interval_Monthly"),
+                 })
+        {
+            cmbAutoCheckInterval.Items.Add(new ComboboxItem
+            {
+                Text = Localization.Get(labelKey),
+                Value = key,
+            });
+        }
+        int idx = cmbAutoCheckInterval.Items.Cast<ComboboxItem>().ToList()
+            .FindIndex(x => string.Equals(x.Value, selected, StringComparison.OrdinalIgnoreCase));
+        cmbAutoCheckInterval.DisplayMember = "Text";
+        cmbAutoCheckInterval.SelectedIndex = idx >= 0 ? idx : 0;
     }
 
     private void FillLogLevelCombo(string? selectValue)

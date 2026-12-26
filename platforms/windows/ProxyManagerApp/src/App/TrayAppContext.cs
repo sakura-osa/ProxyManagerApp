@@ -13,11 +13,15 @@ public partial class TrayAppContext : ApplicationContext
     private readonly AppCommandRouter _router;
     private readonly IAppViewAdapter view;
     private string? lastPacUrl;
+    private string? lastExternalProxyNotificationKey;
 
     private readonly Control _ui = new();
     private readonly RegistryWatcher _registryWatcher = new();
     private readonly System.Windows.Forms.Timer _registryDebounce = new() { Interval = 250 };
     private readonly System.Windows.Forms.Timer _stableTimer = new() { Interval = 10_000 };
+    /// <summary>Poll schedule every 15 minutes so daily/weekly/monthly checks fire without restart.</summary>
+    // Auto-update uses UpdateUtils one-shot timer (exact schedule). Keep a slow backup poll.
+    private readonly System.Windows.Forms.Timer _updateScheduleTimer = new() { Interval = 60 * 60 * 1000 }; // 1h backup
 
     private int _toggleBusy;
 
@@ -48,17 +52,20 @@ public partial class TrayAppContext : ApplicationContext
         view.ShowDetailsRequested += ShowDetails;
         view.CheckUpdateRequested += CheckUpdate;
         view.DnsLeakCheckRequested += RunDnsLeakCheck;
+        view.SaveExternalAsProfileRequested += SaveExternalAsProfile;
 
         view.RebuildProfiles(ProxyProfileManager.Profiles);
 
         if (UpdaterSettings.AutoUpdate)
             LaunchUpdater(forceShow: false);
 
-        if (UpdaterSettings.AutoCheckEnabled)
-            UpdateUtils.TryAutoCheckOnStartup();
+        UpdateUtils.RescheduleAutoCheck();
+        _updateScheduleTimer.Tick += (_, _) => UpdateUtils.RescheduleAutoCheck();
+        _updateScheduleTimer.Start();
 
         AlignRegAndConf();
         ApplyAllOptionsFromSettings();
+        DnsLeakScheduler.Initialize(view);
         RefreshStatusFromSystem();
         ProcessPendingDeepLink();
         StartBackgroundWatchers();
@@ -78,9 +85,28 @@ public partial class TrayAppContext : ApplicationContext
 
     private bool dnsLeakRunning;
 
+    /// <summary>
+    /// True when the system is using any proxy path the DNS leak test can exercise:
+    /// an app profile, an external PAC/manual proxy, or WPAD/auto-detect.
+    /// </summary>
+    private static bool IsSystemProxyActiveForDnsLeak()
+    {
+        if (AppSettings.EnablePac)
+            return true;
+        var snap = ProxyInfo.Read();
+        if (snap.State is PacState.Enabled or PacState.Manual or PacState.Mixed)
+            return true;
+        if (snap.AutoDetectRaw)
+            return true;
+        return RegistryUtils.IsProxyConfigured(out _, out _, out _)
+            || ProxyInfo.DetectExternalProxy(snap) != null;
+    }
+
     private async void RunDnsLeakCheck()
     {
-        if (!AppSettings.EnablePac && !RegistryUtils.IsProxyConfigured(out _, out _, out _))
+        // Allow DNS leak checks while an external system proxy (manual/PAC/WPAD) is live —
+        // the embedded WebView2 uses the system proxy, which is what we want to test.
+        if (!IsSystemProxyActiveForDnsLeak())
         {
             var open = MessageBox.Show(
                 Localization.Get("DnsLeak_NoProxyPrompt") + "\n\n" + Localization.Get("DnsLeak_OpenInteractive"),
@@ -104,6 +130,92 @@ public partial class TrayAppContext : ApplicationContext
         finally
         {
             dnsLeakRunning = false;
+        }
+    }
+
+    /// <summary>
+    /// Persist the live external system proxy as a normal profile (Windows parity with macOS).
+    /// </summary>
+    private void SaveExternalAsProfile()
+    {
+        try
+        {
+            var snap = ProxyInfo.Read();
+            var external = ProxyInfo.DetectExternalProxy(snap);
+            if (external == null)
+            {
+                view.ShowNotification(
+                    Localization.Get("ExternalProxy_DetectedTitle"),
+                    Localization.Get("ExternalProxy_SaveFailed"));
+                return;
+            }
+
+            bool hasPac = !string.IsNullOrWhiteSpace(snap.PacUrl)
+                && !snap.PacUrl.Contains("WPAD", StringComparison.OrdinalIgnoreCase);
+            bool hasManual = snap.ProxyEnableRaw && !string.IsNullOrWhiteSpace(snap.ProxyServer);
+            if (!hasPac && !hasManual)
+            {
+                // WPAD-only: no concrete URL/endpoint to store.
+                view.ShowNotification(
+                    Localization.Get("ExternalProxy_DetectedTitle"),
+                    Localization.Get("ExternalProxy_SaveFailed"));
+                return;
+            }
+
+            string baseName = hasPac && hasManual
+                ? "External Auto"
+                : hasPac
+                    ? "External PAC"
+                    : $"External {snap.ProxyServer!.Trim()}";
+            string name = baseName;
+            int n = 2;
+            while (ProxyProfileManager.Profiles.Values.Any(p =>
+                       p.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
+            {
+                name = $"{baseName} ({n})";
+                n++;
+            }
+
+            int idNum = 1;
+            string id;
+            do
+            {
+                id = $"external_{idNum}";
+                idNum++;
+            } while (ProxyProfileManager.Profiles.ContainsKey(id));
+
+            var profile = new ProxyProfile
+            {
+                Name = name,
+                PacUrl = hasPac ? snap.PacUrl!.Trim() : "",
+                ManualProxy = hasManual
+                    ? (snap.ProxyServer!.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                        .Select(e =>
+                        {
+                            int sep = e.IndexOf('=');
+                            return (sep >= 0 ? e[(sep + 1)..] : e).Trim();
+                        })
+                        .FirstOrDefault(e => e.Length > 0) ?? snap.ProxyServer!.Trim())
+                    : "",
+            };
+            // Kind is derived by Normalize from PacUrl/ManualProxy.
+            profile.Kind = hasPac ? ProxyProfile.KindPac : ProxyProfile.KindManual;
+
+            ConfigManager.Mutate(cfg => cfg.Profiles[id] = profile);
+            ConfigManager.Flush();
+            Info($"Saved external proxy as profile: {id} {name}");
+            view.ShowNotification(
+                Localization.Get("ExternalProxy_DetectedTitle"),
+                string.Format(Localization.Get("ExternalProxy_Saved"), name));
+            view.RebuildProfiles(ProxyProfileManager.Profiles);
+            RefreshStatusFromSystem();
+        }
+        catch (Exception ex)
+        {
+            Exception("SaveExternalAsProfile", ex);
+            view.ShowNotification(
+                Localization.Get("ExternalProxy_DetectedTitle"),
+                Localization.Get("ExternalProxy_SaveFailed"));
         }
     }
 
@@ -200,6 +312,7 @@ public partial class TrayAppContext : ApplicationContext
         _registryWatcher.Dispose();
         _registryDebounce.Dispose();
         _stableTimer.Dispose();
+        _updateScheduleTimer.Dispose();
         _router.Dispose();
         view.Dispose();
         ConfigManager.MarkStartedCleanly();
@@ -309,6 +422,23 @@ public partial class TrayAppContext : ApplicationContext
         string? detectedManualProxy = snap.ProxyEnableRaw
             ? ProxyInfo.DetectLocalManualProxy(snap.ProxyServer)
             : null;
+        var externalProxy = ProxyInfo.DetectExternalProxy(snap);
+        if (externalProxy != null)
+        {
+            string notificationKey = $"{externalProxy.Type}|{externalProxy.Details}";
+            if (!string.Equals(lastExternalProxyNotificationKey, notificationKey, StringComparison.Ordinal))
+            {
+                lastExternalProxyNotificationKey = notificationKey;
+                view.ShowNotification(
+                    Localization.Get("ExternalProxy_DetectedTitle"),
+                    Localization.Get("ExternalProxy_DnsWarning"));
+            }
+        }
+        else
+        {
+            lastExternalProxyNotificationKey = null;
+        }
+
         bool manualIconContext = snap.State == PacState.Manual
             || (snap.State == PacState.Mixed
                 && (detectedManualProxy != null || ProxyProfileManager.DefaultMode == ProxyMode.Manual))
@@ -318,7 +448,11 @@ public partial class TrayAppContext : ApplicationContext
         {
             PacUrl = display,
             State = snap.State,
-            DetectedSystemManualProxy = detectedManualProxy,
+            DetectedSystemManualProxy = externalProxy?.Type.Contains("MANUAL", StringComparison.OrdinalIgnoreCase) == true
+                ? detectedManualProxy ?? snap.ProxyServer
+                : null,
+            ExternalProxyType = externalProxy?.Type,
+            ExternalProxyDetails = externalProxy?.Details,
             UsesManualStateIcon = manualIconContext
         };
 
@@ -344,6 +478,7 @@ public partial class TrayAppContext : ApplicationContext
     {
         bool newValue = !UpdaterSettings.AutoCheckEnabled;
         UpdaterSettings.AutoCheckEnabled = newValue;
+        UpdateUtils.RescheduleAutoCheck();
         DelayRefresh();
         view.ApplyAutoCheck(newValue);
         ApplyAllOptionsFromSettings();
@@ -391,25 +526,30 @@ public partial class TrayAppContext : ApplicationContext
             Interlocked.Exchange(ref _toggleBusy, 0);
         }
 
+        // Always re-read system state so a failed apply (with automatic registry/DNS restore)
+        // is reflected in the tray without an interactive recovery step.
         RefreshStatusFromSystem();
 
         if (error != null)
         {
-            MessageBox.Show(error, Strings.Title_Error, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            view.ShowNotification(Strings.Title_Error, error);
         }
         else
         {
             bool regEnabled = RegistryUtils.IsProxyConfigured(out _, out _, out _);
             if (regEnabled != desired)
             {
-                MessageBox.Show(
+                view.ShowNotification(
+                    Strings.Title_Error,
                     desired
                         ? Localization.Get("Msg_Switch_EnableFailed")
-                        : Localization.Get("Msg_Switch_DisableFailed"),
-                    Strings.Title_Error,
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error);
+                        : Localization.Get("Msg_Switch_DisableFailed"));
                 RefreshStatusFromSystem();
+            }
+            else if (desired)
+            {
+                // Background DNS leak check after a successful enable/switch (async, non-blocking).
+                DnsLeakScheduler.OnProxySwitched();
             }
         }
 

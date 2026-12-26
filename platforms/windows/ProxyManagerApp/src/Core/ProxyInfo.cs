@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.NetworkInformation;
 using Microsoft.Win32;
+using Shared.Settings;
 using static Shared.Logging.Logger;
 
 public enum PacState
@@ -16,7 +17,8 @@ public record ProxySnapshot(
     PacState State,
     string? PacUrl,
     string? ProxyServer,
-    bool ProxyEnableRaw);
+    bool ProxyEnableRaw,
+    bool AutoDetectRaw = false);
 
 public static class ProxyInfo
 {
@@ -125,15 +127,20 @@ public static class ProxyInfo
             var pac = key?.GetValue("AutoConfigURL") as string;
             var proxyServer = key?.GetValue("ProxyServer") as string;
             var pe = key?.GetValue("ProxyEnable");
+            var autoDetectValue = key?.GetValue("AutoDetect");
+            bool autoDetect = autoDetectValue is int autoInt && autoInt == 1
+                || autoDetectValue is long autoLong && autoLong == 1
+                || (autoDetectValue is not null && int.TryParse(autoDetectValue.ToString(), out var autoNumber) && autoNumber == 1);
             var proxyEnable = pe is int i && i == 1
                 || pe is long l && l == 1
                 || (pe is not null && int.TryParse(pe.ToString(), out var n) && n == 1);
             bool hasPac = !string.IsNullOrWhiteSpace(pac);
+            bool hasAuto = hasPac || autoDetect;
 
-            if (hasPac && proxyEnable)
-                return new(PacState.Mixed, pac, proxyServer, proxyEnable);
-            if (hasPac)
-                return new(PacState.Enabled, pac, proxyServer, proxyEnable);
+            if (hasAuto && proxyEnable)
+                return new(PacState.Mixed, pac, proxyServer, proxyEnable, autoDetect);
+            if (hasAuto)
+                return new(PacState.Enabled, pac, proxyServer, proxyEnable, autoDetect);
             if (proxyEnable)
                 return new(PacState.Manual, null, proxyServer, proxyEnable);
             return new(PacState.Disabled, null, proxyServer, proxyEnable);
@@ -154,5 +161,49 @@ public static class ProxyInfo
             + $"ProxyEnable (raw): {s.ProxyEnableRaw}";
     }
 
+    public static ExternalProxyDetection? DetectExternalProxy(ProxySnapshot snapshot)
+    {
+        bool externalAuto = (!string.IsNullOrWhiteSpace(snapshot.PacUrl) &&
+                ProxyProfileManager.FindIdByEndpoint(snapshot.PacUrl, ProxyMode.Pac) == null)
+            || (snapshot.AutoDetectRaw && string.IsNullOrWhiteSpace(snapshot.PacUrl));
+        bool externalManual = snapshot.ProxyEnableRaw && !string.IsNullOrWhiteSpace(snapshot.ProxyServer) &&
+            !ManualProxyMatchesSavedProfile(snapshot.ProxyServer);
+
+        if (!externalAuto && !externalManual)
+            return null;
+
+        string type = externalAuto && externalManual ? "AUTO + MANUAL" : externalAuto ? "AUTO" : "MANUAL";
+        var details = new List<string>();
+        if (externalAuto) details.Add(string.IsNullOrWhiteSpace(snapshot.PacUrl)
+            ? "WPAD (automatic detection)"
+            : snapshot.PacUrl.Trim());
+        if (externalManual) details.Add(snapshot.ProxyServer!.Trim());
+        return new ExternalProxyDetection(type, string.Join(" | ", details));
+    }
+
+
+    private static bool ManualProxyMatchesSavedProfile(string proxyServer)
+    {
+        var endpoints = proxyServer.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(entry =>
+            {
+                int separator = entry.IndexOf('=');
+                return (separator >= 0 ? entry[(separator + 1)..] : entry).Trim();
+            })
+            .Where(endpoint => endpoint.Length > 0)
+            .ToArray();
+        if (endpoints.Length == 0)
+            return false;
+
+        return ProxyProfileManager.Profiles.Values.Any(profile =>
+            profile.Supports(ProxyMode.Manual) &&
+            endpoints.All(endpoint => string.Equals(
+                endpoint,
+                profile.EndpointFor(ProxyMode.Manual),
+                StringComparison.OrdinalIgnoreCase)));
+    }
+
     public static ProxySnapshot GetProxySnapshot() => Read();
 }
+
+public sealed record ExternalProxyDetection(string Type, string Details);

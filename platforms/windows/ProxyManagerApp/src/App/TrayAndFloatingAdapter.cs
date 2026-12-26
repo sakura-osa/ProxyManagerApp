@@ -19,12 +19,15 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
     private ToolStripMenuItem autoCheckItem = null!;
     private ToolStripMenuItem showDetailsItem = null!;
     private ToolStripMenuItem dnsLeakItem = null!;
+    private ToolStripMenuItem webrtcItem = null!;
     private ToolStripMenuItem checkUpdatesItem = null!;
     private ToolStripMenuItem exitItem = null!;
     private ToolStripMenuItem? settingsItem;
     private ToolStripSeparator profilesOffSeparator = null!;
     private ToolStripSeparator profilesEndSeparator = null!;
     private ToolStripMenuItem systemProxyItem = null!;
+    private ToolStripMenuItem systemProxyHintItem = null!;
+    private ToolStripMenuItem saveExternalItem = null!;
     private readonly List<ToolStripMenuItem> profileItems = new();
     private readonly List<ToolStripLabel> captionItems = new();
     private readonly List<ToolStripSeparator> profileGroupSeparators = new();
@@ -35,6 +38,8 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
     private bool pacEnabled;
     private PacState currentProxyState = PacState.Unknown;
     private string? detectedSystemManualProxy;
+    private string? externalProxyType;
+    private string? externalProxyDetails;
     private string currentProfileId = "";
     private ProxyMode currentMode = ProxyMode.Pac;
 
@@ -48,6 +53,7 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
     public event Action? DisablePacRequested;
     public event Action? CheckUpdateRequested;
     public event Action? DnsLeakCheckRequested;
+    public event Action? SaveExternalAsProfileRequested;
     public event Action? SettingsRequested;
     public event Action? ExitRequested;
 
@@ -85,14 +91,34 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
 
     public void ApplyLanguage()
     {
-        if (offItem != null) offItem.Text = Strings.Menu_ProxyOff;
+        if (offItem != null)
+        {
+            offItem.Text = Strings.Menu_ProxyOff;
+            offItem.ShortcutKeyDisplayString = Localization.Get("Shortcut_ToggleProxy");
+        }
         if (aboutItem != null) aboutItem.Text = Strings.Menu_About;
-        if (showDetailsItem != null) showDetailsItem.Text = Strings.Menu_ProxyDetails;
-        if (dnsLeakItem != null) dnsLeakItem.Text = Localization.Get("DnsLeak_Menu");
+        if (showDetailsItem != null)
+        {
+            showDetailsItem.Text = Strings.Menu_ProxyDetails;
+            showDetailsItem.ShortcutKeyDisplayString = Localization.Get("Shortcut_ProxyDetails");
+        }
+        if (dnsLeakItem != null)
+        {
+            dnsLeakItem.Text = Localization.Get("DnsLeak_Menu");
+            dnsLeakItem.ShortcutKeyDisplayString = Localization.Get("Shortcut_DnsLeak");
+        }
+        if (webrtcItem != null)
+        {
+            webrtcItem.Text = Localization.Get("WebRTC_Menu");
+        }
         if (alwaysOnTopItem != null) alwaysOnTopItem.Text = Strings.Menu_AlwaysOnTop;
         if (floatingItem != null) floatingItem.Text = Strings.Menu_ShowFloatingWindow;
         if (autoCheckItem != null) autoCheckItem.Text = Strings.Menu_AutoCheckUpdates;
-        if (checkUpdatesItem != null) checkUpdatesItem.Text = Strings.Menu_CheckForUpdates;
+        if (checkUpdatesItem != null)
+        {
+            checkUpdatesItem.Text = Strings.Menu_CheckForUpdates;
+            checkUpdatesItem.ShortcutKeyDisplayString = Localization.Get("Shortcut_CheckUpdates");
+        }
         if (exitItem != null) exitItem.Text = Strings.Menu_Exit;
         if (settingsItem != null) settingsItem.Text = Strings.Menu_Settings;
         if (systemProxyItem != null) UpdateDetectedSystemProxyMenuItem();
@@ -104,28 +130,47 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
         menu.ShowCheckMargin = true;
         menu.Margin = MENU_ITEM_PADDING;
 
-        offItem = CreateMenuItem(Strings.Menu_ProxyOff, () => DisablePacRequested?.Invoke());
+        offItem = CreateMenuItem(Strings.Menu_ProxyOff, () => ToggleEnablePacRequested?.Invoke());
+        offItem.ShortcutKeys = Keys.Control | Keys.Shift | Keys.P;
+        offItem.ShortcutKeyDisplayString = Localization.Get("Shortcut_ToggleProxy");
         aboutItem = CreateMenuItem(Strings.Menu_About, () => ShowAboutRequested?.Invoke());
         showDetailsItem = CreateMenuItem(Strings.Menu_ProxyDetails, () => ShowDetailsRequested?.Invoke());
+        showDetailsItem.ShortcutKeys = Keys.Control | Keys.Shift | Keys.I;
+        showDetailsItem.ShortcutKeyDisplayString = Localization.Get("Shortcut_ProxyDetails");
         dnsLeakItem = CreateMenuItem(Localization.Get("DnsLeak_Menu"), () => DnsLeakCheckRequested?.Invoke());
+        webrtcItem = CreateMenuItem(Localization.Get("WebRTC_Menu"), () => AppSettings.OpenWebRTCTest());
+        dnsLeakItem.ShortcutKeys = Keys.Control | Keys.Shift | Keys.L;
+        dnsLeakItem.ShortcutKeyDisplayString = Localization.Get("Shortcut_DnsLeak");
         alwaysOnTopItem = CreateMenuItem(Strings.Menu_AlwaysOnTop, () => ToggleAlwaysOnTopRequested?.Invoke());
         floatingItem = CreateMenuItem(Strings.Menu_ShowFloatingWindow, () => ToggleFloatingRequested?.Invoke());
         autoCheckItem = CreateMenuItem(Strings.Menu_AutoCheckUpdates, () => ToggleAutoCheckRequested?.Invoke());
         settingsItem = CreateMenuItem(Strings.Menu_Settings, () => SettingsRequested?.Invoke());
         checkUpdatesItem = CreateMenuItem(Strings.Menu_CheckForUpdates, () => CheckUpdateRequested?.Invoke());
+        checkUpdatesItem.ShortcutKeys = Keys.Control | Keys.Shift | Keys.U;
+        checkUpdatesItem.ShortcutKeyDisplayString = Localization.Get("Shortcut_CheckUpdates");
         exitItem = CreateMenuItem(Strings.Menu_Exit, () => ExitRequested?.Invoke());
         profilesOffSeparator = new ToolStripSeparator { Visible = false };
         profilesEndSeparator = new ToolStripSeparator();
         systemProxyItem = CreateMenuItem("");
         systemProxyItem.Enabled = false;
         systemProxyItem.Visible = false;
+        systemProxyHintItem = CreateMenuItem(Localization.Get("ExternalProxy_DnsHint"));
+        systemProxyHintItem.Enabled = false;
+        systemProxyHintItem.Visible = false;
+        systemProxyHintItem.ForeColor = Color.DarkOrange;
+        saveExternalItem = CreateMenuItem(
+            Localization.Get("ExternalProxy_SaveAsProfile"),
+            () => SaveExternalAsProfileRequested?.Invoke());
+        saveExternalItem.Visible = false;
 
-        // Keep the PAC/manual profiles visible like macOS, with Disable Proxy after the profile groups.
-        menu.Items.Add(offItem);
-        menu.Items.Insert(0, profilesOffSeparator);
-        menu.Items.Add(profilesEndSeparator);
+        // Proxy Details at the top, then separator, then profiles / Off / rest (macOS-aligned).
         menu.Items.Add(showDetailsItem);
+        menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add(offItem);
+        menu.Items.Insert(2, profilesOffSeparator);
+        menu.Items.Add(profilesEndSeparator);
         menu.Items.Add(dnsLeakItem);
+        menu.Items.Add(webrtcItem);
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(floatingItem);
         menu.Items.Add(alwaysOnTopItem);
@@ -154,14 +199,18 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
 
     private void RefreshChecks()
     {
+        // When the live system proxy is external (not in Settings → Proxies), only the
+        // EXTERNAL row is selected — never also a saved profile from a previous session.
+        bool externalActive = !string.IsNullOrWhiteSpace(externalProxyType)
+            || !string.IsNullOrWhiteSpace(detectedSystemManualProxy);
         foreach (var item in profileItems)
             item.Checked = pacEnabled
-                           && !(currentProxyState == PacState.Manual && detectedSystemManualProxy != null)
+                           && !externalActive
                            && item.Tag is ProfileTag tag
                            && tag.Id.Equals(currentProfileId)
                            && tag.Mode == currentMode;
-        systemProxyItem.Checked = detectedSystemManualProxy != null;
-        offItem.Checked = !pacEnabled;
+        systemProxyItem.Checked = externalActive;
+        offItem.Checked = !pacEnabled && !externalActive;
     }
 
     public void ApplyEnablePac(bool enabled)
@@ -198,21 +247,45 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
         {
             currentProxyState = status.State;
             detectedSystemManualProxy = status.DetectedSystemManualProxy;
+            externalProxyType = status.ExternalProxyType;
+            externalProxyDetails = status.ExternalProxyDetails;
             UpdateDetectedSystemProxyMenuItem();
 
-            var profile = ProxyProfileManager.DefaultProfile;
-            string name = profile?.Name ?? "PAC";
-            if (status.State == PacState.Manual)
-                name = $"{name} (Manual)";
-            else if (status.State == PacState.Enabled && profile?.HasManual == true)
-                name = $"{name} (PAC)";
-            string endpoint = status.PacUrl;
-            if (status.State == PacState.Manual && string.IsNullOrWhiteSpace(endpoint))
-                endpoint = profile?.EndpointFor(ProxyMode.Manual);
+            bool externalActive = !string.IsNullOrWhiteSpace(status.ExternalProxyType)
+                || !string.IsNullOrWhiteSpace(status.DetectedSystemManualProxy);
+            string name;
+            string? endpoint = status.PacUrl;
+            if (externalActive)
+            {
+                name = $"EXTERNAL · {status.ExternalProxyType ?? "MANUAL"}";
+                if (string.IsNullOrWhiteSpace(endpoint))
+                    endpoint = status.ExternalProxyDetails ?? status.DetectedSystemManualProxy;
+            }
+            else
+            {
+                var profile = ProxyProfileManager.DefaultProfile;
+                name = profile?.Name ?? "PAC";
+                if (status.State == PacState.Manual)
+                    name = $"{name} (Manual)";
+                else if (status.State == PacState.Enabled && profile?.HasManual == true)
+                    name = $"{name} (PAC)";
+                if (status.State == PacState.Manual && string.IsNullOrWhiteSpace(endpoint))
+                    endpoint = profile?.EndpointFor(ProxyMode.Manual);
+            }
             string text = $"{name}: {StateText(status.State)}" + (endpoint != null ? $"\n{endpoint}" : "");
+            if (externalActive)
+            {
+                text += "\n" + Localization.Get("ExternalProxy_DnsHint");
+                if (!string.IsNullOrWhiteSpace(status.ExternalProxyDetails)
+                    && status.ExternalProxyDetails != endpoint)
+                    text += "\n" + status.ExternalProxyDetails;
+            }
+            text += "\n" + NetworkInfoProvider.CurrentDnsHintLine();
             trayIcon.Text = TrayText(text);
-            floatingForm.UpdateStatus(status.State, endpoint, status.UsesManualStateIcon);
-            trayIcon.Icon = IconStore.GetTrayIcon(status.State, status.UsesManualStateIcon);
+            // Warn icon while external is live (same Mixed/warn artwork as reachability issues).
+            var iconState = externalActive ? PacState.Mixed : status.State;
+            floatingForm.UpdateStatus(iconState, endpoint, status.UsesManualStateIcon || externalActive);
+            trayIcon.Icon = IconStore.GetTrayIcon(iconState, status.UsesManualStateIcon || externalActive);
         }
         catch (Exception ex)
         {
@@ -235,21 +308,60 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
         if (menu == null) return;
 
         menu.Items.Remove(systemProxyItem);
-        bool detected = !string.IsNullOrWhiteSpace(detectedSystemManualProxy);
+        menu.Items.Remove(systemProxyHintItem);
+        menu.Items.Remove(saveExternalItem);
+
+        bool detected = !string.IsNullOrWhiteSpace(externalProxyType)
+            || !string.IsNullOrWhiteSpace(detectedSystemManualProxy);
         systemProxyItem.Visible = detected;
         systemProxyItem.Enabled = false;
         systemProxyItem.Checked = detected;
+        systemProxyHintItem.Visible = detected;
+        systemProxyHintItem.Enabled = false;
+        saveExternalItem.Visible = detected;
+        saveExternalItem.Enabled = detected && CanSaveExternalAsProfile();
+
         if (detected)
         {
-            systemProxyItem.Text = $"{Strings.Proxy_Status_MANUAL}: {detectedSystemManualProxy}";
-            systemProxyItem.ToolTipText = detectedSystemManualProxy;
+            string type = externalProxyType ?? "MANUAL";
+            string details = externalProxyDetails ?? detectedSystemManualProxy ?? "";
+            // Line 1: EXTERNAL · AUTO|MANUAL
+            systemProxyItem.Text = $"EXTERNAL · {type}";
+            // Line 2: short DNS action (i18n); full warning + endpoint in tooltip
+            systemProxyHintItem.Text = "    " + Localization.Get("ExternalProxy_DnsHint");
+            systemProxyHintItem.ForeColor = Color.DarkOrange;
+            string tip = Localization.Get("ExternalProxy_DnsWarning");
+            if (!string.IsNullOrWhiteSpace(details))
+                tip = tip + Environment.NewLine + details;
+            systemProxyItem.ToolTipText = tip;
+            systemProxyHintItem.ToolTipText = tip;
+            saveExternalItem.Text = Localization.Get("ExternalProxy_SaveAsProfile");
+            saveExternalItem.ToolTipText = tip;
+
             int insertAt = menu.Items.IndexOf(profilesOffSeparator);
             if (insertAt >= 0)
+            {
                 menu.Items.Insert(insertAt, systemProxyItem);
+                menu.Items.Insert(insertAt + 1, systemProxyHintItem);
+                menu.Items.Insert(insertAt + 2, saveExternalItem);
+            }
         }
 
         profilesOffSeparator.Visible = profileItems.Count > 0 || detected;
         RefreshChecks();
+    }
+
+    /// <summary>True when external details include a PAC URL or manual host:port we can store.</summary>
+    private bool CanSaveExternalAsProfile()
+    {
+        string details = externalProxyDetails ?? detectedSystemManualProxy ?? "";
+        if (string.IsNullOrWhiteSpace(details))
+            return false;
+        // WPAD-only has no concrete endpoint to save.
+        if (details.Contains("WPAD", StringComparison.OrdinalIgnoreCase)
+            && !details.Contains("http", StringComparison.OrdinalIgnoreCase))
+            return false;
+        return true;
     }
 
     public void ShowPacChanged(string? oldUrl, string? newUrl)
@@ -268,6 +380,8 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
         var menu = trayIcon.ContextMenuStrip;
         if (menu == null) return;
         menu.Items.Remove(systemProxyItem);
+        menu.Items.Remove(systemProxyHintItem);
+        menu.Items.Remove(saveExternalItem);
 
         foreach (var old in profileItems)
         {
@@ -290,8 +404,8 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
 
         // PAC entries first, then manual ones, like the macOS menu. A profile that has both a PAC URL and a
         // manual proxy is listed in both sections. Captions only when both kinds exist.
-        var pacProfiles = profiles.Where(kv => kv.Value.HasPac).ToList();
-        var manualProfiles = profiles.Where(kv => kv.Value.HasManual).ToList();
+        var pacProfiles = profiles.Where(kv => kv.Value.Enabled && kv.Value.HasPac).ToList();
+        var manualProfiles = profiles.Where(kv => kv.Value.Enabled && kv.Value.HasManual).ToList();
         bool showCaptions = pacProfiles.Count > 0 && manualProfiles.Count > 0;
 
         int insertAt = menu.Items.IndexOf(profilesOffSeparator);
@@ -334,7 +448,13 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
                 var item = CreateMenuItem(itemCaption);
                 item.Tag = new ProfileTag(profileId, mode);
                 item.Enabled = invalid == null;
-                item.ToolTipText = invalid ?? kv.Value.EndpointFor(mode);
+                string endpointTip = kv.Value.EndpointFor(mode);
+                string dnsTip = !string.IsNullOrWhiteSpace(kv.Value.Dns)
+                    ? Localization.Get("Label_Dns") + ": " + kv.Value.Dns.Trim()
+                    : NetworkInfoProvider.CurrentDnsHintLine();
+                item.ToolTipText = invalid ?? (string.IsNullOrWhiteSpace(endpointTip)
+                    ? dnsTip
+                    : endpointTip + Environment.NewLine + dnsTip);
                 item.Click += (_, _) => DefaultProfileSelected?.Invoke(profileId, mode);
 
                 menu.Items.Insert(insertAt++, item);

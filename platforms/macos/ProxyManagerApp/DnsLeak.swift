@@ -7,220 +7,176 @@ import WebKit
 struct DNSLeakTab: View {
     @EnvironmentObject var manager: ProxyManager
     @ObservedObject private var settings = AppSettings.shared
-    @State private var isRunning = false
-    @State private var resultMessage = ""
-    @State private var isLeak: Bool? = nil
-    @State private var matchedTerms: [String] = []
-    @State private var reloadID = UUID()
-    @State private var shouldLoad = false
-    @State private var didAutoRun = false
-    @State private var customURL = false
-    @State private var stopID = UUID()
-    @State private var timeoutTask: Task<Void, Never>?
+
+    private var siteSelection: Binding<String> {
+        Binding(
+            get: {
+                DnsLeakSites.all.first(where: { $0.url == settings.dnsLeakTestURL })?.id
+                    ?? DnsLeakSites.all.first?.id
+                    ?? ""
+            },
+            set: { id in
+                if let site = DnsLeakSites.all.first(where: { $0.id == id }) {
+                    settings.dnsLeakTestURL = site.url
+                }
+            }
+        )
+    }
+
+    private var lastCheckLine: String {
+        guard let at = settings.dnsLeakLastCheckAt else {
+            return L10n.t("dns_last_check") + ": " + L10n.t("dns_last_never")
+        }
+        let df = DateFormatter()
+        df.dateFormat = "yyyy-MM-dd HH:mm:ss"
+        let when = df.string(from: at)
+        let result: String
+        switch settings.dnsLeakLastResult {
+        case "leak": result = L10n.t("dns_result_leak_short")
+        case "clear": result = L10n.t("dns_result_clear_short")
+        case "failed": result = L10n.t("dns_result_failed_short")
+        default: result = settings.dnsLeakLastResult.isEmpty ? "—" : settings.dnsLeakLastResult
+        }
+        let source: String
+        switch settings.dnsLeakLastSource {
+        case "scheduled": source = L10n.t("dns_check_source_scheduled")
+        case "switch": source = L10n.t("dns_check_source_switch")
+        case "manual": source = L10n.t("dns_check_source_manual")
+        default: source = settings.dnsLeakLastSource
+        }
+        var line = "\(L10n.t("dns_last_check")): \(when)    \(result)"
+        if !source.isEmpty { line += "    · \(source)" }
+        return line
+    }
+
+    private var lastWebRTCLine: String {
+        guard let at = settings.webrtcLastTestedAt else {
+            return L10n.t("webrtc_last_tested") + ": " + L10n.t("dns_last_never")
+        }
+        let df = DateFormatter()
+        df.dateFormat = "yyyy-MM-dd HH:mm:ss"
+        return "\(L10n.t("webrtc_last_tested")): \(df.string(from: at))"
+    }
 
     var body: some View {
+        // One "DNS Leak" section; each hint sits under the control it describes.
         Form {
             Section {
                 Picker(L10n.t("dns_test_url"), selection: siteSelection) {
                     ForEach(DnsLeakSites.all) { site in
                         Text(site.name).tag(site.id)
                     }
-                    Text(L10n.t("dns_custom_url")).tag(DnsLeakSites.customID)
                 }
                 .pickerStyle(.menu)
 
-                if siteSelection.wrappedValue == DnsLeakSites.customID {
-                    TextField(L10n.t("dns_custom_url"), text: $settings.dnsLeakTestURL)
-                        .textFieldStyle(.roundedBorder)
+                VStack(alignment: .leading, spacing: 4) {
+                    TextField(
+                        L10n.t("dns_blacklist"),
+                        text: $settings.dnsLeakBlacklist,
+                        prompt: Text(L10n.t("dns_blacklist_placeholder"))
+                    )
+                    formHint(L10n.t("dns_test_explanation"))
                 }
 
-                HStack {
-                    Text(L10n.t("dns_blacklist"))
-                    TextField(L10n.t("dns_blacklist_placeholder"), text: $settings.dnsLeakBlacklist)
-                        .textFieldStyle(.roundedBorder)
-                }
-            }
-            header: {
-                Text(L10n.t("dns_settings_section"))
-            }
-            footer: {
-                Text(L10n.t("dns_test_explanation"))
-            }
-            .textCase(nil)
+                Text(L10n.t("dns_schedule_section"))
+                    .font(.headline)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
 
-            Section {
+                Toggle(L10n.t("dns_schedule_enabled"), isOn: $settings.dnsLeakScheduleEnabled)
+                if settings.dnsLeakScheduleEnabled {
+                    HStack(alignment: .center, spacing: 8) {
+                        Text(L10n.t("dns_schedule_every"))
+                        Spacer(minLength: 8)
+                        TextField("", value: $settings.dnsLeakScheduleValue, format: .number)
+                            .frame(width: 56)
+                            .multilineTextAlignment(.trailing)
+                        Picker("", selection: $settings.dnsLeakScheduleUnit) {
+                            Text(L10n.t("dns_schedule_unit_hours")).tag("hours")
+                            Text(L10n.t("dns_schedule_unit_days")).tag("days")
+                        }
+                        .labelsHidden()
+                        .pickerStyle(.segmented)
+                        .frame(width: 140)
+                    }
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    Toggle(L10n.t("dns_check_on_switch"), isOn: $settings.dnsLeakCheckOnSwitch)
+                    formHint(L10n.t("dns_schedule_hint") + " " + L10n.t("dns_check_on_switch_hint"))
+                }
+
+                Text(L10n.t("dns_section_manual"))
+                    .font(.headline)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+
                 HStack(spacing: 10) {
                     Spacer(minLength: 0)
                     Button(L10n.t("run_dns_test")) {
-                        startTest()
+                        let proxyActive = manager.activePreset != "none" || manager.externalProxy != nil
+                        DnsLeakChecker.runFromTray(proxyActive: proxyActive)
                     }
                     .buttonStyle(.borderedProminent)
-                    .disabled(isRunning)
-
-                    if isRunning {
-                        ProgressView().controlSize(.small)
-                        Button(L10n.t("cancel")) {
-                            stopTest(message: L10n.t("dns_test_cancelled"))
-                        }
-                    }
-
-                    Button(L10n.t("open_in_browser")) {
+                    Button(L10n.t("dns_open_test_page")) {
                         if let url = URL(string: settings.dnsLeakTestURL) {
                             NSWorkspace.shared.open(url)
                         }
                     }
                 }
-                .listRowSeparator(.hidden)
-
-                if !resultMessage.isEmpty {
-                    HStack(alignment: .top, spacing: 12) {
-                        Image(systemName: resultSymbol)
-                            .font(.title2.weight(.bold))
-                            .foregroundStyle(resultColor)
-                            .accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(resultTitle)
-                                .font(.headline)
-                                .foregroundStyle(resultColor)
-                            Text(resultMessage)
-                                .font(.callout)
-                                .textSelection(.enabled)
-                            if !matchedTerms.isEmpty {
-                                Text(L10n.t("dns_matched_terms") + matchedTerms.joined(separator: ", "))
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(.red)
-                            }
-                        }
-                        Spacer(minLength: 0)
-                    }
-                    .padding(12)
+                // Status row (not a hint): own Form row → separator above.
+                Text(lastCheckLine)
+                    .font(.body)
+                    .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(resultColor.opacity(0.1))
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
-                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(resultColor.opacity(0.45), lineWidth: 1.5))
-                    .accessibilityElement(children: .combine)
-                    .listRowSeparator(.hidden)
-                }
+            } header: {
+                Text(L10n.t("dns_settings_section"))
             }
+            .textCase(nil)
 
             Section {
-                DNSLeakWebView(
-                    urlString: settings.dnsLeakTestURL,
-                    reloadID: reloadID,
-                    shouldLoad: shouldLoad,
-                    stopID: stopID,
-                    blacklist: settings.dnsLeakBlacklist,
-                    onFinished: { leak, matched, message in
-                        timeoutTask?.cancel()
-                        isRunning = false
-                        isLeak = leak
-                        matchedTerms = matched
-                        resultMessage = message
+                TextField(
+                    L10n.t("webrtc_test_url"),
+                    text: $settings.webrtcTestURL,
+                    prompt: Text("https://browserleaks.com/webrtc")
+                )
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        Spacer(minLength: 0)
+                        Button(L10n.t("webrtc_open_test")) {
+                            settings.openWebRTCTest()
+                        }
                     }
-                )
-                .frame(maxWidth: .infinity, minHeight: 240)
-                .background(Color(nsColor: .controlBackgroundColor))
-                .clipShape(RoundedRectangle(cornerRadius: 6))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 6)
-                        .stroke(Color.secondary.opacity(0.25), lineWidth: 1)
-                )
-                .listRowSeparator(.hidden)
+                    formHint(L10n.t("webrtc_hint"))
+                }
+                // Status row (not a hint): own Form row → separator above.
+                Text(lastWebRTCLine)
+                    .font(.body)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             } header: {
-                Text(L10n.t("dns_page_section"))
+                Text(L10n.t("webrtc_section"))
             }
+            .textCase(nil)
         }
         .formStyle(.grouped)
-        .padding(.top, 4)
-        .onAppear {
-            customURL = DnsLeakSites.find(url: settings.dnsLeakTestURL) == nil
-            // Auto-run once when switching to this tab (original behavior).
-            guard !didAutoRun else { return }
-            didAutoRun = true
-            startTest()
-        }
+        .scrollContentBackground(.automatic)
     }
 
-    /// Picker value: a catalog site, or "custom" when the stored URL is not in the catalog (or custom was picked).
-    private var siteSelection: Binding<String> {
-        Binding(
-            get: {
-                if customURL { return DnsLeakSites.customID }
-                return DnsLeakSites.find(url: settings.dnsLeakTestURL)?.id ?? DnsLeakSites.customID
-            },
-            set: { id in
-                if let site = DnsLeakSites.all.first(where: { $0.id == id }) {
-                    customURL = false
-                    settings.dnsLeakTestURL = site.url
-                } else {
-                    customURL = true
-                }
-            }
-        )
-    }
-
-    private var resultColor: Color {
-        switch isLeak {
-        case true: .red
-        case false: .green
-        case nil: .orange
-        }
-    }
-
-    private var resultSymbol: String {
-        switch isLeak {
-        case true: "exclamationmark.triangle.fill"
-        case false: "checkmark.shield.fill"
-        case nil: "info.circle.fill"
-        }
-    }
-
-    private var resultTitle: String {
-        switch isLeak {
-        case true: L10n.t("dns_result_leak_title")
-        case false: L10n.t("dns_result_clear_title")
-        case nil: L10n.t("dns_result_unknown_title")
-        }
-    }
-
-    private func startTest() {
-        guard manager.activePreset != "none" else {
-            resultMessage = L10n.t("dns_need_proxy")
-            isLeak = nil
-            matchedTerms = []
-            shouldLoad = false
-            isRunning = false
-            return
-        }
-        isRunning = true
-        resultMessage = L10n.t("dns_test_running")
-        isLeak = nil
-        matchedTerms = []
-        shouldLoad = true
-        reloadID = UUID()
-
-        // Some test pages never finish loading; do not wait for them forever.
-        timeoutTask?.cancel()
-        timeoutTask = Task {
-            try? await Task.sleep(nanoseconds: 45_000_000_000)
-            guard !Task.isCancelled else { return }
-            await MainActor.run {
-                if isRunning { stopTest(message: L10n.t("dns_test_timeout")) }
-            }
-        }
-    }
-
-    private func stopTest(message: String) {
-        timeoutTask?.cancel()
-        stopID = UUID()
-        isRunning = false
-        isLeak = nil
-        matchedTerms = []
-        resultMessage = message
+    /// Caption under a related control: left-aligned, same Form row (no separator).
+    @ViewBuilder
+    private func formHint(_ text: String) -> some View {
+        Text(text)
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
-
-// MARK: - WKWebView bridge
 
 struct DNSLeakWebView: NSViewRepresentable {
     let urlString: String
@@ -557,6 +513,13 @@ private struct DNSLeakCheckDialogView: View {
                     isLeak = leak
                     matchedTerms = matched
                     resultMessage = message
+                    let result: String
+                    if let leak {
+                        result = leak ? "leak" : "clear"
+                    } else {
+                        result = "failed"
+                    }
+                    AppSettings.shared.recordDnsLeakCheck(result: result, source: "manual")
                 }
             )
             .frame(maxWidth: .infinity, minHeight: finished ? 0 : 220)
@@ -625,6 +588,7 @@ private struct DNSLeakCheckDialogView: View {
                     isLeak = nil
                     matchedTerms = []
                     resultMessage = L10n.t("dns_test_timeout")
+                    AppSettings.shared.recordDnsLeakCheck(result: "failed", source: "manual")
                 }
             }
         }

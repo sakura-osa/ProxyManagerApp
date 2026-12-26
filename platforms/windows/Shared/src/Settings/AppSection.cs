@@ -34,6 +34,31 @@ public sealed class AppSection
 
     public const string DefaultDnsLeakTestUrl = "https://browserleaks.com/dns";
 
+    /// <summary>When true, run a background DNS leak check on a fixed interval.</summary>
+    public bool DnsLeakScheduleEnabled { get; set; } = false;
+
+    /// <summary>Interval unit: "hours" or "days".</summary>
+    public string DnsLeakScheduleUnit { get; set; } = "hours";
+
+    /// <summary>Interval value (hours or days). Default 6 hours.</summary>
+    public int DnsLeakScheduleValue { get; set; } = 6;
+
+    /// <summary>When true, run a background DNS leak check after a successful proxy switch.</summary>
+    
+    public bool DnsLeakCheckOnSwitch { get; set; } = true;
+
+    /// <summary>ISO timestamp of last completed DNS leak check.</summary>
+    public string DnsLeakLastCheckAt { get; set; } = "";
+    /// <summary>clear | leak | failed</summary>
+    public string DnsLeakLastResult { get; set; } = "";
+    /// <summary>manual | scheduled | switch</summary>
+    public string DnsLeakLastSource { get; set; } = "";
+
+    public const string DefaultWebRTCTestUrl = "https://browserleaks.com/webrtc";
+    public string WebRTCTestUrl { get; set; } = DefaultWebRTCTestUrl;
+    public string WebRTCLastTestedAt { get; set; } = "";
+
+
     /// <summary>UI language (BCP-47 name, e.g. "en-US", "zh-CN").</summary>
     public string Lang { get; set; } = "en-US";
 

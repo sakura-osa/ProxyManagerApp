@@ -71,7 +71,7 @@
     <value>Proxy &amp; Network</value>
   </data>
   <data name="Settings_AutomaticallyUpdate" xml:space="preserve">
-    <value>Automatically Update</value>
+    <value>Automatic background updates</value>
   </data>
   <data name="Settings_AutoStartup" xml:space="preserve">
     <value>Startup with Windows</value>
@@ -131,7 +131,7 @@
     <value>Proxy Details</value>
   </data>
   <data name="Menu_ProxyOff" xml:space="preserve">
-    <value>Disable Proxy</value>
+    <value>Turn Off System Proxy</value>
   </data>
   <data name="Tab_Profiles" xml:space="preserve">
     <value>Proxies</value>
@@ -415,10 +415,10 @@
     <value>Bypass (no proxy)</value>
   </data>
   <data name="Settings_Section_Checks" xml:space="preserve">
-    <value>Checks</value>
+    <value>Automatic updates</value>
   </data>
   <data name="Settings_Section_Version" xml:space="preserve">
-    <value>Version</value>
+    <value>Skipped version</value>
   </data>
   <data name="Settings_Section_GitHub" xml:space="preserve">
     <value>GitHub</value>
@@ -751,7 +751,7 @@
     <value>Apply</value>
   </data>
   <data name="Button_DisableProxy" xml:space="preserve">
-    <value>Disable proxy</value>
+    <value>Turn Off System Proxy</value>
   </data>
   <data name="LogLevel_Trace" xml:space="preserve">
     <value>Trace</value>
@@ -776,5 +776,158 @@
   </data>
   <data name="Msg_ProxyDisabled" xml:space="preserve">
     <value>Proxy disabled</value>
+  </data>
+  <data name="ExternalProxy_DetectedTitle" xml:space="preserve">
+    <value>External proxy detected</value>
+  </data>
+  <data name="ExternalProxy_DnsWarning" xml:space="preserve">
+    <value>An external proxy is active. Set DNS manually to the correct server IP to avoid DNS leaks or network issues.</value>
+  </data>
+  <data name="ExternalProxy_DnsHint" xml:space="preserve">
+    <value>Check DNS (not managed)</value>
+  </data>
+  <data name="ExternalProxy_SaveAsProfile" xml:space="preserve">
+    <value>Save as profile</value>
+  </data>
+  <data name="ExternalProxy_Saved" xml:space="preserve">
+    <value>Saved external proxy as profile "{0}".</value>
+  </data>
+  <data name="ExternalProxy_SaveFailed" xml:space="preserve">
+    <value>Could not save external proxy as a profile.</value>
+  </data>
+  <data name="Settings_Section_Application" xml:space="preserve">
+    <value>Current version</value>
+  </data>
+  <data name="Column_Enabled" xml:space="preserve">
+    <value>Enabled</value>
+  </data>
+  <data name="Label_Dns" xml:space="preserve">
+    <value>DNS</value>
+  </data>
+  <data name="Dns_Automatic" xml:space="preserve">
+    <value>Automatic</value>
+  </data>
+  <data name="Shortcut_ToggleProxy" xml:space="preserve">
+    <value>Ctrl+Shift+P</value>
+  </data>
+  <data name="Shortcut_DnsLeak" xml:space="preserve">
+    <value>Ctrl+Shift+L</value>
+  </data>
+  <data name="Shortcut_ProxyDetails" xml:space="preserve">
+    <value>Ctrl+Shift+I</value>
+  </data>
+  <data name="Shortcut_CheckUpdates" xml:space="preserve">
+    <value>Ctrl+Shift+U</value>
+  </data>
+  <data name="Update_CheckInterval" xml:space="preserve">
+    <value>Check interval</value>
+  </data>
+  <data name="Update_CheckTime" xml:space="preserve">
+    <value>Check at</value>
+  </data>
+  <data name="Update_Interval_Daily" xml:space="preserve">
+    <value>Every day</value>
+  </data>
+  <data name="Update_Interval_Weekly" xml:space="preserve">
+    <value>Every week</value>
+  </data>
+  <data name="Update_Interval_Monthly" xml:space="preserve">
+    <value>Every month</value>
+  </data>
+  <data name="Settings_AutomaticallyUpdate_Help" xml:space="preserve">
+    <value>When enabled, available updates are downloaded and installed without a confirmation dialog.</value>
+  </data>
+  <data name="Update_Schedule" xml:space="preserve">
+    <value>Schedule</value>
+  </data>
+  <data name="DnsLeak_PageSection" xml:space="preserve">
+    <value>Test page</value>
+  </data>
+  <data name="DnsLeak_ScheduleSection" xml:space="preserve">
+    <value>Automatic</value>
+  </data>
+  <data name="DnsLeak_ScheduleEnabled" xml:space="preserve">
+    <value>Run DNS leak check on a schedule</value>
+  </data>
+  <data name="DnsLeak_ScheduleEvery" xml:space="preserve">
+    <value>Every</value>
+  </data>
+  <data name="DnsLeak_UnitHours" xml:space="preserve">
+    <value>Hours</value>
+  </data>
+  <data name="DnsLeak_UnitDays" xml:space="preserve">
+    <value>Days</value>
+  </data>
+  <data name="DnsLeak_CheckOnSwitch" xml:space="preserve">
+    <value>Check for DNS leak after switching proxy</value>
+  </data>
+  <data name="DnsLeak_ScheduleHint" xml:space="preserve">
+    <value>Runs quietly in the background. You are notified only if a possible leak is found. Switch checks are asynchronous so the UI is not blocked.</value>
+  </data>
+  <data name="DnsLeak_ScheduleLeakPrefix" xml:space="preserve">
+    <value>Scheduled DNS leak check:</value>
+  </data>
+  <data name="DnsLeak_SwitchLeakPrefix" xml:space="preserve">
+    <value>DNS leak check after proxy switch:</value>
+  </data>
+  <data name="DnsLeak_SectionDetection" xml:space="preserve">
+    <value>Detection</value>
+  </data>
+  <data name="DnsLeak_SectionManual" xml:space="preserve">
+    <value>Manual</value>
+  </data>
+  <data name="DnsLeak_RunCheck" xml:space="preserve">
+    <value>Run check…</value>
+  </data>
+  <data name="Tab_Privacy" xml:space="preserve">
+    <value>Privacy</value>
+  </data>
+  <data name="DnsLeak_OpenTestPage" xml:space="preserve">
+    <value>Open test page…</value>
+  </data>
+  <data name="DnsLeak_LastCheck" xml:space="preserve">
+    <value>Last check</value>
+  </data>
+  <data name="DnsLeak_LastNever" xml:space="preserve">
+    <value>Never</value>
+  </data>
+  <data name="DnsLeak_ResultClear" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="DnsLeak_ResultLeak" xml:space="preserve">
+    <value>Possible leak</value>
+  </data>
+  <data name="DnsLeak_ResultFailed" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="DnsLeak_SourceManual" xml:space="preserve">
+    <value>Manual</value>
+  </data>
+  <data name="DnsLeak_SourceScheduled" xml:space="preserve">
+    <value>Scheduled</value>
+  </data>
+  <data name="DnsLeak_SourceSwitch" xml:space="preserve">
+    <value>On switch</value>
+  </data>
+  <data name="WebRTC_Section" xml:space="preserve">
+    <value>WebRTC</value>
+  </data>
+  <data name="WebRTC_TestUrl" xml:space="preserve">
+    <value>Test URL</value>
+  </data>
+  <data name="WebRTC_OpenTest" xml:space="preserve">
+    <value>Open WebRTC test…</value>
+  </data>
+  <data name="WebRTC_Hint" xml:space="preserve">
+    <value>Opens in your default browser. WebRTC is handled by the browser; a system proxy may not apply.</value>
+  </data>
+  <data name="WebRTC_LastTested" xml:space="preserve">
+    <value>Last tested</value>
+  </data>
+  <data name="WebRTC_Menu" xml:space="preserve">
+    <value>WebRTC leak test…</value>
+  </data>
+  <data name="DnsLeak_SectionDns" xml:space="preserve">
+    <value>DNS Leak</value>
   </data>
 </root>

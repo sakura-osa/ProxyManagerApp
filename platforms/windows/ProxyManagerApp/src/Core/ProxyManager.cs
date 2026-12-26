@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Net;
 using Microsoft.Win32;
 using Shared.Lang;
 using Shared.Settings;
@@ -266,7 +267,11 @@ public static class ProxyManager
         catch (Exception ex) { Exception("NotifyProxySettingsChanged", ex); }
     }
 
-    private static void RunWinHttpAndDns(int gen, ProxyProfile profile, string? forceWinHttp = null, string? bypassList = null)
+    private static void RunWinHttpAndDns(
+        int gen,
+        ProxyProfile profile,
+        string? forceWinHttp = null,
+        string? bypassList = null)
     {
         string bypass = bypassList ?? CurrentBypass();
         RunBackground(gen, "WinHTTP/DNS apply", () =>
@@ -285,8 +290,16 @@ public static class ProxyManager
                 NetshRunner.Run("winhttp import proxy source=ie");
 
             if (gen != Volatile.Read(ref _generation)) return;
-            if (!string.IsNullOrWhiteSpace(profile.Dns))
-                DnsManager.Apply(profile.Dns.Trim());
+            // Apply the profile's DNS (settings → proxies) on every eligible active physical adapter.
+            // Prefer the explicit Dns field; otherwise derive from a manual proxy host when it is an IP.
+            string? dns = profile.Dns?.Trim();
+            if (string.IsNullOrWhiteSpace(dns))
+            {
+                var defaults = ProfileValidator.GetManualProxyDefaults(profile.ManualProxy);
+                dns = defaults.Dns;
+            }
+            if (!string.IsNullOrWhiteSpace(dns))
+                DnsManager.Apply(dns);
         });
     }
 

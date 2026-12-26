@@ -44,55 +44,78 @@ public partial class TrayAppContext
 
     private void ApplySettings(SettingsResult r, AppSettingsSnapshot old)
     {
-        AppSettings.AlwaysOnTop = r.AlwaysOnTop;
-        AppSettings.ShowFloatingForm = r.ShowFloating;
+        string[] oldBypass = ConfigManager.Current.BypassDomains?.ToArray() ?? Array.Empty<string>();
 
-        UpdaterSettings.AutoCheckEnabled = r.AutoCheck;
-        UpdaterSettings.GitHubToken = r.GitHubToken?.Trim() ?? "";
-        UpdaterSettings.GitHubRepository = r.GitHubRepository;
-        AppSettings.AutoStartup = r.AutoStartup;
-        UpdaterSettings.AutoUpdate = r.AutoUpdate;
-        AppSettings.DnsLeakBlacklist = r.DnsLeakBlacklist?.Trim() ?? "";
-        AppSettings.DnsLeakTestUrl = r.DnsLeakTestUrl?.Trim() ?? "";
+        if (AppSettings.AlwaysOnTop != r.AlwaysOnTop)
+            AppSettings.AlwaysOnTop = r.AlwaysOnTop;
+        if (AppSettings.ShowFloatingForm != r.ShowFloating)
+            AppSettings.ShowFloatingForm = r.ShowFloating;
 
-        if (r.Profiles != null)
+        if (UpdaterSettings.AutoCheckEnabled != r.AutoCheck)
+            UpdaterSettings.AutoCheckEnabled = r.AutoCheck;
+        UpdaterSettings.AutoCheckInterval = r.AutoCheckInterval ?? "daily";
+        UpdaterSettings.AutoCheckHour = r.AutoCheckHour;
+        UpdaterSettings.AutoCheckMinute = r.AutoCheckMinute;
+        UpdateUtils.RescheduleAutoCheck();
+        string token = r.GitHubToken?.Trim() ?? "";
+        if (!string.Equals(UpdaterSettings.GitHubToken ?? "", token, StringComparison.Ordinal))
+            UpdaterSettings.GitHubToken = token;
+        if (!string.Equals(UpdaterSettings.GitHubRepository, r.GitHubRepository, StringComparison.Ordinal))
+            UpdaterSettings.GitHubRepository = r.GitHubRepository;
+        if (AppSettings.AutoStartup != r.AutoStartup)
+            AppSettings.AutoStartup = r.AutoStartup;
+        if (UpdaterSettings.AutoUpdate != r.AutoUpdate)
+            UpdaterSettings.AutoUpdate = r.AutoUpdate;
+
+        string blacklist = r.DnsLeakBlacklist?.Trim() ?? "";
+        if (!string.Equals(AppSettings.DnsLeakBlacklist, blacklist, StringComparison.Ordinal))
+            AppSettings.DnsLeakBlacklist = blacklist;
+        string testUrl = r.DnsLeakTestUrl?.Trim() ?? "";
+        if (!string.Equals(AppSettings.DnsLeakTestUrl, testUrl, StringComparison.Ordinal))
+            AppSettings.DnsLeakTestUrl = testUrl;
+
+        string webrtc = r.WebRTCTestUrl?.Trim() ?? "";
+        if (webrtc.Length > 0 && !string.Equals(AppSettings.WebRTCTestUrl, webrtc, StringComparison.Ordinal))
+            AppSettings.WebRTCTestUrl = webrtc;
+
+        if (AppSettings.DnsLeakScheduleEnabled != r.DnsLeakScheduleEnabled)
+            AppSettings.DnsLeakScheduleEnabled = r.DnsLeakScheduleEnabled;
+        string unit = string.IsNullOrWhiteSpace(r.DnsLeakScheduleUnit) ? "hours" : r.DnsLeakScheduleUnit;
+        if (!string.Equals(AppSettings.DnsLeakScheduleUnit, unit, StringComparison.OrdinalIgnoreCase))
+            AppSettings.DnsLeakScheduleUnit = unit;
+        if (AppSettings.DnsLeakScheduleValue != r.DnsLeakScheduleValue)
+            AppSettings.DnsLeakScheduleValue = r.DnsLeakScheduleValue;
+        if (AppSettings.DnsLeakCheckOnSwitch != r.DnsLeakCheckOnSwitch)
+            AppSettings.DnsLeakCheckOnSwitch = r.DnsLeakCheckOnSwitch;
+        DnsLeakScheduler.Reschedule();
+
+        bool profilesChanged = r.Profiles != null &&
+            !string.Equals(
+                System.Text.Json.JsonSerializer.Serialize(ConfigManager.Current.Profiles),
+                System.Text.Json.JsonSerializer.Serialize(r.Profiles),
+                StringComparison.Ordinal);
+
+        if (profilesChanged)
         {
-            ConfigManager.Mutate(c => c.Profiles = r.Profiles);
+            ConfigManager.Mutate(c => c.Profiles = r.Profiles!);
             view.RebuildProfiles(ProxyProfileManager.Profiles);
         }
 
-        if (r.BypassDomains != null)
-        {
-            ConfigManager.Mutate(c => c.BypassDomains = r.BypassDomains);
-        }
+        bool bypassChanged = r.BypassDomains != null &&
+            !oldBypass.SequenceEqual(r.BypassDomains, StringComparer.OrdinalIgnoreCase);
+        if (bypassChanged)
+            ConfigManager.Mutate(c => c.BypassDomains = r.BypassDomains!);
 
-        if (r.DefaultProfileId != null)
+        if (r.DefaultProfileId != null &&
+            !string.Equals(AppSettings.DefaultProfileId, r.DefaultProfileId, StringComparison.Ordinal))
+        {
             AppSettings.DefaultProfileId = ProxyProfileManager.Profiles.ContainsKey(r.DefaultProfileId)
                 ? r.DefaultProfileId
                 : ProxyProfileManager.Profiles.Keys.FirstOrDefault() ?? "";
+        }
 
-        // Active profile was deleted: turn system proxy off instead of leaving a stale setting.
-        bool activeProfileRemoved = r.Profiles != null
-            && !string.IsNullOrEmpty(old.PacProfileId)
-            && !ProxyProfileManager.Profiles.ContainsKey(old.PacProfileId);
-        if (activeProfileRemoved && r.EnablePac)
-        {
-            Info("Active profile was deleted; disabling system proxy");
-            DisablePac();
-        }
-        else if (r.EnablePac != old.EnablePac)
-        {
-            if (r.EnablePac) EnablePac();
-            else DisablePac();
-        }
-        else if (r.EnablePac &&
-                 (AppSettings.DefaultProfileId != old.PacProfileId
-                  || AppSettingsSnapshot.ActiveProfileSignature() != old.ActiveSignature
-                  || r.BypassDomains != null))
-        {
-            // Re-apply so bypass / profile field changes take effect while proxy stays on
-            EnablePac();
-        }
+        // Saving Settings only persists configuration. System proxy changes are explicit
+        // actions from the Proxies UI; never reapply or disable a live proxy from this dialog.
 
         if (!string.IsNullOrEmpty(r.Lang) &&
             !r.Lang.Equals(old.Lang, StringComparison.OrdinalIgnoreCase))
@@ -115,6 +138,7 @@ public partial class TrayAppContext
         string updaterPath = Path.Combine(AppContext.BaseDirectory, "ProxyPacUpdater.exe");
         if (!File.Exists(updaterPath))
         {
+            Warn($"Manual update check aborted: updater not found at {updaterPath}.");
             MessageBox.Show(
                 Strings.Msg_Updater_NotFound,
                 Strings.Title_Error,
@@ -126,9 +150,10 @@ public partial class TrayAppContext
 
         try
         {
+            Info("Manual update check requested.");
             var result = await Shared.Update.GitHubUpdateChecker.CheckAsync(UpdaterSettings.GitHubToken, UpdaterSettings.GitHubRepository);
 
-            Debug($"Manual CheckUpdate: hasUpdate={result?.HasUpdate}, latest={result?.LatestVersion}");
+            Info($"Manual CheckUpdate: hasUpdate={result?.HasUpdate}, current={result?.CurrentVersion}, latest={result?.LatestVersion}");
 
             if (result == null || !result.HasUpdate)
             {
@@ -146,6 +171,7 @@ public partial class TrayAppContext
         }
         catch (Exception ex)
         {
+            Exception("Manual update check failed", ex);
             MessageBox.Show(
                 string.Format(Strings.Msg_UpdateCheckFailed_Format, ex.Message),
                 Strings.Title_Update,

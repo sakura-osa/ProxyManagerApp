@@ -25,13 +25,15 @@ struct ProxyManagerApp: App {
     init() {
         let notificationCenter = UNUserNotificationCenter.current()
         notificationCenter.delegate = AppNotificationDelegate.shared
-        let shouldCheckForUpdates = AppSettings.shared.autoCheckUpdates
-        notificationCenter.requestAuthorization(options: [.alert, .sound]) { _, _ in
-            guard shouldCheckForUpdates else { return }
-            Task { @MainActor in
-                await AppSettings.shared.checkForUpdates(silent: true)
-            }
+        notificationCenter.requestAuthorization(options: [.alert, .sound]) { _, _ in }
+
+        // Update check must not wait on notification permission (denied/pending would skip it).
+        // Silent path respects schedule via isAutoUpdateDue and logs why it ran or skipped.
+        Task { @MainActor in
+            AppSettings.shared.runLaunchUpdateCheck()
         }
+        // Start background DNS leak schedule (no-op when disabled).
+        _ = DnsLeakScheduler.shared
     }
 
     @StateObject private var manager = ProxyManager()
@@ -100,10 +102,15 @@ struct ProxyManagerApp: App {
     }
 
     private var trayTooltip: String {
-        if manager.activePreset == "none" {
-            return "\(AppBrand.name) — \(L10n.t("no_proxy"))"
+        var lines: [String] = ["\(AppBrand.name) — \(manager.activeSummary)"]
+        if let external = manager.externalProxy {
+            lines.append(external.detail ?? external.primary)
+        } else if let profile = manager.profiles.first(where: { $0.id == manager.activePreset }) {
+            let ep = profile.endpoint.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !ep.isEmpty { lines.append(ep) }
         }
-        return "\(AppBrand.name) — \(manager.activeSummary)"
+        lines.append(manager.currentDnsHintLine)
+        return lines.joined(separator: "\n")
     }
 }
 
@@ -116,20 +123,27 @@ struct MenuBarView: View {
     @ObservedObject private var settings = AppSettings.shared
 
     var body: some View {
-        let pacProfiles = manager.profiles.filter { $0.kind == .pac }
-        let manualProfiles = manager.profiles.filter { $0.kind == .manual }
+        let pacProfiles = manager.profiles.filter { $0.kind == .pac && $0.enabled }
+        let manualProfiles = manager.profiles.filter { $0.kind == .manual && $0.enabled }
 
         VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text(L10n.t("app_name"))
-                    .font(.headline)
-                Spacer()
-                if manager.isBusy {
-                    ProgressView().controlSize(.small)
+            Button {
+                openMain(tab: "status")
+            } label: {
+                HStack {
+                    Text(L10n.t("menu_proxy_details"))
+                        .font(.headline)
+                    Spacer()
+                    if manager.isBusy {
+                        ProgressView().controlSize(.small)
+                    }
                 }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .contentShape(Rectangle())
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
+            .buttonStyle(.plain)
+            .keyboardShortcut("i", modifiers: [.command, .shift])
 
             Text(manager.activeSummary)
                 .font(.caption)
@@ -138,19 +152,6 @@ struct MenuBarView: View {
                 .padding(.bottom, 6)
 
             Divider()
-
-            // Windows parity: tray double-click toggles the default profile; Disable Proxy is always listed below.
-            if manager.activePreset == "none", let last = manager.lastAppliedProfile {
-                Button {
-                    manager.applyProfile(id: last.id)
-                } label: {
-                    menuRow(title: L10n.f("enable_profile_format", manager.localizedName(for: last)),
-                            systemImage: "power.circle", checked: false)
-                }
-                .buttonStyle(.plain)
-
-                Divider().padding(.vertical, 4)
-            }
 
             if !pacProfiles.isEmpty {
                 if !manualProfiles.isEmpty {
@@ -169,15 +170,34 @@ struct MenuBarView: View {
                 profileRow(profile)
             }
             if let external = manager.externalProxy {
+                // Two-line layout:
+                //   ✓ EXTERNAL · AUTO|MANUAL
+                //     Check DNS (not managed)
+                //   endpoint detail (caption)
+                //   Save as profile
                 Button {} label: {
-                    menuRow(
-                        title: external.displayTitle,
-                        systemImage: "network",
-                        checked: true
-                    )
+                    VStack(alignment: .leading, spacing: 2) {
+                        menuRow(
+                            title: external.displayTitle,
+                            systemImage: "exclamationmark.triangle",
+                            checked: true
+                        )
+                        Text(L10n.t("external_proxy_dns_hint"))
+                            .font(.caption)
+                            .foregroundStyle(.orange)
+                            .lineLimit(1)
+                            .padding(.leading, 28)
+                        Text(external.detail ?? external.primary)
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(2)
+                            .padding(.leading, 28)
+                            .help(L10n.t("external_proxy_dns_warning"))
+                    }
                 }
                 .buttonStyle(.plain)
                 .disabled(true)
+                .help(L10n.t("external_proxy_dns_warning") + "\n" + (external.detail ?? external.primary))
                 Button {
                     _ = manager.saveExternalAsProfile()
                 } label: {
@@ -193,21 +213,15 @@ struct MenuBarView: View {
             Divider().padding(.vertical, 4)
 
             Button {
-                manager.unsetAll()
+                manager.toggleProxy()
             } label: {
-                menuRow(title: L10n.t("disable_proxy"), systemImage: "xmark.circle",
-                        checked: manager.activePreset == "none", destructive: true)
-            }
-            .buttonStyle(.plain)
-
-            Button {
-                manager.toggleLastProfile()
-            } label: {
-                menuRow(title: L10n.t("toggle_last_profile"), systemImage: "arrow.left.arrow.right",
-                        checked: false)
+                menuRow(title: L10n.t("turn_off_system_proxy"), systemImage: "xmark.circle",
+                        checked: manager.activePreset == "none", destructive: true,
+                        shortcut: L10n.t("shortcut_toggle_proxy"))
             }
             .buttonStyle(.plain)
             .keyboardShortcut("p", modifiers: [.command, .shift])
+            .help(manager.currentDnsHintLine)
 
             if manager.endpointReachable == false {
                 Text(manager.reachabilityDetail.isEmpty
@@ -221,23 +235,29 @@ struct MenuBarView: View {
             Divider().padding(.vertical, 4)
 
             Button {
-                openMain(tab: "status")
-            } label: {
-                menuRow(title: L10n.t("menu_proxy_details"), systemImage: "list.bullet.rectangle", checked: false)
-            }
-            .buttonStyle(.plain)
-
-            Button {
                 // Windows parity: API check + result card; optional open browser. Do not open Settings tab.
-                let proxyActive = manager.activePreset != "none"
+                let proxyActive = manager.activePreset != "none" || manager.externalProxy != nil
                 dismiss()
                 DispatchQueue.main.async {
                     DnsLeakChecker.runFromTray(proxyActive: proxyActive)
                 }
             } label: {
-                menuRow(title: L10n.t("run_dns_test"), systemImage: "dot.radiowaves.left.and.right", checked: false)
+                menuRow(title: L10n.t("run_dns_test"), systemImage: "dot.radiowaves.left.and.right", checked: false,
+                        shortcut: L10n.t("shortcut_dns_leak"))
             }
             .buttonStyle(.plain)
+            .keyboardShortcut("l", modifiers: [.command, .shift])
+
+            Button {
+                dismiss()
+                DispatchQueue.main.async {
+                    AppSettings.shared.openWebRTCTest()
+                }
+            } label: {
+                menuRow(title: L10n.t("webrtc_menu"), systemImage: "globe", checked: false, shortcut: nil)
+            }
+            .buttonStyle(.plain)
+
 
             Divider().padding(.vertical, 4)
 
@@ -263,9 +283,11 @@ struct MenuBarView: View {
                     MenuActions.checkForUpdates()
                 }
             } label: {
-                menuRow(title: L10n.t("check_update"), systemImage: "arrow.triangle.2.circlepath", checked: false)
+                menuRow(title: L10n.t("check_update"), systemImage: "arrow.triangle.2.circlepath", checked: false,
+                        shortcut: L10n.t("shortcut_check_updates"))
             }
             .buttonStyle(.plain)
+            .keyboardShortcut("u", modifiers: [.command, .shift])
 
             Button {
                 settings.autoCheckUpdates.toggle()
@@ -345,9 +367,10 @@ struct MenuBarView: View {
             menuRow(title: manager.localizedName(for: profile), systemImage: nil, checked: manager.activePreset == profile.id)
         }
         .buttonStyle(.plain)
+        .help(manager.endpointDnsHint(for: profile))
     }
 
-    private func menuRow(title: String, systemImage: String?, checked: Bool, destructive: Bool = false) -> some View {
+    private func menuRow(title: String, systemImage: String?, checked: Bool, destructive: Bool = false, shortcut: String? = nil) -> some View {
         HStack {
             if let systemImage {
                 Image(systemName: systemImage)
@@ -356,6 +379,11 @@ struct MenuBarView: View {
             Text(title)
                 .foregroundStyle(destructive ? AnyShapeStyle(.red) : AnyShapeStyle(.primary))
             Spacer()
+            if let shortcut {
+                Text(shortcut)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
             if checked {
                 Image(systemName: "checkmark")
                     .font(.body.weight(.semibold))
