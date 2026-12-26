@@ -1,5 +1,5 @@
 # Changelog
-## [v0.0.13] - Unreleased
+## [v0.0.13] - 2026-12-26
 
 ### Added
 - WebRTC leak testing is included in the Privacy settings, consolidating DNS and WebRTC leak protection into one testing experience.
