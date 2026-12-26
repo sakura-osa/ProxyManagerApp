@@ -121,8 +121,7 @@ final class DnsLeakScheduler {
 
         let source = reason == .schedule ? "scheduled" : "switch"
         if result.possibleLeak {
-            AppLog.warning("DNS leak detected (\(reason.logLabel)): \(result.summary)
-\(result.detail)")
+            AppLog.warning("DNS leak detected (\(reason.logLabel)): \(result.summary)\n\(result.detail)")
             AppSettings.shared.recordDnsLeakCheck(result: "leak", source: source)
             notifyLeak(result: result, reason: reason)
             presentLeakAlert(result: result)
