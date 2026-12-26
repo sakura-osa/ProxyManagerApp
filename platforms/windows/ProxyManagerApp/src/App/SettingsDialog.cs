@@ -131,8 +131,8 @@ public partial class SettingsDialog : Form, ILanguageAware
         StartPosition = FormStartPosition.CenterParent;
         // Prefer a compact default that still fits tab content without scrollbars.
         // Users can enlarge; MinimumSize is a soft floor for usable controls.
-        ClientSize = new Size(Dp(620), Dp(640));
-        MinimumSize = new Size(Dp(560), Dp(440));
+        ClientSize = new Size(Dp(550), Dp(660));
+        MinimumSize = new Size(Dp(500), Dp(440));
 
         var footer = new FlowLayoutPanel
         {
