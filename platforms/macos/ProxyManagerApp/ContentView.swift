@@ -30,7 +30,6 @@ struct ContentView: View {
                 .tabItem { Label(L10n.t("tab_general"), systemImage: "gearshape") }
                 .tag("general")
         }
-        .padding(.top, 4)
         .id(settings.language)
         .frame(minWidth: 540, idealWidth: 620, minHeight: 520, idealHeight: 680)
         .environmentObject(manager)
@@ -157,119 +156,133 @@ struct ProxiesTab: View {
     private var selectedProfile: ProxyProfile? { manager.profiles.first { $0.id == selectedID } }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(L10n.t("profiles_help"))
-                .font(.caption).foregroundStyle(.secondary)
-            Table(manager.profiles, selection: $selectedID) {
-                TableColumn("") { (profile: ProxyProfile) in
-                    Image(systemName: manager.activePreset == profile.id ? "checkmark.circle.fill" : "circle")
-                        .foregroundStyle(manager.activePreset == profile.id ? .blue : .secondary)
-                }.width(28)
-                TableColumn(L10n.t("column_enabled")) { (profile: ProxyProfile) in
-                    Toggle("", isOn: Binding(
-                        get: {
-                            manager.profiles.first(where: { $0.id == profile.id })?.enabled ?? true
-                        },
-                        set: { newValue in
-                            guard var updated = manager.profiles.first(where: { $0.id == profile.id }) else { return }
-                            updated.enabled = newValue
-                            manager.updateProfile(updated)
-                        }
-                    ))
-                    .labelsHidden()
-                    .toggleStyle(.checkbox)
-                }.width(70)
-                TableColumn(L10n.t("column_name")) { (profile: ProxyProfile) in Text(manager.localizedName(for: profile)) }
-                    .width(min: 90, ideal: 120)
-                TableColumn(L10n.t("column_type")) { (profile: ProxyProfile) in
-                    Text(profile.kind.title).foregroundStyle(profile.kind == .pac ? .orange : .secondary)
-                }.width(65)
-                TableColumn(L10n.t("column_endpoint")) { (profile: ProxyProfile) in
-                    Text(profile.endpoint.isEmpty ? L10n.t("not_configured") : profile.endpoint)
-                        .font(.system(.body, design: .monospaced)).lineLimit(1)
-                }
-            }
-            .tableStyle(.inset(alternatesRowBackgrounds: true))
-            .background(TableDoubleClickInstaller {
-                if let selectedProfile {
-                    pacTestMessage = ""
-                    editingProfile = selectedProfile
-                }
-            })
-            HStack {
-                Spacer()
-                Button(L10n.t("apply")) {
-                    if let selectedID { manager.applyProfile(id: selectedID) }
-                    WindowFocus.retainSettingsWindow()
-                }
-                .buttonStyle(.borderedProminent)
-                .disabled(selectedProfile == nil || manager.isBusy)
-                Button(L10n.t("profile_test_pac")) {
-                    Task { await testSelectedPac() }
-                }
-                .disabled(selectedProfile?.kind != .pac || manager.isBusy || isTestingPac)
-                if isTestingPac {
-                    ProgressView().controlSize(.small)
-                }
-                Button(L10n.t("add")) { editingProfile = .make() }
-                Button(L10n.t("delete"), role: .destructive) {
-                    profileToDelete = selectedProfile
-                }.disabled(selectedProfile == nil)
-                Button(L10n.t("edit")) {
-                    pacTestMessage = ""
-                    editingProfile = selectedProfile
-                }
-                .disabled(selectedProfile == nil)
-                Button(L10n.t("move_up")) {
-                    if let id = selectedID { manager.moveProfile(id: id, offset: -1) }
-                }
-                .disabled(selectedProfile == nil || manager.profiles.first?.id == selectedID)
-                Button(L10n.t("move_down")) {
-                    if let id = selectedID { manager.moveProfile(id: id, offset: 1) }
-                }
-                .disabled(selectedProfile == nil || manager.profiles.last?.id == selectedID)
-                Button(L10n.t("duplicate")) {
-                    if let id = selectedID, let copy = manager.duplicateProfile(id: id) {
-                        selectedID = copy.id
+        Form {
+            Section {
+                Table(manager.profiles, selection: $selectedID) {
+                    TableColumn("") { (profile: ProxyProfile) in
+                        Image(systemName: manager.activePreset == profile.id ? "checkmark.circle.fill" : "circle")
+                            .foregroundStyle(manager.activePreset == profile.id ? .blue : .secondary)
+                    }.width(28)
+                    TableColumn(L10n.t("column_enabled")) { (profile: ProxyProfile) in
+                        Toggle("", isOn: Binding(
+                            get: {
+                                manager.profiles.first(where: { $0.id == profile.id })?.enabled ?? true
+                            },
+                            set: { newValue in
+                                guard var updated = manager.profiles.first(where: { $0.id == profile.id }) else { return }
+                                updated.enabled = newValue
+                                manager.updateProfile(updated)
+                            }
+                        ))
+                        .labelsHidden()
+                        .toggleStyle(.checkbox)
+                    }.width(70)
+                    TableColumn(L10n.t("column_name")) { (profile: ProxyProfile) in Text(manager.localizedName(for: profile)) }
+                        .width(min: 90, ideal: 120)
+                    TableColumn(L10n.t("column_type")) { (profile: ProxyProfile) in
+                        Text(profile.kind.title).foregroundStyle(profile.kind == .pac ? .orange : .secondary)
+                    }.width(65)
+                    TableColumn(L10n.t("column_endpoint")) { (profile: ProxyProfile) in
+                        Text(profile.endpoint.isEmpty ? L10n.t("not_configured") : profile.endpoint)
+                            .font(.system(.body, design: .monospaced)).lineLimit(1)
                     }
                 }
-                .disabled(selectedProfile == nil)
-            }
-            if !pacTestMessage.isEmpty {
-                Text(pacTestMessage)
-                    .font(.caption)
-                    .foregroundStyle(pacTestColor)
-                    .lineLimit(3)
-            }
-            if manager.isBusy {
-                Label(L10n.t("proxy_change_in_progress"), systemImage: "arrow.triangle.2.circlepath")
+                .tableStyle(.inset(alternatesRowBackgrounds: true))
+                .frame(minHeight: 220)
+                .background(TableDoubleClickInstaller {
+                    if let selectedProfile {
+                        pacTestMessage = ""
+                        editingProfile = selectedProfile
+                    }
+                })
+            } footer: {
+                Text(L10n.t("profiles_help"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .multilineTextAlignment(.leading)
             }
-            HStack {
-                Spacer()
-                Button(manager.activePreset == "none" ? L10n.t("enable_proxy") : L10n.t("turn_off_system_proxy")) {
-                    if manager.activePreset == "none" {
-                        if let profile = selectedProfile ?? manager.lastAppliedProfile {
-                            manager.applyProfile(id: profile.id)
-                        }
-                    } else {
-                        manager.unsetAll()
+
+            Section {
+                HStack {
+                    Spacer(minLength: 0)
+                    Button(L10n.t("apply")) {
+                        if let selectedID { manager.applyProfile(id: selectedID) }
+                        WindowFocus.retainSettingsWindow()
                     }
-                    WindowFocus.retainSettingsWindow()
+                    .buttonStyle(.borderedProminent)
+                    .disabled(selectedProfile == nil || manager.isBusy)
+                    Button(L10n.t("profile_test_pac")) {
+                        Task { await testSelectedPac() }
+                    }
+                    .disabled(selectedProfile?.kind != .pac || manager.isBusy || isTestingPac)
+                    if isTestingPac {
+                        ProgressView().controlSize(.small)
+                    }
+                    Button(L10n.t("add")) { editingProfile = .make() }
+                    Button(L10n.t("delete"), role: .destructive) {
+                        profileToDelete = selectedProfile
+                    }.disabled(selectedProfile == nil)
+                    Button(L10n.t("edit")) {
+                        pacTestMessage = ""
+                        editingProfile = selectedProfile
+                    }
+                    .disabled(selectedProfile == nil)
+                    Button(L10n.t("move_up")) {
+                        if let id = selectedID { manager.moveProfile(id: id, offset: -1) }
+                    }
+                    .disabled(selectedProfile == nil || manager.profiles.first?.id == selectedID)
+                    Button(L10n.t("move_down")) {
+                        if let id = selectedID { manager.moveProfile(id: id, offset: 1) }
+                    }
+                    .disabled(selectedProfile == nil || manager.profiles.last?.id == selectedID)
+                    Button(L10n.t("duplicate")) {
+                        if let id = selectedID, let copy = manager.duplicateProfile(id: id) {
+                            selectedID = copy.id
+                        }
+                    }
+                    .disabled(selectedProfile == nil)
                 }
-                .buttonStyle(.borderedProminent)
-                .disabled(manager.isBusy ||
-                          (manager.activePreset == "none" && selectedProfile == nil && manager.lastAppliedProfile == nil))
-            }
-            if !manager.proxyChangeMessage.isEmpty {
-                Text(manager.proxyChangeMessage)
-                    .font(.caption)
-                    .foregroundStyle(manager.proxyChangeFailed ? Color.red : Color.secondary)
-                    .textSelection(.enabled)
+                if !pacTestMessage.isEmpty {
+                    Text(pacTestMessage)
+                        .font(.caption)
+                        .foregroundStyle(pacTestColor)
+                        .lineLimit(3)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                if manager.isBusy {
+                    Label(L10n.t("proxy_change_in_progress"), systemImage: "arrow.triangle.2.circlepath")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                HStack {
+                    Spacer(minLength: 0)
+                    Button(manager.activePreset == "none" ? L10n.t("enable_proxy") : L10n.t("turn_off_system_proxy")) {
+                        if manager.activePreset == "none" {
+                            if let profile = selectedProfile ?? manager.lastAppliedProfile {
+                                manager.applyProfile(id: profile.id)
+                            }
+                        } else {
+                            manager.unsetAll()
+                        }
+                        WindowFocus.retainSettingsWindow()
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(manager.isBusy ||
+                              (manager.activePreset == "none" && selectedProfile == nil && manager.lastAppliedProfile == nil))
+                }
+                if !manager.proxyChangeMessage.isEmpty {
+                    Text(manager.proxyChangeMessage)
+                        .font(.caption)
+                        .foregroundStyle(manager.proxyChangeFailed ? Color.red : Color.secondary)
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
             }
         }
-        .padding()
+        .formStyle(.grouped)
+        .scrollContentBackground(.automatic)
         .sheet(item: $editingProfile) { profile in
             ProxyProfileEditor(profile: profile) { updated in
                 if manager.profiles.contains(where: { $0.id == updated.id }) {
@@ -552,51 +565,55 @@ struct BypassTab: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Table(indexed) {
-                TableColumn(L10n.t("domain_cidr")) { (row: IndexedDomain) in
-                    Text(row.domain).font(.system(.body, design: .monospaced))
-                }
-                TableColumn("") { (row: IndexedDomain) in
-                    Button(role: .destructive) {
-                        if manager.bypassDomains.indices.contains(row.index) {
-                            manager.bypassDomains.remove(at: row.index)
-                        }
-                    } label: {
-                        Image(systemName: "minus.circle.fill")
+        Form {
+            Section {
+                Table(indexed) {
+                    TableColumn(L10n.t("domain_cidr")) { (row: IndexedDomain) in
+                        Text(row.domain).font(.system(.body, design: .monospaced))
                     }
-                    .buttonStyle(.borderless)
-                    .accessibilityLabel(L10n.t("delete"))
+                    TableColumn("") { (row: IndexedDomain) in
+                        Button(role: .destructive) {
+                            if manager.bypassDomains.indices.contains(row.index) {
+                                manager.bypassDomains.remove(at: row.index)
+                            }
+                        } label: {
+                            Image(systemName: "minus.circle.fill")
+                        }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel(L10n.t("delete"))
+                    }
+                    .width(40)
                 }
-                .width(40)
+                .tableStyle(.inset(alternatesRowBackgrounds: true))
+                .frame(minHeight: 220)
             }
-            .tableStyle(.inset(alternatesRowBackgrounds: true))
 
-            HStack {
-                TextField(L10n.t("new_domain_cidr"), text: $newEntry)
-                    .textFieldStyle(.roundedBorder)
-                Button(L10n.t("add")) {
-                    let v = newEntry.trimmingCharacters(in: .whitespaces)
-                    guard !v.isEmpty else { return }
-                    manager.bypassDomains.append(v)
-                    newEntry = ""
+            Section {
+                HStack {
+                    TextField(L10n.t("new_domain_cidr"), text: $newEntry)
+                    Button(L10n.t("add")) {
+                        let v = newEntry.trimmingCharacters(in: .whitespaces)
+                        guard !v.isEmpty else { return }
+                        manager.bypassDomains.append(v)
+                        newEntry = ""
+                    }
                 }
-            }
-
-            HStack {
-                Spacer()
-                Button(L10n.t("apply_bypass")) {
-                    manager.applyBypass()
-                    WindowFocus.retainSettingsWindow()
-                }
-                .buttonStyle(.borderedProminent)
-                .disabled(manager.isBusy)
-                Button(L10n.t("reset_defaults")) {
-                    manager.bypassDomains = ProxyManager.defaultBypassDomains
+                HStack {
+                    Spacer(minLength: 0)
+                    Button(L10n.t("apply_bypass")) {
+                        manager.applyBypass()
+                        WindowFocus.retainSettingsWindow()
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(manager.isBusy)
+                    Button(L10n.t("reset_defaults")) {
+                        manager.bypassDomains = ProxyManager.defaultBypassDomains
+                    }
                 }
             }
         }
-        .padding()
+        .formStyle(.grouped)
+        .scrollContentBackground(.automatic)
     }
 }
 
@@ -627,44 +644,46 @@ struct StatusTab: View {
     }
 
     var body: some View {
-        VStack(spacing: 12) {
-            statusSection(title: L10n.t("section_status_auto"), lines: autoLines)
-            statusSection(title: L10n.t("section_status_manual"), lines: manualLines)
-            GeometryReader { _ in
-                statusSection(
-                    title: L10n.t("section_status_other"),
-                    lines: otherLines,
-                    scrollable: true
-                )
+        Form {
+            Section {
+                statusLines(autoLines)
+            } header: {
+                Text(L10n.t("section_status_auto"))
             }
-            if !manager.lastMessage.isEmpty {
-                Text(manager.lastMessage)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            HStack {
-                Spacer()
-                Button(L10n.t("refresh")) {
-                    Task { await manager.refreshStatus() }
-                }
-            }
-        }
-        .padding()
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    }
+            .textCase(nil)
 
-    @ViewBuilder
-    private func statusSection(title: String, lines: [String], scrollable: Bool = false) -> some View {
-        GroupBox(title) {
-            if scrollable {
-                ScrollView {
-                    statusLines(lines)
+            Section {
+                statusLines(manualLines)
+            } header: {
+                Text(L10n.t("section_status_manual"))
+            }
+            .textCase(nil)
+
+            Section {
+                statusLines(otherLines)
+            } header: {
+                Text(L10n.t("section_status_other"))
+            }
+            .textCase(nil)
+
+            Section {
+                if !manager.lastMessage.isEmpty {
+                    Text(manager.lastMessage)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .multilineTextAlignment(.leading)
                 }
-            } else {
-                statusLines(lines)
+                HStack {
+                    Spacer(minLength: 0)
+                    Button(L10n.t("refresh")) {
+                        Task { await manager.refreshStatus() }
+                    }
+                }
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: scrollable ? .infinity : nil, alignment: .top)
+        .formStyle(.grouped)
+        .scrollContentBackground(.automatic)
     }
 
     @ViewBuilder
@@ -736,21 +755,24 @@ struct GeneralTab: View {
                 }
             }
 
-            Section(L10n.t("privileged_helper_title")) {
+            Section {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(L10n.t("privileged_helper_description"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                     Text(L10n.t(settings.privilegedHelperStatus.messageKey))
-                        .font(.caption)
                         .foregroundStyle(settings.privilegedHelperStatus == .enabled ? Color.green : Color.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     if settings.privilegedHelperStatus != .enabled {
                         Text(L10n.t("privileged_helper_setup_steps"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .textSelection(.enabled)
                             .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
                 HStack {
@@ -776,7 +798,10 @@ struct GeneralTab: View {
                         .font(.caption)
                         .foregroundStyle(.red)
                         .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
+            } header: {
+                Text(L10n.t("privileged_helper_title"))
             }
 
             Section {
@@ -813,6 +838,8 @@ struct GeneralTab: View {
                     Text(L10n.t("auto_install_updates_help"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if settings.autoCheckUpdates {
@@ -852,7 +879,6 @@ struct GeneralTab: View {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
                         TextField(L10n.t("github_repo"), text: $githubRepoDraft)
-                            .textFieldStyle(.roundedBorder)
                         Button(L10n.t("apply")) {
                             let proposed = githubRepoDraft.trimmingCharacters(in: .whitespacesAndNewlines).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
                             let current = settings.githubRepo.trimmingCharacters(in: .whitespacesAndNewlines).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
@@ -869,14 +895,16 @@ struct GeneralTab: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
+                        .multilineTextAlignment(.leading)
                 }
                 if repoIsPrivate != false {
                     VStack(alignment: .leading, spacing: 4) {
                         SecureField(L10n.t("github_token"), text: $settings.githubToken)
-                            .textFieldStyle(.roundedBorder)
                         Text(L10n.t("github_token_help"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .multilineTextAlignment(.leading)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -897,11 +925,12 @@ struct GeneralTab: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
+                        .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
 
-            Section(L10n.t("support_section")) {
+            Section {
                 HStack {
                     Spacer(minLength: 0)
                     Button(L10n.t("open_log_file")) {
@@ -911,10 +940,12 @@ struct GeneralTab: View {
                         openConfigFolder()
                     }
                 }
+            } header: {
+                Text(L10n.t("support_section"))
             }
         }
         .formStyle(.grouped)
-        .padding(.top, 4)
+        .scrollContentBackground(.automatic)
         .alert(openErrorTitle, isPresented: $isOpenErrorPresented) {
             Button(L10n.t("ok"), role: .cancel) {}
         } message: {

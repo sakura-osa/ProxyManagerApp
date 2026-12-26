@@ -59,65 +59,62 @@ struct DNSLeakTab: View {
     }
 
     var body: some View {
+        // One "DNS Leak" section; each hint sits under the control it describes.
         Form {
             Section {
-                VStack(alignment: .leading, spacing: 12) {
-                    Picker(L10n.t("dns_test_url"), selection: siteSelection) {
-                        ForEach(DnsLeakSites.all) { site in
-                            Text(site.name).tag(site.id)
+                Picker(L10n.t("dns_test_url"), selection: siteSelection) {
+                    ForEach(DnsLeakSites.all) { site in
+                        Text(site.name).tag(site.id)
+                    }
+                }
+                .pickerStyle(.menu)
+
+                VStack(alignment: .leading, spacing: 4) {
+                    TextField(
+                        L10n.t("dns_blacklist"),
+                        text: $settings.dnsLeakBlacklist,
+                        prompt: Text(L10n.t("dns_blacklist_placeholder"))
+                    )
+                    formHint(L10n.t("dns_test_explanation"))
+                }
+
+                Text(L10n.t("dns_schedule_section"))
+                    .font(.headline)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+
+                Toggle(L10n.t("dns_schedule_enabled"), isOn: $settings.dnsLeakScheduleEnabled)
+                if settings.dnsLeakScheduleEnabled {
+                    HStack(alignment: .center, spacing: 8) {
+                        Text(L10n.t("dns_schedule_every"))
+                        Spacer(minLength: 8)
+                        TextField("", value: $settings.dnsLeakScheduleValue, format: .number)
+                            .frame(width: 56)
+                            .multilineTextAlignment(.trailing)
+                        Picker("", selection: $settings.dnsLeakScheduleUnit) {
+                            Text(L10n.t("dns_schedule_unit_hours")).tag("hours")
+                            Text(L10n.t("dns_schedule_unit_days")).tag("days")
                         }
+                        .labelsHidden()
+                        .pickerStyle(.segmented)
+                        .frame(width: 140)
                     }
-                    .pickerStyle(.menu)
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    Toggle(L10n.t("dns_check_on_switch"), isOn: $settings.dnsLeakCheckOnSwitch)
+                    formHint(L10n.t("dns_schedule_hint") + " " + L10n.t("dns_check_on_switch_hint"))
+                }
 
-                    HStack {
-                        Text(L10n.t("dns_blacklist"))
-                        TextField(L10n.t("dns_blacklist_placeholder"), text: $settings.dnsLeakBlacklist)
-                            .textFieldStyle(.roundedBorder)
-                    }
+                Text(L10n.t("dns_section_manual"))
+                    .font(.headline)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
 
-                    Text(L10n.t("dns_test_explanation"))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    Divider()
-
-                    Text(L10n.t("dns_schedule_section"))
-                        .font(.headline)
-
-                    Toggle(L10n.t("dns_schedule_enabled"), isOn: $settings.dnsLeakScheduleEnabled)
-                    if settings.dnsLeakScheduleEnabled {
-                        HStack(alignment: .center, spacing: 8) {
-                            Text(L10n.t("dns_schedule_every"))
-                            Spacer(minLength: 8)
-                            TextField("", value: $settings.dnsLeakScheduleValue, format: .number)
-                                .frame(width: 56)
-                                .multilineTextAlignment(.trailing)
-                                .textFieldStyle(.roundedBorder)
-                            Picker("", selection: $settings.dnsLeakScheduleUnit) {
-                                Text(L10n.t("dns_schedule_unit_hours")).tag("hours")
-                                Text(L10n.t("dns_schedule_unit_days")).tag("days")
-                            }
-                            .labelsHidden()
-                            .pickerStyle(.segmented)
-                            .frame(width: 140)
-                        }
-                    }
-                    VStack(alignment: .leading, spacing: 4) {
-                        Toggle(L10n.t("dns_check_on_switch"), isOn: $settings.dnsLeakCheckOnSwitch)
-                        Text(L10n.t("dns_schedule_hint") + " " + L10n.t("dns_check_on_switch_hint"))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-
-                    Divider()
-
-                    Text(L10n.t("dns_section_manual"))
-                        .font(.headline)
-
+                VStack(alignment: .leading, spacing: 6) {
                     HStack(spacing: 10) {
                         Spacer(minLength: 0)
                         Button(L10n.t("run_dns_test")) {
@@ -125,58 +122,53 @@ struct DNSLeakTab: View {
                             DnsLeakChecker.runFromTray(proxyActive: proxyActive)
                         }
                         .buttonStyle(.borderedProminent)
-
                         Button(L10n.t("dns_open_test_page")) {
                             if let url = URL(string: settings.dnsLeakTestURL) {
                                 NSWorkspace.shared.open(url)
                             }
                         }
                     }
-                    .listRowSeparator(.hidden)
-                    Divider()
-                    Text(lastCheckLine)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    formHint(lastCheckLine)
                 }
-                .padding(.vertical, 4)
             } header: {
                 Text(L10n.t("dns_settings_section"))
             }
             .textCase(nil)
 
             Section {
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack(alignment: .center, spacing: 8) {
-                        Text(L10n.t("webrtc_test_url"))
-                        TextField("https://browserleaks.com/webrtc", text: $settings.webrtcTestURL)
-                            .textFieldStyle(.roundedBorder)
-                            .labelsHidden()
-                    }
+                TextField(
+                    L10n.t("webrtc_test_url"),
+                    text: $settings.webrtcTestURL,
+                    prompt: Text("https://browserleaks.com/webrtc")
+                )
+                VStack(alignment: .leading, spacing: 6) {
                     HStack {
                         Spacer(minLength: 0)
                         Button(L10n.t("webrtc_open_test")) {
                             settings.openWebRTCTest()
                         }
                     }
-                    Text(L10n.t("webrtc_hint"))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Divider()
-                    Text(lastWebRTCLine)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    formHint(L10n.t("webrtc_hint"))
+                    formHint(lastWebRTCLine)
                 }
-                .padding(.vertical, 4)
             } header: {
                 Text(L10n.t("webrtc_section"))
             }
             .textCase(nil)
         }
         .formStyle(.grouped)
+        .scrollContentBackground(.automatic)
+    }
+
+    /// Caption under a related control: left-aligned, same Form row (no separator).
+    @ViewBuilder
+    private func formHint(_ text: String) -> some View {
+        Text(text)
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 
