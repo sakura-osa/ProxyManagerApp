@@ -127,16 +127,23 @@ struct MenuBarView: View {
         let manualProfiles = manager.profiles.filter { $0.kind == .manual && $0.enabled }
 
         VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text(L10n.t("app_name"))
-                    .font(.headline)
-                Spacer()
-                if manager.isBusy {
-                    ProgressView().controlSize(.small)
+            Button {
+                openMain(tab: "status")
+            } label: {
+                HStack {
+                    Text(L10n.t("menu_proxy_details"))
+                        .font(.headline)
+                    Spacer()
+                    if manager.isBusy {
+                        ProgressView().controlSize(.small)
+                    }
                 }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .contentShape(Rectangle())
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
+            .buttonStyle(.plain)
+            .keyboardShortcut("i", modifiers: [.command, .shift])
 
             Text(manager.activeSummary)
                 .font(.caption)
@@ -226,15 +233,6 @@ struct MenuBarView: View {
             }
 
             Divider().padding(.vertical, 4)
-
-            Button {
-                openMain(tab: "status")
-            } label: {
-                menuRow(title: L10n.t("menu_proxy_details"), systemImage: "list.bullet.rectangle", checked: false,
-                        shortcut: L10n.t("shortcut_proxy_details"))
-            }
-            .buttonStyle(.plain)
-            .keyboardShortcut("i", modifiers: [.command, .shift])
 
             Button {
                 // Windows parity: API check + result card; optional open browser. Do not open Settings tab.

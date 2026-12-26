@@ -163,11 +163,12 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
             () => SaveExternalAsProfileRequested?.Invoke());
         saveExternalItem.Visible = false;
 
-        // Keep the PAC/manual profiles visible like macOS, with Disable Proxy after the profile groups.
-        menu.Items.Add(offItem);
-        menu.Items.Insert(0, profilesOffSeparator);
-        menu.Items.Add(profilesEndSeparator);
+        // Proxy Details at the top, then separator, then profiles / Off / rest (macOS-aligned).
         menu.Items.Add(showDetailsItem);
+        menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add(offItem);
+        menu.Items.Insert(2, profilesOffSeparator);
+        menu.Items.Add(profilesEndSeparator);
         menu.Items.Add(dnsLeakItem);
         menu.Items.Add(webrtcItem);
         menu.Items.Add(new ToolStripSeparator());
