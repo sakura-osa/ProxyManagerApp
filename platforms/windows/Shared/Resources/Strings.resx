@@ -927,4 +927,7 @@
   <data name="WebRTC_Menu" xml:space="preserve">
     <value>WebRTC leak test…</value>
   </data>
+  <data name="DnsLeak_SectionDns" xml:space="preserve">
+    <value>DNS</value>
+  </data>
 </root>

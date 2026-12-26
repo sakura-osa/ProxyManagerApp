@@ -131,7 +131,7 @@ public partial class SettingsDialog : Form, ILanguageAware
         StartPosition = FormStartPosition.CenterParent;
         // Prefer a compact default that still fits tab content without scrollbars.
         // Users can enlarge; MinimumSize is a soft floor for usable controls.
-        ClientSize = new Size(Dp(620), Dp(580));
+        ClientSize = new Size(Dp(620), Dp(640));
         MinimumSize = new Size(Dp(560), Dp(440));
 
         var footer = new FlowLayoutPanel
@@ -320,21 +320,20 @@ public partial class SettingsDialog : Form, ILanguageAware
     }
 
 
+    private GroupBox? _dnsOuterSection;
+    private GroupBox? _webrtcSection;
+
     private void BuildNetworkTab()
     {
-        // Privacy tab: DNS settings + WebRTC (interactive test lives in DnsLeakWebDialog).
-        var dnsBox = dnsLeakSection = Section(Localization.Get("DnsLeak_SectionDetection"));
-        dnsBox.Dock = DockStyle.Top;
-        dnsBox.Margin = new Padding(0, 0, 0, Dp(8));
+        // Privacy tab: DNS (detection / automatic / manual) + WebRTC.
+        // Interactive DNS test lives in DnsLeakWebDialog only.
+
+        var detectionBox = dnsLeakSection = Section(Localization.Get("DnsLeak_SectionDetection"));
+        detectionBox.Dock = DockStyle.Top;
+        detectionBox.Margin = new Padding(0, 0, 0, Dp(6));
         var dnsGrid = InnerGrid();
         labelDnsBlacklist.Text = Strings.Settings_DnsLeakBlacklist;
         labelDnsTestUrl.Text = Strings.Settings_DnsLeakTestUrl;
-        if (labelWebRTCUrl != null) labelWebRTCUrl.Text = Localization.Get("WebRTC_TestUrl");
-        if (labelWebRTCHint != null) labelWebRTCHint.Text = Localization.Get("WebRTC_Hint");
-        if (btnOpenWebRTC != null) btnOpenWebRTC.Text = Localization.Get("WebRTC_OpenTest");
-        if (_dnsOpenBrowserButton != null) _dnsOpenBrowserButton.Text = Localization.Get("DnsLeak_OpenTestPage");
-        if (dnsLeakSection != null) dnsLeakSection.Text = Localization.Get("DnsLeak_SectionDetection");
-        RefreshPrivacyStatusLabels();
         AddLabeled(dnsGrid, labelDnsBlacklist, txtDnsBlacklist);
         cmbDnsTestUrl.Items.Clear();
         foreach (var site in DnsLeakSites.All) cmbDnsTestUrl.Items.Add(site.Name);
@@ -348,16 +347,14 @@ public partial class SettingsDialog : Form, ILanguageAware
         int dnsHintRow = dnsGrid.RowCount++;
         dnsGrid.Controls.Add(labelDnsHint, 0, dnsHintRow);
         dnsGrid.SetColumnSpan(labelDnsHint, 2);
-        dnsBox.Controls.Add(dnsGrid);
+        detectionBox.Controls.Add(dnsGrid);
 
         var scheduleBox = dnsScheduleSection = Section(Localization.Get("DnsLeak_ScheduleSection"));
         scheduleBox.Dock = DockStyle.Top;
-        scheduleBox.Margin = new Padding(0, 0, 0, Dp(8));
+        scheduleBox.Margin = new Padding(0, 0, 0, Dp(6));
         var scheduleGrid = InnerGrid();
-
         chkDnsScheduleEnabled.Text = Localization.Get("DnsLeak_ScheduleEnabled");
         AddCheck(scheduleGrid, chkDnsScheduleEnabled);
-
         labelDnsScheduleEvery.Text = Localization.Get("DnsLeak_ScheduleEvery");
         var everyPanel = new FlowLayoutPanel
         {
@@ -378,20 +375,17 @@ public partial class SettingsDialog : Form, ILanguageAware
         everyPanel.Controls.Add(nudDnsScheduleValue);
         everyPanel.Controls.Add(cmbDnsScheduleUnit);
         AddLabeled(scheduleGrid, labelDnsScheduleEvery, everyPanel);
-
         chkDnsCheckOnSwitch.Text = Localization.Get("DnsLeak_CheckOnSwitch");
         AddCheck(scheduleGrid, chkDnsCheckOnSwitch);
-
         labelDnsScheduleHint.AutoSize = true;
         labelDnsScheduleHint.MaximumSize = new Size(Dp(520), 0);
-        labelDnsScheduleHint.Margin = new Padding(Dp(18), 0, 0, Dp(6));
+        labelDnsScheduleHint.Margin = new Padding(Dp(18), 0, 0, Dp(4));
         labelDnsScheduleHint.ForeColor = SystemColors.GrayText;
         labelDnsScheduleHint.Text = Localization.Get("DnsLeak_ScheduleHint");
         scheduleGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         int schHintRow = scheduleGrid.RowCount++;
         scheduleGrid.Controls.Add(labelDnsScheduleHint, 0, schHintRow);
         scheduleGrid.SetColumnSpan(labelDnsScheduleHint, 2);
-
         chkDnsScheduleEnabled.CheckedChanged += (_, _) =>
         {
             bool on = chkDnsScheduleEnabled.Checked;
@@ -403,7 +397,7 @@ public partial class SettingsDialog : Form, ILanguageAware
 
         var actionsBox = _dnsActionsSection = Section(Localization.Get("DnsLeak_SectionManual"));
         actionsBox.Dock = DockStyle.Top;
-        actionsBox.Margin = new Padding(0, 0, 0, Dp(8));
+        actionsBox.Margin = new Padding(0, 0, 0, Dp(4));
         var actionsInner = new TableLayoutPanel
         {
             Dock = DockStyle.Top,
@@ -420,7 +414,7 @@ public partial class SettingsDialog : Form, ILanguageAware
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
             FlowDirection = FlowDirection.LeftToRight,
             WrapContents = false,
-            Margin = new Padding(0, Dp(2), 0, Dp(4)),
+            Margin = new Padding(0, Dp(2), 0, Dp(2)),
             Padding = Padding.Empty,
         };
         _dnsRunButton = new Button
@@ -438,7 +432,6 @@ public partial class SettingsDialog : Form, ILanguageAware
         buttonRow.Controls.Add(_dnsRunButton);
         buttonRow.Controls.Add(_dnsOpenBrowserButton);
         actionsInner.Controls.Add(buttonRow, 0, 0);
-
         _dnsLastCheckLabel = new Label
         {
             AutoSize = true,
@@ -449,9 +442,37 @@ public partial class SettingsDialog : Form, ILanguageAware
         actionsInner.Controls.Add(_dnsLastCheckLabel, 0, 1);
         actionsBox.Controls.Add(actionsInner);
 
-        var webrtcBox = Section(Localization.Get("WebRTC_Section"));
+        // Outer DNS panel wraps detection / automatic / manual (FlowLayout for stable height).
+        var dnsOuter = _dnsOuterSection = Section(Localization.Get("DnsLeak_SectionDns"));
+        dnsOuter.Dock = DockStyle.Top;
+        dnsOuter.Margin = new Padding(0, 0, 0, Dp(8));
+        var dnsHost = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            FlowDirection = FlowDirection.TopDown,
+            WrapContents = false,
+            Padding = new Padding(Dp(4), Dp(2), Dp(4), Dp(4)),
+        };
+        detectionBox.Dock = DockStyle.None;
+        scheduleBox.Dock = DockStyle.None;
+        actionsBox.Dock = DockStyle.None;
+        dnsHost.Controls.Add(detectionBox);
+        dnsHost.Controls.Add(scheduleBox);
+        dnsHost.Controls.Add(actionsBox);
+        dnsHost.Resize += (_, _) =>
+        {
+            int w = Math.Max(100, dnsHost.ClientSize.Width - Dp(8));
+            detectionBox.Width = w;
+            scheduleBox.Width = w;
+            actionsBox.Width = w;
+        };
+        dnsOuter.Controls.Add(dnsHost);
+
+        var webrtcBox = _webrtcSection = Section(Localization.Get("WebRTC_Section"));
         webrtcBox.Dock = DockStyle.Top;
-        webrtcBox.Margin = new Padding(0, 0, 0, Dp(8));
+        webrtcBox.Margin = new Padding(0, 0, 0, Dp(4));
         var webrtcGrid = InnerGrid();
         labelWebRTCUrl = new Label { Text = Localization.Get("WebRTC_TestUrl"), AutoSize = true };
         txtWebRTCUrl = new TextBox { Width = Dp(360) };
@@ -469,15 +490,28 @@ public partial class SettingsDialog : Form, ILanguageAware
         webrtcGrid.Controls.Add(labelWebRTCHint, 0, wh);
         webrtcGrid.SetColumnSpan(labelWebRTCHint, 2);
 
+        // Left-aligned Open WebRTC test button (column 0, full row)
         btnOpenWebRTC = new Button
         {
             AutoSize = true,
             Text = Localization.Get("WebRTC_OpenTest"),
-            Margin = new Padding(0, Dp(4), 0, Dp(4)),
+            Margin = new Padding(0, Dp(2), 0, Dp(2)),
+            Anchor = AnchorStyles.Left,
         };
+        var webrtcBtnRow = new FlowLayoutPanel
+        {
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            FlowDirection = FlowDirection.LeftToRight,
+            WrapContents = false,
+            Margin = new Padding(0, Dp(2), 0, Dp(2)),
+            Padding = Padding.Empty,
+        };
+        webrtcBtnRow.Controls.Add(btnOpenWebRTC);
         webrtcGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         int wb = webrtcGrid.RowCount++;
-        webrtcGrid.Controls.Add(btnOpenWebRTC, 1, wb);
+        webrtcGrid.Controls.Add(webrtcBtnRow, 0, wb);
+        webrtcGrid.SetColumnSpan(webrtcBtnRow, 2);
 
         _webrtcLastLabel = new Label
         {
@@ -491,26 +525,21 @@ public partial class SettingsDialog : Form, ILanguageAware
         webrtcGrid.SetColumnSpan(_webrtcLastLabel, 2);
         webrtcBox.Controls.Add(webrtcGrid);
 
-        var host = new Panel { Dock = DockStyle.Fill, AutoScroll = true, Padding = new Padding(Dp(8)) };
-        // Dock Top stacks bottom-up: add WebRTC first so DNS ends on top visually... 
-        // Actually Dock Top: first added is topmost. Order: DNS, schedule, manual, webrtc.
+        var host = new Panel
+        {
+            Dock = DockStyle.Fill,
+            AutoScroll = true,
+            Padding = new Padding(Dp(4)),
+        };
+        // last added Dock.Top = topmost
         host.Controls.Add(webrtcBox);
-        host.Controls.Add(actionsBox);
-        host.Controls.Add(scheduleBox);
-        host.Controls.Add(dnsBox);
-        // WinForms Dock.Top: last added is top. Reverse order:
-        host.Controls.Clear();
-        host.Controls.Add(webrtcBox);
-        host.Controls.Add(actionsBox);
-        host.Controls.Add(scheduleBox);
-        host.Controls.Add(dnsBox);
+        host.Controls.Add(dnsOuter);
 
         _tabNetwork.Controls.Add(host);
-        _tabNetwork.Padding = new Padding(Dp(6));
+        _tabNetwork.Padding = new Padding(Dp(4));
 
         _dnsRunButton.Click += (_, _) =>
         {
-            // Persist current fields, then open standalone dialog (tray parity).
             string url = DnsLeakSites.UrlForText(cmbDnsTestUrl.Text).Trim();
             if (url.Length > 0) AppSettings.DnsLeakTestUrl = url;
             AppSettings.DnsLeakBlacklist = txtDnsBlacklist.Text.Trim();
@@ -766,6 +795,51 @@ public partial class SettingsDialog : Form, ILanguageAware
         _tabProfiles.Text = Strings.Tab_Profiles;
         _tabBypass.Text = TryTab("Tab_Bypass", "Bypass");
         _tabNetwork.Text = TryTab("Tab_Privacy", Localization.Get("Tab_Privacy"));
+        if (_dnsOuterSection != null)
+            _dnsOuterSection.Text = Localization.Get("DnsLeak_SectionDns");
+        if (dnsLeakSection != null)
+            dnsLeakSection.Text = Localization.Get("DnsLeak_SectionDetection");
+        if (dnsScheduleSection != null)
+            dnsScheduleSection.Text = Localization.Get("DnsLeak_ScheduleSection");
+        if (_dnsActionsSection != null)
+            _dnsActionsSection.Text = Localization.Get("DnsLeak_SectionManual");
+        if (_webrtcSection != null)
+            _webrtcSection.Text = Localization.Get("WebRTC_Section");
+        labelDnsBlacklist.Text = Strings.Settings_DnsLeakBlacklist;
+        labelDnsTestUrl.Text = Strings.Settings_DnsLeakTestUrl;
+        labelDnsHint.Text = Strings.Settings_DnsLeakHint;
+        chkDnsScheduleEnabled.Text = Localization.Get("DnsLeak_ScheduleEnabled");
+        labelDnsScheduleEvery.Text = Localization.Get("DnsLeak_ScheduleEvery");
+        chkDnsCheckOnSwitch.Text = Localization.Get("DnsLeak_CheckOnSwitch");
+        labelDnsScheduleHint.Text = Localization.Get("DnsLeak_ScheduleHint");
+        if (_dnsRunButton != null)
+            _dnsRunButton.Text = Localization.Get("DnsLeak_RunCheck");
+        if (_dnsOpenBrowserButton != null)
+            _dnsOpenBrowserButton.Text = Localization.Get("DnsLeak_OpenTestPage");
+        if (labelWebRTCUrl != null)
+            labelWebRTCUrl.Text = Localization.Get("WebRTC_TestUrl");
+        if (labelWebRTCHint != null)
+            labelWebRTCHint.Text = Localization.Get("WebRTC_Hint");
+        if (btnOpenWebRTC != null)
+            btnOpenWebRTC.Text = Localization.Get("WebRTC_OpenTest");
+        // Refresh unit combo display texts
+        if (cmbDnsScheduleUnit.Items.Count >= 2)
+        {
+            string unitVal = (cmbDnsScheduleUnit.SelectedItem as ComboboxItem)?.Value ?? "hours";
+            cmbDnsScheduleUnit.Items.Clear();
+            cmbDnsScheduleUnit.Items.Add(new ComboboxItem { Text = Localization.Get("DnsLeak_UnitHours"), Value = "hours" });
+            cmbDnsScheduleUnit.Items.Add(new ComboboxItem { Text = Localization.Get("DnsLeak_UnitDays"), Value = "days" });
+            for (int i = 0; i < cmbDnsScheduleUnit.Items.Count; i++)
+            {
+                if ((cmbDnsScheduleUnit.Items[i] as ComboboxItem)?.Value == unitVal)
+                {
+                    cmbDnsScheduleUnit.SelectedIndex = i;
+                    break;
+                }
+            }
+        }
+        RefreshPrivacyStatusLabels();
+
         tabUpdater.Text = Strings.Tab_Updater;
         chkAutoUpdate.Text = Strings.Settings_AutomaticallyUpdate;
         chkAutoStartup.Text = Strings.Settings_AutoStartup;
