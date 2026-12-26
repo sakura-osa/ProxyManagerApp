@@ -333,19 +333,7 @@ public partial class SettingsDialog : Form, ILanguageAware
         dnsOuter.Margin = new Padding(0, 0, 0, Dp(8));
         var dnsGrid = InnerGrid();
 
-        // --- Detection ---
-        var lblDet = new Label
-        {
-            Text = Localization.Get("DnsLeak_SectionDetection"),
-            AutoSize = true,
-            Font = new Font(Font, FontStyle.Bold),
-            Margin = new Padding(0, Dp(2), 0, Dp(4)),
-        };
-        dnsGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        int r = dnsGrid.RowCount++;
-        dnsGrid.Controls.Add(lblDet, 0, r);
-        dnsGrid.SetColumnSpan(lblDet, 2);
-        _dnsDetectionHeader = lblDet;
+        int r;
 
         labelDnsBlacklist.Text = Strings.Settings_DnsLeakBlacklist;
         labelDnsTestUrl.Text = Strings.Settings_DnsLeakTestUrl;
@@ -380,6 +368,7 @@ public partial class SettingsDialog : Form, ILanguageAware
         chkDnsScheduleEnabled.Text = Localization.Get("DnsLeak_ScheduleEnabled");
         AddCheck(dnsGrid, chkDnsScheduleEnabled);
         labelDnsScheduleEvery.Text = Localization.Get("DnsLeak_ScheduleEvery");
+        labelDnsScheduleEvery.Margin = new Padding(Dp(18), Dp(4), Dp(8), Dp(4));
         var everyPanel = new FlowLayoutPanel
         {
             AutoSize = true,
@@ -457,7 +446,8 @@ public partial class SettingsDialog : Form, ILanguageAware
         buttonRow.Controls.Add(_dnsOpenBrowserButton);
         dnsGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         r = dnsGrid.RowCount++;
-        dnsGrid.Controls.Add(buttonRow, 1, r);
+        dnsGrid.Controls.Add(buttonRow, 0, r);
+        dnsGrid.SetColumnSpan(buttonRow, 2);
 
         _dnsLastCheckLabel = new Label
         {
@@ -485,26 +475,22 @@ public partial class SettingsDialog : Form, ILanguageAware
             AutoSize = true,
             MaximumSize = new Size(Dp(560), 0),
             ForeColor = SystemColors.GrayText,
-            Margin = new Padding(0, Dp(2), 0, Dp(4)),
+            Margin = new Padding(0, Dp(4), 0, Dp(2)),
             Text = Localization.Get("WebRTC_Hint"),
         };
-        webrtcGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        r = webrtcGrid.RowCount++;
-        webrtcGrid.Controls.Add(labelWebRTCHint, 0, r);
-        webrtcGrid.SetColumnSpan(labelWebRTCHint, 2);
 
         btnOpenWebRTC = new Button
         {
             AutoSize = true,
             Text = Localization.Get("WebRTC_OpenTest"),
             Margin = new Padding(0, Dp(2), 0, Dp(2)),
-            Anchor = AnchorStyles.Left,
         };
         var webrtcBtnRow = new FlowLayoutPanel
         {
-            AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            FlowDirection = FlowDirection.LeftToRight,
+            Dock = DockStyle.Fill,
+            AutoSize = false,
+            Height = Dp(34),
+            FlowDirection = FlowDirection.RightToLeft,
             WrapContents = false,
             Margin = new Padding(0, Dp(2), 0, Dp(2)),
             Padding = Padding.Empty,
@@ -525,18 +511,26 @@ public partial class SettingsDialog : Form, ILanguageAware
         r = webrtcGrid.RowCount++;
         webrtcGrid.Controls.Add(_webrtcLastLabel, 0, r);
         webrtcGrid.SetColumnSpan(_webrtcLastLabel, 2);
+
+        webrtcGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        r = webrtcGrid.RowCount++;
+        webrtcGrid.Controls.Add(labelWebRTCHint, 0, r);
+        webrtcGrid.SetColumnSpan(labelWebRTCHint, 2);
         webrtcBox.Controls.Add(webrtcGrid);
 
         var host = new Panel
         {
-            Dock = DockStyle.Fill,
-            AutoScroll = true,
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            AutoScroll = false,
             Padding = new Padding(Dp(4)),
         };
         // Dock.Top: last added is topmost
         host.Controls.Add(webrtcBox);
         host.Controls.Add(dnsOuter);
 
+        _tabNetwork.AutoScroll = true;
         _tabNetwork.Controls.Add(host);
         _tabNetwork.Padding = new Padding(Dp(4));
 
@@ -580,7 +574,6 @@ public partial class SettingsDialog : Form, ILanguageAware
     private TextBox? txtWebRTCUrl;
     private Label? labelWebRTCHint;
     private Button? btnOpenWebRTC;
-    private Label? _dnsDetectionHeader;
     private Label? _dnsAutomaticHeader;
     private Label? _dnsManualHeader;
 
@@ -802,8 +795,6 @@ public partial class SettingsDialog : Form, ILanguageAware
         _tabNetwork.Text = TryTab("Tab_Privacy", Localization.Get("Tab_Privacy"));
         if (_dnsOuterSection != null)
             _dnsOuterSection.Text = Localization.Get("DnsLeak_SectionDns");
-        if (_dnsDetectionHeader != null)
-            _dnsDetectionHeader.Text = Localization.Get("DnsLeak_SectionDetection");
         if (_dnsAutomaticHeader != null)
             _dnsAutomaticHeader.Text = Localization.Get("DnsLeak_ScheduleSection");
         if (_dnsManualHeader != null)

@@ -145,21 +145,25 @@ struct DNSLeakTab: View {
                     TextField("https://browserleaks.com/webrtc", text: $settings.webrtcTestURL)
                         .textFieldStyle(.roundedBorder)
                 }
-                Button(L10n.t("webrtc_open_test")) {
-                    settings.openWebRTCTest()
+                HStack {
+                    Spacer(minLength: 0)
+                    Button(L10n.t("webrtc_open_test")) {
+                        settings.openWebRTCTest()
+                    }
                 }
+
                 Text(lastWebRTCLine)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
-            } header: {
-                Text(L10n.t("webrtc_section"))
-            } footer: {
+
                 Text(L10n.t("webrtc_hint"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
+            } header: {
+                Text(L10n.t("webrtc_section"))
             }
             .textCase(nil)
         }
