@@ -132,6 +132,7 @@ struct FloatingStatusView: View {
             Button(L10n.t("disable_proxy")) {
                 manager.unsetAll()
             }
+            Divider()
             Button(L10n.t("run_dns_test")) {
                 DnsLeakChecker.runFromTray(proxyActive: manager.activePreset != "none" || manager.externalProxy != nil)
             }
