@@ -384,16 +384,18 @@ public partial class SettingsDialog : Form, ILanguageAware
 
         chkDnsScheduleEnabled.Text = Localization.Get("DnsLeak_ScheduleEnabled");
         AddCheck(dnsGrid, chkDnsScheduleEnabled);
+        // "Every [n] [Hours|Days]" — one row, left-aligned with checkbox *text*
+        // (same indent as the switch-check hint below), not the checkbox glyph.
         labelDnsScheduleEvery.Text = Localization.Get("DnsLeak_ScheduleEvery");
-        // Align "Every" with the checkbox text (after the checkbox glyph and its gap).
-        labelDnsScheduleEvery.Margin = new Padding(Dp(18), Dp(4), Dp(8), Dp(4));
+        labelDnsScheduleEvery.AutoSize = true;
+        labelDnsScheduleEvery.Margin = new Padding(0, Dp(6), Dp(8), Dp(4));
         var everyPanel = new FlowLayoutPanel
         {
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
             FlowDirection = FlowDirection.LeftToRight,
             WrapContents = false,
-            Margin = new Padding(0, Dp(2), 0, Dp(2)),
+            Margin = new Padding(Dp(18), Dp(2), 0, Dp(2)),
             Padding = Padding.Empty,
         };
         nudDnsScheduleValue.Width = Dp(64);
@@ -403,9 +405,13 @@ public partial class SettingsDialog : Form, ILanguageAware
         cmbDnsScheduleUnit.Items.Add(new ComboboxItem { Text = Localization.Get("DnsLeak_UnitDays"), Value = "days" });
         cmbDnsScheduleUnit.Width = Dp(100);
         cmbDnsScheduleUnit.Margin = Padding.Empty;
+        everyPanel.Controls.Add(labelDnsScheduleEvery);
         everyPanel.Controls.Add(nudDnsScheduleValue);
         everyPanel.Controls.Add(cmbDnsScheduleUnit);
-        AddLabeled(dnsGrid, labelDnsScheduleEvery, everyPanel);
+        dnsGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        r = dnsGrid.RowCount++;
+        dnsGrid.Controls.Add(everyPanel, 0, r);
+        dnsGrid.SetColumnSpan(everyPanel, 2);
         chkDnsCheckOnSwitch.Text = Localization.Get("DnsLeak_CheckOnSwitch");
         AddCheck(dnsGrid, chkDnsCheckOnSwitch);
         labelDnsScheduleHint.AutoSize = true;
@@ -598,94 +604,6 @@ public partial class SettingsDialog : Form, ILanguageAware
             AppSettings.OpenWebRTCTest();
             RefreshPrivacyStatusLabels();
         };
-        _dnsOpenBrowserButton.Click += (_, _) =>
-        {
-            string url = DnsLeakSites.UrlForText(cmbDnsTestUrl.Text).Trim();
-            if (url.Length == 0) url = AppSettings.DnsLeakTestUrl;
-            try
-            {
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-                {
-                    FileName = url,
-                    UseShellExecute = true,
-                });
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show(this, ex.Message, Strings.Title_Error, MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-        };
-        btnOpenWebRTC.Click += (_, _) =>
-        {
-            AppSettings.WebRTCTestUrl = txtWebRTCUrl.Text.Trim();
-            AppSettings.OpenWebRTCTest();
-            RefreshPrivacyStatusLabels();
-        };
-    }
-
-    private Label? _dnsLastCheckLabel;
-    private Label? _webrtcLastLabel;
-    private Label? labelWebRTCUrl;
-    private TextBox? txtWebRTCUrl;
-    private Label? labelWebRTCHint;
-    private Button? btnOpenWebRTC;
-    private Label? _dnsAutomaticHeader;
-    private Label? _dnsManualHeader;
-
-    private void RefreshPrivacyStatusLabels()
-    {
-        if (_dnsLastCheckLabel != null)
-        {
-            string when = string.IsNullOrWhiteSpace(AppSettings.DnsLeakLastCheckAt)
-                ? Localization.Get("DnsLeak_LastNever")
-                : AppSettings.DnsLeakLastCheckAt;
-            string result = AppSettings.DnsLeakLastResult switch
-            {
-                "leak" => Localization.Get("DnsLeak_ResultLeak"),
-                "clear" => Localization.Get("DnsLeak_ResultClear"),
-                "failed" => Localization.Get("DnsLeak_ResultFailed"),
-                _ => "",
-            };
-            string source = AppSettings.DnsLeakLastSource switch
-            {
-                "manual" => Localization.Get("DnsLeak_SourceManual"),
-                "scheduled" => Localization.Get("DnsLeak_SourceScheduled"),
-                "switch" => Localization.Get("DnsLeak_SourceSwitch"),
-                _ => AppSettings.DnsLeakLastSource,
-            };
-            string line = Localization.Get("DnsLeak_LastCheck") + ": " + when;
-            if (!string.IsNullOrEmpty(result)) line += "    " + result;
-            if (!string.IsNullOrEmpty(source) && when != Localization.Get("DnsLeak_LastNever"))
-                line += "    · " + source;
-            _dnsLastCheckLabel.Text = line;
-        }
-        if (_webrtcLastLabel != null)
-        {
-            string when = string.IsNullOrWhiteSpace(AppSettings.WebRTCLastTestedAt)
-                ? Localization.Get("DnsLeak_LastNever")
-                : AppSettings.WebRTCLastTestedAt;
-            _webrtcLastLabel.Text = Localization.Get("WebRTC_LastTested") + ": " + when;
-        }
-    }
-
-    private void UpdateDnsPageToggleText()
-    {
-        string title = Localization.Get("DnsLeak_PageSection");
-        if (_dnsPageArrowLabel != null)
-            _dnsPageArrowLabel.Text = _dnsPageExpanded ? "▼" : "▶";
-        if (_dnsPageTitleLabel != null)
-            _dnsPageTitleLabel.Text = title;
-        // Accessible name for the whole header.
-        if (_dnsPageHeader != null)
-            _dnsPageHeader.AccessibleName = title;
-    }
-
-    private void SetDnsPageExpanded(bool expanded)
-    {
-        _dnsPageExpanded = expanded;
-        if (_dnsWebHost != null)
-            _dnsWebHost.Visible = expanded;
-        UpdateDnsPageToggleText();
     }
 
     private Label? _dnsLastCheckLabel;
@@ -809,6 +727,8 @@ public partial class SettingsDialog : Form, ILanguageAware
 
         _tabBypass.Name = "tabBypass";
         PrepareTab(_tabBypass, host, fill: true);
+        // After layout, hide the vertical bar when the list fits.
+        UpdateBypassScrollBars();
     }
 
     /// <summary>
@@ -900,6 +820,7 @@ public partial class SettingsDialog : Form, ILanguageAware
             txtLastCheck.ReadOnly = true;
             txtLastCheck.Visible = false;
         }
+        // Display-only: skip is cleared via "Clean Skipped Version", not by editing.
         txtSkipVersion.ReadOnly = true;
         txtSkipVersion.TabStop = false;
 
