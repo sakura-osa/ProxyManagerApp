@@ -790,8 +790,14 @@ public partial class SettingsDialog : Form, ILanguageAware
         {
             Dock = DockStyle.Top,
             AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
             ColumnCount = 1,
+            Padding = Padding.Empty,
+            Margin = Padding.Empty,
         };
+        host.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        host.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        host.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         host.Controls.Add(checkBox, 0, 0);
         host.Controls.Add(versionBox, 0, 1);
 

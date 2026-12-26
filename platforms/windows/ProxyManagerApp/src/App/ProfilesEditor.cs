@@ -69,12 +69,15 @@ internal sealed class ProfilesEditor : UserControl
 
         table.Columns.AddRange(enabledColumn, nameColumn, pacColumn, manualColumn);
 
+        // No extra root padding — SettingsDialog.PrepareTab already applies the
+        // shared tab inset so the table matches other tabs' panel width.
         var root = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
             RowCount = 3,
-            Padding = new Padding(Dp(4)),
+            Padding = Padding.Empty,
+            Margin = Padding.Empty,
         };
         root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));

@@ -29,20 +29,16 @@ public partial class SettingsDialog
         if (tabUpdater.Controls.OfType<TableLayoutPanel>().FirstOrDefault() is not { } host)
             return;
 
-        var section = _applicationSection = new GroupBox
-        {
-            Text = Localization.Get("Settings_Section_Application"),
-            AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            Dock = DockStyle.Top,
-            Padding = new Padding(Dp(10), Dp(14), Dp(10), Dp(8)),
-            Margin = new Padding(0, 0, Dp(6), Dp(8)),
-        };
+        // Same Section() chrome / margins as Automatic updates & Skipped version
+        // so the Current version panel matches their full width.
+        var section = _applicationSection = Section(Localization.Get("Settings_Section_Application"));
+        section.Dock = DockStyle.Top;
 
         var content = new TableLayoutPanel
         {
             Dock = DockStyle.Top,
             AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
             ColumnCount = 2,
             Margin = Padding.Empty,
             Padding = Padding.Empty,
