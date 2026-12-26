@@ -1094,6 +1094,6 @@
     <value>WebRTC 洩漏測試…</value>
   </data>
   <data name="DnsLeak_SectionDns" xml:space="preserve">
-    <value>DNS</value>
+    <value>DNS 洩漏</value>
   </data>
 </root>

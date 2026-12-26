@@ -928,6 +928,6 @@
     <value>WebRTC leak test…</value>
   </data>
   <data name="DnsLeak_SectionDns" xml:space="preserve">
-    <value>DNS</value>
+    <value>DNS Leak</value>
   </data>
 </root>

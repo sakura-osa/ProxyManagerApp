@@ -368,7 +368,8 @@ public partial class SettingsDialog : Form, ILanguageAware
         chkDnsScheduleEnabled.Text = Localization.Get("DnsLeak_ScheduleEnabled");
         AddCheck(dnsGrid, chkDnsScheduleEnabled);
         labelDnsScheduleEvery.Text = Localization.Get("DnsLeak_ScheduleEvery");
-        labelDnsScheduleEvery.Margin = new Padding(Dp(18), Dp(4), Dp(8), Dp(4));
+        // Align the schedule row label with the checkbox text, not its checkbox glyph.
+        labelDnsScheduleEvery.Margin = new Padding(Dp(24), Dp(4), Dp(8), Dp(4));
         var everyPanel = new FlowLayoutPanel
         {
             AutoSize = true,
@@ -490,7 +491,7 @@ public partial class SettingsDialog : Form, ILanguageAware
             Dock = DockStyle.Fill,
             AutoSize = false,
             Height = Dp(34),
-            FlowDirection = FlowDirection.RightToLeft,
+            FlowDirection = FlowDirection.LeftToRight,
             WrapContents = false,
             Margin = new Padding(0, Dp(2), 0, Dp(2)),
             Padding = Padding.Empty,
