@@ -114,22 +114,24 @@ struct DNSLeakTab: View {
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
 
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(spacing: 10) {
-                        Spacer(minLength: 0)
-                        Button(L10n.t("run_dns_test")) {
-                            let proxyActive = manager.activePreset != "none" || manager.externalProxy != nil
-                            DnsLeakChecker.runFromTray(proxyActive: proxyActive)
-                        }
-                        .buttonStyle(.borderedProminent)
-                        Button(L10n.t("dns_open_test_page")) {
-                            if let url = URL(string: settings.dnsLeakTestURL) {
-                                NSWorkspace.shared.open(url)
-                            }
+                HStack(spacing: 10) {
+                    Spacer(minLength: 0)
+                    Button(L10n.t("run_dns_test")) {
+                        let proxyActive = manager.activePreset != "none" || manager.externalProxy != nil
+                        DnsLeakChecker.runFromTray(proxyActive: proxyActive)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    Button(L10n.t("dns_open_test_page")) {
+                        if let url = URL(string: settings.dnsLeakTestURL) {
+                            NSWorkspace.shared.open(url)
                         }
                     }
-                    formHint(lastCheckLine)
                 }
+                // Status row (not a hint): own Form row → separator above.
+                Text(lastCheckLine)
+                    .font(.body)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             } header: {
                 Text(L10n.t("dns_settings_section"))
             }
@@ -141,7 +143,7 @@ struct DNSLeakTab: View {
                     text: $settings.webrtcTestURL,
                     prompt: Text("https://browserleaks.com/webrtc")
                 )
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: 4) {
                     HStack {
                         Spacer(minLength: 0)
                         Button(L10n.t("webrtc_open_test")) {
@@ -149,8 +151,12 @@ struct DNSLeakTab: View {
                         }
                     }
                     formHint(L10n.t("webrtc_hint"))
-                    formHint(lastWebRTCLine)
                 }
+                // Status row (not a hint): own Form row → separator above.
+                Text(lastWebRTCLine)
+                    .font(.body)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             } header: {
                 Text(L10n.t("webrtc_section"))
             }
