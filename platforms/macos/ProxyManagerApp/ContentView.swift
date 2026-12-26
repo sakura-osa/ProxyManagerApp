@@ -357,25 +357,28 @@ private struct ProxyProfileEditor: View {
                 TextField(L10n.t("profile_dns_optional"), text: $profile.dnsServer)
                     .font(.system(.body, design: .monospaced))
                 if profile.kind == .manual {
-                    Toggle(L10n.t("profile_use_proxy_host_as_dns"), isOn: Binding(
-                        get: { profile.useProxyHostAsDNS },
-                        set: { newValue in
-                            profile.useProxyHostAsDNS = newValue
-                            if newValue {
-                                if let host = Self.proxyHost(from: profile.endpoint) {
-                                    profile.dnsServer = host
-                                    automaticDnsDefault = host
+                    VStack(alignment: .leading, spacing: 4) {
+                        Toggle(L10n.t("profile_use_proxy_host_as_dns"), isOn: Binding(
+                            get: { profile.useProxyHostAsDNS },
+                            set: { newValue in
+                                profile.useProxyHostAsDNS = newValue
+                                if newValue {
+                                    if let host = Self.proxyHost(from: profile.endpoint) {
+                                        profile.dnsServer = host
+                                        automaticDnsDefault = host
+                                    }
+                                } else {
+                                    // Uncheck clears DNS so system DNS is left alone on apply.
+                                    profile.dnsServer = ""
+                                    automaticDnsDefault = nil
                                 }
-                            } else {
-                                // Uncheck clears DNS so system DNS is left alone on apply.
-                                profile.dnsServer = ""
-                                automaticDnsDefault = nil
                             }
-                        }
-                    ))
-                    Text(L10n.t("profile_use_proxy_host_as_dns_help"))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        ))
+                        Text(L10n.t("profile_use_proxy_host_as_dns_help"))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             }
             if profile.kind == .pac {
@@ -721,20 +724,6 @@ struct GeneralTab: View {
             }
 
             Section {
-                Picker(L10n.t("log_level"), selection: $settings.logLevel) {
-                    ForEach(LogLevel.allCases.filter { $0 != .off }, id: \.self) { level in
-                        Text(level.displayName).tag(level)
-                    }
-                    Text(LogLevel.off.displayName).tag(LogLevel.off)
-                }
-                Text(L10n.t("log_level_help"))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            Section {
                 Toggle(L10n.t("launch_at_login"), isOn: Binding(
                     get: { settings.launchAtLogin },
                     set: { settings.launchAtLogin = $0 }
@@ -748,17 +737,21 @@ struct GeneralTab: View {
             }
 
             Section(L10n.t("privileged_helper_title")) {
-                Text(L10n.t("privileged_helper_description"))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Text(L10n.t(settings.privilegedHelperStatus.messageKey))
-                    .font(.caption)
-                    .foregroundStyle(settings.privilegedHelperStatus == .enabled ? Color.green : Color.secondary)
-                if settings.privilegedHelperStatus != .enabled {
-                    Text(L10n.t("privileged_helper_setup_steps"))
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(L10n.t("privileged_helper_description"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                        .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(L10n.t(settings.privilegedHelperStatus.messageKey))
+                        .font(.caption)
+                        .foregroundStyle(settings.privilegedHelperStatus == .enabled ? Color.green : Color.secondary)
+                    if settings.privilegedHelperStatus != .enabled {
+                        Text(L10n.t("privileged_helper_setup_steps"))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .textSelection(.enabled)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 HStack {
                     if settings.privilegedHelperStatus == .approvalRequired {
@@ -813,12 +806,14 @@ struct GeneralTab: View {
 
             Section {
                 Toggle(L10n.t("auto_update"), isOn: $settings.autoCheckUpdates)
-                Toggle(L10n.t("auto_install_updates"), isOn: $settings.autoInstallUpdates)
-                    .disabled(!settings.autoCheckUpdates)
-                Text(L10n.t("auto_install_updates_help"))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 4) {
+                    Toggle(L10n.t("auto_install_updates"), isOn: $settings.autoInstallUpdates)
+                        .disabled(!settings.autoCheckUpdates)
+                    Text(L10n.t("auto_install_updates_help"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 if settings.autoCheckUpdates {
                     HStack {
                         Text(L10n.t("update_schedule"))
@@ -853,43 +848,66 @@ struct GeneralTab: View {
                         .frame(width: 90)
                     }
                 }
-                HStack {
-                    TextField(L10n.t("github_repo"), text: $githubRepoDraft)
-                        .textFieldStyle(.roundedBorder)
-                    Button(L10n.t("apply")) {
-                        let proposed = githubRepoDraft.trimmingCharacters(in: .whitespacesAndNewlines).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-                        let current = settings.githubRepo.trimmingCharacters(in: .whitespacesAndNewlines).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-                        guard !proposed.isEmpty,
-                              proposed.caseInsensitiveCompare(current) != .orderedSame else {
-                            githubRepoDraft = current
-                            return
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        TextField(L10n.t("github_repo"), text: $githubRepoDraft)
+                            .textFieldStyle(.roundedBorder)
+                        Button(L10n.t("apply")) {
+                            let proposed = githubRepoDraft.trimmingCharacters(in: .whitespacesAndNewlines).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+                            let current = settings.githubRepo.trimmingCharacters(in: .whitespacesAndNewlines).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+                            guard !proposed.isEmpty,
+                                  proposed.caseInsensitiveCompare(current) != .orderedSame else {
+                                githubRepoDraft = current
+                                return
+                            }
+                            isConfirmingGitHubRepoChange = true
                         }
-                        isConfirmingGitHubRepoChange = true
+                        .disabled(githubRepoDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     }
-                    .disabled(githubRepoDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                }
-                Text("\(L10n.t("default_repository"))\(ReleaseContract.defaultRepository)")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                if repoIsPrivate != false {
-                    SecureField(L10n.t("github_token"), text: $settings.githubToken)
-                        .textFieldStyle(.roundedBorder)
-                    Text(L10n.t("github_token_help"))
+                    Text("\(L10n.t("default_repository"))\(ReleaseContract.defaultRepository)")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                if repoIsPrivate != false {
+                    VStack(alignment: .leading, spacing: 4) {
+                        SecureField(L10n.t("github_token"), text: $settings.githubToken)
+                            .textFieldStyle(.roundedBorder)
+                        Text(L10n.t("github_token_help"))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             } header: {
                 Text(L10n.t("section_automatic_updates"))
             }
 
-            Section(L10n.t("support_section")) {
-                Button(L10n.t("open_log_file")) {
-                    openLogFile()
+            // Log level sits in the section above Support (near Open Log File).
+            Section {
+                Picker(L10n.t("log_level"), selection: $settings.logLevel) {
+                    ForEach(LogLevel.allCases.filter { $0 != .off }, id: \.self) { level in
+                        Text(level.displayName).tag(level)
+                    }
+                    Text(LogLevel.off.displayName).tag(LogLevel.off)
                 }
-                Button(L10n.t("open_config_folder")) {
-                    openConfigFolder()
+            } footer: {
+                Text(L10n.t("log_level_help"))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Section(L10n.t("support_section")) {
+                HStack {
+                    Spacer(minLength: 0)
+                    Button(L10n.t("open_log_file")) {
+                        openLogFile()
+                    }
+                    Button(L10n.t("open_config_folder")) {
+                        openConfigFolder()
+                    }
                 }
             }
         }
