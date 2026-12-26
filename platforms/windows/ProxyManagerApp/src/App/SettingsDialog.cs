@@ -351,6 +351,19 @@ public partial class SettingsDialog : Form, ILanguageAware
         dnsGrid.Controls.Add(labelDnsHint, 0, r);
         dnsGrid.SetColumnSpan(labelDnsHint, 2);
 
+        // --- Separator ---
+        dnsGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        r = dnsGrid.RowCount++;
+        var separator = new Panel
+        {
+            Height = Dp(1),
+            Dock = DockStyle.Top,
+            BackColor = SystemColors.ControlLight,
+            Margin = new Padding(0, Dp(8), 0, Dp(8)),
+        };
+        dnsGrid.Controls.Add(separator, 0, r);
+        dnsGrid.SetColumnSpan(separator, 2);
+
         // --- Automatic ---
         var lblAuto = new Label
         {
@@ -407,6 +420,19 @@ public partial class SettingsDialog : Form, ILanguageAware
             cmbDnsScheduleUnit.Enabled = on;
             labelDnsScheduleEvery.Enabled = on;
         };
+
+        // --- Separator ---
+        dnsGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        r = dnsGrid.RowCount++;
+        var separator1 = new Panel
+        {
+            Height = Dp(1),
+            Dock = DockStyle.Top,
+            BackColor = SystemColors.ControlLight,
+            Margin = new Padding(0, Dp(8), 0, Dp(8)),
+        };
+        dnsGrid.Controls.Add(separator1, 0, r);
+        dnsGrid.SetColumnSpan(separator1, 2);
 
         // --- Manual ---
         var lblMan = new Label
