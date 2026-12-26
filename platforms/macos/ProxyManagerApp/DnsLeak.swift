@@ -61,81 +61,85 @@ struct DNSLeakTab: View {
     var body: some View {
         Form {
             Section {
-                Picker(L10n.t("dns_test_url"), selection: siteSelection) {
-                    ForEach(DnsLeakSites.all) { site in
-                        Text(site.name).tag(site.id)
+                VStack(alignment: .leading, spacing: 12) {
+                    Picker(L10n.t("dns_test_url"), selection: siteSelection) {
+                        ForEach(DnsLeakSites.all) { site in
+                            Text(site.name).tag(site.id)
+                        }
                     }
-                }
-                .pickerStyle(.menu)
+                    .pickerStyle(.menu)
 
-                HStack {
-                    Text(L10n.t("dns_blacklist"))
-                    TextField(L10n.t("dns_blacklist_placeholder"), text: $settings.dnsLeakBlacklist)
-                        .textFieldStyle(.roundedBorder)
+                    HStack {
+                        Text(L10n.t("dns_blacklist"))
+                        TextField(L10n.t("dns_blacklist_placeholder"), text: $settings.dnsLeakBlacklist)
+                            .textFieldStyle(.roundedBorder)
+                    }
+
+                    Text(L10n.t("dns_test_explanation"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    Divider()
+
+                    Text(L10n.t("dns_schedule_section"))
+                        .font(.headline)
+
+                    Toggle(L10n.t("dns_schedule_enabled"), isOn: $settings.dnsLeakScheduleEnabled)
+                    if settings.dnsLeakScheduleEnabled {
+                        HStack {
+                            Text(L10n.t("dns_schedule_every"))
+                            TextField("", value: $settings.dnsLeakScheduleValue, format: .number)
+                                .frame(width: 56)
+                                .textFieldStyle(.roundedBorder)
+                            Picker("", selection: $settings.dnsLeakScheduleUnit) {
+                                Text(L10n.t("dns_schedule_unit_hours")).tag("hours")
+                                Text(L10n.t("dns_schedule_unit_days")).tag("days")
+                            }
+                            .pickerStyle(.segmented)
+                            .frame(maxWidth: 180)
+                            Spacer(minLength: 0)
+                        }
+                    }
+                    Toggle(L10n.t("dns_check_on_switch"), isOn: $settings.dnsLeakCheckOnSwitch)
+
+                    Text(L10n.t("dns_schedule_hint") + " " + L10n.t("dns_check_on_switch_hint"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+
+                    Divider()
+
+                    Text(L10n.t("dns_section_manual"))
+                        .font(.headline)
+
+                    HStack(spacing: 10) {
+                        Spacer(minLength: 0)
+                        Button(L10n.t("run_dns_test")) {
+                            let proxyActive = manager.activePreset != "none" || manager.externalProxy != nil
+                            DnsLeakChecker.runFromTray(proxyActive: proxyActive)
+                        }
+                        .buttonStyle(.borderedProminent)
+
+                        Button(L10n.t("dns_open_test_page")) {
+                            if let url = URL(string: settings.dnsLeakTestURL) {
+                                NSWorkspace.shared.open(url)
+                            }
+                        }
+                    }
+                    .listRowSeparator(.hidden)
+
+                    Text(lastCheckLine)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                .padding(.vertical, 4)
             } header: {
                 Text(L10n.t("dns_settings_section"))
-            } footer: {
-                Text(L10n.t("dns_test_explanation"))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .textCase(nil)
-
-            Section {
-                Toggle(L10n.t("dns_schedule_enabled"), isOn: $settings.dnsLeakScheduleEnabled)
-                if settings.dnsLeakScheduleEnabled {
-                    HStack {
-                        Text(L10n.t("dns_schedule_every"))
-                        TextField("", value: $settings.dnsLeakScheduleValue, format: .number)
-                            .frame(width: 56)
-                            .textFieldStyle(.roundedBorder)
-                        Picker("", selection: $settings.dnsLeakScheduleUnit) {
-                            Text(L10n.t("dns_schedule_unit_hours")).tag("hours")
-                            Text(L10n.t("dns_schedule_unit_days")).tag("days")
-                        }
-                        .pickerStyle(.segmented)
-                        .frame(maxWidth: 180)
-                        Spacer(minLength: 0)
-                    }
-                }
-                Toggle(L10n.t("dns_check_on_switch"), isOn: $settings.dnsLeakCheckOnSwitch)
-            } header: {
-                Text(L10n.t("dns_schedule_section"))
-            } footer: {
-                Text(L10n.t("dns_schedule_hint") + "\n" + L10n.t("dns_check_on_switch_hint"))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .textCase(nil)
-
-            Section {
-                HStack(spacing: 10) {
-                    Spacer(minLength: 0)
-                    Button(L10n.t("run_dns_test")) {
-                        let proxyActive = manager.activePreset != "none" || manager.externalProxy != nil
-                        DnsLeakChecker.runFromTray(proxyActive: proxyActive)
-                    }
-                    .buttonStyle(.borderedProminent)
-
-                    Button(L10n.t("dns_open_test_page")) {
-                        if let url = URL(string: settings.dnsLeakTestURL) {
-                            NSWorkspace.shared.open(url)
-                        }
-                    }
-                }
-                .listRowSeparator(.hidden)
-
-                Text(lastCheckLine)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            } header: {
-                Text(L10n.t("dns_section_manual"))
             }
             .textCase(nil)
 
@@ -151,19 +155,18 @@ struct DNSLeakTab: View {
                         settings.openWebRTCTest()
                     }
                 }
-
                 Text(lastWebRTCLine)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
-
+            } header: {
+                Text(L10n.t("webrtc_section"))
+            } footer: {
                 Text(L10n.t("webrtc_hint"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
-            } header: {
-                Text(L10n.t("webrtc_section"))
             }
             .textCase(nil)
         }

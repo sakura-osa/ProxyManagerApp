@@ -409,10 +409,10 @@ enum L10n {
             .japanese: "WebRTC リークテスト…"
         ],
         "dns_settings_section": [
-            .english: "Test settings",
-            .simplifiedChinese: "测试设置",
-            .traditionalChinese: "測試設定",
-            .japanese: "テスト設定"
+            .english: "DNS Leak",
+            .simplifiedChinese: "DNS 泄漏",
+            .traditionalChinese: "DNS 洩漏",
+            .japanese: "DNS リーク"
         ],
         "dns_page_section": [
             .english: "Test page",
@@ -427,10 +427,10 @@ enum L10n {
             .japanese: "デフォルト設定タブ"
         ],
         "dns_schedule_section": [
-            .english: "Scheduled check",
-            .simplifiedChinese: "定时检查",
-            .traditionalChinese: "定時檢查",
-            .japanese: "スケジュールチェック"
+            .english: "Automatic",
+            .simplifiedChinese: "自动",
+            .traditionalChinese: "自動",
+            .japanese: "自動"
         ],
         "dns_schedule_enabled": [
             .english: "Run DNS leak check on a schedule",
