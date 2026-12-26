@@ -1,4 +1,4 @@
-using Shared.Lang;
+﻿using Shared.Lang;
 using System.Diagnostics;
 using Shared.Settings;
 using Shared.Update;
@@ -368,8 +368,8 @@ public partial class SettingsDialog : Form, ILanguageAware
         chkDnsScheduleEnabled.Text = Localization.Get("DnsLeak_ScheduleEnabled");
         AddCheck(dnsGrid, chkDnsScheduleEnabled);
         labelDnsScheduleEvery.Text = Localization.Get("DnsLeak_ScheduleEvery");
-        // Align the schedule row label with the checkbox text, not its checkbox glyph.
-        labelDnsScheduleEvery.Margin = new Padding(Dp(24), Dp(4), Dp(8), Dp(4));
+        // Align "Every" with the checkbox text (after the checkbox glyph and its gap).
+        labelDnsScheduleEvery.Margin = new Padding(Dp(18), Dp(4), Dp(8), Dp(4));
         var everyPanel = new FlowLayoutPanel
         {
             AutoSize = true,
