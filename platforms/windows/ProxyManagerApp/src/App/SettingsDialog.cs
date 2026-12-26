@@ -325,13 +325,28 @@ public partial class SettingsDialog : Form, ILanguageAware
 
     private void BuildNetworkTab()
     {
-        // Privacy tab: DNS (detection / automatic / manual) + WebRTC.
-        // Interactive DNS test lives in DnsLeakWebDialog only.
+        // Privacy tab: one DNS group (flat controls — no nested GroupBoxes) + WebRTC.
+        // Nested GroupBoxes inside GroupBox/FlowLayout collapse under WinForms docking.
 
-        var detectionBox = dnsLeakSection = Section(Localization.Get("DnsLeak_SectionDetection"));
-        detectionBox.Dock = DockStyle.Top;
-        detectionBox.Margin = new Padding(0, 0, 0, Dp(6));
+        var dnsOuter = _dnsOuterSection = Section(Localization.Get("DnsLeak_SectionDns"));
+        dnsOuter.Dock = DockStyle.Top;
+        dnsOuter.Margin = new Padding(0, 0, 0, Dp(8));
         var dnsGrid = InnerGrid();
+
+        // --- Detection ---
+        var lblDet = new Label
+        {
+            Text = Localization.Get("DnsLeak_SectionDetection"),
+            AutoSize = true,
+            Font = new Font(Font, FontStyle.Bold),
+            Margin = new Padding(0, Dp(2), 0, Dp(4)),
+        };
+        dnsGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        int r = dnsGrid.RowCount++;
+        dnsGrid.Controls.Add(lblDet, 0, r);
+        dnsGrid.SetColumnSpan(lblDet, 2);
+        _dnsDetectionHeader = lblDet;
+
         labelDnsBlacklist.Text = Strings.Settings_DnsLeakBlacklist;
         labelDnsTestUrl.Text = Strings.Settings_DnsLeakTestUrl;
         AddLabeled(dnsGrid, labelDnsBlacklist, txtDnsBlacklist);
@@ -340,21 +355,30 @@ public partial class SettingsDialog : Form, ILanguageAware
         AddLabeled(dnsGrid, labelDnsTestUrl, cmbDnsTestUrl);
         labelDnsHint.AutoSize = true;
         labelDnsHint.MaximumSize = new Size(Dp(560), 0);
-        labelDnsHint.Margin = new Padding(0, Dp(2), 0, Dp(2));
+        labelDnsHint.Margin = new Padding(0, Dp(2), 0, Dp(6));
         labelDnsHint.ForeColor = SystemColors.GrayText;
         labelDnsHint.Text = Strings.Settings_DnsLeakHint;
         dnsGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        int dnsHintRow = dnsGrid.RowCount++;
-        dnsGrid.Controls.Add(labelDnsHint, 0, dnsHintRow);
+        r = dnsGrid.RowCount++;
+        dnsGrid.Controls.Add(labelDnsHint, 0, r);
         dnsGrid.SetColumnSpan(labelDnsHint, 2);
-        detectionBox.Controls.Add(dnsGrid);
 
-        var scheduleBox = dnsScheduleSection = Section(Localization.Get("DnsLeak_ScheduleSection"));
-        scheduleBox.Dock = DockStyle.Top;
-        scheduleBox.Margin = new Padding(0, 0, 0, Dp(6));
-        var scheduleGrid = InnerGrid();
+        // --- Automatic ---
+        var lblAuto = new Label
+        {
+            Text = Localization.Get("DnsLeak_ScheduleSection"),
+            AutoSize = true,
+            Font = new Font(Font, FontStyle.Bold),
+            Margin = new Padding(0, Dp(8), 0, Dp(4)),
+        };
+        dnsGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        r = dnsGrid.RowCount++;
+        dnsGrid.Controls.Add(lblAuto, 0, r);
+        dnsGrid.SetColumnSpan(lblAuto, 2);
+        _dnsAutomaticHeader = lblAuto;
+
         chkDnsScheduleEnabled.Text = Localization.Get("DnsLeak_ScheduleEnabled");
-        AddCheck(scheduleGrid, chkDnsScheduleEnabled);
+        AddCheck(dnsGrid, chkDnsScheduleEnabled);
         labelDnsScheduleEvery.Text = Localization.Get("DnsLeak_ScheduleEvery");
         var everyPanel = new FlowLayoutPanel
         {
@@ -374,18 +398,18 @@ public partial class SettingsDialog : Form, ILanguageAware
         cmbDnsScheduleUnit.Margin = Padding.Empty;
         everyPanel.Controls.Add(nudDnsScheduleValue);
         everyPanel.Controls.Add(cmbDnsScheduleUnit);
-        AddLabeled(scheduleGrid, labelDnsScheduleEvery, everyPanel);
+        AddLabeled(dnsGrid, labelDnsScheduleEvery, everyPanel);
         chkDnsCheckOnSwitch.Text = Localization.Get("DnsLeak_CheckOnSwitch");
-        AddCheck(scheduleGrid, chkDnsCheckOnSwitch);
+        AddCheck(dnsGrid, chkDnsCheckOnSwitch);
         labelDnsScheduleHint.AutoSize = true;
         labelDnsScheduleHint.MaximumSize = new Size(Dp(520), 0);
-        labelDnsScheduleHint.Margin = new Padding(Dp(18), 0, 0, Dp(4));
+        labelDnsScheduleHint.Margin = new Padding(Dp(18), 0, 0, Dp(6));
         labelDnsScheduleHint.ForeColor = SystemColors.GrayText;
         labelDnsScheduleHint.Text = Localization.Get("DnsLeak_ScheduleHint");
-        scheduleGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        int schHintRow = scheduleGrid.RowCount++;
-        scheduleGrid.Controls.Add(labelDnsScheduleHint, 0, schHintRow);
-        scheduleGrid.SetColumnSpan(labelDnsScheduleHint, 2);
+        dnsGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        r = dnsGrid.RowCount++;
+        dnsGrid.Controls.Add(labelDnsScheduleHint, 0, r);
+        dnsGrid.SetColumnSpan(labelDnsScheduleHint, 2);
         chkDnsScheduleEnabled.CheckedChanged += (_, _) =>
         {
             bool on = chkDnsScheduleEnabled.Checked;
@@ -393,21 +417,21 @@ public partial class SettingsDialog : Form, ILanguageAware
             cmbDnsScheduleUnit.Enabled = on;
             labelDnsScheduleEvery.Enabled = on;
         };
-        scheduleBox.Controls.Add(scheduleGrid);
 
-        var actionsBox = _dnsActionsSection = Section(Localization.Get("DnsLeak_SectionManual"));
-        actionsBox.Dock = DockStyle.Top;
-        actionsBox.Margin = new Padding(0, 0, 0, Dp(4));
-        var actionsInner = new TableLayoutPanel
+        // --- Manual ---
+        var lblMan = new Label
         {
-            Dock = DockStyle.Top,
+            Text = Localization.Get("DnsLeak_SectionManual"),
             AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            ColumnCount = 1,
-            Padding = Padding.Empty,
-            Margin = Padding.Empty,
+            Font = new Font(Font, FontStyle.Bold),
+            Margin = new Padding(0, Dp(8), 0, Dp(4)),
         };
-        actionsInner.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+        dnsGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        r = dnsGrid.RowCount++;
+        dnsGrid.Controls.Add(lblMan, 0, r);
+        dnsGrid.SetColumnSpan(lblMan, 2);
+        _dnsManualHeader = lblMan;
+
         var buttonRow = new FlowLayoutPanel
         {
             AutoSize = true,
@@ -431,45 +455,24 @@ public partial class SettingsDialog : Form, ILanguageAware
         };
         buttonRow.Controls.Add(_dnsRunButton);
         buttonRow.Controls.Add(_dnsOpenBrowserButton);
-        actionsInner.Controls.Add(buttonRow, 0, 0);
+        dnsGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        r = dnsGrid.RowCount++;
+        dnsGrid.Controls.Add(buttonRow, 1, r);
+
         _dnsLastCheckLabel = new Label
         {
             AutoSize = true,
             ForeColor = SystemColors.GrayText,
             Margin = new Padding(0, Dp(4), 0, Dp(2)),
         };
-        actionsInner.RowCount = 2;
-        actionsInner.Controls.Add(_dnsLastCheckLabel, 0, 1);
-        actionsBox.Controls.Add(actionsInner);
+        dnsGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        r = dnsGrid.RowCount++;
+        dnsGrid.Controls.Add(_dnsLastCheckLabel, 0, r);
+        dnsGrid.SetColumnSpan(_dnsLastCheckLabel, 2);
 
-        // Outer DNS panel wraps detection / automatic / manual (FlowLayout for stable height).
-        var dnsOuter = _dnsOuterSection = Section(Localization.Get("DnsLeak_SectionDns"));
-        dnsOuter.Dock = DockStyle.Top;
-        dnsOuter.Margin = new Padding(0, 0, 0, Dp(8));
-        var dnsHost = new FlowLayoutPanel
-        {
-            Dock = DockStyle.Top,
-            AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            FlowDirection = FlowDirection.TopDown,
-            WrapContents = false,
-            Padding = new Padding(Dp(4), Dp(2), Dp(4), Dp(4)),
-        };
-        detectionBox.Dock = DockStyle.None;
-        scheduleBox.Dock = DockStyle.None;
-        actionsBox.Dock = DockStyle.None;
-        dnsHost.Controls.Add(detectionBox);
-        dnsHost.Controls.Add(scheduleBox);
-        dnsHost.Controls.Add(actionsBox);
-        dnsHost.Resize += (_, _) =>
-        {
-            int w = Math.Max(100, dnsHost.ClientSize.Width - Dp(8));
-            detectionBox.Width = w;
-            scheduleBox.Width = w;
-            actionsBox.Width = w;
-        };
-        dnsOuter.Controls.Add(dnsHost);
+        dnsOuter.Controls.Add(dnsGrid);
 
+        // --- WebRTC ---
         var webrtcBox = _webrtcSection = Section(Localization.Get("WebRTC_Section"));
         webrtcBox.Dock = DockStyle.Top;
         webrtcBox.Margin = new Padding(0, 0, 0, Dp(4));
@@ -486,11 +489,10 @@ public partial class SettingsDialog : Form, ILanguageAware
             Text = Localization.Get("WebRTC_Hint"),
         };
         webrtcGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        int wh = webrtcGrid.RowCount++;
-        webrtcGrid.Controls.Add(labelWebRTCHint, 0, wh);
+        r = webrtcGrid.RowCount++;
+        webrtcGrid.Controls.Add(labelWebRTCHint, 0, r);
         webrtcGrid.SetColumnSpan(labelWebRTCHint, 2);
 
-        // Left-aligned Open WebRTC test button (column 0, full row)
         btnOpenWebRTC = new Button
         {
             AutoSize = true,
@@ -509,8 +511,8 @@ public partial class SettingsDialog : Form, ILanguageAware
         };
         webrtcBtnRow.Controls.Add(btnOpenWebRTC);
         webrtcGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        int wb = webrtcGrid.RowCount++;
-        webrtcGrid.Controls.Add(webrtcBtnRow, 0, wb);
+        r = webrtcGrid.RowCount++;
+        webrtcGrid.Controls.Add(webrtcBtnRow, 0, r);
         webrtcGrid.SetColumnSpan(webrtcBtnRow, 2);
 
         _webrtcLastLabel = new Label
@@ -520,8 +522,8 @@ public partial class SettingsDialog : Form, ILanguageAware
             Margin = new Padding(0, Dp(4), 0, 0),
         };
         webrtcGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        int wl = webrtcGrid.RowCount++;
-        webrtcGrid.Controls.Add(_webrtcLastLabel, 0, wl);
+        r = webrtcGrid.RowCount++;
+        webrtcGrid.Controls.Add(_webrtcLastLabel, 0, r);
         webrtcGrid.SetColumnSpan(_webrtcLastLabel, 2);
         webrtcBox.Controls.Add(webrtcGrid);
 
@@ -531,7 +533,7 @@ public partial class SettingsDialog : Form, ILanguageAware
             AutoScroll = true,
             Padding = new Padding(Dp(4)),
         };
-        // last added Dock.Top = topmost
+        // Dock.Top: last added is topmost
         host.Controls.Add(webrtcBox);
         host.Controls.Add(dnsOuter);
 
@@ -578,6 +580,9 @@ public partial class SettingsDialog : Form, ILanguageAware
     private TextBox? txtWebRTCUrl;
     private Label? labelWebRTCHint;
     private Button? btnOpenWebRTC;
+    private Label? _dnsDetectionHeader;
+    private Label? _dnsAutomaticHeader;
+    private Label? _dnsManualHeader;
 
     private void RefreshPrivacyStatusLabels()
     {
@@ -797,12 +802,12 @@ public partial class SettingsDialog : Form, ILanguageAware
         _tabNetwork.Text = TryTab("Tab_Privacy", Localization.Get("Tab_Privacy"));
         if (_dnsOuterSection != null)
             _dnsOuterSection.Text = Localization.Get("DnsLeak_SectionDns");
-        if (dnsLeakSection != null)
-            dnsLeakSection.Text = Localization.Get("DnsLeak_SectionDetection");
-        if (dnsScheduleSection != null)
-            dnsScheduleSection.Text = Localization.Get("DnsLeak_ScheduleSection");
-        if (_dnsActionsSection != null)
-            _dnsActionsSection.Text = Localization.Get("DnsLeak_SectionManual");
+        if (_dnsDetectionHeader != null)
+            _dnsDetectionHeader.Text = Localization.Get("DnsLeak_SectionDetection");
+        if (_dnsAutomaticHeader != null)
+            _dnsAutomaticHeader.Text = Localization.Get("DnsLeak_ScheduleSection");
+        if (_dnsManualHeader != null)
+            _dnsManualHeader.Text = Localization.Get("DnsLeak_SectionManual");
         if (_webrtcSection != null)
             _webrtcSection.Text = Localization.Get("WebRTC_Section");
         labelDnsBlacklist.Text = Strings.Settings_DnsLeakBlacklist;
