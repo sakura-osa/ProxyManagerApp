@@ -114,15 +114,21 @@ final class DnsLeakScheduler {
     private func handle(result: DnsLeakChecker.Result, reason: Reason) {
         guard result.completed else {
             AppLog.warning("DNS leak background check did not complete (\(reason.logLabel)): \(result.summary)")
+            let source = reason == .schedule ? "scheduled" : "switch"
+            AppSettings.shared.recordDnsLeakCheck(result: "failed", source: source)
             return
         }
 
+        let source = reason == .schedule ? "scheduled" : "switch"
         if result.possibleLeak {
-            AppLog.warning("DNS leak detected (\(reason.logLabel)): \(result.summary)\n\(result.detail)")
+            AppLog.warning("DNS leak detected (\(reason.logLabel)): \(result.summary)
+\(result.detail)")
+            AppSettings.shared.recordDnsLeakCheck(result: "leak", source: source)
             notifyLeak(result: result, reason: reason)
             presentLeakAlert(result: result)
         } else {
             AppLog.info("DNS leak check clear (\(reason.logLabel)): \(result.summary)")
+            AppSettings.shared.recordDnsLeakCheck(result: "clear", source: source)
             // Quiet on success for scheduled/switch — no popup.
         }
     }

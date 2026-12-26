@@ -250,6 +250,17 @@ struct MenuBarView: View {
             .buttonStyle(.plain)
             .keyboardShortcut("l", modifiers: [.command, .shift])
 
+            Button {
+                dismiss()
+                DispatchQueue.main.async {
+                    AppSettings.shared.openWebRTCTest()
+                }
+            } label: {
+                menuRow(title: L10n.t("webrtc_menu"), systemImage: "globe", checked: false, shortcut: nil)
+            }
+            .buttonStyle(.plain)
+
+
             Divider().padding(.vertical, 4)
 
             Button {

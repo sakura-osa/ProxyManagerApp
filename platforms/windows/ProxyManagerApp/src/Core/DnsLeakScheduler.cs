@@ -111,16 +111,19 @@ internal static class DnsLeakScheduler
         if (!result.Ran)
         {
             Warn($"DNS leak background check did not complete ({reason}): {result.Summary}");
+            AppSettings.RecordDnsLeakCheck("failed", reason == "scheduled" ? "scheduled" : "switch");
             return;
         }
 
         if (!result.PossibleLeak)
         {
             Info($"DNS leak check clear ({reason}): {result.Summary}");
+            AppSettings.RecordDnsLeakCheck("clear", reason == "scheduled" ? "scheduled" : "switch");
             return;
         }
 
         Warn($"DNS leak detected ({reason}): {result.Summary}\n{result.Detail}");
+        AppSettings.RecordDnsLeakCheck("leak", reason == "scheduled" ? "scheduled" : "switch");
         string title = Localization.Get("DnsLeak_LeakTitle");
         string prefix = reason == "scheduled"
             ? Localization.Get("DnsLeak_ScheduleLeakPrefix")

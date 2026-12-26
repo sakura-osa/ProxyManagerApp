@@ -879,4 +879,52 @@
   <data name="DnsLeak_RunCheck" xml:space="preserve">
     <value>Run check…</value>
   </data>
+  <data name="Tab_Privacy" xml:space="preserve">
+    <value>Privacy</value>
+  </data>
+  <data name="DnsLeak_OpenTestPage" xml:space="preserve">
+    <value>Open test page…</value>
+  </data>
+  <data name="DnsLeak_LastCheck" xml:space="preserve">
+    <value>Last check</value>
+  </data>
+  <data name="DnsLeak_LastNever" xml:space="preserve">
+    <value>Never</value>
+  </data>
+  <data name="DnsLeak_ResultClear" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="DnsLeak_ResultLeak" xml:space="preserve">
+    <value>Possible leak</value>
+  </data>
+  <data name="DnsLeak_ResultFailed" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="DnsLeak_SourceManual" xml:space="preserve">
+    <value>Manual</value>
+  </data>
+  <data name="DnsLeak_SourceScheduled" xml:space="preserve">
+    <value>Scheduled</value>
+  </data>
+  <data name="DnsLeak_SourceSwitch" xml:space="preserve">
+    <value>On switch</value>
+  </data>
+  <data name="WebRTC_Section" xml:space="preserve">
+    <value>WebRTC</value>
+  </data>
+  <data name="WebRTC_TestUrl" xml:space="preserve">
+    <value>Test URL</value>
+  </data>
+  <data name="WebRTC_OpenTest" xml:space="preserve">
+    <value>Open WebRTC test…</value>
+  </data>
+  <data name="WebRTC_Hint" xml:space="preserve">
+    <value>Opens in your default browser. WebRTC is handled by the browser; a system proxy may not apply.</value>
+  </data>
+  <data name="WebRTC_LastTested" xml:space="preserve">
+    <value>Last tested</value>
+  </data>
+  <data name="WebRTC_Menu" xml:space="preserve">
+    <value>WebRTC leak test…</value>
+  </data>
 </root>

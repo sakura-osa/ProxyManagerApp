@@ -22,7 +22,6 @@ public partial class SettingsDialog
         // DNS leak interactive controls are built in BuildNetworkTab (macOS-parity layout).
         AddUpdateCheckAction();
         ApplyFeatureTabLanguage();
-        _ = EnsureDnsWebViewReadyAsync();
     }
 
     private void AddUpdateCheckAction()
@@ -99,13 +98,10 @@ public partial class SettingsDialog
     {
         if (_dnsRunButton != null)
             _dnsRunButton.Text = Localization.Get("DnsLeak_RunCheck");
-        if (_dnsCancelButton != null)
-            _dnsCancelButton.Text = Localization.Get("Button_Cancel");
         if (_dnsOpenBrowserButton != null)
-            _dnsOpenBrowserButton.Text = Localization.Get("DnsLeak_OpenInteractive");
+            _dnsOpenBrowserButton.Text = Localization.Get("DnsLeak_OpenTestPage");
         if (_dnsActionsSection != null)
             _dnsActionsSection.Text = Localization.Get("DnsLeak_SectionManual");
-        UpdateDnsPageToggleText();
         if (_applicationSection != null)
             _applicationSection.Text = Localization.Get("Settings_Section_Application");
         if (_settingsUpdateButton != null)

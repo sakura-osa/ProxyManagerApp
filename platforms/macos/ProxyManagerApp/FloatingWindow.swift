@@ -135,6 +135,9 @@ struct FloatingStatusView: View {
             Button(L10n.t("run_dns_test")) {
                 DnsLeakChecker.runFromTray(proxyActive: manager.activePreset != "none" || manager.externalProxy != nil)
             }
+            Button(L10n.t("webrtc_menu")) {
+                AppSettings.shared.openWebRTCTest()
+            }
             Divider()
             Button(L10n.t("check_update")) {
                 MenuActions.checkForUpdates()

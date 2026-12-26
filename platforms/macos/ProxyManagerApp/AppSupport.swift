@@ -307,10 +307,106 @@ enum L10n {
             .japanese: "一般"
         ],
         "tab_dnsleak": [
-            .english: "DNS Leak",
-            .simplifiedChinese: "DNS 泄漏",
-            .traditionalChinese: "DNS 洩漏",
-            .japanese: "DNS リーク"
+            .english: "Privacy",
+            .simplifiedChinese: "隐私检测",
+            .traditionalChinese: "隱私檢測",
+            .japanese: "プライバシー"
+        ],
+        "dns_section_manual": [
+            .english: "Manual",
+            .simplifiedChinese: "手动",
+            .traditionalChinese: "手動",
+            .japanese: "手動"
+        ],
+        "dns_open_test_page": [
+            .english: "Open test page…",
+            .simplifiedChinese: "打开测试页…",
+            .traditionalChinese: "打開測試頁…",
+            .japanese: "テストページを開く…"
+        ],
+        "dns_last_check": [
+            .english: "Last check",
+            .simplifiedChinese: "上次检测",
+            .traditionalChinese: "上次檢測",
+            .japanese: "前回のチェック"
+        ],
+        "dns_last_never": [
+            .english: "Never",
+            .simplifiedChinese: "从未",
+            .traditionalChinese: "從未",
+            .japanese: "なし"
+        ],
+        "dns_check_source_manual": [
+            .english: "Manual",
+            .simplifiedChinese: "手动",
+            .traditionalChinese: "手動",
+            .japanese: "手動"
+        ],
+        "dns_check_source_scheduled": [
+            .english: "Scheduled",
+            .simplifiedChinese: "定时",
+            .traditionalChinese: "排程",
+            .japanese: "スケジュール"
+        ],
+        "dns_check_source_switch": [
+            .english: "On switch",
+            .simplifiedChinese: "切换代理时",
+            .traditionalChinese: "切換代理時",
+            .japanese: "切替時"
+        ],
+        "dns_result_clear_short": [
+            .english: "Clear",
+            .simplifiedChinese: "正常",
+            .traditionalChinese: "正常",
+            .japanese: "問題なし"
+        ],
+        "dns_result_leak_short": [
+            .english: "Possible leak",
+            .simplifiedChinese: "可能泄漏",
+            .traditionalChinese: "可能洩漏",
+            .japanese: "リークの可能性"
+        ],
+        "dns_result_failed_short": [
+            .english: "Failed",
+            .simplifiedChinese: "失败",
+            .traditionalChinese: "失敗",
+            .japanese: "失敗"
+        ],
+        "webrtc_section": [
+            .english: "WebRTC",
+            .simplifiedChinese: "WebRTC",
+            .traditionalChinese: "WebRTC",
+            .japanese: "WebRTC"
+        ],
+        "webrtc_test_url": [
+            .english: "Test URL",
+            .simplifiedChinese: "测试地址",
+            .traditionalChinese: "測試網址",
+            .japanese: "テスト URL"
+        ],
+        "webrtc_open_test": [
+            .english: "Open WebRTC test…",
+            .simplifiedChinese: "打开 WebRTC 测试…",
+            .traditionalChinese: "開啟 WebRTC 測試…",
+            .japanese: "WebRTC テストを開く…"
+        ],
+        "webrtc_hint": [
+            .english: "Opens in your default browser. WebRTC is handled by the browser; a system proxy may not apply.",
+            .simplifiedChinese: "将在默认浏览器中打开。WebRTC 由浏览器处理，系统代理未必生效。",
+            .traditionalChinese: "將在預設瀏覽器中開啟。WebRTC 由瀏覽器處理，系統代理未必生效。",
+            .japanese: "デフォルトブラウザで開きます。WebRTC はブラウザ側の機能で、システムプロキシが適用されない場合があります。"
+        ],
+        "webrtc_last_tested": [
+            .english: "Last tested",
+            .simplifiedChinese: "上次测试",
+            .traditionalChinese: "上次測試",
+            .japanese: "前回のテスト"
+        ],
+        "webrtc_menu": [
+            .english: "WebRTC leak test…",
+            .simplifiedChinese: "WebRTC 泄漏测试…",
+            .traditionalChinese: "WebRTC 洩漏測試…",
+            .japanese: "WebRTC リークテスト…"
         ],
         "dns_settings_section": [
             .english: "Test settings",
@@ -1790,6 +1886,43 @@ final class AppSettings: ObservableObject {
         didSet { defaults.set(dnsLeakCheckOnSwitch, forKey: "dnsLeakCheckOnSwitch") }
     }
 
+    /// Last completed DNS leak check (any trigger).
+    @Published private(set) var dnsLeakLastCheckAt: Date?
+    @Published private(set) var dnsLeakLastResult: String = "" // clear | leak | failed
+    @Published private(set) var dnsLeakLastSource: String = "" // manual | scheduled | switch
+
+    @Published var webrtcTestURL: String {
+        didSet { defaults.set(webrtcTestURL, forKey: "webrtcTestURL") }
+    }
+    @Published private(set) var webrtcLastTestedAt: Date?
+
+    static let defaultWebRTCTestURL = "https://browserleaks.com/webrtc"
+
+    func recordDnsLeakCheck(result: String, source: String) {
+        let at = Date()
+        dnsLeakLastCheckAt = at
+        dnsLeakLastResult = result
+        dnsLeakLastSource = source
+        defaults.set(at, forKey: "dnsLeakLastCheckAt")
+        defaults.set(result, forKey: "dnsLeakLastResult")
+        defaults.set(source, forKey: "dnsLeakLastSource")
+    }
+
+    func recordWebRTCTestOpened() {
+        let at = Date()
+        webrtcLastTestedAt = at
+        defaults.set(at, forKey: "webrtcLastTestedAt")
+    }
+
+    func openWebRTCTest() {
+        let raw = webrtcTestURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        let urlString = raw.isEmpty ? Self.defaultWebRTCTestURL : raw
+        if let u = URL(string: urlString), u.scheme == "http" || u.scheme == "https" {
+            NSWorkspace.shared.open(u)
+            recordWebRTCTestOpened()
+        }
+    }
+
     /// Computed interval in seconds for the scheduler.
     var dnsLeakScheduleIntervalSeconds: TimeInterval {
         let unit = dnsLeakScheduleUnit.lowercased()
@@ -1841,6 +1974,11 @@ final class AppSettings: ObservableObject {
         let schedVal = defaults.object(forKey: "dnsLeakScheduleValue") as? Int ?? 6
         dnsLeakScheduleValue = max(1, schedVal)
         dnsLeakCheckOnSwitch = defaults.object(forKey: "dnsLeakCheckOnSwitch") as? Bool ?? true
+        dnsLeakLastCheckAt = defaults.object(forKey: "dnsLeakLastCheckAt") as? Date
+        dnsLeakLastResult = defaults.string(forKey: "dnsLeakLastResult") ?? ""
+        dnsLeakLastSource = defaults.string(forKey: "dnsLeakLastSource") ?? ""
+        webrtcTestURL = defaults.string(forKey: "webrtcTestURL") ?? Self.defaultWebRTCTestURL
+        webrtcLastTestedAt = defaults.object(forKey: "webrtcLastTestedAt") as? Date
         let storedLevel = LogLevel.from(defaults.string(forKey: "logLevel"))
         logLevel = storedLevel
         AppLog.setMinLevel(storedLevel)

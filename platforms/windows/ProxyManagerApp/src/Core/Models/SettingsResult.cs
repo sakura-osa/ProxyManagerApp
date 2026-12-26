@@ -14,6 +14,7 @@ public class SettingsResult
     public bool AutoUpdate = false;
     public string Lang = "en-US";
     public string? DnsLeakBlacklist;
+    public string? WebRTCTestUrl;
     public string? DnsLeakTestUrl;
     public bool DnsLeakScheduleEnabled;
     public string DnsLeakScheduleUnit = "hours";

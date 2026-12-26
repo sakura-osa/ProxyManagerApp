@@ -951,4 +951,52 @@
   <data name="DnsLeak_RunCheck" xml:space="preserve">
     <value>运行检查…</value>
   </data>
+  <data name="Tab_Privacy" xml:space="preserve">
+    <value>隐私检测</value>
+  </data>
+  <data name="DnsLeak_OpenTestPage" xml:space="preserve">
+    <value>打开测试页…</value>
+  </data>
+  <data name="DnsLeak_LastCheck" xml:space="preserve">
+    <value>上次检测</value>
+  </data>
+  <data name="DnsLeak_LastNever" xml:space="preserve">
+    <value>从未</value>
+  </data>
+  <data name="DnsLeak_ResultClear" xml:space="preserve">
+    <value>正常</value>
+  </data>
+  <data name="DnsLeak_ResultLeak" xml:space="preserve">
+    <value>可能泄漏</value>
+  </data>
+  <data name="DnsLeak_ResultFailed" xml:space="preserve">
+    <value>失败</value>
+  </data>
+  <data name="DnsLeak_SourceManual" xml:space="preserve">
+    <value>手动</value>
+  </data>
+  <data name="DnsLeak_SourceScheduled" xml:space="preserve">
+    <value>定时</value>
+  </data>
+  <data name="DnsLeak_SourceSwitch" xml:space="preserve">
+    <value>切换代理时</value>
+  </data>
+  <data name="WebRTC_Section" xml:space="preserve">
+    <value>WebRTC</value>
+  </data>
+  <data name="WebRTC_TestUrl" xml:space="preserve">
+    <value>测试地址</value>
+  </data>
+  <data name="WebRTC_OpenTest" xml:space="preserve">
+    <value>打开 WebRTC 测试…</value>
+  </data>
+  <data name="WebRTC_Hint" xml:space="preserve">
+    <value>将在默认浏览器中打开。WebRTC 由浏览器处理，系统代理未必生效。</value>
+  </data>
+  <data name="WebRTC_LastTested" xml:space="preserve">
+    <value>上次测试</value>
+  </data>
+  <data name="WebRTC_Menu" xml:space="preserve">
+    <value>WebRTC 泄漏测试…</value>
+  </data>
 </root>

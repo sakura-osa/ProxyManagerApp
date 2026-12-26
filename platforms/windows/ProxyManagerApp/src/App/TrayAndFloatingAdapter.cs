@@ -19,6 +19,7 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
     private ToolStripMenuItem autoCheckItem = null!;
     private ToolStripMenuItem showDetailsItem = null!;
     private ToolStripMenuItem dnsLeakItem = null!;
+    private ToolStripMenuItem webrtcItem = null!;
     private ToolStripMenuItem checkUpdatesItem = null!;
     private ToolStripMenuItem exitItem = null!;
     private ToolStripMenuItem? settingsItem;
@@ -106,6 +107,10 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
             dnsLeakItem.Text = Localization.Get("DnsLeak_Menu");
             dnsLeakItem.ShortcutKeyDisplayString = Localization.Get("Shortcut_DnsLeak");
         }
+        if (webrtcItem != null)
+        {
+            webrtcItem.Text = Localization.Get("WebRTC_Menu");
+        }
         if (alwaysOnTopItem != null) alwaysOnTopItem.Text = Strings.Menu_AlwaysOnTop;
         if (floatingItem != null) floatingItem.Text = Strings.Menu_ShowFloatingWindow;
         if (autoCheckItem != null) autoCheckItem.Text = Strings.Menu_AutoCheckUpdates;
@@ -133,6 +138,7 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
         showDetailsItem.ShortcutKeys = Keys.Control | Keys.Shift | Keys.I;
         showDetailsItem.ShortcutKeyDisplayString = Localization.Get("Shortcut_ProxyDetails");
         dnsLeakItem = CreateMenuItem(Localization.Get("DnsLeak_Menu"), () => DnsLeakCheckRequested?.Invoke());
+        webrtcItem = CreateMenuItem(Localization.Get("WebRTC_Menu"), () => AppSettings.OpenWebRTCTest());
         dnsLeakItem.ShortcutKeys = Keys.Control | Keys.Shift | Keys.L;
         dnsLeakItem.ShortcutKeyDisplayString = Localization.Get("Shortcut_DnsLeak");
         alwaysOnTopItem = CreateMenuItem(Strings.Menu_AlwaysOnTop, () => ToggleAlwaysOnTopRequested?.Invoke());
@@ -163,6 +169,7 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
         menu.Items.Add(profilesEndSeparator);
         menu.Items.Add(showDetailsItem);
         menu.Items.Add(dnsLeakItem);
+        menu.Items.Add(webrtcItem);
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(floatingItem);
         menu.Items.Add(alwaysOnTopItem);

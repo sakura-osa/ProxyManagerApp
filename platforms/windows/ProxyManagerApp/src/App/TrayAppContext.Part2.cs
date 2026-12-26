@@ -74,6 +74,10 @@ public partial class TrayAppContext
         if (!string.Equals(AppSettings.DnsLeakTestUrl, testUrl, StringComparison.Ordinal))
             AppSettings.DnsLeakTestUrl = testUrl;
 
+        string webrtc = r.WebRTCTestUrl?.Trim() ?? "";
+        if (webrtc.Length > 0 && !string.Equals(AppSettings.WebRTCTestUrl, webrtc, StringComparison.Ordinal))
+            AppSettings.WebRTCTestUrl = webrtc;
+
         if (AppSettings.DnsLeakScheduleEnabled != r.DnsLeakScheduleEnabled)
             AppSettings.DnsLeakScheduleEnabled = r.DnsLeakScheduleEnabled;
         string unit = string.IsNullOrWhiteSpace(r.DnsLeakScheduleUnit) ? "hours" : r.DnsLeakScheduleUnit;

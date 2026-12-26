@@ -144,6 +144,65 @@ public static class AppSettings
         set => Set(A.DnsLeakCheckOnSwitch, value, v => A.DnsLeakCheckOnSwitch = v);
     }
 
+    public static string DnsLeakLastCheckAt
+    {
+        get => A.DnsLeakLastCheckAt ?? "";
+        set => Set(A.DnsLeakLastCheckAt, value ?? "", v => A.DnsLeakLastCheckAt = v);
+    }
+    public static string DnsLeakLastResult
+    {
+        get => A.DnsLeakLastResult ?? "";
+        set => Set(A.DnsLeakLastResult, value ?? "", v => A.DnsLeakLastResult = v);
+    }
+    public static string DnsLeakLastSource
+    {
+        get => A.DnsLeakLastSource ?? "";
+        set => Set(A.DnsLeakLastSource, value ?? "", v => A.DnsLeakLastSource = v);
+    }
+
+    public static string WebRTCTestUrl
+    {
+        get => string.IsNullOrWhiteSpace(A.WebRTCTestUrl) ? AppSection.DefaultWebRTCTestUrl : A.WebRTCTestUrl;
+        set => Set(A.WebRTCTestUrl, value ?? "", v => A.WebRTCTestUrl = v);
+    }
+    public static string WebRTCLastTestedAt
+    {
+        get => A.WebRTCLastTestedAt ?? "";
+        set => Set(A.WebRTCLastTestedAt, value ?? "", v => A.WebRTCLastTestedAt = v);
+    }
+
+    public static void RecordDnsLeakCheck(string result, string source)
+    {
+        DnsLeakLastCheckAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+        DnsLeakLastResult = result;
+        DnsLeakLastSource = source;
+    }
+
+    public static void RecordWebRTCTestOpened()
+    {
+        WebRTCLastTestedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+    }
+
+    public static void OpenWebRTCTest()
+    {
+        string url = (WebRTCTestUrl ?? "").Trim();
+        if (url.Length == 0)
+            url = AppSection.DefaultWebRTCTestUrl;
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)
+            || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+            return;
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = uri.AbsoluteUri,
+                UseShellExecute = true,
+            });
+            RecordWebRTCTestOpened();
+        }
+        catch { /* ignore */ }
+    }
+
     /// <summary>Scheduled interval in milliseconds.</summary>
     public static int DnsLeakScheduleIntervalMs
     {
