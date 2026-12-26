@@ -131,8 +131,8 @@ public partial class SettingsDialog : Form, ILanguageAware
         StartPosition = FormStartPosition.CenterParent;
         // Prefer a compact default that still fits tab content without scrollbars.
         // Users can enlarge; MinimumSize is a soft floor for usable controls.
-        ClientSize = new Size(Dp(550), Dp(660));
-        MinimumSize = new Size(Dp(500), Dp(440));
+        ClientSize = new Size(Dp(550), Dp(680));
+        MinimumSize = new Size(Dp(500), Dp(540));
 
         var footer = new FlowLayoutPanel
         {
@@ -190,7 +190,10 @@ public partial class SettingsDialog : Form, ILanguageAware
         UiFont.ApplyTo(this);
     }
 
-    private void PrepareTab(TabPage tab, Control content, int pad = 12, bool fill = false)
+    /// <summary>Outer inset from tab edge to the outermost GroupBox — same on every tab.</summary>
+    private const int TabContentPad = 12;
+
+    private void PrepareTab(TabPage tab, Control content, int pad = TabContentPad, bool fill = false)
     {
         tab.Controls.Clear();
         tab.BorderStyle = BorderStyle.None;
@@ -212,8 +215,9 @@ public partial class SettingsDialog : Form, ILanguageAware
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
             Dock = DockStyle.Fill,
+            // Symmetric inset; no side margin that creates a light fringe beside the panel.
             Padding = new Padding(Dp(10), Dp(14), Dp(10), Dp(8)),
-            Margin = new Padding(0, 0, Dp(6), Dp(8)),
+            Margin = new Padding(0, 0, 0, Dp(8)),
         };
     }
 
@@ -330,7 +334,6 @@ public partial class SettingsDialog : Form, ILanguageAware
 
         var dnsOuter = _dnsOuterSection = Section(Localization.Get("DnsLeak_SectionDns"));
         dnsOuter.Dock = DockStyle.Top;
-        dnsOuter.Margin = new Padding(0, 0, 0, Dp(8));
         var dnsGrid = InnerGrid();
 
         int r;
@@ -492,7 +495,6 @@ public partial class SettingsDialog : Form, ILanguageAware
         // --- WebRTC ---
         var webrtcBox = _webrtcSection = Section(Localization.Get("WebRTC_Section"));
         webrtcBox.Dock = DockStyle.Top;
-        webrtcBox.Margin = new Padding(0, 0, 0, Dp(4));
         var webrtcGrid = InnerGrid();
         labelWebRTCUrl = new Label { Text = Localization.Get("WebRTC_TestUrl"), AutoSize = true };
         txtWebRTCUrl = new TextBox { Width = Dp(360) };
@@ -545,21 +547,23 @@ public partial class SettingsDialog : Form, ILanguageAware
         webrtcGrid.SetColumnSpan(labelWebRTCHint, 2);
         webrtcBox.Controls.Add(webrtcGrid);
 
-        var host = new Panel
+        // Same host pattern as Updates/General: no extra panel padding (that left a
+        // light fringe around the GroupBoxes and made the panel look darker).
+        var host = new TableLayoutPanel
         {
             Dock = DockStyle.Top,
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            AutoScroll = false,
-            Padding = new Padding(Dp(4)),
+            ColumnCount = 1,
+            Padding = Padding.Empty,
+            Margin = Padding.Empty,
         };
-        // Dock.Top: last added is topmost
-        host.Controls.Add(webrtcBox);
-        host.Controls.Add(dnsOuter);
+        host.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        host.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        host.Controls.Add(dnsOuter, 0, 0);
+        host.Controls.Add(webrtcBox, 0, 1);
 
-        _tabNetwork.AutoScroll = true;
-        _tabNetwork.Controls.Add(host);
-        _tabNetwork.Padding = new Padding(Dp(4));
+        PrepareTab(_tabNetwork, host);
 
         _dnsRunButton.Click += (_, _) =>
         {
@@ -713,7 +717,7 @@ public partial class SettingsDialog : Form, ILanguageAware
         host.Controls.Add(bypassBox, 0, 0);
 
         _tabBypass.Name = "tabBypass";
-        PrepareTab(_tabBypass, host, pad: 10, fill: true);
+        PrepareTab(_tabBypass, host, fill: true);
     }
 
 
@@ -722,7 +726,7 @@ public partial class SettingsDialog : Form, ILanguageAware
     {
         // The profile table fills the tab; profile details open in a separate dialog.
         _tabProfiles.Name = "tabProfiles";
-        PrepareTab(_tabProfiles, _profilesEditor, pad: 10, fill: true);
+        PrepareTab(_tabProfiles, _profilesEditor, fill: true);
         _profilesEditor.ProfilesChanged += RefreshDefaultProfileCombo;
     }
 
