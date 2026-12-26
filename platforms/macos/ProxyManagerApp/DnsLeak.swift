@@ -155,18 +155,19 @@ struct DNSLeakTab: View {
                         settings.openWebRTCTest()
                     }
                 }
-                Text(lastWebRTCLine)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            } header: {
-                Text(L10n.t("webrtc_section"))
-            } footer: {
                 Text(L10n.t("webrtc_hint"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
+
+                Text(lastWebRTCLine)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+            } header: {
+                Text(L10n.t("webrtc_section"))
             }
             .textCase(nil)
         }
