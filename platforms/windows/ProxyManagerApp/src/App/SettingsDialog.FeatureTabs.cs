@@ -15,8 +15,6 @@ public partial class SettingsDialog
     protected override void OnShown(EventArgs e)
     {
         base.OnShown(e);
-        // Safe once the handle exists (LoadSettings may run during construction).
-        UpdateBypassScrollBars();
         if (_featureTabsInitialized)
             return;
 

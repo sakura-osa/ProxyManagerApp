@@ -2,14 +2,19 @@
 ## [v0.0.13] - Unreleased
 
 ### Added
-- Windows Settings now includes update-checking and DNS leak testing, bringing these features closer to the macOS experience.
+- WebRTC leak testing is included in the Privacy settings, consolidating DNS and WebRTC leak protection into one testing experience.
+- Windows Settings now includes dedicated **Updates** and **DNS Leak** sections, bringing feature parity closer to macOS.
+- DNS leak protection supports scheduled background checks and automatic checks after proxy switches on both platforms.
+- DNS leak check status records the last check time, result, and trigger source.
 - External system proxies are more clearly identified on both platforms, with improved status indicators and an option to save them as profiles.
 
 ### Changed
 - DNS leak checks can run through an active external proxy, and the test-site selector now uses a fixed list of supported services.
-- DNS configuration is applied only when a proxy profile is explicitly activated. Eligible physical network interfaces are handled while virtual, VPN, and tunnel interfaces are excluded.
+- DNS configuration is applied only when a proxy profile is explicitly activated. Eligible active physical network interfaces are handled while virtual, VPN, and tunnel interfaces are excluded.
+- Original DNS configurations are backed up and restored when proxy settings are disabled or changes are rolled back.
 - Saving Settings now persists changed preferences without implicitly enabling, disabling, or reapplying the system proxy.
-- Proxy and DNS failure handling is more consistent, including automatic rollback and clearer notifications.
+- Proxy and DNS failure handling is more consistent, including automatic rollback, state verification, and clearer notifications.
+- Improved Windows Settings organization and updated localization across supported languages.
 
 ### Fixed
 - Corrected external-proxy selection so an unrelated saved profile is not shown as active.
