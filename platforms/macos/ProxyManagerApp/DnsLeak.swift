@@ -88,28 +88,30 @@ struct DNSLeakTab: View {
 
                     Toggle(L10n.t("dns_schedule_enabled"), isOn: $settings.dnsLeakScheduleEnabled)
                     if settings.dnsLeakScheduleEnabled {
-                        HStack {
+                        HStack(alignment: .center, spacing: 8) {
                             Text(L10n.t("dns_schedule_every"))
+                            Spacer(minLength: 8)
                             TextField("", value: $settings.dnsLeakScheduleValue, format: .number)
                                 .frame(width: 56)
+                                .multilineTextAlignment(.trailing)
                                 .textFieldStyle(.roundedBorder)
                             Picker("", selection: $settings.dnsLeakScheduleUnit) {
                                 Text(L10n.t("dns_schedule_unit_hours")).tag("hours")
                                 Text(L10n.t("dns_schedule_unit_days")).tag("days")
                             }
+                            .labelsHidden()
                             .pickerStyle(.segmented)
-                            .frame(maxWidth: 180)
-                            Spacer(minLength: 0)
+                            .frame(width: 140)
                         }
                     }
-                    Toggle(L10n.t("dns_check_on_switch"), isOn: $settings.dnsLeakCheckOnSwitch)
-
-                    Text(L10n.t("dns_schedule_hint") + " " + L10n.t("dns_check_on_switch_hint"))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.75)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Toggle(L10n.t("dns_check_on_switch"), isOn: $settings.dnsLeakCheckOnSwitch)
+                        Text(L10n.t("dns_schedule_hint") + " " + L10n.t("dns_check_on_switch_hint"))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
 
                     Divider()
 
@@ -144,28 +146,31 @@ struct DNSLeakTab: View {
             .textCase(nil)
 
             Section {
-                HStack {
-                    Text(L10n.t("webrtc_test_url"))
-                    TextField("https://browserleaks.com/webrtc", text: $settings.webrtcTestURL)
-                        .textFieldStyle(.roundedBorder)
-                }
-                HStack {
-                    Spacer(minLength: 0)
-                    Button(L10n.t("webrtc_open_test")) {
-                        settings.openWebRTCTest()
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(alignment: .center, spacing: 8) {
+                        Text(L10n.t("webrtc_test_url"))
+                        TextField("https://browserleaks.com/webrtc", text: $settings.webrtcTestURL)
+                            .textFieldStyle(.roundedBorder)
+                            .labelsHidden()
                     }
+                    HStack {
+                        Spacer(minLength: 0)
+                        Button(L10n.t("webrtc_open_test")) {
+                            settings.openWebRTCTest()
+                        }
+                    }
+                    Text(L10n.t("webrtc_hint"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Divider()
+                    Text(lastWebRTCLine)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                Text(L10n.t("webrtc_hint"))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                Text(lastWebRTCLine)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
+                .padding(.vertical, 4)
             } header: {
                 Text(L10n.t("webrtc_section"))
             }

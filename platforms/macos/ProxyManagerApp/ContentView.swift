@@ -754,6 +754,7 @@ struct GeneralTab: View {
                     }
                 }
                 HStack {
+                    Spacer(minLength: 0)
                     if settings.privilegedHelperStatus == .approvalRequired {
                         Button(L10n.t("privileged_helper_open_settings")) {
                             PrivilegedHelperClient.openApprovalSettings()
@@ -885,18 +886,19 @@ struct GeneralTab: View {
 
             // Log level sits in the section above Support (near Open Log File).
             Section {
-                Picker(L10n.t("log_level"), selection: $settings.logLevel) {
-                    ForEach(LogLevel.allCases.filter { $0 != .off }, id: \.self) { level in
-                        Text(level.displayName).tag(level)
+                VStack(alignment: .leading, spacing: 4) {
+                    Picker(L10n.t("log_level"), selection: $settings.logLevel) {
+                        ForEach(LogLevel.allCases.filter { $0 != .off }, id: \.self) { level in
+                            Text(level.displayName).tag(level)
+                        }
+                        Text(LogLevel.off.displayName).tag(LogLevel.off)
                     }
-                    Text(LogLevel.off.displayName).tag(LogLevel.off)
+                    Text(L10n.t("log_level_help"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-            } footer: {
-                Text(L10n.t("log_level_help"))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .fixedSize(horizontal: false, vertical: true)
             }
 
             Section(L10n.t("support_section")) {
