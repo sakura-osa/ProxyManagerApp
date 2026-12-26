@@ -47,7 +47,8 @@ public partial class SettingsDialog : Form, ILanguageAware
     private readonly TextBox txtBypass = new()
     {
         Multiline = true,
-        ScrollBars = ScrollBars.Vertical,
+        // Show a bar only when text overflows (updated in UpdateBypassScrollBars).
+        ScrollBars = ScrollBars.None,
         AcceptsReturn = true,
         WordWrap = false,
     };
@@ -383,16 +384,18 @@ public partial class SettingsDialog : Form, ILanguageAware
 
         chkDnsScheduleEnabled.Text = Localization.Get("DnsLeak_ScheduleEnabled");
         AddCheck(dnsGrid, chkDnsScheduleEnabled);
+        // "Every [n] [Hours|Days]" — one row, left-aligned with checkbox *text*
+        // (same indent as the switch-check hint below), not the checkbox glyph.
         labelDnsScheduleEvery.Text = Localization.Get("DnsLeak_ScheduleEvery");
-        // Align "Every" with the checkbox text (after the checkbox glyph and its gap).
-        labelDnsScheduleEvery.Margin = new Padding(Dp(18), Dp(4), Dp(8), Dp(4));
+        labelDnsScheduleEvery.AutoSize = true;
+        labelDnsScheduleEvery.Margin = new Padding(0, Dp(6), Dp(8), Dp(4));
         var everyPanel = new FlowLayoutPanel
         {
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
             FlowDirection = FlowDirection.LeftToRight,
             WrapContents = false,
-            Margin = new Padding(0, Dp(2), 0, Dp(2)),
+            Margin = new Padding(Dp(18), Dp(2), 0, Dp(2)),
             Padding = Padding.Empty,
         };
         nudDnsScheduleValue.Width = Dp(64);
@@ -402,9 +405,13 @@ public partial class SettingsDialog : Form, ILanguageAware
         cmbDnsScheduleUnit.Items.Add(new ComboboxItem { Text = Localization.Get("DnsLeak_UnitDays"), Value = "days" });
         cmbDnsScheduleUnit.Width = Dp(100);
         cmbDnsScheduleUnit.Margin = Padding.Empty;
+        everyPanel.Controls.Add(labelDnsScheduleEvery);
         everyPanel.Controls.Add(nudDnsScheduleValue);
         everyPanel.Controls.Add(cmbDnsScheduleUnit);
-        AddLabeled(dnsGrid, labelDnsScheduleEvery, everyPanel);
+        dnsGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        r = dnsGrid.RowCount++;
+        dnsGrid.Controls.Add(everyPanel, 0, r);
+        dnsGrid.SetColumnSpan(everyPanel, 2);
         chkDnsCheckOnSwitch.Text = Localization.Get("DnsLeak_CheckOnSwitch");
         AddCheck(dnsGrid, chkDnsCheckOnSwitch);
         labelDnsScheduleHint.AutoSize = true;
@@ -690,6 +697,8 @@ public partial class SettingsDialog : Form, ILanguageAware
         txtBypass.Dock = DockStyle.Fill;
         txtBypass.Font = new Font(FontFamily.GenericMonospace, 9f);
         txtBypass.Margin = new Padding(0);
+        txtBypass.TextChanged += (_, _) => UpdateBypassScrollBars();
+        txtBypass.SizeChanged += (_, _) => UpdateBypassScrollBars();
         bypassInner.Controls.Add(txtBypass, 0, 1);
 
         var bypassActions = new FlowLayoutPanel
@@ -718,9 +727,36 @@ public partial class SettingsDialog : Form, ILanguageAware
 
         _tabBypass.Name = "tabBypass";
         PrepareTab(_tabBypass, host, fill: true);
+        // After layout, hide the vertical bar when the list fits.
+        UpdateBypassScrollBars();
     }
 
+    /// <summary>
+    /// Vertical scrollbar only when the bypass text is taller than the text box.
+    /// </summary>
+    private void UpdateBypassScrollBars()
+    {
+        if (txtBypass.IsDisposed || !txtBypass.IsHandleCreated)
+            return;
 
+        // Prefer no bar; TextBox has no built-in auto-hide.
+        bool need = false;
+        try
+        {
+            int lineHeight = TextRenderer.MeasureText("Ag", txtBypass.Font).Height;
+            int lineCount = Math.Max(1, txtBypass.GetLineFromCharIndex(Math.Max(0, txtBypass.TextLength - 1)) + 1);
+            // Extra line for the caret row.
+            need = lineCount * lineHeight + Dp(4) > txtBypass.ClientSize.Height;
+        }
+        catch
+        {
+            need = txtBypass.TextLength > 0 && txtBypass.ClientSize.Height < Dp(80);
+        }
+
+        var want = need ? ScrollBars.Vertical : ScrollBars.None;
+        if (txtBypass.ScrollBars != want)
+            txtBypass.ScrollBars = want;
+    }
 
     private void BuildProfilesTab()
     {
@@ -784,7 +820,9 @@ public partial class SettingsDialog : Form, ILanguageAware
             txtLastCheck.ReadOnly = true;
             txtLastCheck.Visible = false;
         }
+        // Display-only: skip is cleared via "Clean Skipped Version", not by editing.
         txtSkipVersion.ReadOnly = true;
+        txtSkipVersion.TabStop = false;
 
         var host = new TableLayoutPanel
         {
@@ -1022,6 +1060,9 @@ public partial class SettingsDialog : Form, ILanguageAware
             if (bypass == null || bypass.Count == 0)
                 bypass = new List<string>(BypassDefaults.List);
             txtBypass.Text = string.Join(Environment.NewLine, bypass);
+            // Handle may not exist yet during construction; OnShown/SizeChanged will refresh.
+            if (IsHandleCreated)
+                UpdateBypassScrollBars();
 
             txtDnsBlacklist.Text = AppSettings.DnsLeakBlacklist;
             if (txtWebRTCUrl != null)
