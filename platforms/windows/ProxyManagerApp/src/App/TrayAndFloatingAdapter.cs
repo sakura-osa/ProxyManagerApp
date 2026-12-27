@@ -21,6 +21,8 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
     private ToolStripMenuItem autoCheckItem = null!;
     private ToolStripMenuItem showDetailsItem = null!;
     private ToolStripMenuItem privacyStatusItem = null!;
+    /// <summary>Non-interactive status line under Proxy Details (e.g. "Hosted (PAC)").</summary>
+    private ToolStripLabel proxyStatusCaptionItem = null!;
     private ToolStripMenuItem dnsLeakItem = null!;
     private ToolStripMenuItem webrtcItem = null!;
     private ToolStripMenuItem checkUpdatesItem = null!;
@@ -144,10 +146,21 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
         offItem.ShortcutKeyDisplayString = Localization.Get("Shortcut_ToggleProxy");
         aboutItem = CreateMenuItem(Strings.Menu_About, () => ShowAboutRequested?.Invoke());
         showDetailsItem = CreateMenuItem(Strings.Menu_ProxyDetails, () => ShowDetailsRequested?.Invoke());
-        privacyStatusItem = CreateMenuItem(Localization.Get("Privacy_StatusLabel") + ": " + Localization.Get("Privacy_Unknown"), () => PrivacySettingsRequested?.Invoke());
-        privacyStatusItem.ToolTipText = $"{Localization.Get("Privacy_DnsLeak")}: {Localization.Get("Privacy_NotChecked")}\n{Localization.Get("Privacy_WebRTC")}: {Localization.Get("Privacy_NotChecked")}";
         showDetailsItem.ShortcutKeys = Keys.Control | Keys.Shift | Keys.I;
         showDetailsItem.ShortcutKeyDisplayString = Localization.Get("Shortcut_ProxyDetails");
+        // Status caption under Proxy Details (hint style, not a clickable item).
+        proxyStatusCaptionItem = new ToolStripLabel("—")
+        {
+            Enabled = false,
+            ForeColor = SystemColors.GrayText,
+            Margin = MENU_ITEM_PADDING,
+        };
+        // Privacy at the same level and style as Proxy Details.
+        privacyStatusItem = CreateMenuItem(
+            Localization.Get("Privacy_StatusLabel") + ": " + Localization.Get("Privacy_Unknown"),
+            () => PrivacySettingsRequested?.Invoke());
+        privacyStatusItem.ToolTipText =
+            $"{Localization.Get("Privacy_DnsLeak")}: {Localization.Get("Privacy_NotChecked")}\n{Localization.Get("Privacy_WebRTC")}: {Localization.Get("Privacy_NotChecked")}";
         dnsLeakItem = CreateMenuItem(Localization.Get("DnsLeak_Menu"), () => DnsLeakCheckRequested?.Invoke());
         webrtcItem = CreateMenuItem(Localization.Get("WebRTC_Menu"), () => AppSettings.OpenWebRTCTest());
         dnsLeakItem.ShortcutKeys = Keys.Control | Keys.Shift | Keys.L;
@@ -174,12 +187,19 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
             () => SaveExternalAsProfileRequested?.Invoke());
         saveExternalItem.Visible = false;
 
-        // Proxy Details at the top, then separator, then profiles / Off / rest (macOS-aligned).
+        // Expected order:
+        //   Proxy Details...          Ctrl+Shift+I
+        //     <status caption>          (hint under Proxy Details)
+        //   Privacy: xxx                (same level/style as Proxy Details)
+        //   ──────── separator ────────
+        //   profiles / Off / rest
         menu.Items.Add(showDetailsItem);
+        menu.Items.Add(proxyStatusCaptionItem);
         menu.Items.Add(privacyStatusItem);
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(offItem);
-        menu.Items.Insert(2, profilesOffSeparator);
+        // profiles insert just before Off (after the Privacy separator).
+        menu.Items.Insert(menu.Items.IndexOf(offItem), profilesOffSeparator);
         menu.Items.Add(profilesEndSeparator);
         menu.Items.Add(dnsLeakItem);
         menu.Items.Add(webrtcItem);
@@ -197,8 +217,9 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
 
         menu.Opening += (_, _) => RebuildProfiles(ProxyProfileManager.Profiles);
         UiFont.ApplyTo(menu, size: 9.5f);
-        privacyStatusItem.Font = privacyMenuFont;
-        privacyStatusItem.ForeColor = SystemColors.GrayText;
+        // Privacy uses the same font/colour as other primary items (not a muted sub-item).
+        // Status caption stays muted under Proxy Details.
+        proxyStatusCaptionItem.Font = privacyMenuFont;
         return menu;
     }
 
@@ -298,6 +319,17 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
             currentTrayIconState = externalActive ? PacState.Mixed : status.State;
             currentManualIconContext = status.UsesManualStateIcon || externalActive;
             baseTrayTooltip = text;
+            // Caption under Proxy Details — short status, same role as macOS activeSummary.
+            if (proxyStatusCaptionItem != null)
+            {
+                string caption = externalActive
+                    ? name
+                    : (status.State == PacState.Disabled
+                        ? StateText(status.State)
+                        : name);
+                proxyStatusCaptionItem.Text = caption;
+                proxyStatusCaptionItem.ToolTipText = text;
+            }
             // Warn icon while external is live (same Mixed/warn artwork as reachability issues).
             var iconState = currentTrayIconState;
             floatingForm.UpdateStatus(iconState, endpoint, currentManualIconContext);
@@ -507,8 +539,9 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
 
         UpdateDetectedSystemProxyMenuItem();
         UiFont.ApplyTo(menu, size: 9.5f);
-        privacyStatusItem.Font = privacyMenuFont;
-        privacyStatusItem.ForeColor = SystemColors.GrayText;
+        // Keep Privacy as a primary item; only the status caption under Proxy Details is muted.
+        if (proxyStatusCaptionItem != null)
+            proxyStatusCaptionItem.Font = privacyMenuFont;
     }
 
     public void Dispose()

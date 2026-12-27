@@ -12,7 +12,7 @@ internal sealed class PrivacyCheckHistoryDialog : Form
     private readonly DateTimePicker toDate = new() { Format = DateTimePickerFormat.Short, Width = 110, Value = DateTime.Today };
     private readonly FlowLayoutPanel dateRangePanel = new() { AutoSize = true, WrapContents = false, Visible = false };
     private readonly DataGridView grid = new();
-    private readonly Label countLabel = new() { AutoSize = true, ForeColor = SystemColors.GrayText };
+    private readonly Label countLabel = new() { AutoSize = true, ForeColor = SystemColors.GrayText, Anchor = AnchorStyles.Left };
     private readonly Button clearFilters = new() { Text = Localization.Get("Privacy_ClearFilters"), AutoSize = true, Visible = false };
     private readonly BindingSource binding = new();
 
@@ -28,16 +28,33 @@ internal sealed class PrivacyCheckHistoryDialog : Form
     {
         Text = Localization.Get("Privacy_HistoryTitle");
         StartPosition = FormStartPosition.CenterParent;
-        MinimumSize = new Size(720, 420);
-        ClientSize = new Size(900, 580);
+        MinimumSize = new Size(760, 460);
+        ClientSize = new Size(920, 600);
         AutoScaleMode = AutoScaleMode.Dpi;
+        // Match Settings dialog outer inset (tab edge → content).
+        Padding = new Padding(LogicalToDeviceUnits(12));
+
+        // Root: filters (top) + grid (fill) + footer (bottom), with consistent gaps.
+        var root = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 3,
+            Padding = Padding.Empty,
+            Margin = Padding.Empty,
+        };
+        root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
+        root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
 
         var filters = new FlowLayoutPanel
         {
-            Dock = DockStyle.Top,
+            Dock = DockStyle.Fill,
             AutoSize = true,
             WrapContents = true,
-            Padding = new Padding(0, 0, 0, 8),
+            Padding = new Padding(0, 0, 0, LogicalToDeviceUnits(8)),
+            Margin = Padding.Empty,
         };
         AddFilter(filters, Localization.Get("Privacy_CheckType"), typeFilter);
         AddFilter(filters, Localization.Get("Privacy_Source"), sourceFilter);
@@ -48,8 +65,13 @@ internal sealed class PrivacyCheckHistoryDialog : Form
         dateRangePanel.Controls.Add(new Label { Text = Localization.Get("Privacy_To"), AutoSize = true, Margin = new Padding(8, 7, 4, 0) });
         dateRangePanel.Controls.Add(toDate);
         filters.Controls.Add(dateRangePanel);
+        dateFilter.SelectedIndexChanged += (_, _) =>
+        {
+            dateRangePanel.Visible = dateFilter.SelectedIndex == 4;
+        };
 
         grid.Dock = DockStyle.Fill;
+        grid.Margin = new Padding(0, 0, 0, LogicalToDeviceUnits(8));
         grid.ReadOnly = true;
         grid.AllowUserToAddRows = false;
         grid.AllowUserToDeleteRows = false;
@@ -58,6 +80,13 @@ internal sealed class PrivacyCheckHistoryDialog : Form
         grid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
         grid.MultiSelect = false;
         grid.RowHeadersVisible = false;
+        grid.BackgroundColor = SystemColors.Window;
+        grid.BorderStyle = BorderStyle.FixedSingle;
+        grid.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
+        grid.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
+        grid.EnableHeadersVisualStyles = true;
+        grid.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+        grid.RowTemplate.Height = LogicalToDeviceUnits(24);
         grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
         grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = Localization.Get("Privacy_CheckType"), DataPropertyName = "TypeLabel", FillWeight = 22 });
         grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = Localization.Get("Privacy_Source"), DataPropertyName = "SourceLabel", FillWeight = 18 });
@@ -65,15 +94,43 @@ internal sealed class PrivacyCheckHistoryDialog : Form
         grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = Localization.Get("Privacy_Result"), DataPropertyName = "ResultLabel", FillWeight = 18 });
         grid.CellDoubleClick += (_, e) => ShowDetails(e.RowIndex);
 
-        var footer = new TableLayoutPanel { Dock = DockStyle.Bottom, Height = 56, ColumnCount = 2, Padding = new Padding(8, 10, 8, 10) };
-        footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        // Footer: count on the left, buttons on the right — fully visible, not clipped.
+        var footer = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            ColumnCount = 2,
+            Margin = Padding.Empty,
+            Padding = new Padding(0, LogicalToDeviceUnits(4), 0, 0),
+        };
+        footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
         footer.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        var close = new Button { Text = Localization.Get("Privacy_Close"), DialogResult = DialogResult.Cancel, AutoSize = true };
-        var actions = new FlowLayoutPanel { AutoSize = true, WrapContents = false, FlowDirection = FlowDirection.LeftToRight };
+        footer.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+
+        var close = new Button
+        {
+            Text = Localization.Get("Privacy_Close"),
+            DialogResult = DialogResult.Cancel,
+            AutoSize = true,
+            MinimumSize = new Size(LogicalToDeviceUnits(88), LogicalToDeviceUnits(28)),
+            Margin = new Padding(LogicalToDeviceUnits(8), 0, 0, 0),
+        };
+        var actions = new FlowLayoutPanel
+        {
+            AutoSize = true,
+            WrapContents = false,
+            FlowDirection = FlowDirection.LeftToRight,
+            Margin = Padding.Empty,
+            Padding = Padding.Empty,
+            Anchor = AnchorStyles.Right,
+        };
+        clearFilters.Margin = new Padding(0, 0, LogicalToDeviceUnits(8), 0);
         actions.Controls.Add(clearFilters);
         actions.Controls.Add(close);
         footer.Controls.Add(countLabel, 0, 0);
         footer.Controls.Add(actions, 1, 0);
+
         clearFilters.Click += (_, _) =>
         {
             typeFilter.SelectedIndex = 0;
@@ -81,9 +138,11 @@ internal sealed class PrivacyCheckHistoryDialog : Form
             resultFilter.SelectedIndex = 0;
             dateFilter.SelectedIndex = 0;
         };
-        Controls.Add(grid);
-        Controls.Add(footer);
-        Controls.Add(filters);
+
+        root.Controls.Add(filters, 0, 0);
+        root.Controls.Add(grid, 0, 1);
+        root.Controls.Add(footer, 0, 2);
+        Controls.Add(root);
         CancelButton = close;
 
         foreach (var combo in new[] { typeFilter, sourceFilter, resultFilter, dateFilter })
@@ -98,8 +157,19 @@ internal sealed class PrivacyCheckHistoryDialog : Form
 
     private static void AddFilter(Control parent, string label, ComboBox combo)
     {
-        var panel = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0, 0, 12, 0) };
-        panel.Controls.Add(new Label { Text = label, AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(0, 7, 5, 0) });
+        var panel = new FlowLayoutPanel
+        {
+            AutoSize = true,
+            WrapContents = false,
+            Margin = new Padding(0, 0, 12, 4),
+        };
+        panel.Controls.Add(new Label
+        {
+            Text = label,
+            AutoSize = true,
+            Anchor = AnchorStyles.Left,
+            Margin = new Padding(0, 7, 5, 0),
+        });
         panel.Controls.Add(combo);
         parent.Controls.Add(panel);
     }
@@ -127,14 +197,16 @@ internal sealed class PrivacyCheckHistoryDialog : Form
             _ => null,
         };
         var rows = PrivacyCheckHistory.Records
-            .Where(r => typeFilter.SelectedIndex == 0 || r.CheckType == (typeFilter.SelectedIndex == 1 ? "dns_leak" : "webrtc"))
-            .Where(r => sourceFilter.SelectedIndex == 0 || r.TriggerSource == (sourceFilter.SelectedIndex == 1 ? "manual" : "automatic"))
-            .Where(r => resultFilter.SelectedIndex == 0 || r.Result == (resultFilter.SelectedIndex switch
-            {
-                1 => "passed",
-                2 => "failed",
-                _ => "error",
-            }))
+            .Where(r => typeFilter.SelectedIndex == 0 ||
+                (typeFilter.SelectedIndex == 1 && r.CheckType == "dns_leak") ||
+                (typeFilter.SelectedIndex == 2 && r.CheckType == "webrtc"))
+            .Where(r => sourceFilter.SelectedIndex == 0 ||
+                (sourceFilter.SelectedIndex == 1 && r.TriggerSource == "manual") ||
+                (sourceFilter.SelectedIndex == 2 && r.TriggerSource == "automatic"))
+            .Where(r => resultFilter.SelectedIndex == 0 ||
+                (resultFilter.SelectedIndex == 1 && r.Result == "passed") ||
+                (resultFilter.SelectedIndex == 2 && r.Result == "failed") ||
+                (resultFilter.SelectedIndex == 3 && r.Result == "error"))
             .Where(r => cutoff == null || r.CompletedAtUtc >= cutoff.Value)
             .Where(r => dateFilter.SelectedIndex != 4 ||
                 (r.CompletedAtUtc.ToLocalTime() >= fromDate.Value.Date
