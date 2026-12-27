@@ -246,6 +246,16 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
                            && tag.Mode == currentMode;
         systemProxyItem.Checked = externalActive;
         offItem.Checked = !pacEnabled && !externalActive;
+        // Highlight "Turn off system proxy" when a proxy is active (macOS destructive red style).
+        bool canTurnOff = pacEnabled || externalActive;
+        offItem.ForeColor = canTurnOff ? Color.Firebrick : SystemColors.ControlText;
+        try
+        {
+            offItem.Font = canTurnOff
+                ? new Font(offItem.Font ?? SystemFonts.MenuFont, FontStyle.Bold)
+                : UiFont.Create(9.5f);
+        }
+        catch { /* best effort */ }
     }
 
     public void ApplyEnablePac(bool enabled)
@@ -350,10 +360,22 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
             return;
         }
         string aggregate = PrivacyCheckHistory.AggregateStatus;
+        string latest = PrivacyCheckHistory.LatestOverallResult;
+        bool abnormal = latest is "failed" or "error";
         if (privacyStatusItem != null)
         {
-            privacyStatusItem.Text = Localization.Get("Privacy_StatusLabel") + ": " + aggregate;
+            // Emoji + colour so an abnormal privacy state is hard to miss.
+            privacyStatusItem.Text = (abnormal ? "⚠️ " : "")
+                + Localization.Get("Privacy_StatusLabel") + ": " + aggregate;
             privacyStatusItem.ToolTipText = PrivacyCheckHistory.TooltipDetails;
+            privacyStatusItem.ForeColor = abnormal ? Color.OrangeRed : SystemColors.ControlText;
+            try
+            {
+                privacyStatusItem.Font = abnormal
+                    ? new Font(privacyStatusItem.Font, FontStyle.Bold)
+                    : UiFont.Create(9.5f);
+            }
+            catch { /* best effort */ }
         }
         string statuses = $"{Localization.Get("Privacy_DnsLeak")}: {PrivacyCheckHistory.StatusFor("dns_leak")} | {Localization.Get("Privacy_WebRTC")}: {PrivacyCheckHistory.StatusFor("webrtc")}";
         string last = PrivacyCheckHistory.LastCheckAt?.ToLocalTime().ToString("HH:mm:ss") ?? Localization.Get("Privacy_Never");

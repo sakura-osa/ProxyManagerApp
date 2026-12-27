@@ -169,20 +169,11 @@ struct MenuBarView: View {
                 .padding(.bottom, 2)
 
             // Privacy: xxx — same menu level as Proxy Details... (not nested under it).
+            // Abnormal results use colour + emoji so the user notices and can fix the issue.
             Button {
                 openMain(tab: "dnsleak")
             } label: {
-                HStack {
-                    Text("\(L10n.t("privacy_status")): \(privacyHistory.aggregateStatus)")
-                        .font(.body)
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                        .font(.caption2)
-                        .foregroundStyle(.tertiary)
-                }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .contentShape(Rectangle())
+                privacyMenuLabel
             }
             .buttonStyle(.plain)
             .help(privacyHistory.tooltipDetails)
@@ -404,6 +395,28 @@ struct MenuBarView: View {
         }
         .buttonStyle(.plain)
         .help(manager.endpointDnsHint(for: profile))
+    }
+
+    private var privacyIsAbnormal: Bool {
+        let r = privacyHistory.latestOverallResult
+        return r == "failed" || r == "error"
+    }
+
+    private var privacyMenuLabel: some View {
+        HStack {
+            Text(privacyIsAbnormal
+                 ? "⚠️ \(L10n.t("privacy_status")): \(privacyHistory.aggregateStatus)"
+                 : "\(L10n.t("privacy_status")): \(privacyHistory.aggregateStatus)")
+                .font(privacyIsAbnormal ? .body.weight(.semibold) : .body)
+                .foregroundStyle(privacyIsAbnormal ? Color.orange : Color.primary)
+            Spacer()
+            Image(systemName: "chevron.right")
+                .font(.caption2)
+                .foregroundStyle(.tertiary)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .contentShape(Rectangle())
     }
 
     private func menuRow(title: String, systemImage: String?, checked: Bool, destructive: Bool = false, shortcut: String? = nil) -> some View {

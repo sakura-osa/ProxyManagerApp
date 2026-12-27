@@ -90,10 +90,10 @@ struct FloatingStatusView: View {
                     if let badge = privacyBadge {
                         Image(systemName: badge.symbol)
                             .font(.system(size: 6, weight: .black))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color.black.opacity(0.75))
                             .frame(width: 8, height: 8)
-                            .background(badge.color, in: Circle())
-                            .overlay(Circle().stroke(Color.white.opacity(0.9), lineWidth: 0.6))
+                            .background(Color.white.opacity(0.9), in: Circle())
+                            .overlay(Circle().stroke(Color.black.opacity(0.25), lineWidth: 0.5))
                             .offset(x: 1, y: 1)
                     }
                 }
@@ -154,7 +154,9 @@ struct FloatingStatusView: View {
                 manager.unsetAll()
             }
             Divider()
-            Button("\(L10n.t("privacy_status")): \(privacyHistory.aggregateStatus)") {
+            Button((privacyHistory.latestOverallResult == "failed" || privacyHistory.latestOverallResult == "error")
+                   ? "⚠️ \(L10n.t("privacy_status")): \(privacyHistory.aggregateStatus)"
+                   : "\(L10n.t("privacy_status")): \(privacyHistory.aggregateStatus)") {
                 openPrivacySettings()
             }
             .help(privacyHistory.tooltipDetails)
@@ -180,12 +182,12 @@ struct FloatingStatusView: View {
         }
     }
 
-    /// Privacy badge overlay on the status icon (matches tray badge).
+    /// Privacy badge overlay on the status icon — monochrome to match system style / tray template.
     private var privacyBadge: (symbol: String, color: Color)? {
         switch privacyHistory.latestOverallResult {
-        case "passed": return ("checkmark", .green)
-        case "failed": return ("exclamationmark", .orange)
-        case "error": return ("xmark", .gray)
+        case "passed": return ("checkmark", Color.white.opacity(0.95))
+        case "failed": return ("exclamationmark", Color.white.opacity(0.95))
+        case "error": return ("xmark", Color.white.opacity(0.85))
         default: return nil
         }
     }

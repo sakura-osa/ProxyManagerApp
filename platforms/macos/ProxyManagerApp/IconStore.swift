@@ -74,9 +74,9 @@ enum IconStore {
         }
     }
 
-    /// Composite tray icon: base proxy-status glyph with an optional privacy result badge
-    /// drawn in the bottom-trailing corner. Returned as a non-template image so the
-    /// coloured badge remains visible in the menu bar (template images strip colours).
+    /// Composite tray icon: base proxy-status glyph with an optional monochrome privacy badge.
+    /// Kept as a **template** image so the menu bar tints it with the system appearance
+    /// (light/dark, accent) just like other menu-bar icons.
     static func trayIconWithPrivacy(
         state: ProxyIconState,
         manualContext: Bool = false,
@@ -93,16 +93,18 @@ enum IconStore {
         }
         let sizeKey = Int(pointSize.rounded())
         let stem = state.fileStem(manualContext: manualContext)
-        return cached("tray|\(stem)|\(sizeKey)|priv|\(badgeKey)") {
+        return cached("tray|\(stem)|\(sizeKey)|privMono|\(badgeKey)") {
             compositeWithPrivacyBadge(base: base, privacyResult: privacyResult, pointSize: pointSize)
         }
     }
 
+    /// Draws a black-and-white privacy badge onto the base template glyph.
+    /// Uses only black/clear so the composite stays a valid template mask.
     private static func compositeWithPrivacyBadge(base: NSImage, privacyResult: String, pointSize: CGFloat) -> NSImage {
         let size = NSSize(width: pointSize, height: pointSize)
         let image = NSImage(size: size)
         image.lockFocus()
-        // Draw base (already sized for pointSize).
+        // Draw base (template artwork / symbol).
         base.draw(in: NSRect(origin: .zero, size: size),
                   from: NSRect(origin: .zero, size: base.size),
                   operation: .sourceOver,
@@ -117,45 +119,38 @@ enum IconStore {
             width: badgeDiameter,
             height: badgeDiameter
         )
-        let badgeColor: NSColor
+        // Monochrome filled circle (black = opaque in the template mask).
+        NSColor.black.setFill()
+        NSBezierPath(ovalIn: badgeRect).fill()
+        // Punch a slightly smaller hole / draw a ring via destinationOut for contrast.
+        // For template icons a solid disk with a white (cleared) glyph works best:
+        // clear the glyph area so the badge reads as a ring-ish mark when tinted.
         let symbolName: String
         switch privacyResult {
-        case "passed":
-            badgeColor = NSColor.systemGreen
-            symbolName = "checkmark"
-        case "failed":
-            badgeColor = NSColor.systemOrange
-            symbolName = "exclamationmark"
-        default:
-            badgeColor = NSColor.systemGray
-            symbolName = "xmark"
+        case "passed": symbolName = "checkmark"
+        case "failed": symbolName = "exclamationmark"
+        default: symbolName = "xmark"
         }
-        // Filled circle background
-        badgeColor.setFill()
-        NSBezierPath(ovalIn: badgeRect).fill()
-        // White ring
-        NSColor.white.setStroke()
-        let ring = NSBezierPath(ovalIn: badgeRect.insetBy(dx: 0.4, dy: 0.4))
-        ring.lineWidth = 0.8
-        ring.stroke()
-        // Symbol
         let config = NSImage.SymbolConfiguration(pointSize: badgeDiameter * 0.55, weight: .black)
         if let symbol = NSImage(systemSymbolName: symbolName, accessibilityDescription: nil)?
             .withSymbolConfiguration(config) {
+            // Draw glyph in white then use sourceIn... simpler: destinationOut on black badge.
             let symbolSize = symbol.size
             let symbolOrigin = NSPoint(
                 x: badgeRect.midX - symbolSize.width / 2,
                 y: badgeRect.midY - symbolSize.height / 2
             )
+            // Invert: black glyph on black badge is invisible; clear glyph through the badge.
             symbol.draw(in: NSRect(origin: symbolOrigin, size: symbolSize),
                         from: .zero,
-                        operation: .sourceOver,
+                        operation: .destinationOut,
                         fraction: 1.0,
                         respectFlipped: true,
                         hints: nil)
         }
         image.unlockFocus()
-        image.isTemplate = false
+        // Critical: keep template so menu-bar appearance (light/dark) tints the icon.
+        image.isTemplate = true
         return image
     }
 
