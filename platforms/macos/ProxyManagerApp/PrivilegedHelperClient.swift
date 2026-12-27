@@ -84,6 +84,46 @@ enum PrivilegedHelperClient {
             return L10n.t("privileged_helper_unavailable")
         }
 
+        // After an in-place upgrade, launchd may need a moment to bind the new helper binary.
+        // Retry transient XPC communication failures without asking the user to re-register.
+        let maxAttempts = 3
+        var lastError: String?
+        for attempt in 1...maxAttempts {
+            let error = executeOnce(commands)
+            if error == nil { return nil }
+            lastError = error
+            if !isTransientCommunicationError(error) { return error }
+            if attempt < maxAttempts {
+                AppLog.warning(
+                    "Privileged helper communication failed (attempt \(attempt)/\(maxAttempts)): \(error ?? ""). Retrying…"
+                )
+                Thread.sleep(forTimeInterval: 0.6 * Double(attempt))
+            }
+        }
+        return lastError
+    }
+
+    /// True for XPC / launchd transient failures commonly seen right after an app upgrade.
+    private static func isTransientCommunicationError(_ message: String?) -> Bool {
+        guard let message, !message.isEmpty else { return false }
+        let lower = message.lowercased()
+        let markers = [
+            "couldn't communicate with a helper application",
+            "could not communicate with a helper application",
+            "couldn\'t communicate with a helper application",
+            "the connection was invalidated",
+            "connection interrupted",
+            "could not connect to the privileged helper",
+            "the privileged helper did not respond",
+            "error code=4097",
+            "error code=4099",
+            "nscode=4097",
+            "nscode=4099",
+        ]
+        return markers.contains { lower.contains($0) }
+    }
+
+    private static func executeOnce(_ commands: [[String]]) -> String? {
         do {
             let request = try JSONEncoder().encode(commands.map(PrivilegedHelperCommand.init(arguments:)))
             let connection = NSXPCConnection(

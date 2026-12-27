@@ -37,15 +37,23 @@ private final class PrivilegedHelperService: NSObject, NSXPCListenerDelegate, Pr
         let helperURL = URL(fileURLWithPath: helperPath).standardizedFileURL.resolvingSymlinksInPath()
         let clientURL = URL(fileURLWithPath: clientPath).standardizedFileURL.resolvingSymlinksInPath()
         guard helperURL.lastPathComponent == "ProxyManagerPrivilegedHelper" else { return false }
+        // Helper lives at: App.app/Contents/Library/LaunchServices/ProxyManagerPrivilegedHelper
         let appBundleURL = helperURL
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-        return clientURL == appBundleURL
+            .deletingLastPathComponent() // LaunchServices
+            .deletingLastPathComponent() // Library
+            .deletingLastPathComponent() // Contents
+            .deletingLastPathComponent() // App.app
+        let mainExecutableURL = appBundleURL
+            .appendingPathComponent("Contents/MacOS/ProxyManagerApp")
+            .standardizedFileURL
+            .resolvingSymlinksInPath()
+        // SecCodeCopyPath may return the .app bundle or the main executable path depending on
+        // OS version / how the process was launched (including right after an in-place upgrade).
+        let clientMatchesApp = clientURL == appBundleURL || clientURL == mainExecutableURL
+        return clientMatchesApp
             && appBundleURL.deletingLastPathComponent().path == "/Applications"
             && isRootProtected(path: appBundleURL.path)
-            && isRootProtected(path: appBundleURL.appendingPathComponent("Contents/MacOS/ProxyManagerApp").path)
+            && isRootProtected(path: mainExecutableURL.path)
             && isRootProtected(path: helperURL.path)
     }
 
