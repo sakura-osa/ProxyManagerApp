@@ -90,7 +90,7 @@ enum PrivilegedHelperClient {
         )
         do {
             switch status {
-            case .enabled, .requiresApproval:
+            case .enabled, .approvalRequired:
                 try reregister()
             case .notRegistered:
                 try register()
