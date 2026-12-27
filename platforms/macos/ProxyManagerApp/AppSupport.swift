@@ -2785,6 +2785,14 @@ final class AppSettings: ObservableObject {
                [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$target/Contents/Info.plist")" = \(shellQuoted(downloadedVersion)) ]; then
                 /bin/rm -rf "$backup" "$staged"
                 echo "Installed version \(shellQuoted(downloadedVersion))."
+                # Reload the privileged helper so it runs the new binary without re-registration.
+                # SMAppService stays registered; only the running daemon process is replaced.
+                helper_label="com.sakura-osa.ProxyManagerApp.PrivilegedHelper"
+                if [ "${target%/*}" = "/Applications" ]; then
+                    /bin/launchctl kickstart -k "system/${helper_label}" 2>/dev/null \
+                        && echo "Privileged helper restarted (system/${helper_label})." \
+                        || echo "Privileged helper kickstart skipped or failed (will retry on next use)."
+                fi
             else
                 echo "Install verification failed; restoring the previous app."
                 /bin/rm -rf "$target"
