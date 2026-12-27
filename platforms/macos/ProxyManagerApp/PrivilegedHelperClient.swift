@@ -19,8 +19,13 @@ enum PrivilegedHelperStatus: Equatable {
 }
 
 enum PrivilegedHelperClient {
+    private static let servicePlist = PrivilegedHelperConfiguration.servicePlistName
+    private static var service: SMAppService {
+        SMAppService.daemon(plistName: servicePlist)
+    }
+
     static var status: PrivilegedHelperStatus {
-        switch SMAppService.daemon(plistName: PrivilegedHelperConfiguration.servicePlistName).status {
+        switch service.status {
         case .notRegistered: return .notRegistered
         case .requiresApproval: return .approvalRequired
         case .enabled: return .enabled
@@ -30,7 +35,28 @@ enum PrivilegedHelperClient {
     }
 
     static func register() throws {
-        try SMAppService.daemon(plistName: PrivilegedHelperConfiguration.servicePlistName).register()
+        try service.register()
+    }
+
+    /// Unregister then register so SMAppService picks up a new helper CDHash after an
+    /// upgrade or local ad-hoc rebuild. May move status to `.requiresApproval`.
+    static func reregister() throws {
+        let svc = service
+        switch svc.status {
+        case .enabled, .requiresApproval:
+            do {
+                try svc.unregister()
+                AppLog.info("Privileged helper unregistered in order to refresh CDHash.")
+            } catch {
+                AppLog.warning("Privileged helper unregister before re-register: \(error.localizedDescription)")
+            }
+            // Give smd a moment to drop the old submission (cdhash / parent version).
+            Thread.sleep(forTimeInterval: 0.8)
+        default:
+            break
+        }
+        try svc.register()
+        AppLog.info("Privileged helper registered (status=\(String(describing: svc.status))).")
     }
 
     static var installationProblem: String? {
@@ -72,6 +98,8 @@ enum PrivilegedHelperClient {
         SMAppService.openSystemSettingsLoginItems()
     }
 
+    /// Runs privileged networksetup commands. On timeout / XPC failure after an upgrade,
+    /// refreshes SMAppService registration once so the new helper CDHash is accepted.
     static func execute(_ commands: [[String]]) -> String? {
         switch status {
         case .enabled:
@@ -84,12 +112,45 @@ enum PrivilegedHelperClient {
             return L10n.t("privileged_helper_unavailable")
         }
 
-        // After an in-place upgrade, launchd may need a moment to bind the new helper binary.
-        // Retry transient XPC communication failures without asking the user to re-register.
+        if let error = executeWithRetries(commands) {
+            // SMAppService can still report `.enabled` while the helper repeatedly exits
+            // with EX_CONFIG (78) because LWCR still pins the previous build's CDHash
+            // (common after ad-hoc rebuilds and some in-place upgrades). Refresh registration once.
+            if isTransientCommunicationError(error) {
+                AppLog.warning(
+                    "Privileged helper unreachable while status=enabled; refreshing SMAppService registration. (\(error))"
+                )
+                do {
+                    try reregister()
+                } catch {
+                    AppLog.error("Privileged helper re-register failed: \(error.localizedDescription)")
+                    return "\(L10n.t("privileged_helper_registration_failed"))\n\(error.localizedDescription)"
+                }
+                switch status {
+                case .approvalRequired:
+                    return L10n.t("privileged_helper_approval_required")
+                case .enabled:
+                    if let retryError = executeWithRetries(commands) {
+                        return retryError
+                    }
+                    return nil
+                case .notRegistered:
+                    return L10n.t("privileged_helper_not_installed")
+                case .unavailable:
+                    return L10n.t("privileged_helper_unavailable")
+                }
+            }
+            return error
+        }
+        return nil
+    }
+
+    private static func executeWithRetries(_ commands: [[String]]) -> String? {
         let maxAttempts = 3
         var lastError: String?
         for attempt in 1...maxAttempts {
-            let error = executeOnce(commands)
+            let timeoutSeconds: TimeInterval = attempt == 1 ? 5 : (attempt == 2 ? 8 : 12)
+            let error = executeOnce(commands, timeoutSeconds: timeoutSeconds)
             if error == nil { return nil }
             lastError = error
             if !isTransientCommunicationError(error) { return error }
@@ -97,20 +158,19 @@ enum PrivilegedHelperClient {
                 AppLog.warning(
                     "Privileged helper communication failed (attempt \(attempt)/\(maxAttempts)): \(error ?? ""). Retrying…"
                 )
-                Thread.sleep(forTimeInterval: 0.6 * Double(attempt))
+                Thread.sleep(forTimeInterval: 0.4 * Double(attempt))
             }
         }
         return lastError
     }
 
-    /// True for XPC / launchd transient failures commonly seen right after an app upgrade.
     private static func isTransientCommunicationError(_ message: String?) -> Bool {
         guard let message, !message.isEmpty else { return false }
         let lower = message.lowercased()
         let markers = [
             "couldn't communicate with a helper application",
             "could not communicate with a helper application",
-            "couldn\'t communicate with a helper application",
+            "couldn't communicate with a helper application",
             "the connection was invalidated",
             "connection interrupted",
             "could not connect to the privileged helper",
@@ -123,7 +183,7 @@ enum PrivilegedHelperClient {
         return markers.contains { lower.contains($0) }
     }
 
-    private static func executeOnce(_ commands: [[String]]) -> String? {
+    private static func executeOnce(_ commands: [[String]], timeoutSeconds: TimeInterval) -> String? {
         do {
             let request = try JSONEncoder().encode(commands.map(PrivilegedHelperCommand.init(arguments:)))
             let connection = NSXPCConnection(
@@ -134,10 +194,17 @@ enum PrivilegedHelperClient {
                 "identifier \"\(PrivilegedHelperConfiguration.serviceIdentifier)\""
             )
             connection.remoteObjectInterface = NSXPCInterface(with: PrivilegedHelperProtocol.self)
+
+            let reply = HelperReply()
+            connection.invalidationHandler = {
+                reply.finish(error: "The privileged helper connection was invalidated.")
+            }
+            connection.interruptionHandler = {
+                reply.finish(error: "The privileged helper connection was interrupted.")
+            }
             connection.resume()
             defer { connection.invalidate() }
 
-            let reply = HelperReply()
             let proxy = connection.remoteObjectProxyWithErrorHandler { error in
                 reply.finish(error: error.localizedDescription)
             } as? PrivilegedHelperProtocol
@@ -151,7 +218,11 @@ enum PrivilegedHelperClient {
                 }
             }
 
-            guard reply.wait(timeout: .now() + 60) else {
+            guard reply.wait(timeout: .now() + timeoutSeconds) else {
+                AppLog.error(
+                    "Privileged helper XPC timed out after \(Int(timeoutSeconds))s "
+                    + "(SMAppService may still pin an old CDHash — re-register the helper)."
+                )
                 return "The privileged helper did not respond before the request timed out."
             }
             return reply.error

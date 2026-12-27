@@ -226,9 +226,15 @@ fi
 echo "    icons and release notes verified"
 
 echo "==> Ad-hoc codesign…"
+# Identifiers must match PrivilegedHelperConfiguration (XPC code-signing requirements).
 codesign --force --sign - --identifier "$HELPER_ID" "$CONTENTS/Library/LaunchServices/$HELPER_NAME"
-codesign --force --sign - "$APP_DIR"
+codesign --force --sign - --identifier "$BUNDLE_ID" "$MACOS/$APP_NAME"
+codesign --force --sign - --identifier "$BUNDLE_ID" "$APP_DIR"
+# Re-assert helper identity after outer bundle sign.
+codesign --force --sign - --identifier "$HELPER_ID" "$CONTENTS/Library/LaunchServices/$HELPER_NAME"
 codesign --verify --deep --strict "$APP_DIR"
+echo "    app id:  $(codesign -dv "$APP_DIR" 2>&1 | sed -n 's/^Identifier=//p' | head -1)"
+echo "    helper:  $(codesign -dv "$CONTENTS/Library/LaunchServices/$HELPER_NAME" 2>&1 | sed -n 's/^Identifier=//p' | head -1)"
 
 if [[ "${SKIP_INSTALL:-0}" == "1" ]]; then
     echo "==> Skipping installation to /Applications (SKIP_INSTALL=1)"
@@ -240,7 +246,17 @@ else
     fi
     sudo /bin/cp -R -f "$APP_DIR" /Applications/
     sudo /usr/sbin/chown -R root:wheel "$INSTALL_APP"
+    # Preserve codesign identifiers after the copy (some tools strip or alter them).
+    sudo codesign --force --sign - --identifier "$HELPER_ID" "$INSTALL_APP/Contents/Library/LaunchServices/$HELPER_NAME"
+    sudo codesign --force --sign - --identifier "$BUNDLE_ID" "$INSTALL_APP"
+    sudo codesign --force --sign - --identifier "$HELPER_ID" "$INSTALL_APP/Contents/Library/LaunchServices/$HELPER_NAME"
     codesign --verify --deep --strict "$INSTALL_APP"
+    # Replace any still-running helper process so it loads the newly installed binary
+    # without requiring the user to re-register SMAppService.
+    echo "==> Restarting privileged helper (no re-registration)…"
+    sudo /bin/launchctl kickstart -k "system/$HELPER_ID" 2>/dev/null \
+        && echo "    Helper restarted: system/$HELPER_ID" \
+        || echo "    Helper kickstart skipped (service may not be loaded yet — register once in Settings if needed)."
 fi
 
 echo ""

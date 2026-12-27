@@ -1030,7 +1030,7 @@ struct GeneralTab: View {
             return
         }
         do {
-            try PrivilegedHelperClient.register()
+            try PrivilegedHelperClient.reregister()
             refreshHelperStatus()
             if settings.privilegedHelperStatus == .approvalRequired {
                 PrivilegedHelperClient.openApprovalSettings()
