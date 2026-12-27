@@ -34,6 +34,15 @@ struct ProxyManagerApp: App {
         }
         // Start background DNS leak schedule (no-op when disabled).
         _ = DnsLeakScheduler.shared
+
+        // After an in-app upgrade the helper binary CDHash changes while SMAppService can
+        // still report "enabled". Refresh registration once for this app version.
+        Task.detached(priority: .utility) {
+            PrivilegedHelperClient.ensureRegisteredForCurrentVersion()
+            await MainActor.run {
+                AppSettings.shared.refreshPrivilegedHelperStatus()
+            }
+        }
     }
 
     @StateObject private var manager = ProxyManager()

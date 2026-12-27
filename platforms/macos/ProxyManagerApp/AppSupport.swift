@@ -2785,14 +2785,28 @@ final class AppSettings: ObservableObject {
                [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$target/Contents/Info.plist")" = \(shellQuoted(downloadedVersion)) ]; then
                 /bin/rm -rf "$backup" "$staged"
                 echo "Installed version \(shellQuoted(downloadedVersion))."
-                # Reload the privileged helper so it runs the new binary without re-registration.
-                # SMAppService stays registered; only the running daemon process is replaced.
-                helper_label="com.sakura-osa.ProxyManagerApp.PrivilegedHelper"
-                if [ "${target%/*}" = "/Applications" ]; then
-                    /bin/launchctl kickstart -k "system/${helper_label}" 2>/dev/null \
-                        && echo "Privileged helper restarted (system/${helper_label})." \
-                        || echo "Privileged helper kickstart skipped or failed (will retry on next use)."
+                /usr/bin/xattr -cr "$target" 2>/dev/null || true
+                # Ask the new app to refresh SMAppService for the new helper CDHash.
+                support_dir=""
+                if [ "$(/usr/bin/id -u)" -eq 0 ]; then
+                    console_user=$(/usr/bin/stat -f '%Su' /dev/console)
+                    home=$(/usr/bin/dscl . -read "/Users/$console_user" NFSHomeDirectory 2>/dev/null | /usr/bin/awk '{print $2}')
+                    [ -n "$home" ] && support_dir="$home/Library/Application Support/ProxyManagerApp"
+                else
+                    support_dir="${HOME}/Library/Application Support/ProxyManagerApp"
                 fi
+                if [ -n "$support_dir" ]; then
+                    /bin/mkdir -p "$support_dir"
+                    /usr/bin/touch "$support_dir/helper-reregister-needed"
+                    if [ "$(/usr/bin/id -u)" -eq 0 ] && [ -n "${console_user:-}" ]; then
+                        /usr/sbin/chown -R "$console_user" "$support_dir" 2>/dev/null || true
+                    fi
+                    echo "Marked helper re-register for next launch."
+                fi
+                helper_label="com.sakura-osa.ProxyManagerApp.PrivilegedHelper"
+                /bin/launchctl kickstart -k "system/${helper_label}" 2>/dev/null \
+                    && echo "Privileged helper kickstarted." \
+                    || echo "Privileged helper kickstart skipped."
             else
                 echo "Install verification failed; restoring the previous app."
                 /bin/rm -rf "$target"

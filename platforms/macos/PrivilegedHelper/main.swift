@@ -18,14 +18,9 @@ private final class PrivilegedHelperService: NSObject, NSXPCListenerDelegate, Pr
     }
 
     func listener(_ listener: NSXPCListener, shouldAcceptNewConnection connection: NSXPCConnection) -> Bool {
-        guard connection.effectiveUserIdentifier != 0 else {
-            NSLog("ProxyManagerPrivilegedHelper: reject connection (client is root)")
-            return false
-        }
-        guard Self.isAuthorizedClient(processIdentifier: connection.processIdentifier) else {
-            return false
-        }
-        // Enforce client code-signing identifier on the live connection as a second line of defense.
+        guard connection.effectiveUserIdentifier != 0,
+              Self.isAuthorizedClient(processIdentifier: connection.processIdentifier)
+        else { return false }
         connection.setCodeSigningRequirement(
             "identifier \"\(PrivilegedHelperConfiguration.clientIdentifier)\""
         )
@@ -35,100 +30,44 @@ private final class PrivilegedHelperService: NSObject, NSXPCListenerDelegate, Pr
         return true
     }
 
-    /// Accept only the ProxyManagerApp client that ships this helper, installed under
-    /// root-protected /Applications/ProxyManagerApp.app.
     private static func isAuthorizedClient(processIdentifier: pid_t) -> Bool {
-        guard let clientCode = guestCode(for: processIdentifier) else {
-            NSLog("ProxyManagerPrivilegedHelper: reject pid=%d (no SecCode)", processIdentifier)
-            return false
-        }
-        guard let clientPath = path(for: clientCode) else {
-            NSLog("ProxyManagerPrivilegedHelper: reject pid=%d (no path)", processIdentifier)
-            return false
-        }
-        let clientURL = URL(fileURLWithPath: clientPath).standardizedFileURL.resolvingSymlinksInPath()
-
-        // Signing identifier must match the app (ad-hoc builds set this via codesign --identifier).
-        let clientId = signingIdentifier(for: clientCode) ?? ""
-        guard clientId == PrivilegedHelperConfiguration.clientIdentifier else {
-            NSLog(
-                "ProxyManagerPrivilegedHelper: reject pid=%d id=%@ (want %@) path=%@",
-                processIdentifier,
-                clientId as NSString,
-                PrivilegedHelperConfiguration.clientIdentifier as NSString,
-                clientURL.path as NSString
-            )
-            return false
-        }
-
-        // Client must live inside /Applications/ProxyManagerApp.app (bundle or any nested binary).
-        let expectedBundle = URL(fileURLWithPath: "/Applications/ProxyManagerApp.app")
-            .standardizedFileURL
-            .resolvingSymlinksInPath()
-        let expectedPath = expectedBundle.path
-        let clientPathNormalized = clientURL.path
-        let underBundle =
-            clientPathNormalized == expectedPath
-            || clientPathNormalized.hasPrefix(expectedPath + "/")
-        guard underBundle else {
-            NSLog(
-                "ProxyManagerPrivilegedHelper: reject pid=%d path=%@ (not under %@)",
-                processIdentifier,
-                clientPathNormalized as NSString,
-                expectedPath as NSString
-            )
-            return false
-        }
-
-        // Helper itself must still be the nested LaunchServices binary under that same bundle.
-        guard let helperCode = selfCode(),
-              let helperPath = path(for: helperCode)
-        else {
-            NSLog("ProxyManagerPrivilegedHelper: reject (cannot resolve self path)")
-            return false
-        }
+        guard let helperPath = codePath(selfProcess: true),
+              let clientPath = codePath(for: processIdentifier)
+        else { return false }
         let helperURL = URL(fileURLWithPath: helperPath).standardizedFileURL.resolvingSymlinksInPath()
-        guard helperURL.lastPathComponent == "ProxyManagerPrivilegedHelper",
-              helperURL.path.hasPrefix(expectedPath + "/")
-        else {
-            NSLog(
-                "ProxyManagerPrivilegedHelper: reject (helper path unexpected): %@",
-                helperURL.path as NSString
-            )
-            return false
-        }
-
-        let mainExe = expectedBundle.appendingPathComponent("Contents/MacOS/ProxyManagerApp").path
-        let rootOK =
-            isRootProtected(path: expectedPath)
-            && isRootProtected(path: mainExe)
+        let clientURL = URL(fileURLWithPath: clientPath).standardizedFileURL.resolvingSymlinksInPath()
+        guard helperURL.lastPathComponent == "ProxyManagerPrivilegedHelper" else { return false }
+        // Helper: App.app/Contents/Library/LaunchServices/ProxyManagerPrivilegedHelper
+        let appBundleURL = helperURL
+            .deletingLastPathComponent() // LaunchServices
+            .deletingLastPathComponent() // Library
+            .deletingLastPathComponent() // Contents
+            .deletingLastPathComponent() // App.app
+        let appPath = appBundleURL.path
+        let clientPathNormalized = clientURL.path
+        // SecCodeCopyPath may return the .app or Contents/MacOS/ProxyManagerApp after upgrades.
+        let clientUnderApp =
+            clientPathNormalized == appPath
+            || clientPathNormalized.hasPrefix(appPath + "/")
+        return clientUnderApp
+            && appBundleURL.deletingLastPathComponent().path == "/Applications"
+            && isRootProtected(path: appBundleURL.path)
+            && isRootProtected(path: appBundleURL.appendingPathComponent("Contents/MacOS/ProxyManagerApp").path)
             && isRootProtected(path: helperURL.path)
-        guard rootOK else {
-            NSLog(
-                "ProxyManagerPrivilegedHelper: reject pid=%d (not root-protected) app=%@ helper=%@",
-                processIdentifier,
-                expectedPath as NSString,
-                helperURL.path as NSString
-            )
-            return false
+    }
+
+    private static func codePath(for processIdentifier: pid_t? = nil, selfProcess: Bool = false) -> String? {
+        var code: SecCode?
+        let status: OSStatus
+        if selfProcess {
+            status = SecCodeCopySelf([], &code)
+        } else if let processIdentifier {
+            let attributes = [kSecGuestAttributePid as String: NSNumber(value: processIdentifier)] as CFDictionary
+            status = SecCodeCopyGuestWithAttributes(nil, attributes, [], &code)
+        } else {
+            return nil
         }
-        return true
-    }
-
-    private static func selfCode() -> SecCode? {
-        var code: SecCode?
-        guard SecCodeCopySelf([], &code) == errSecSuccess else { return nil }
-        return code
-    }
-
-    private static func guestCode(for processIdentifier: pid_t) -> SecCode? {
-        var code: SecCode?
-        let attributes = [kSecGuestAttributePid as String: NSNumber(value: processIdentifier)] as CFDictionary
-        guard SecCodeCopyGuestWithAttributes(nil, attributes, [], &code) == errSecSuccess else { return nil }
-        return code
-    }
-
-    private static func path(for code: SecCode) -> String? {
+        guard status == errSecSuccess, let code else { return nil }
         var staticCode: SecStaticCode?
         guard SecCodeCopyStaticCode(code, [], &staticCode) == errSecSuccess,
               let staticCode
@@ -138,18 +77,6 @@ private final class PrivilegedHelperService: NSObject, NSXPCListenerDelegate, Pr
               let path
         else { return nil }
         return (path as URL).path
-    }
-
-    private static func signingIdentifier(for code: SecCode) -> String? {
-        var staticCode: SecStaticCode?
-        guard SecCodeCopyStaticCode(code, [], &staticCode) == errSecSuccess,
-              let staticCode
-        else { return nil }
-        var info: CFDictionary?
-        guard SecCodeCopySigningInformation(staticCode, SecCSFlags(rawValue: kSecCSSigningInformation), &info) == errSecSuccess,
-              let info = info as? [String: Any]
-        else { return nil }
-        return info[kSecCodeInfoIdentifier as String] as? String
     }
 
     private static func isRootProtected(path: String) -> Bool {

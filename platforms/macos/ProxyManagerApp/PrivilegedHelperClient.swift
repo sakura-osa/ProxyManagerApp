@@ -19,9 +19,11 @@ enum PrivilegedHelperStatus: Equatable {
 }
 
 enum PrivilegedHelperClient {
-    private static let servicePlist = PrivilegedHelperConfiguration.servicePlistName
+    private static let versionDefaultsKey = "PrivilegedHelperRegisteredAppVersion"
+    private static let forceReregisterMarkerName = "helper-reregister-needed"
+
     private static var service: SMAppService {
-        SMAppService.daemon(plistName: servicePlist)
+        SMAppService.daemon(plistName: PrivilegedHelperConfiguration.servicePlistName)
     }
 
     static var status: PrivilegedHelperStatus {
@@ -36,27 +38,73 @@ enum PrivilegedHelperClient {
 
     static func register() throws {
         try service.register()
+        markCurrentVersionRegistered()
     }
 
-    /// Unregister then register so SMAppService picks up a new helper CDHash after an
-    /// upgrade or local ad-hoc rebuild. May move status to `.requiresApproval`.
+    /// Unregister then register so SMAppService accepts the current helper CDHash.
+    /// Required after most app upgrades when the helper binary changes.
     static func reregister() throws {
         let svc = service
-        switch svc.status {
-        case .enabled, .requiresApproval:
+        if svc.status == .enabled || svc.status == .requiresApproval {
             do {
                 try svc.unregister()
-                AppLog.info("Privileged helper unregistered in order to refresh CDHash.")
+                AppLog.info("Privileged helper unregistered before re-register.")
             } catch {
-                AppLog.warning("Privileged helper unregister before re-register: \(error.localizedDescription)")
+                AppLog.warning("Privileged helper unregister: \(error.localizedDescription)")
             }
-            // Give smd a moment to drop the old submission (cdhash / parent version).
-            Thread.sleep(forTimeInterval: 0.8)
-        default:
-            break
+            Thread.sleep(forTimeInterval: 1.2)
         }
         try svc.register()
-        AppLog.info("Privileged helper registered (status=\(String(describing: svc.status))).")
+        markCurrentVersionRegistered()
+        AppLog.info("Privileged helper registered for app \(currentAppVersion).")
+    }
+
+    private static var currentAppVersion: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+    }
+
+    private static func markCurrentVersionRegistered() {
+        UserDefaults.standard.set(currentAppVersion, forKey: versionDefaultsKey)
+        try? FileManager.default.removeItem(at: forceReregisterMarkerURL)
+    }
+
+    private static var forceReregisterMarkerURL: URL {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? FileManager.default.temporaryDirectory
+        let dir = base.appendingPathComponent("ProxyManagerApp", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir.appendingPathComponent(forceReregisterMarkerName)
+    }
+
+    /// Call once at launch after an in-app upgrade (or any version bump).
+    /// Refreshes SMAppService when the app version changed or the installer left a marker.
+    static func ensureRegisteredForCurrentVersion() {
+        let marker = FileManager.default.fileExists(atPath: forceReregisterMarkerURL.path)
+        let last = UserDefaults.standard.string(forKey: versionDefaultsKey)
+        let versionChanged = last != currentAppVersion
+        guard marker || versionChanged else { return }
+
+        AppLog.info(
+            "Privileged helper registration refresh "
+            + "(marker=\(marker), lastVersion=\(last ?? "nil"), current=\(currentAppVersion))."
+        )
+        do {
+            switch status {
+            case .enabled, .approvalRequired:
+                try reregister()
+            case .notRegistered:
+                try register()
+            case .unavailable:
+                AppLog.warning("Privileged helper unavailable; cannot refresh registration.")
+            }
+        } catch {
+            AppLog.error("Privileged helper version refresh failed: \(error.localizedDescription)")
+            // Leave version key unset / marker in place so the next launch retries,
+            // and surface approval UI when the OS requires it.
+            if status == .approvalRequired || error.localizedDescription.localizedCaseInsensitiveContains("not permitted") {
+                DispatchQueue.main.async { openApprovalSettings() }
+            }
+        }
     }
 
     static var installationProblem: String? {
@@ -98,8 +146,6 @@ enum PrivilegedHelperClient {
         SMAppService.openSystemSettingsLoginItems()
     }
 
-    /// Runs privileged networksetup commands. On timeout / XPC failure after an upgrade,
-    /// refreshes SMAppService registration once so the new helper CDHash is accepted.
     static func execute(_ commands: [[String]]) -> String? {
         switch status {
         case .enabled:
@@ -113,32 +159,22 @@ enum PrivilegedHelperClient {
         }
 
         if let error = executeWithRetries(commands) {
-            // SMAppService can still report `.enabled` while the helper repeatedly exits
-            // with EX_CONFIG (78) because LWCR still pins the previous build's CDHash
-            // (common after ad-hoc rebuilds and some in-place upgrades). Refresh registration once.
+            // One repair attempt when SMAppService says enabled but XPC is dead
+            // (typical after upgrade while still pinned to the previous CDHash).
             if isTransientCommunicationError(error) {
-                AppLog.warning(
-                    "Privileged helper unreachable while status=enabled; refreshing SMAppService registration. (\(error))"
-                )
+                AppLog.warning("Privileged helper XPC failed while enabled; attempting registration refresh.")
                 do {
                     try reregister()
                 } catch {
-                    AppLog.error("Privileged helper re-register failed: \(error.localizedDescription)")
                     return "\(L10n.t("privileged_helper_registration_failed"))\n\(error.localizedDescription)"
                 }
-                switch status {
-                case .approvalRequired:
+                if status == .approvalRequired {
                     return L10n.t("privileged_helper_approval_required")
-                case .enabled:
-                    if let retryError = executeWithRetries(commands) {
-                        return retryError
-                    }
-                    return nil
-                case .notRegistered:
-                    return L10n.t("privileged_helper_not_installed")
-                case .unavailable:
-                    return L10n.t("privileged_helper_unavailable")
                 }
+                if status == .enabled, let retry = executeWithRetries(commands) {
+                    return retry
+                }
+                if status == .enabled { return nil }
             }
             return error
         }
@@ -149,16 +185,14 @@ enum PrivilegedHelperClient {
         let maxAttempts = 3
         var lastError: String?
         for attempt in 1...maxAttempts {
-            let timeoutSeconds: TimeInterval = attempt == 1 ? 5 : (attempt == 2 ? 8 : 12)
-            let error = executeOnce(commands, timeoutSeconds: timeoutSeconds)
+            let timeout: TimeInterval = attempt == 1 ? 6 : (attempt == 2 ? 10 : 15)
+            let error = executeOnce(commands, timeoutSeconds: timeout)
             if error == nil { return nil }
             lastError = error
             if !isTransientCommunicationError(error) { return error }
             if attempt < maxAttempts {
-                AppLog.warning(
-                    "Privileged helper communication failed (attempt \(attempt)/\(maxAttempts)): \(error ?? ""). Retrying…"
-                )
-                Thread.sleep(forTimeInterval: 0.4 * Double(attempt))
+                AppLog.warning("Privileged helper attempt \(attempt)/\(maxAttempts) failed: \(error ?? ""). Retrying…")
+                Thread.sleep(forTimeInterval: 0.5 * Double(attempt))
             }
         }
         return lastError
@@ -167,20 +201,19 @@ enum PrivilegedHelperClient {
     private static func isTransientCommunicationError(_ message: String?) -> Bool {
         guard let message, !message.isEmpty else { return false }
         let lower = message.lowercased()
-        let markers = [
+        return [
             "couldn't communicate with a helper application",
             "could not communicate with a helper application",
-            "couldn't communicate with a helper application",
             "the connection was invalidated",
             "connection interrupted",
+            "the privileged helper connection was interrupted",
             "could not connect to the privileged helper",
             "the privileged helper did not respond",
             "error code=4097",
             "error code=4099",
             "nscode=4097",
             "nscode=4099",
-        ]
-        return markers.contains { lower.contains($0) }
+        ].contains { lower.contains($0) }
     }
 
     private static func executeOnce(_ commands: [[String]], timeoutSeconds: TimeInterval) -> String? {
@@ -219,10 +252,6 @@ enum PrivilegedHelperClient {
             }
 
             guard reply.wait(timeout: .now() + timeoutSeconds) else {
-                AppLog.error(
-                    "Privileged helper XPC timed out after \(Int(timeoutSeconds))s "
-                    + "(SMAppService may still pin an old CDHash — re-register the helper)."
-                )
                 return "The privileged helper did not respond before the request timed out."
             }
             return reply.error
@@ -239,14 +268,12 @@ private final class HelperReply {
     private var storedError: String?
 
     var error: String? {
-        lock.lock()
-        defer { lock.unlock() }
+        lock.lock(); defer { lock.unlock() }
         return storedError
     }
 
     func finish(error: String?) {
-        lock.lock()
-        defer { lock.unlock() }
+        lock.lock(); defer { lock.unlock() }
         guard !hasFinished else { return }
         hasFinished = true
         storedError = error
