@@ -311,7 +311,7 @@ public partial class SettingsDialog : Form, ILanguageAware
         btnOpenConfigFolder.AutoSize = true;
         btnOpenConfigFolder.Margin = new Padding(0);
         btnPrivacyHistory = new Button { AutoSize = true, Text = Localization.Get("Privacy_HistoryButton"), Margin = new Padding(Dp(8), 0, 0, 0) };
-        btnPrivacyHistory.Click += (_, _) => new PrivacyCheckHistoryDialog().ShowDialog(this);
+        btnPrivacyHistory.Click += (_, _) => OpenPrivacyHistoryDialog();
         supportFlow.Controls.Add(btnOpenLogFile);
         supportFlow.Controls.Add(btnOpenConfigFolder);
         supportFlow.Controls.Add(btnPrivacyHistory);
@@ -679,6 +679,30 @@ public partial class SettingsDialog : Form, ILanguageAware
     private Label? _privacyRetentionDaysLabel;
     private Label? _dnsAutomaticHeader;
     private Label? _dnsManualHeader;
+
+    private PrivacyCheckHistoryDialog? _openPrivacyHistoryDialog;
+
+    private void OpenPrivacyHistoryDialog()
+    {
+        if (_openPrivacyHistoryDialog != null && !_openPrivacyHistoryDialog.IsDisposed)
+        {
+            if (_openPrivacyHistoryDialog.WindowState == FormWindowState.Minimized)
+                _openPrivacyHistoryDialog.WindowState = FormWindowState.Normal;
+            _openPrivacyHistoryDialog.Activate();
+            _openPrivacyHistoryDialog.BringToFront();
+            return;
+        }
+
+        var dlg = new PrivacyCheckHistoryDialog();
+        _openPrivacyHistoryDialog = dlg;
+        dlg.FormClosed += (_, _) =>
+        {
+            if (ReferenceEquals(_openPrivacyHistoryDialog, dlg))
+                _openPrivacyHistoryDialog = null;
+        };
+        dlg.ShowDialog(this);
+        _openPrivacyHistoryDialog = null;
+    }
 
     private DateTime _webrtcLastRecordClick = DateTime.MinValue;
 

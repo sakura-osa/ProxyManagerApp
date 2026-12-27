@@ -159,21 +159,28 @@ public partial class TrayAppContext
 
     private async void CheckUpdate()
     {
-        string updaterPath = Path.Combine(AppContext.BaseDirectory, "ProxyPacUpdater.exe");
-        if (!File.Exists(updaterPath))
+        // Only one manual check at a time (menu + IPC can both fire while the await is in flight).
+        if (System.Threading.Interlocked.CompareExchange(ref _checkUpdateBusy, 1, 0) != 0)
         {
-            Warn($"Manual update check aborted: updater not found at {updaterPath}.");
-            MessageBox.Show(
-                Strings.Msg_Updater_NotFound,
-                Strings.Title_Error,
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Error
-            );
+            Info("Manual update check already in progress; ignoring duplicate request.");
             return;
         }
 
         try
         {
+            string updaterPath = Path.Combine(AppContext.BaseDirectory, "ProxyPacUpdater.exe");
+            if (!File.Exists(updaterPath))
+            {
+                Warn($"Manual update check aborted: updater not found at {updaterPath}.");
+                MessageBox.Show(
+                    Strings.Msg_Updater_NotFound,
+                    Strings.Title_Error,
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
+                );
+                return;
+            }
+
             Info("Manual update check requested.");
             var result = await Shared.Update.GitHubUpdateChecker.CheckAsync(UpdaterSettings.GitHubToken, UpdaterSettings.GitHubRepository);
 
@@ -202,6 +209,10 @@ public partial class TrayAppContext
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Error
             );
+        }
+        finally
+        {
+            System.Threading.Interlocked.Exchange(ref _checkUpdateBusy, 0);
         }
     }
 }

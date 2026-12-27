@@ -113,10 +113,30 @@ partial class AboutDialog : Form, ILanguageAware
         }
     }
 
+    private static AboutDialog? _openInstance;
+
+    /// <summary>Show the About dialog; activates the existing instance if one is already open.</summary>
     public static void Show(AssemblyVersionInfo info, Icon? icon = null)
     {
-        using var dialog = new AboutDialog(info, icon);
+        if (_openInstance != null && !_openInstance.IsDisposed)
+        {
+            if (_openInstance.WindowState == FormWindowState.Minimized)
+                _openInstance.WindowState = FormWindowState.Normal;
+            _openInstance.Activate();
+            _openInstance.BringToFront();
+            return;
+        }
+
+        var dialog = new AboutDialog(info, icon);
+        _openInstance = dialog;
+        dialog.FormClosed += (_, _) =>
+        {
+            if (ReferenceEquals(_openInstance, dialog))
+                _openInstance = null;
+        };
         dialog.ShowDialog();
+        _openInstance = null;
+        dialog.Dispose();
     }
 
     protected override void OnFormClosed(FormClosedEventArgs e)
