@@ -20,7 +20,9 @@ enum FloatingMetrics {
     static func width(for text: String) -> CGFloat {
         let font = NSFont.systemFont(ofSize: 12)
         let textWidth = ceil((text as NSString).size(withAttributes: [.font: font]).width) + 2
-        return min(max(padLeft + iconSize + gap + textWidth + padRight, minWidth), maxWidth)
+        let privacyIconSize: CGFloat = 12
+        let privacyGap: CGFloat = gap
+        return min(max(padLeft + iconSize + gap + privacyIconSize + privacyGap + textWidth + padRight, minWidth), maxWidth)
     }
 }
 
@@ -68,6 +70,7 @@ extension ProxyManager {
 struct FloatingStatusView: View {
     @ObservedObject var manager: ProxyManager
     @ObservedObject private var settings = AppSettings.shared   // re-render when the language changes
+    @ObservedObject private var privacyHistory = PrivacyCheckHistoryStore.shared
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
@@ -80,6 +83,17 @@ struct FloatingStatusView: View {
                 .resizable()
                 .interpolation(.high)
                 .frame(width: FloatingMetrics.iconSize, height: FloatingMetrics.iconSize)
+            Button {
+                openPrivacySettings()
+            } label: {
+                Image(systemName: privacySymbol)
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 12, height: 12)
+                    .background(privacyColor, in: Circle())
+            }
+            .buttonStyle(.plain)
+            .help(privacyTooltip)
             Text(title)
                 .font(.system(size: 12))
                 .foregroundColor(.white)
@@ -99,6 +113,7 @@ struct FloatingStatusView: View {
                 lines.append(external.detail ?? external.primary)
             }
             lines.append(manager.currentDnsHintLine)
+            lines.append(privacyTooltip)
             return lines.joined(separator: "\n")
         }())
         .contextMenu {
@@ -133,6 +148,11 @@ struct FloatingStatusView: View {
                 manager.unsetAll()
             }
             Divider()
+            Button("\(L10n.t("privacy_status")): \(privacyHistory.aggregateStatus)") {
+                openPrivacySettings()
+            }
+            .help(privacyHistory.tooltipDetails)
+            Divider()
             Button(L10n.t("run_dns_test")) {
                 DnsLeakChecker.runFromTray(proxyActive: manager.activePreset != "none" || manager.externalProxy != nil)
             }
@@ -151,6 +171,37 @@ struct FloatingStatusView: View {
             Button(L10n.t("floating_hide")) {
                 AppSettings.shared.showFloatingWindow = false
             }
+        }
+    }
+
+    private var privacySymbol: String {
+        switch privacyHistory.latestOverallResult {
+        case "passed": return "checkmark"
+        case "failed": return "exclamationmark"
+        case "error": return "xmark"
+        default: return "minus"
+        }
+    }
+
+    private var privacyColor: Color {
+        switch privacyHistory.latestOverallResult {
+        case "passed": return .green
+        case "failed": return .orange
+        case "error": return .gray
+        default: return .gray.opacity(0.65)
+        }
+    }
+
+    private var privacyTooltip: String {
+        let last = privacyHistory.lastCheckAt?.formatted(date: .omitted, time: .standard) ?? "Never"
+        return "\(L10n.t("privacy_dns_leak")): \(privacyHistory.status(for: "dns_leak")) • \(L10n.t("privacy_webrtc")): \(privacyHistory.status(for: "webrtc")) • \(last)"
+    }
+
+    private func openPrivacySettings() {
+        NSApp.activate(ignoringOtherApps: true)
+        openWindow(id: "main")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+            NotificationCenter.default.post(name: .openSettingsTab, object: nil, userInfo: ["tab": "dnsleak"])
         }
     }
 
@@ -184,6 +235,11 @@ private final class PillHostingView<Content: View>: NSHostingView<Content> {
     override func mouseDown(with event: NSEvent) {
         if event.clickCount == 2 {
             onDoubleClick?()
+            return
+        }
+        let point = convert(event.locationInWindow, from: nil)
+        if point.x >= 30 && point.x <= 52 {
+            super.mouseDown(with: event)
             return
         }
         window?.performDrag(with: event)

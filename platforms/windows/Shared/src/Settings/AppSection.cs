@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace Shared.Settings;
@@ -57,6 +57,9 @@ public sealed class AppSection
     public const string DefaultWebRTCTestUrl = "https://browserleaks.com/webrtc";
     public string WebRTCTestUrl { get; set; } = DefaultWebRTCTestUrl;
     public string WebRTCLastTestedAt { get; set; } = "";
+
+    /// <summary>Retention period for privacy check history, in whole days.</summary>
+    public int PrivacyHistoryRetentionDays { get; set; } = 90;
 
 
     /// <summary>UI language (BCP-47 name, e.g. "en-US", "zh-CN").</summary>

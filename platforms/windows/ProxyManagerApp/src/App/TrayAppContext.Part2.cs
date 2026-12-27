@@ -28,7 +28,9 @@ public partial class TrayAppContext
         AboutDialog.Show(info, appIcon);
     }
 
-    private void ShowSettingsDialog()
+    private void ShowSettingsDialog() => ShowSettingsDialog(openPrivacy: false);
+
+    private void ShowSettingsDialog(bool openPrivacy)
     {
         var before = AppSettingsSnapshot.Capture();
 
@@ -36,7 +38,7 @@ public partial class TrayAppContext
         {
             ApplySettings(result, before);
             RefreshStatusFromSystem();
-        });
+        }, openPrivacy);
 
         dlg.StartPosition = FormStartPosition.CenterScreen;
         dlg.ShowDialog();

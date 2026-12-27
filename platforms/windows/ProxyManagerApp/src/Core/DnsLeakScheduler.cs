@@ -20,6 +20,7 @@ internal static class DnsLeakScheduler
     /// <summary>Call once after the tray view is ready so leak popups can use ShowNotification / MessageBox.</summary>
     public static void Initialize(IAppViewAdapter view)
     {
+        PrivacyCheckHistory.Prune(AppSettings.PrivacyHistoryRetentionDays);
         _view = view;
         _uiContext = SynchronizationContext.Current;
         Reschedule();
@@ -55,7 +56,7 @@ internal static class DnsLeakScheduler
             return;
         }
         _lastSwitchRun = DateTime.UtcNow;
-        _ = StartBackgroundCheckAsync("proxy-switch");
+        _ = StartBackgroundCheckAsync("proxy-switch", "automatic");
     }
 
     private static void TickSchedule()
@@ -74,7 +75,7 @@ internal static class DnsLeakScheduler
             }
             _lastScheduledRun = DateTime.UtcNow;
             Info("DNS leak schedule interval elapsed; starting background check.");
-            _ = StartBackgroundCheckAsync("scheduled");
+            _ = StartBackgroundCheckAsync("scheduled", "automatic");
         }
         catch (Exception ex)
         {
@@ -82,7 +83,7 @@ internal static class DnsLeakScheduler
         }
     }
 
-    private static async Task StartBackgroundCheckAsync(string reason)
+    private static async Task StartBackgroundCheckAsync(string reason, string triggerSource)
     {
         if (Interlocked.CompareExchange(ref _inFlight, 1, 0) != 0)
         {
@@ -94,11 +95,13 @@ internal static class DnsLeakScheduler
         try
         {
             var result = await DnsLeakChecker.RunAsync().ConfigureAwait(false);
-            HandleResult(result, reason);
+            HandleResult(result, reason, triggerSource);
         }
         catch (Exception ex)
         {
             Exception($"DnsLeakScheduler ({reason})", ex);
+            AppSettings.RecordDnsLeakCheck("error", triggerSource, ex.Message, ex.ToString());
+            NotifyPrivacyAbnormal(Localization.Get("DnsLeak_Title"), ex.Message);
         }
         finally
         {
@@ -106,32 +109,38 @@ internal static class DnsLeakScheduler
         }
     }
 
-    private static void HandleResult(DnsLeakChecker.Result result, string reason)
+    public static void NotifyPrivacyAbnormal(string title, string body)
+    {
+        try { _view?.ShowNotification(title, body); }
+        catch { /* best effort */ }
+    }
+
+    private static void HandleResult(DnsLeakChecker.Result result, string reason, string triggerSource)
     {
         if (!result.Ran)
         {
             Warn($"DNS leak background check did not complete ({reason}): {result.Summary}");
-            AppSettings.RecordDnsLeakCheck("failed", reason == "scheduled" ? "scheduled" : "switch");
+            AppSettings.RecordDnsLeakCheck("error", triggerSource, result.Summary, result.Detail);
+            NotifyPrivacyAbnormal(Localization.Get("DnsLeak_Title"), result.Summary);
             return;
         }
 
         if (!result.PossibleLeak)
         {
             Info($"DNS leak check clear ({reason}): {result.Summary}");
-            AppSettings.RecordDnsLeakCheck("clear", reason == "scheduled" ? "scheduled" : "switch");
+            AppSettings.RecordDnsLeakCheck("clear", triggerSource, result.Summary, result.Detail);
             return;
         }
 
         Warn($"DNS leak detected ({reason}): {result.Summary}\n{result.Detail}");
-        AppSettings.RecordDnsLeakCheck("leak", reason == "scheduled" ? "scheduled" : "switch");
+        AppSettings.RecordDnsLeakCheck("leak", triggerSource, result.Summary, result.Detail);
         string title = Localization.Get("DnsLeak_LeakTitle");
         string prefix = reason == "scheduled"
             ? Localization.Get("DnsLeak_ScheduleLeakPrefix")
             : Localization.Get("DnsLeak_SwitchLeakPrefix");
         string body = prefix + Environment.NewLine + result.Summary;
 
-        try { _view?.ShowNotification(title, body); }
-        catch { /* best effort */ }
+        NotifyPrivacyAbnormal(title, body);
 
         void ShowAlert()
         {

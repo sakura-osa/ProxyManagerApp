@@ -9,7 +9,8 @@
     "AutoStartup": true,
     "Lang": "en-US",
     "DnsLeakBlacklist": "cn, jp, china, japan",
-    "DnsLeakTestUrl": "https://browserleaks.com/dns"
+    "DnsLeakTestUrl": "https://browserleaks.com/dns",
+    "PrivacyHistoryRetentionDays": 90
   },
   "Updater": {
     "AutoCheck": true,

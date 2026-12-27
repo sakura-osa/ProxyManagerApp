@@ -37,6 +37,7 @@ struct ProxyManagerApp: App {
     }
 
     @StateObject private var manager = ProxyManager()
+    @StateObject private var privacyHistory = PrivacyCheckHistoryStore.shared
 
     private var proxyEnabled: Bool {
         manager.activePreset != "none"
@@ -51,13 +52,24 @@ struct ProxyManagerApp: App {
                 }
         } label: {
             // Status-only tray artwork; IconStore provides an SF Symbol fallback.
-            Image(nsImage: IconStore.trayIcon(
-                state: manager.iconState,
-                manualContext: manager.usesManualStateIcon
-            ))
-            .resizable()
-            .interpolation(.high)
-            .aspectRatio(contentMode: .fit)
+            ZStack(alignment: .bottomTrailing) {
+                Image(nsImage: IconStore.trayIcon(
+                    state: manager.iconState,
+                    manualContext: manager.usesManualStateIcon
+                ))
+                .resizable()
+                .interpolation(.high)
+                .aspectRatio(contentMode: .fit)
+                if let badge = privacyBadge(for: privacyHistory.latestOverallResult) {
+                    Image(systemName: badge.symbol)
+                        .font(.system(size: 7, weight: .black))
+                        .foregroundStyle(.white)
+                        .frame(width: 9, height: 9)
+                        .background(badge.color, in: Circle())
+                        .overlay(Circle().stroke(Color.white, lineWidth: 0.7))
+                        .offset(x: 2, y: 2)
+                }
+            }
             .frame(width: IconStore.defaultTrayPointSize, height: IconStore.defaultTrayPointSize)
             .help(trayTooltip)
             .accessibilityLabel(trayTooltip)
@@ -87,6 +99,13 @@ struct ProxyManagerApp: App {
             CommandGroup(replacing: .newItem) {}
         }
         // Keep About independent from the transient MenuBarExtra window.
+        Window(L10n.t("privacy_history_title"), id: "privacy-history") {
+            PrivacyCheckHistoryView()
+        }
+        .windowStyle(.automatic)
+        .windowResizability(.contentSize)
+        .defaultSize(width: 900, height: 560)
+
         Window(L10n.t("about"), id: "about") {
             AboutView(manager: manager)
         }
@@ -101,6 +120,15 @@ struct ProxyManagerApp: App {
         }
     }
 
+    private func privacyBadge(for result: String) -> (symbol: String, color: Color)? {
+        switch result {
+        case "passed": return ("checkmark", .green)
+        case "failed": return ("exclamationmark", .orange)
+        case "error": return ("xmark", .gray)
+        default: return nil
+        }
+    }
+
     private var trayTooltip: String {
         var lines: [String] = ["\(AppBrand.name) — \(manager.activeSummary)"]
         if let external = manager.externalProxy {
@@ -110,6 +138,11 @@ struct ProxyManagerApp: App {
             if !ep.isEmpty { lines.append(ep) }
         }
         lines.append(manager.currentDnsHintLine)
+        lines.append("\(L10n.t("privacy_dns_leak")): \(privacyHistory.status(for: "dns_leak")) | \(L10n.t("privacy_webrtc")): \(privacyHistory.status(for: "webrtc"))")
+        let timeFormatter = DateFormatter()
+        timeFormatter.dateFormat = "HH:mm:ss"
+        let lastCheck = privacyHistory.lastCheckAt.map { timeFormatter.string(from: $0) } ?? L10n.t("privacy_never")
+        lines.append("\(L10n.t("privacy_last_check")): \(lastCheck)")
         return lines.joined(separator: "\n")
     }
 }
@@ -121,6 +154,7 @@ struct MenuBarView: View {
     @Environment(\.openWindow) private var openWindow
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var settings = AppSettings.shared
+    @ObservedObject private var privacyHistory = PrivacyCheckHistoryStore.shared
 
     var body: some View {
         let pacProfiles = manager.profiles.filter { $0.kind == .pac && $0.enabled }
@@ -149,7 +183,25 @@ struct MenuBarView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 12)
-                .padding(.bottom, 6)
+                .padding(.bottom, 4)
+
+            Button {
+                openMain(tab: "dnsleak")
+            } label: {
+                HStack {
+                    Text("\(L10n.t("privacy_status")): \(privacyHistory.aggregateStatus)")
+                        .font(.caption)
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.caption2)
+                        .foregroundStyle(.tertiary)
+                }
+                .padding(.horizontal, 12)
+                .padding(.bottom, 7)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help(privacyHistory.tooltipDetails)
 
             Divider()
 

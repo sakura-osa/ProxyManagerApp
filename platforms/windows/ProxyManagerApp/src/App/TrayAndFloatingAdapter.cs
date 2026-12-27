@@ -8,9 +8,11 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
     private Padding MENU_ITEM_PADDING = new(0, 5, 5, 5);
     private const int MaxTrayTextLength = 127;
     private string? lastPacUrl;
+    private string baseTrayTooltip = "";
 
     private readonly NotifyIcon trayIcon;
     private readonly FloatingForm floatingForm;
+    private readonly Font privacyMenuFont = UiFont.Create(8.5f);
 
     private ToolStripMenuItem offItem = null!;
     private ToolStripMenuItem aboutItem = null!;
@@ -18,6 +20,7 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
     private ToolStripMenuItem floatingItem = null!;
     private ToolStripMenuItem autoCheckItem = null!;
     private ToolStripMenuItem showDetailsItem = null!;
+    private ToolStripMenuItem privacyStatusItem = null!;
     private ToolStripMenuItem dnsLeakItem = null!;
     private ToolStripMenuItem webrtcItem = null!;
     private ToolStripMenuItem checkUpdatesItem = null!;
@@ -42,6 +45,8 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
     private string? externalProxyDetails;
     private string currentProfileId = "";
     private ProxyMode currentMode = ProxyMode.Pac;
+    private PacState currentTrayIconState = PacState.Unknown;
+    private bool currentManualIconContext;
 
     public event Action? ShowAboutRequested;
     public event Action? ShowDetailsRequested;
@@ -55,6 +60,7 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
     public event Action? DnsLeakCheckRequested;
     public event Action? SaveExternalAsProfileRequested;
     public event Action? SettingsRequested;
+    public event Action? PrivacySettingsRequested;
     public event Action? ExitRequested;
 
     public TrayAndFloatingAdapter()
@@ -81,6 +87,8 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
         trayIcon.DoubleClick += (_, _) => ToggleEnablePacRequested?.Invoke();
 
         floatingForm = new FloatingForm();
+        floatingForm.PrivacySettingsRequested += () => PrivacySettingsRequested?.Invoke();
+        PrivacyCheckHistory.Changed += UpdatePrivacyStatus;
         floatingForm.MenuRequested += p => trayIcon.ContextMenuStrip?.Show(p);
         floatingForm.ShowDetailsRequested += () => ShowDetailsRequested?.Invoke();
         floatingForm.Show();
@@ -122,6 +130,7 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
         if (exitItem != null) exitItem.Text = Strings.Menu_Exit;
         if (settingsItem != null) settingsItem.Text = Strings.Menu_Settings;
         if (systemProxyItem != null) UpdateDetectedSystemProxyMenuItem();
+        if (floatingForm != null) UpdatePrivacyStatus();
     }
 
     private ContextMenuStrip BuildMenu()
@@ -135,6 +144,8 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
         offItem.ShortcutKeyDisplayString = Localization.Get("Shortcut_ToggleProxy");
         aboutItem = CreateMenuItem(Strings.Menu_About, () => ShowAboutRequested?.Invoke());
         showDetailsItem = CreateMenuItem(Strings.Menu_ProxyDetails, () => ShowDetailsRequested?.Invoke());
+        privacyStatusItem = CreateMenuItem(Localization.Get("Privacy_StatusLabel") + ": " + Localization.Get("Privacy_Unknown"), () => PrivacySettingsRequested?.Invoke());
+        privacyStatusItem.ToolTipText = $"{Localization.Get("Privacy_DnsLeak")}: {Localization.Get("Privacy_NotChecked")}\n{Localization.Get("Privacy_WebRTC")}: {Localization.Get("Privacy_NotChecked")}";
         showDetailsItem.ShortcutKeys = Keys.Control | Keys.Shift | Keys.I;
         showDetailsItem.ShortcutKeyDisplayString = Localization.Get("Shortcut_ProxyDetails");
         dnsLeakItem = CreateMenuItem(Localization.Get("DnsLeak_Menu"), () => DnsLeakCheckRequested?.Invoke());
@@ -165,6 +176,7 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
 
         // Proxy Details at the top, then separator, then profiles / Off / rest (macOS-aligned).
         menu.Items.Add(showDetailsItem);
+        menu.Items.Add(privacyStatusItem);
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(offItem);
         menu.Items.Insert(2, profilesOffSeparator);
@@ -185,6 +197,8 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
 
         menu.Opening += (_, _) => RebuildProfiles(ProxyProfileManager.Profiles);
         UiFont.ApplyTo(menu, size: 9.5f);
+        privacyStatusItem.Font = privacyMenuFont;
+        privacyStatusItem.ForeColor = SystemColors.GrayText;
         return menu;
     }
 
@@ -281,16 +295,44 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
                     text += "\n" + status.ExternalProxyDetails;
             }
             text += "\n" + NetworkInfoProvider.CurrentDnsHintLine();
-            trayIcon.Text = TrayText(text);
+            currentTrayIconState = externalActive ? PacState.Mixed : status.State;
+            currentManualIconContext = status.UsesManualStateIcon || externalActive;
+            baseTrayTooltip = text;
             // Warn icon while external is live (same Mixed/warn artwork as reachability issues).
-            var iconState = externalActive ? PacState.Mixed : status.State;
-            floatingForm.UpdateStatus(iconState, endpoint, status.UsesManualStateIcon || externalActive);
-            trayIcon.Icon = IconStore.GetTrayIcon(iconState, status.UsesManualStateIcon || externalActive);
+            var iconState = currentTrayIconState;
+            floatingForm.UpdateStatus(iconState, endpoint, currentManualIconContext);
+            trayIcon.Icon = IconStore.GetTrayIcon(iconState, currentManualIconContext, PrivacyCheckHistory.LatestOverallResult);
+            UpdatePrivacyStatus();
         }
         catch (Exception ex)
         {
             Exception("RefreshStatus", ex);
         }
+    }
+
+    private void UpdatePrivacyStatus()
+    {
+        if (floatingForm.IsHandleCreated && floatingForm.InvokeRequired)
+        {
+            try { floatingForm.BeginInvoke(new Action(UpdatePrivacyStatus)); } catch { }
+            return;
+        }
+        string aggregate = PrivacyCheckHistory.AggregateStatus;
+        if (privacyStatusItem != null)
+        {
+            privacyStatusItem.Text = Localization.Get("Privacy_StatusLabel") + ": " + aggregate;
+            privacyStatusItem.ToolTipText = PrivacyCheckHistory.TooltipDetails;
+        }
+        string statuses = $"{Localization.Get("Privacy_DnsLeak")}: {PrivacyCheckHistory.StatusFor("dns_leak")} | {Localization.Get("Privacy_WebRTC")}: {PrivacyCheckHistory.StatusFor("webrtc")}";
+        string last = PrivacyCheckHistory.LastCheckAt?.ToLocalTime().ToString("HH:mm:ss") ?? Localization.Get("Privacy_Never");
+        string suffix = statuses + "\n" + Localization.Get("Privacy_LastCheck") + ": " + last;
+        int available = Math.Max(0, MaxTrayTextLength - suffix.Length - 1);
+        string baseText = baseTrayTooltip;
+        if (baseText.Length > available)
+            baseText = available <= 3 ? baseText[..available] : baseText[..(available - 3)] + "...";
+        trayIcon.Text = baseText.Length == 0 ? TrayText(suffix) : baseText + "\n" + suffix;
+        trayIcon.Icon = IconStore.GetTrayIcon(currentTrayIconState, currentManualIconContext, PrivacyCheckHistory.LatestOverallResult);
+        floatingForm.UpdatePrivacyStatus(aggregate, PrivacyCheckHistory.TooltipDetails, PrivacyCheckHistory.LatestOverallResult, last);
     }
 
     private static string StateText(PacState s) => s switch
@@ -465,10 +507,13 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
 
         UpdateDetectedSystemProxyMenuItem();
         UiFont.ApplyTo(menu, size: 9.5f);
+        privacyStatusItem.Font = privacyMenuFont;
+        privacyStatusItem.ForeColor = SystemColors.GrayText;
     }
 
     public void Dispose()
     {
+        PrivacyCheckHistory.Changed -= UpdatePrivacyStatus;
         LanguageManager.Unregister(this);
         trayIcon.Visible = false;
         trayIcon.Dispose();

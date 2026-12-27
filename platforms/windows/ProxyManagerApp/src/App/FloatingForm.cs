@@ -32,6 +32,7 @@ public class FloatingForm : Form, ILanguageAware
 
     private bool dragging;
     private bool moved;
+    private bool suppressNextClick;
     private Point dragStartCursor;
     private Point dragStartLocation;
 
@@ -41,10 +42,15 @@ public class FloatingForm : Form, ILanguageAware
     private string _text = "";
     private Bitmap? _icon; // shared from IconStore: never disposed here
     private Rectangle _iconRect;
+    private Rectangle _privacyIconRect;
     private Rectangle _textRect;
+    private string _privacyAggregate = "Unknown";
+    private string _privacyTooltip = "DNS Leak: Not checked • WebRTC: Not checked • Never";
+    private string _privacyLatestResult = "";
 
     public event Action? ShowDetailsRequested;
     public event Action<Point>? MenuRequested;
+    public event Action? PrivacySettingsRequested;
 
     // Clicking the bar must never steal focus from the window the user is working in,
     // and it should not appear in Alt+Tab.
@@ -83,7 +89,11 @@ public class FloatingForm : Form, ILanguageAware
         LanguageManager.Register(this);
     }
 
-    public void ApplyLanguage() => UpdateStatus(_lastState, _lastPacUrl);
+    public void ApplyLanguage()
+    {
+        UpdateStatus(_lastState, _lastPacUrl);
+        tip.SetToolTip(this, _privacyTooltip);
+    }
 
     // UiFont.Create can fall back to the shared SystemFonts.DefaultFont, which must never be disposed.
     private void DisposeOwnFont()
@@ -113,11 +123,14 @@ public class FloatingForm : Form, ILanguageAware
             ? 0
             : TextRenderer.MeasureText(_text, Font, new Size(int.MaxValue, int.MaxValue), MeasureFlags).Width + Px(2);
 
-        int width = Math.Clamp(padLeft + icon + gap + textWidth + padRight, Px(BaseMinWidth), Px(BaseMaxWidth));
+        int privacySize = Px(12);
+        int privacyGap = Px(5);
+        int width = Math.Clamp(padLeft + icon + gap + privacySize + privacyGap + textWidth + padRight, Px(BaseMinWidth), Px(BaseMaxWidth));
         Size = new Size(width, Px(BaseHeight));
 
         _iconRect = new Rectangle(padLeft, (Height - icon) / 2, icon, icon);
-        int textLeft = padLeft + icon + gap;
+        _privacyIconRect = new Rectangle(padLeft + icon + gap, (Height - privacySize) / 2, privacySize, privacySize);
+        int textLeft = _privacyIconRect.Right + privacyGap;
         _textRect = new Rectangle(textLeft, 0, Math.Max(1, Width - textLeft - padRight), Height);
 
         ApplyRoundedRegion(Height); // full pill
@@ -134,6 +147,21 @@ public class FloatingForm : Form, ILanguageAware
             e.Graphics.DrawImage(_icon, _iconRect);
         }
 
+        using (var brush = new SolidBrush(_privacyLatestResult switch
+        {
+            "passed" => Color.FromArgb(0, 190, 85),
+            "failed" => Color.FromArgb(240, 170, 0),
+            "error" => Color.Gray,
+            _ => Color.FromArgb(180, 180, 180),
+        }))
+        {
+            e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            e.Graphics.FillEllipse(brush, _privacyIconRect);
+            string glyph = _privacyLatestResult switch { "passed" => "✓", "failed" => "!", "error" => "×", _ => "·" };
+            using var glyphFont = new Font(Font.FontFamily, Math.Max(6, Font.Size - 1), FontStyle.Bold);
+            TextRenderer.DrawText(e.Graphics, glyph, glyphFont, _privacyIconRect, Color.White,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+        }
         TextRenderer.DrawText(e.Graphics, _text, Font, _textRect, ForeColor, DrawFlags);
     }
 
@@ -241,14 +269,33 @@ public class FloatingForm : Form, ILanguageAware
         {
             EnsureOnScreen();
             AppSettings.WindowLocation = Location; // debounced, and skipped when unchanged
+            suppressNextClick = true;
         }
         moved = false;
     }
 
     private void HandleClick(object? s, MouseEventArgs e)
     {
+        if (suppressNextClick)
+        {
+            suppressNextClick = false;
+            return;
+        }
         if (e.Button == MouseButtons.Right)
             MenuRequested?.Invoke(Cursor.Position);
+        else if (e.Button == MouseButtons.Left && _privacyIconRect.Contains(e.Location))
+            PrivacySettingsRequested?.Invoke();
+    }
+
+    public void UpdatePrivacyStatus(string aggregate, string details, string latestResult, string lastTime)
+    {
+        _privacyAggregate = aggregate;
+        _privacyLatestResult = latestResult;
+        string dns = details.Split('\n').FirstOrDefault() ?? $"{Localization.Get("Privacy_DnsLeak")}: {Localization.Get("Privacy_NotChecked")}";
+        string webrtc = details.Split('\n').Skip(1).FirstOrDefault() ?? $"{Localization.Get("Privacy_WebRTC")}: {Localization.Get("Privacy_NotChecked")}";
+        _privacyTooltip = $"{dns} • {webrtc} • {lastTime}";
+        tip.SetToolTip(this, _privacyTooltip);
+        Invalidate(_privacyIconRect);
     }
 
     public void UpdateStatus(PacState state, string? pacUrl = null, bool manualIconContext = false)
@@ -288,7 +335,7 @@ public class FloatingForm : Form, ILanguageAware
             detail = profile?.EndpointFor(Shared.Settings.ProxyMode.Manual);
         string tipText = $"{name}: {stateText}" + (detail != null ? $"\n{detail}" : "");
         tipText += "\n" + NetworkInfoProvider.CurrentDnsHintLine();
-        tip.SetToolTip(this, tipText);
+        tip.SetToolTip(this, tipText + "\n" + _privacyTooltip);
 
         ApplyLayout(); // the name may have changed width
 

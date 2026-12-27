@@ -930,4 +930,150 @@
   <data name="DnsLeak_SectionDns" xml:space="preserve">
     <value>DNS Leak</value>
   </data>
+
+  <data name="Privacy_HistoryButton" xml:space="preserve">
+    <value>Privacy Check History</value>
+  </data>
+  <data name="Privacy_HistoryTitle" xml:space="preserve">
+    <value>Privacy Check History</value>
+  </data>
+  <data name="Privacy_HistorySection" xml:space="preserve">
+    <value>Privacy History</value>
+  </data>
+  <data name="Privacy_Retention" xml:space="preserve">
+    <value>History retention</value>
+  </data>
+  <data name="Privacy_Days" xml:space="preserve">
+    <value>days</value>
+  </data>
+  <data name="Privacy_RecordPassed" xml:space="preserve">
+    <value>Record Passed</value>
+  </data>
+  <data name="Privacy_RecordFailed" xml:space="preserve">
+    <value>Record Failed</value>
+  </data>
+  <data name="Privacy_RecordError" xml:space="preserve">
+    <value>Record Error</value>
+  </data>
+  <data name="Privacy_ResultRecorded" xml:space="preserve">
+    <value>WebRTC result recorded: {0}</value>
+  </data>
+  <data name="Privacy_StatusLabel" xml:space="preserve">
+    <value>Privacy</value>
+  </data>
+  <data name="Privacy_Normal" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="Privacy_Abnormal" xml:space="preserve">
+    <value>Abnormal</value>
+  </data>
+  <data name="Privacy_Unknown" xml:space="preserve">
+    <value>Unknown</value>
+  </data>
+  <data name="Privacy_NotChecked" xml:space="preserve">
+    <value>Not checked</value>
+  </data>
+  <data name="Privacy_Passed" xml:space="preserve">
+    <value>Passed</value>
+  </data>
+  <data name="Privacy_Failed" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="Privacy_Error" xml:space="preserve">
+    <value>Error</value>
+  </data>
+  <data name="Privacy_AllTypes" xml:space="preserve">
+    <value>All Types</value>
+  </data>
+  <data name="Privacy_AllSources" xml:space="preserve">
+    <value>All Sources</value>
+  </data>
+  <data name="Privacy_AllResults" xml:space="preserve">
+    <value>All Results</value>
+  </data>
+  <data name="Privacy_AllTime" xml:space="preserve">
+    <value>All Time</value>
+  </data>
+  <data name="Privacy_Last24Hours" xml:space="preserve">
+    <value>Last 24 Hours</value>
+  </data>
+  <data name="Privacy_Last7Days" xml:space="preserve">
+    <value>Last 7 Days</value>
+  </data>
+  <data name="Privacy_Last30Days" xml:space="preserve">
+    <value>Last 30 Days</value>
+  </data>
+  <data name="Privacy_CustomRange" xml:space="preserve">
+    <value>Custom Range</value>
+  </data>
+  <data name="Privacy_From" xml:space="preserve">
+    <value>From</value>
+  </data>
+  <data name="Privacy_To" xml:space="preserve">
+    <value>To</value>
+  </data>
+  <data name="Privacy_CheckType" xml:space="preserve">
+    <value>Check Type</value>
+  </data>
+  <data name="Privacy_Source" xml:space="preserve">
+    <value>Source</value>
+  </data>
+  <data name="Privacy_DateTime" xml:space="preserve">
+    <value>Date / Time</value>
+  </data>
+  <data name="Privacy_Result" xml:space="preserve">
+    <value>Result</value>
+  </data>
+  <data name="Privacy_Details" xml:space="preserve">
+    <value>Details</value>
+  </data>
+  <data name="Privacy_Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Privacy_NoRecords" xml:space="preserve">
+    <value>No privacy checks have been recorded yet.</value>
+  </data>
+  <data name="Privacy_NoMatches" xml:space="preserve">
+    <value>No records match the selected filters.</value>
+  </data>
+  <data name="Privacy_ClearFilters" xml:space="preserve">
+    <value>Clear Filters</value>
+  </data>
+  <data name="Privacy_ShowingRecords" xml:space="preserve">
+    <value>Showing {0} records · Double-click a row for details</value>
+  </data>
+  <data name="Privacy_DetailsTitle" xml:space="preserve">
+    <value>Privacy Check Details</value>
+  </data>
+  <data name="Privacy_Completed" xml:space="preserve">
+    <value>Completed</value>
+  </data>
+  <data name="Privacy_Duration" xml:space="preserve">
+    <value>Duration</value>
+  </data>
+  <data name="Privacy_InvalidRetention" xml:space="preserve">
+    <value>Enter a positive whole number of days for history retention.</value>
+  </data>
+  <data name="Privacy_Manual" xml:space="preserve">
+    <value>Manual</value>
+  </data>
+  <data name="Privacy_Automatic" xml:space="preserve">
+    <value>Automatic</value>
+  </data>
+  <data name="Privacy_DnsLeak" xml:space="preserve">
+    <value>DNS Leak</value>
+  </data>
+  <data name="Privacy_WebRTC" xml:space="preserve">
+    <value>WebRTC</value>
+  </data>
+
+  <data name="Privacy_LastCheck" xml:space="preserve">
+    <value>Last Check</value>
+  </data>
+  <data name="Privacy_Never" xml:space="preserve">
+    <value>Never</value>
+  </data>
+  <data name="Privacy_WebRTCCheck" xml:space="preserve">
+    <value>WebRTC Privacy Check</value>
+  </data>
 </root>

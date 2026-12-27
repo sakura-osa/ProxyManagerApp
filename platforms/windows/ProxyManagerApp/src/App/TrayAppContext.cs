@@ -48,6 +48,7 @@ public partial class TrayAppContext : ApplicationContext
         view.DefaultProfileSelected += SelectProfileAsync;
         view.DisablePacRequested += () => SwitchAsync(false);
         view.SettingsRequested += ShowSettingsDialog;
+        view.PrivacySettingsRequested += () => ShowSettingsDialog(openPrivacy: true);
         view.ExitRequested += ExitThread;
         view.ShowDetailsRequested += ShowDetails;
         view.CheckUpdateRequested += CheckUpdate;

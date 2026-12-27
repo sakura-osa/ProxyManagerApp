@@ -314,9 +314,11 @@ internal sealed class DnsLeakWebDialog : Form
             BlacklistUsed = string.Join(", ", terms),
             MatchedTerms = matched ?? Array.Empty<string>(),
         };
-            string outcome = failed ? "failed" : (leak ? "leak" : "clear");
-            AppSettings.RecordDnsLeakCheck(outcome, "manual");
-
+        string outcome = failed ? "failed" : (leak ? "leak" : "clear");
+        AppSettings.RecordDnsLeakCheck(outcome, "manual", summary, detail);
+        if (failed || leak)
+            DnsLeakScheduler.NotifyPrivacyAbnormal(
+                failed ? Localization.Get("DnsLeak_Title") : Localization.Get("DnsLeak_LeakTitle"), summary);
 
         Color accent = failed
             ? Color.FromArgb(180, 110, 0)

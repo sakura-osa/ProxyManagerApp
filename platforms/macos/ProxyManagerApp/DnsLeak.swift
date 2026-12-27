@@ -1,12 +1,15 @@
 import SwiftUI
 import AppKit
 import WebKit
+import UserNotifications
 
 // MARK: - Settings tab (in-app WebKit scrape of the selected test page)
 
 struct DNSLeakTab: View {
     @EnvironmentObject var manager: ProxyManager
     @ObservedObject private var settings = AppSettings.shared
+    @State private var retentionDraft = "90"
+    @State private var retentionError = ""
 
     private var siteSelection: Binding<String> {
         Binding(
@@ -34,7 +37,7 @@ struct DNSLeakTab: View {
         switch settings.dnsLeakLastResult {
         case "leak": result = L10n.t("dns_result_leak_short")
         case "clear": result = L10n.t("dns_result_clear_short")
-        case "failed": result = L10n.t("dns_result_failed_short")
+        case "failed": result = "Error"
         default: result = settings.dnsLeakLastResult.isEmpty ? "—" : settings.dnsLeakLastResult
         }
         let source: String
@@ -42,6 +45,7 @@ struct DNSLeakTab: View {
         case "scheduled": source = L10n.t("dns_check_source_scheduled")
         case "switch": source = L10n.t("dns_check_source_switch")
         case "manual": source = L10n.t("dns_check_source_manual")
+        case "automatic": source = L10n.t("privacy_automatic")
         default: source = settings.dnsLeakLastSource
         }
         var line = "\(L10n.t("dns_last_check")): \(when)    \(result)"
@@ -55,7 +59,7 @@ struct DNSLeakTab: View {
         }
         let df = DateFormatter()
         df.dateFormat = "yyyy-MM-dd HH:mm:ss"
-        return "\(L10n.t("webrtc_last_tested")): \(df.string(from: at))"
+        return "\(L10n.t("webrtc_last_tested")): \(df.string(from: at))    \(PrivacyCheckHistoryStore.shared.status(for: "webrtc"))"
     }
 
     var body: some View {
@@ -150,6 +154,12 @@ struct DNSLeakTab: View {
                             settings.openWebRTCTest()
                         }
                     }
+                    HStack(spacing: 8) {
+                        Spacer(minLength: 0)
+                        Button(L10n.t("privacy_record_passed")) { recordWebRTCResult("passed") }
+                        Button(L10n.t("privacy_record_failed")) { recordWebRTCResult("failed") }
+                        Button(L10n.t("privacy_record_error")) { recordWebRTCResult("error") }
+                    }
                     formHint(L10n.t("webrtc_hint"))
                 }
                 // Status row (not a hint): own Form row → separator above.
@@ -161,9 +171,41 @@ struct DNSLeakTab: View {
                 Text(L10n.t("webrtc_section"))
             }
             .textCase(nil)
+
+            Section {
+                HStack(spacing: 8) {
+                    Text(L10n.t("privacy_history_retention"))
+                    TextField(L10n.t("privacy_days"), text: $retentionDraft)
+                        .frame(width: 70)
+                        .multilineTextAlignment(.trailing)
+                    Text(L10n.t("privacy_days"))
+                    Spacer()
+                    Button(L10n.t("privacy_save")) { saveRetention() }
+                }
+                if !retentionError.isEmpty {
+                    Text(retentionError).font(.caption).foregroundStyle(.red)
+                }
+            }
+            .onAppear { retentionDraft = String(settings.privacyHistoryRetentionDays) }
         }
         .formStyle(.grouped)
         .scrollContentBackground(.automatic)
+    }
+
+    private func recordWebRTCResult(_ result: String) {
+        let resultLabel = result == "passed" ? L10n.t("privacy_passed")
+            : result == "failed" ? L10n.t("privacy_failed") : L10n.t("privacy_error")
+        let summary = L10n.f("privacy_webrtc_marked", resultLabel)
+        settings.recordWebRTCCheck(result: result, source: "manual", summary: summary)
+    }
+
+    private func saveRetention() {
+        guard let days = Int(retentionDraft), days > 0 else {
+            retentionError = L10n.t("privacy_invalid_retention")
+            return
+        }
+        settings.privacyHistoryRetentionDays = days
+        retentionError = ""
     }
 
     /// Caption under a related control: left-aligned, same Form row (no separator).
@@ -519,7 +561,17 @@ private struct DNSLeakCheckDialogView: View {
                     } else {
                         result = "failed"
                     }
-                    AppSettings.shared.recordDnsLeakCheck(result: result, source: "manual")
+                    AppSettings.shared.recordDnsLeakCheck(result: result, source: "manual", summary: message,
+                        details: matched.joined(separator: ", "))
+                    if leak == true || leak == nil {
+                        let content = UNMutableNotificationContent()
+                        content.title = leak == true ? L10n.t("dns_possible_leak") : "DNS Leak Check Error"
+                        content.body = message
+                        content.sound = .default
+                        UNUserNotificationCenter.current().add(UNNotificationRequest(
+                            identifier: "privacy-manual-\(UUID().uuidString)", content: content, trigger: nil
+                        ))
+                    }
                 }
             )
             .frame(maxWidth: .infinity, minHeight: finished ? 0 : 220)
@@ -588,7 +640,14 @@ private struct DNSLeakCheckDialogView: View {
                     isLeak = nil
                     matchedTerms = []
                     resultMessage = L10n.t("dns_test_timeout")
-                    AppSettings.shared.recordDnsLeakCheck(result: "failed", source: "manual")
+                    AppSettings.shared.recordDnsLeakCheck(result: "failed", source: "manual", summary: resultMessage)
+                    let content = UNMutableNotificationContent()
+                    content.title = "DNS Leak Check Error"
+                    content.body = resultMessage
+                    content.sound = .default
+                    UNUserNotificationCenter.current().add(UNNotificationRequest(
+                        identifier: "privacy-manual-\(UUID().uuidString)", content: content, trigger: nil
+                    ))
                 }
             }
         }

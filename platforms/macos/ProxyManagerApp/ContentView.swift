@@ -3,6 +3,7 @@ import AppKit
 
 struct ContentView: View {
     @EnvironmentObject var manager: ProxyManager
+    @Environment(\.openWindow) private var openWindow
     @ObservedObject private var settings = AppSettings.shared
     @State private var selectedTab: String = "proxies"
 
@@ -937,6 +938,9 @@ struct GeneralTab: View {
                     }
                     Button(L10n.t("open_config_folder")) {
                         openConfigFolder()
+                    }
+                    Button(L10n.t("privacy_history_button")) {
+                        openWindow(id: "privacy-history")
                     }
                 }
             } header: {
