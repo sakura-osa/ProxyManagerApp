@@ -28,20 +28,42 @@ public partial class TrayAppContext
         AboutDialog.Show(info, appIcon);
     }
 
+    private SettingsDialog? _openSettingsDialog;
+
     private void ShowSettingsDialog() => ShowSettingsDialog(openPrivacy: false);
 
     private void ShowSettingsDialog(bool openPrivacy)
     {
+        // Enforce a single Settings dialog instance (standard secondary-dialog behaviour).
+        if (_openSettingsDialog != null && !_openSettingsDialog.IsDisposed)
+        {
+            if (openPrivacy)
+                _openSettingsDialog.SelectPrivacyTab();
+            if (_openSettingsDialog.WindowState == FormWindowState.Minimized)
+                _openSettingsDialog.WindowState = FormWindowState.Normal;
+            _openSettingsDialog.Activate();
+            _openSettingsDialog.BringToFront();
+            return;
+        }
+
         var before = AppSettingsSnapshot.Capture();
 
-        using var dlg = new SettingsDialog(result =>
+        var dlg = new SettingsDialog(result =>
         {
             ApplySettings(result, before);
             RefreshStatusFromSystem();
         }, openPrivacy);
 
+        _openSettingsDialog = dlg;
+        dlg.FormClosed += (_, _) =>
+        {
+            if (ReferenceEquals(_openSettingsDialog, dlg))
+                _openSettingsDialog = null;
+        };
         dlg.StartPosition = FormStartPosition.CenterScreen;
+        // Modal keeps focus semantics; single-instance guard above prevents duplicates.
         dlg.ShowDialog();
+        _openSettingsDialog = null;
     }
 
     private void ApplySettings(SettingsResult r, AppSettingsSnapshot old)

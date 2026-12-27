@@ -1030,6 +1030,9 @@
   <data name="Privacy_ResultRecorded" xml:space="preserve">
     <value>WebRTC 结果已记录：{0}</value>
   </data>
+  <data name="Privacy_ResultCorrected" xml:space="preserve">
+    <value>WebRTC 结果已更正：{0}</value>
+  </data>
   <data name="Privacy_StatusLabel" xml:space="preserve">
     <value>隐私状态</value>
   </data>

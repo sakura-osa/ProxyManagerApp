@@ -120,6 +120,13 @@ public partial class SettingsDialog : Form, ILanguageAware
         if (openPrivacy) tabControl.SelectedTab = _tabNetwork;
     }
 
+    /// <summary>Select the Privacy tab (used when reactivating an existing Settings instance).</summary>
+    public void SelectPrivacyTab()
+    {
+        if (!IsDisposed && tabControl != null)
+            tabControl.SelectedTab = _tabNetwork;
+    }
+
     private int Dp(int logical) => LogicalToDeviceUnits(logical);
 
     private void BuildRelaxedLayout()
@@ -673,8 +680,15 @@ public partial class SettingsDialog : Form, ILanguageAware
     private Label? _dnsAutomaticHeader;
     private Label? _dnsManualHeader;
 
+    private DateTime _webrtcLastRecordClick = DateTime.MinValue;
+
     private void RecordWebRTCResult(string result)
     {
+        // Ignore rapid multi-clicks (accidental double-click / spam).
+        if ((DateTime.UtcNow - _webrtcLastRecordClick).TotalMilliseconds < 800)
+            return;
+        _webrtcLastRecordClick = DateTime.UtcNow;
+
         string resultLabel = result switch
         {
             "passed" => Localization.Get("Privacy_Passed"),
@@ -682,8 +696,17 @@ public partial class SettingsDialog : Form, ILanguageAware
             _ => Localization.Get("Privacy_Error"),
         };
         string summary = string.Format(Localization.Get("Privacy_ResultRecorded"), resultLabel);
-        AppSettings.RecordWebRTCCheck(result, summary, source: "manual");
+        bool corrected = AppSettings.RecordWebRTCCheck(result, summary, source: "manual");
         RefreshPrivacyStatusLabels();
+        string feedback = corrected
+            ? string.Format(Localization.Get("Privacy_ResultCorrected"), resultLabel)
+            : string.Format(Localization.Get("Privacy_ResultRecorded"), resultLabel);
+        if (_webrtcLastLabel != null)
+        {
+            // Show brief confirmation on the status line; RefreshPrivacyStatusLabels already updated time/result.
+            _webrtcLastLabel.Text = feedback + "  ·  " + _webrtcLastLabel.Text;
+        }
+        // Re-enable is implicit (no disable); cooldown above prevents duplicates.
     }
 
     private void RefreshPrivacyStatusLabels()

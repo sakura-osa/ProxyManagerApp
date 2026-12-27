@@ -51,25 +51,15 @@ struct ProxyManagerApp: App {
                     manager.handleDeepLink(url)
                 }
         } label: {
-            // Status-only tray artwork; IconStore provides an SF Symbol fallback.
-            ZStack(alignment: .bottomTrailing) {
-                Image(nsImage: IconStore.trayIcon(
-                    state: manager.iconState,
-                    manualContext: manager.usesManualStateIcon
-                ))
-                .resizable()
-                .interpolation(.high)
-                .aspectRatio(contentMode: .fit)
-                if let badge = privacyBadge(for: privacyHistory.latestOverallResult) {
-                    Image(systemName: badge.symbol)
-                        .font(.system(size: 7, weight: .black))
-                        .foregroundStyle(.white)
-                        .frame(width: 9, height: 9)
-                        .background(badge.color, in: Circle())
-                        .overlay(Circle().stroke(Color.white, lineWidth: 0.7))
-                        .offset(x: 2, y: 2)
-                }
-            }
+            // Composite tray artwork: proxy status + privacy badge (non-template so colours stay visible).
+            Image(nsImage: IconStore.trayIconWithPrivacy(
+                state: manager.iconState,
+                manualContext: manager.usesManualStateIcon,
+                privacyResult: privacyHistory.latestOverallResult
+            ))
+            .resizable()
+            .interpolation(.high)
+            .aspectRatio(contentMode: .fit)
             .frame(width: IconStore.defaultTrayPointSize, height: IconStore.defaultTrayPointSize)
             .help(trayTooltip)
             .accessibilityLabel(trayTooltip)
@@ -120,15 +110,6 @@ struct ProxyManagerApp: App {
         }
     }
 
-    private func privacyBadge(for result: String) -> (symbol: String, color: Color)? {
-        switch result {
-        case "passed": return ("checkmark", .green)
-        case "failed": return ("exclamationmark", .orange)
-        case "error": return ("xmark", .gray)
-        default: return nil
-        }
-    }
-
     private var trayTooltip: String {
         var lines: [String] = ["\(AppBrand.name) — \(manager.activeSummary)"]
         if let external = manager.externalProxy {
@@ -161,6 +142,7 @@ struct MenuBarView: View {
         let manualProfiles = manager.profiles.filter { $0.kind == .manual && $0.enabled }
 
         VStack(alignment: .leading, spacing: 0) {
+            // Proxy Details... (primary) + status caption as sub-line
             Button {
                 openMain(tab: "status")
             } label: {
@@ -179,25 +161,27 @@ struct MenuBarView: View {
             .buttonStyle(.plain)
             .keyboardShortcut("i", modifiers: [.command, .shift])
 
+            // Status is a sub-item of Proxy Details (caption only, not a separate menu entry).
             Text(manager.activeSummary)
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 12)
-                .padding(.bottom, 4)
+                .padding(.bottom, 2)
 
+            // Privacy: xxx — same menu level as Proxy Details... (not nested under it).
             Button {
                 openMain(tab: "dnsleak")
             } label: {
                 HStack {
                     Text("\(L10n.t("privacy_status")): \(privacyHistory.aggregateStatus)")
-                        .font(.caption)
+                        .font(.body)
                     Spacer()
                     Image(systemName: "chevron.right")
                         .font(.caption2)
                         .foregroundStyle(.tertiary)
                 }
                 .padding(.horizontal, 12)
-                .padding(.bottom, 7)
+                .padding(.vertical, 6)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)

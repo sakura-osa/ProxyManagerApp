@@ -29,7 +29,7 @@ internal sealed class PrivacyCheckHistoryDialog : Form
         Text = Localization.Get("Privacy_HistoryTitle");
         StartPosition = FormStartPosition.CenterParent;
         MinimumSize = new Size(720, 420);
-        ClientSize = new Size(900, 560);
+        ClientSize = new Size(900, 580);
         AutoScaleMode = AutoScaleMode.Dpi;
 
         var filters = new FlowLayoutPanel
@@ -65,7 +65,7 @@ internal sealed class PrivacyCheckHistoryDialog : Form
         grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = Localization.Get("Privacy_Result"), DataPropertyName = "ResultLabel", FillWeight = 18 });
         grid.CellDoubleClick += (_, e) => ShowDetails(e.RowIndex);
 
-        var footer = new TableLayoutPanel { Dock = DockStyle.Bottom, Height = 44, ColumnCount = 2, Padding = new Padding(0, 8, 0, 0) };
+        var footer = new TableLayoutPanel { Dock = DockStyle.Bottom, Height = 56, ColumnCount = 2, Padding = new Padding(8, 10, 8, 10) };
         footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         footer.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         var close = new Button { Text = Localization.Get("Privacy_Close"), DialogResult = DialogResult.Cancel, AutoSize = true };

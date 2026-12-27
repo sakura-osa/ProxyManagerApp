@@ -1133,6 +1133,9 @@
   <data name="Privacy_ResultRecorded" xml:space="preserve">
     <value>WebRTC の結果を記録しました：{0}</value>
   </data>
+  <data name="Privacy_ResultCorrected" xml:space="preserve">
+    <value>WebRTC の結果を更新しました：{0}</value>
+  </data>
   <data name="Privacy_StatusLabel" xml:space="preserve">
     <value>プライバシー</value>
   </data>

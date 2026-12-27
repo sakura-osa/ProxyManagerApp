@@ -67,9 +67,37 @@ final class PrivacyCheckHistoryStore: ObservableObject {
     var tooltipDetails: String { "\(L10n.t("privacy_dns_leak")): \(status(for: "dns_leak"))\n\(L10n.t("privacy_webrtc")): \(status(for: "webrtc"))" }
 
     func record(type: String, source: String, result: String, summary: String = "", details: String = "", startedAt: Date? = nil) {
+        _ = recordOrCorrect(type: type, source: source, result: result, summary: summary, details: details, startedAt: startedAt, withinSeconds: 0)
+    }
+
+    /// Appends a new record, or updates the latest matching type/source record when it falls
+    /// within `withinSeconds` of now (used to correct a mistaken WebRTC result without duplicates).
+    /// Returns `true` when an existing record was updated.
+    @discardableResult
+    func recordOrCorrect(type: String, source: String, result: String, summary: String = "", details: String = "", startedAt: Date? = nil, withinSeconds: TimeInterval = 0) -> Bool {
         guard ["dns_leak", "webrtc"].contains(type), ["manual", "automatic"].contains(source),
-              ["passed", "failed", "error"].contains(result) else { return }
+              ["passed", "failed", "error"].contains(result) else { return false }
         let completed = Date()
+        if withinSeconds > 0,
+           let idx = records.firstIndex(where: {
+               $0.checkType == type && $0.triggerSource == source
+                   && completed.timeIntervalSince($0.completedAt) <= withinSeconds
+           }) {
+            var updated = records[idx]
+            updated.result = result
+            updated.completedAt = completed
+            updated.summary = summary
+            updated.details = details
+            if let startedAt {
+                updated.startedAt = startedAt
+                updated.durationMs = max(0, Int(completed.timeIntervalSince(startedAt) * 1000))
+            }
+            records[idx] = updated
+            records.sort { $0.completedAt > $1.completedAt }
+            prune(retentionDays: AppSettings.shared.privacyHistoryRetentionDays)
+            save()
+            return true
+        }
         let duration = startedAt.map { max(0, Int(completed.timeIntervalSince($0) * 1000)) }
         records.append(PrivacyCheckRecord(
             checkType: type,
@@ -84,6 +112,7 @@ final class PrivacyCheckHistoryStore: ObservableObject {
         records.sort { $0.completedAt > $1.completedAt }
         prune(retentionDays: AppSettings.shared.privacyHistoryRetentionDays)
         save()
+        return false
     }
 
     func prune(retentionDays: Int) {

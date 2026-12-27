@@ -8,8 +8,11 @@ import UserNotifications
 struct DNSLeakTab: View {
     @EnvironmentObject var manager: ProxyManager
     @ObservedObject private var settings = AppSettings.shared
-    @State private var retentionDraft = "90"
-    @State private var retentionError = ""
+    @ObservedObject private var privacyHistory = PrivacyCheckHistoryStore.shared
+    /// Brief confirmation after a WebRTC result is recorded (or corrected).
+    @State private var webrtcFeedback: String = ""
+    /// Prevent rapid double-clicks from appending many identical records.
+    @State private var webrtcRecordBusy = false
 
     private var siteSelection: Binding<String> {
         Binding(
@@ -59,7 +62,7 @@ struct DNSLeakTab: View {
         }
         let df = DateFormatter()
         df.dateFormat = "yyyy-MM-dd HH:mm:ss"
-        return "\(L10n.t("webrtc_last_tested")): \(df.string(from: at))    \(PrivacyCheckHistoryStore.shared.status(for: "webrtc"))"
+        return "\(L10n.t("webrtc_last_tested")): \(df.string(from: at))    \(privacyHistory.status(for: "webrtc"))"
     }
 
     var body: some View {
@@ -157,8 +160,17 @@ struct DNSLeakTab: View {
                     HStack(spacing: 8) {
                         Spacer(minLength: 0)
                         Button(L10n.t("privacy_record_passed")) { recordWebRTCResult("passed") }
+                            .disabled(webrtcRecordBusy)
                         Button(L10n.t("privacy_record_failed")) { recordWebRTCResult("failed") }
+                            .disabled(webrtcRecordBusy)
                         Button(L10n.t("privacy_record_error")) { recordWebRTCResult("error") }
+                            .disabled(webrtcRecordBusy)
+                    }
+                    if !webrtcFeedback.isEmpty {
+                        Text(webrtcFeedback)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity, alignment: .trailing)
                     }
                     formHint(L10n.t("webrtc_hint"))
                 }
@@ -172,40 +184,48 @@ struct DNSLeakTab: View {
             }
             .textCase(nil)
 
+            // Retention saves immediately (same as other settings); no separate Save button.
             Section {
                 HStack(spacing: 8) {
                     Text(L10n.t("privacy_history_retention"))
-                    TextField(L10n.t("privacy_days"), text: $retentionDraft)
-                        .frame(width: 70)
-                        .multilineTextAlignment(.trailing)
+                    TextField(
+                        L10n.t("privacy_days"),
+                        value: $settings.privacyHistoryRetentionDays,
+                        format: .number
+                    )
+                    .frame(width: 70)
+                    .multilineTextAlignment(.trailing)
                     Text(L10n.t("privacy_days"))
                     Spacer()
-                    Button(L10n.t("privacy_save")) { saveRetention() }
-                }
-                if !retentionError.isEmpty {
-                    Text(retentionError).font(.caption).foregroundStyle(.red)
                 }
             }
-            .onAppear { retentionDraft = String(settings.privacyHistoryRetentionDays) }
         }
         .formStyle(.grouped)
         .scrollContentBackground(.automatic)
     }
 
+    /// Records (or corrects) a WebRTC result. Rapid re-clicks update the latest recent
+    /// manual webrtc entry instead of creating duplicates; a short busy window blocks spam.
     private func recordWebRTCResult(_ result: String) {
+        guard !webrtcRecordBusy else { return }
+        webrtcRecordBusy = true
         let resultLabel = result == "passed" ? L10n.t("privacy_passed")
             : result == "failed" ? L10n.t("privacy_failed") : L10n.t("privacy_error")
         let summary = L10n.f("privacy_webrtc_marked", resultLabel)
-        settings.recordWebRTCCheck(result: result, source: "manual", summary: summary)
-    }
-
-    private func saveRetention() {
-        guard let days = Int(retentionDraft), days > 0 else {
-            retentionError = L10n.t("privacy_invalid_retention")
-            return
+        let corrected = settings.recordOrCorrectWebRTCCheck(result: result, source: "manual", summary: summary)
+        webrtcFeedback = corrected
+            ? L10n.f("privacy_result_corrected", resultLabel)
+            : L10n.f("privacy_result_recorded", resultLabel)
+        // Re-enable after a short cooldown so accidental multi-clicks are ignored.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+            webrtcRecordBusy = false
         }
-        settings.privacyHistoryRetentionDays = days
-        retentionError = ""
+        // Clear feedback after a few seconds.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4) {
+            if webrtcFeedback.contains(resultLabel) {
+                webrtcFeedback = ""
+            }
+        }
     }
 
     /// Caption under a related control: left-aligned, same Form row (no separator).

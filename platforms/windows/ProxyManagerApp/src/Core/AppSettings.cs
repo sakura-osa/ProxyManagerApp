@@ -205,7 +205,12 @@ public static class AppSettings
         PrivacyCheckHistory.Record("dns_leak", trigger, normalized, summary, details);
     }
 
-    public static void RecordWebRTCCheck(string result, string summary = "", string details = "", string source = "manual")
+    /// <summary>
+    /// Records a WebRTC result. Recent manual entries (within 5 minutes) are updated in place
+    /// so a mistaken click can be corrected without creating a duplicate.
+    /// Returns true when an existing record was corrected.
+    /// </summary>
+    public static bool RecordWebRTCCheck(string result, string summary = "", string details = "", string source = "manual")
     {
         string normalized = result switch
         {
@@ -215,9 +220,10 @@ public static class AppSettings
         };
         if (source is not ("manual" or "automatic")) throw new ArgumentOutOfRangeException(nameof(source));
         WebRTCLastTestedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
-        PrivacyCheckHistory.Record("webrtc", source, normalized, summary, details);
+        bool corrected = PrivacyCheckHistory.RecordOrCorrect("webrtc", source, normalized, summary, details, withinSeconds: 300);
         if (normalized is "failed" or "error")
             DnsLeakScheduler.NotifyPrivacyAbnormal(Localization.Get("Privacy_WebRTCCheck"), summary);
+        return corrected;
     }
 
     public static void RecordWebRTCTestOpened()

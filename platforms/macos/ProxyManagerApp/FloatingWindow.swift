@@ -17,12 +17,11 @@ enum FloatingMetrics {
     static let padRight: CGFloat = 13
 
     /// Width follows the text, measured with the same font that draws it, so the name is never clipped.
+    /// Privacy status is shown as a badge on the status icon (composite), not a separate icon.
     static func width(for text: String) -> CGFloat {
         let font = NSFont.systemFont(ofSize: 12)
         let textWidth = ceil((text as NSString).size(withAttributes: [.font: font]).width) + 2
-        let privacyIconSize: CGFloat = 12
-        let privacyGap: CGFloat = gap
-        return min(max(padLeft + iconSize + gap + privacyIconSize + privacyGap + textWidth + padRight, minWidth), maxWidth)
+        return min(max(padLeft + iconSize + gap + textWidth + padRight, minWidth), maxWidth)
     }
 }
 
@@ -76,21 +75,28 @@ struct FloatingStatusView: View {
     var body: some View {
         let title = manager.floatingTitle
         HStack(spacing: FloatingMetrics.gap) {
-            Image(nsImage: IconStore.trayIcon(
-                state: manager.iconState,
-                manualContext: manager.usesManualStateIcon
-            ))
-                .resizable()
-                .interpolation(.high)
-                .frame(width: FloatingMetrics.iconSize, height: FloatingMetrics.iconSize)
+            // Single composite status icon (proxy state + privacy badge), same approach as the tray.
             Button {
                 openPrivacySettings()
             } label: {
-                Image(systemName: privacySymbol)
-                    .font(.system(size: 10, weight: .bold))
-                    .foregroundStyle(.white)
-                    .frame(width: 12, height: 12)
-                    .background(privacyColor, in: Circle())
+                ZStack(alignment: .bottomTrailing) {
+                    Image(nsImage: IconStore.trayIcon(
+                        state: manager.iconState,
+                        manualContext: manager.usesManualStateIcon
+                    ))
+                    .resizable()
+                    .interpolation(.high)
+                    .frame(width: FloatingMetrics.iconSize, height: FloatingMetrics.iconSize)
+                    if let badge = privacyBadge {
+                        Image(systemName: badge.symbol)
+                            .font(.system(size: 6, weight: .black))
+                            .foregroundStyle(.white)
+                            .frame(width: 8, height: 8)
+                            .background(badge.color, in: Circle())
+                            .overlay(Circle().stroke(Color.white.opacity(0.9), lineWidth: 0.6))
+                            .offset(x: 1, y: 1)
+                    }
+                }
             }
             .buttonStyle(.plain)
             .help(privacyTooltip)
@@ -174,21 +180,13 @@ struct FloatingStatusView: View {
         }
     }
 
-    private var privacySymbol: String {
+    /// Privacy badge overlay on the status icon (matches tray badge).
+    private var privacyBadge: (symbol: String, color: Color)? {
         switch privacyHistory.latestOverallResult {
-        case "passed": return "checkmark"
-        case "failed": return "exclamationmark"
-        case "error": return "xmark"
-        default: return "minus"
-        }
-    }
-
-    private var privacyColor: Color {
-        switch privacyHistory.latestOverallResult {
-        case "passed": return .green
-        case "failed": return .orange
-        case "error": return .gray
-        default: return .gray.opacity(0.65)
+        case "passed": return ("checkmark", .green)
+        case "failed": return ("exclamationmark", .orange)
+        case "error": return ("xmark", .gray)
+        default: return nil
         }
     }
 

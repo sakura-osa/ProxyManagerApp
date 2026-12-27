@@ -74,6 +74,91 @@ enum IconStore {
         }
     }
 
+    /// Composite tray icon: base proxy-status glyph with an optional privacy result badge
+    /// drawn in the bottom-trailing corner. Returned as a non-template image so the
+    /// coloured badge remains visible in the menu bar (template images strip colours).
+    static func trayIconWithPrivacy(
+        state: ProxyIconState,
+        manualContext: Bool = false,
+        privacyResult: String,
+        pointSize: CGFloat = defaultTrayPointSize
+    ) -> NSImage {
+        let base = trayIcon(state: state, manualContext: manualContext, pointSize: pointSize)
+        let badgeKey: String
+        switch privacyResult {
+        case "passed": badgeKey = "passed"
+        case "failed": badgeKey = "failed"
+        case "error": badgeKey = "error"
+        default: return base
+        }
+        let sizeKey = Int(pointSize.rounded())
+        let stem = state.fileStem(manualContext: manualContext)
+        return cached("tray|\(stem)|\(sizeKey)|priv|\(badgeKey)") {
+            compositeWithPrivacyBadge(base: base, privacyResult: privacyResult, pointSize: pointSize)
+        }
+    }
+
+    private static func compositeWithPrivacyBadge(base: NSImage, privacyResult: String, pointSize: CGFloat) -> NSImage {
+        let size = NSSize(width: pointSize, height: pointSize)
+        let image = NSImage(size: size)
+        image.lockFocus()
+        // Draw base (already sized for pointSize).
+        base.draw(in: NSRect(origin: .zero, size: size),
+                  from: NSRect(origin: .zero, size: base.size),
+                  operation: .sourceOver,
+                  fraction: 1.0,
+                  respectFlipped: true,
+                  hints: [.interpolation: NSImageInterpolation.high])
+
+        let badgeDiameter = max(7.0, pointSize * 0.42)
+        let badgeRect = NSRect(
+            x: size.width - badgeDiameter + 1,
+            y: -1,
+            width: badgeDiameter,
+            height: badgeDiameter
+        )
+        let badgeColor: NSColor
+        let symbolName: String
+        switch privacyResult {
+        case "passed":
+            badgeColor = NSColor.systemGreen
+            symbolName = "checkmark"
+        case "failed":
+            badgeColor = NSColor.systemOrange
+            symbolName = "exclamationmark"
+        default:
+            badgeColor = NSColor.systemGray
+            symbolName = "xmark"
+        }
+        // Filled circle background
+        badgeColor.setFill()
+        NSBezierPath(ovalIn: badgeRect).fill()
+        // White ring
+        NSColor.white.setStroke()
+        let ring = NSBezierPath(ovalIn: badgeRect.insetBy(dx: 0.4, dy: 0.4))
+        ring.lineWidth = 0.8
+        ring.stroke()
+        // Symbol
+        let config = NSImage.SymbolConfiguration(pointSize: badgeDiameter * 0.55, weight: .black)
+        if let symbol = NSImage(systemSymbolName: symbolName, accessibilityDescription: nil)?
+            .withSymbolConfiguration(config) {
+            let symbolSize = symbol.size
+            let symbolOrigin = NSPoint(
+                x: badgeRect.midX - symbolSize.width / 2,
+                y: badgeRect.midY - symbolSize.height / 2
+            )
+            symbol.draw(in: NSRect(origin: symbolOrigin, size: symbolSize),
+                        from: .zero,
+                        operation: .sourceOver,
+                        fraction: 1.0,
+                        respectFlipped: true,
+                        hints: nil)
+        }
+        image.unlockFocus()
+        image.isTemplate = false
+        return image
+    }
+
     static func appIcon(pointSize: CGFloat = 32) -> NSImage {
         return cached("app|\(Int(pointSize))") {
             let size = NSSize(width: pointSize, height: pointSize)

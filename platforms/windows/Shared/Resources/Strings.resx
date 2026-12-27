@@ -958,6 +958,9 @@
   <data name="Privacy_ResultRecorded" xml:space="preserve">
     <value>WebRTC result recorded: {0}</value>
   </data>
+  <data name="Privacy_ResultCorrected" xml:space="preserve">
+    <value>WebRTC result updated: {0}</value>
+  </data>
   <data name="Privacy_StatusLabel" xml:space="preserve">
     <value>Privacy</value>
   </data>

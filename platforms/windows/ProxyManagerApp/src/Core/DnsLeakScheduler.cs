@@ -16,6 +16,7 @@ internal static class DnsLeakScheduler
     private static readonly TimeSpan SwitchCooldown = TimeSpan.FromSeconds(30);
     private static IAppViewAdapter? _view;
     private static SynchronizationContext? _uiContext;
+    private const string LastScheduledRunKey = "DnsLeakLastScheduledRunUtc";
 
     /// <summary>Call once after the tray view is ready so leak popups can use ShowNotification / MessageBox.</summary>
     public static void Initialize(IAppViewAdapter view)
@@ -23,6 +24,17 @@ internal static class DnsLeakScheduler
         PrivacyCheckHistory.Prune(AppSettings.PrivacyHistoryRetentionDays);
         _view = view;
         _uiContext = SynchronizationContext.Current;
+        // Restore last scheduled run from history so app restarts do not immediately re-fire.
+        try
+        {
+            var last = PrivacyCheckHistory.Records
+                .Where(r => r.CheckType == "dns_leak" && r.TriggerSource == "automatic")
+                .OrderByDescending(r => r.CompletedAtUtc)
+                .FirstOrDefault();
+            if (last != null)
+                _lastScheduledRun = last.CompletedAtUtc;
+        }
+        catch { /* best effort */ }
         Reschedule();
     }
 

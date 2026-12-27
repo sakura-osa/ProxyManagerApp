@@ -67,32 +67,66 @@ internal static class PrivacyCheckHistory
 
     public static void Record(string checkType, string source, string result, string summary = "", string details = "", DateTime? startedAtUtc = null)
     {
+        _ = RecordOrCorrect(checkType, source, result, summary, details, startedAtUtc, withinSeconds: 0);
+    }
+
+    /// <summary>
+    /// Appends a new record, or updates the latest matching type/source record when it falls
+    /// within <paramref name="withinSeconds"/> of now (used to correct a mistaken WebRTC result).
+    /// Returns true when an existing record was updated.
+    /// </summary>
+    public static bool RecordOrCorrect(string checkType, string source, string result, string summary = "", string details = "", DateTime? startedAtUtc = null, double withinSeconds = 0)
+    {
         if (checkType is not ("dns_leak" or "webrtc")) throw new ArgumentOutOfRangeException(nameof(checkType));
         if (source is not ("manual" or "automatic")) throw new ArgumentOutOfRangeException(nameof(source));
         if (result is not ("passed" or "failed" or "error")) throw new ArgumentOutOfRangeException(nameof(result));
 
         var completed = DateTime.UtcNow;
-        var record = new PrivacyCheckRecord
-        {
-            CheckType = checkType,
-            TriggerSource = source,
-            Result = result,
-            StartedAtUtc = startedAtUtc,
-            CompletedAtUtc = completed,
-            DurationMs = startedAtUtc.HasValue
-                ? Math.Max(0, (long)(completed - startedAtUtc.Value).TotalMilliseconds)
-                : null,
-            Summary = summary ?? "",
-            Details = details ?? "",
-        };
-
+        bool corrected = false;
         lock (Gate)
         {
-            Load().Add(record);
+            var list = Load();
+            if (withinSeconds > 0)
+            {
+                var existing = list
+                    .Where(r => r.CheckType == checkType && r.TriggerSource == source)
+                    .OrderByDescending(r => r.CompletedAtUtc)
+                    .FirstOrDefault();
+                if (existing != null && (completed - existing.CompletedAtUtc).TotalSeconds <= withinSeconds)
+                {
+                    existing.Result = result;
+                    existing.CompletedAtUtc = completed;
+                    existing.Summary = summary ?? "";
+                    existing.Details = details ?? "";
+                    if (startedAtUtc.HasValue)
+                    {
+                        existing.StartedAtUtc = startedAtUtc;
+                        existing.DurationMs = Math.Max(0, (long)(completed - startedAtUtc.Value).TotalMilliseconds);
+                    }
+                    corrected = true;
+                }
+            }
+            if (!corrected)
+            {
+                list.Add(new PrivacyCheckRecord
+                {
+                    CheckType = checkType,
+                    TriggerSource = source,
+                    Result = result,
+                    StartedAtUtc = startedAtUtc,
+                    CompletedAtUtc = completed,
+                    DurationMs = startedAtUtc.HasValue
+                        ? Math.Max(0, (long)(completed - startedAtUtc.Value).TotalMilliseconds)
+                        : null,
+                    Summary = summary ?? "",
+                    Details = details ?? "",
+                });
+            }
             PruneLocked(AppSettings.PrivacyHistoryRetentionDays);
             SaveLocked();
         }
         Changed?.Invoke();
+        return corrected;
     }
 
     public static void Prune(int retentionDays)

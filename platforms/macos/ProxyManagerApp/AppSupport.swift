@@ -1293,6 +1293,12 @@ enum L10n {
             .traditionalChinese: "WebRTC 結果已記錄：%@",
             .japanese: "WebRTC の結果を記録しました：%@"
         ],
+        "privacy_result_corrected": [
+            .english: "WebRTC result updated: %@",
+            .simplifiedChinese: "WebRTC 结果已更正：%@",
+            .traditionalChinese: "WebRTC 結果已更正：%@",
+            .japanese: "WebRTC の結果を更新しました：%@"
+        ],
         "privacy_status": [
             .english: "Privacy",
             .simplifiedChinese: "隐私状态",
@@ -2236,12 +2242,20 @@ final class AppSettings: ObservableObject {
     }
 
     func recordWebRTCCheck(result: String, source: String = "manual", summary: String = "", details: String = "") {
+        _ = recordOrCorrectWebRTCCheck(result: result, source: source, summary: summary, details: details)
+    }
+
+    /// Records a WebRTC result. If the latest manual webrtc record is recent (within 5 minutes),
+    /// updates that record in place so a mistaken click can be corrected without a duplicate.
+    /// Returns `true` when an existing record was corrected, `false` when a new one was added.
+    @discardableResult
+    func recordOrCorrectWebRTCCheck(result: String, source: String = "manual", summary: String = "", details: String = "") -> Bool {
         let at = Date()
         webrtcLastTestedAt = at
         defaults.set(at, forKey: "webrtcLastTestedAt")
-        PrivacyCheckHistoryStore.shared.record(
+        let corrected = PrivacyCheckHistoryStore.shared.recordOrCorrect(
             type: "webrtc", source: source, result: result,
-            summary: summary, details: details
+            summary: summary, details: details, withinSeconds: 300
         )
         if result == "failed" || result == "error" {
             let content = UNMutableNotificationContent()
@@ -2252,6 +2266,7 @@ final class AppSettings: ObservableObject {
                 identifier: "webrtc-privacy-\(UUID().uuidString)", content: content, trigger: nil
             ))
         }
+        return corrected
     }
 
     func recordWebRTCTestOpened() {

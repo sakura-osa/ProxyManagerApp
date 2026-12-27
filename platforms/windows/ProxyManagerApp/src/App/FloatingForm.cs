@@ -123,14 +123,14 @@ public class FloatingForm : Form, ILanguageAware
             ? 0
             : TextRenderer.MeasureText(_text, Font, new Size(int.MaxValue, int.MaxValue), MeasureFlags).Width + Px(2);
 
-        int privacySize = Px(12);
-        int privacyGap = Px(5);
-        int width = Math.Clamp(padLeft + icon + gap + privacySize + privacyGap + textWidth + padRight, Px(BaseMinWidth), Px(BaseMaxWidth));
+        // Privacy is a badge on the status icon (composite), not a separate icon.
+        int width = Math.Clamp(padLeft + icon + gap + textWidth + padRight, Px(BaseMinWidth), Px(BaseMaxWidth));
         Size = new Size(width, Px(BaseHeight));
 
         _iconRect = new Rectangle(padLeft, (Height - icon) / 2, icon, icon);
-        _privacyIconRect = new Rectangle(padLeft + icon + gap, (Height - privacySize) / 2, privacySize, privacySize);
-        int textLeft = _privacyIconRect.Right + privacyGap;
+        int badge = Math.Max(Px(7), icon * 42 / 100);
+        _privacyIconRect = new Rectangle(_iconRect.Right - badge + 1, _iconRect.Bottom - badge + 1, badge, badge);
+        int textLeft = _iconRect.Right + gap;
         _textRect = new Rectangle(textLeft, 0, Math.Max(1, Width - textLeft - padRight), Height);
 
         ApplyRoundedRegion(Height); // full pill
@@ -147,18 +147,21 @@ public class FloatingForm : Form, ILanguageAware
             e.Graphics.DrawImage(_icon, _iconRect);
         }
 
-        using (var brush = new SolidBrush(_privacyLatestResult switch
+        // Privacy badge overlay on the status icon (matches tray composite style).
+        if (_privacyLatestResult is "passed" or "failed" or "error")
         {
-            "passed" => Color.FromArgb(0, 190, 85),
-            "failed" => Color.FromArgb(240, 170, 0),
-            "error" => Color.Gray,
-            _ => Color.FromArgb(180, 180, 180),
-        }))
-        {
+            using var brush = new SolidBrush(_privacyLatestResult switch
+            {
+                "passed" => Color.FromArgb(0, 190, 85),
+                "failed" => Color.FromArgb(240, 170, 0),
+                _ => Color.Gray,
+            });
             e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
             e.Graphics.FillEllipse(brush, _privacyIconRect);
-            string glyph = _privacyLatestResult switch { "passed" => "✓", "failed" => "!", "error" => "×", _ => "·" };
-            using var glyphFont = new Font(Font.FontFamily, Math.Max(6, Font.Size - 1), FontStyle.Bold);
+            using (var pen = new Pen(Color.White, 1f))
+                e.Graphics.DrawEllipse(pen, _privacyIconRect);
+            string glyph = _privacyLatestResult switch { "passed" => "✓", "failed" => "!", _ => "×" };
+            using var glyphFont = new Font(Font.FontFamily, Math.Max(5f, _privacyIconRect.Height * 0.55f), FontStyle.Bold);
             TextRenderer.DrawText(e.Graphics, glyph, glyphFont, _privacyIconRect, Color.White,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
         }
