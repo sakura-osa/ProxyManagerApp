@@ -1,4 +1,33 @@
 # Changelog
+
+## [v0.0.14] - 2026-12-27
+
+### Added
+- Added **Privacy Check History** on macOS and Windows, recording DNS Leak and WebRTC check results, including check type, trigger source, timestamp, duration, summary, and detailed results.
+- Added a dedicated Privacy History window, supporting filtering by check type, source, result, and date range, with individual record details.
+- Added configurable privacy history retention, defaulting to 90 days.
+- Added consolidated privacy status indicators to tray/menu-bar icons and floating windows, showing the latest check result with status details available through tooltips.
+- Added direct access to Privacy settings from tray and floating-window status indicators.
+- Added privacy status information as a primary tray/menu item, providing quick access to the latest DNS and WebRTC results.
+
+### Changed
+- Integrated manual, scheduled, and proxy-switch-triggered DNS checks into the shared privacy history system.
+- Improved DNS check reliability by automatically falling back to other supported API-based test services when the selected service is unavailable, while preserving the preferred test order.
+- Improved privacy result handling: recent WebRTC results can be corrected in place instead of creating duplicate history entries.
+- Improved DNS check reporting by preserving detailed results and providing notifications for detected leaks and check failures.
+- Unified privacy status icon presentation across macOS and Windows, combining proxy status and privacy results into a single composite icon.
+- Improved floating-window interactions to provide direct access to privacy status and settings.
+- Improved scheduled DNS check continuity by restoring the previous check timestamp after application restarts.
+- Updated privacy-related UI strings and localization across English, Simplified Chinese, Traditional Chinese, and Japanese.
+
+### Fixed
+- Prevented duplicate WebRTC result submissions caused by repeated clicks.
+- Prevented overlapping privacy status icons and improved their visual consistency across platforms.
+- Moved the Privacy status entry out of the Proxy Details submenu for more direct access.
+- Fixed Windows About dialog behavior to reuse an existing window instead of opening duplicate instances.
+- Improved privacy history synchronization with tray icons, floating windows, and status indicators.
+
+
 ## [v0.0.13] - 2026-12-26
 
 ### Added
