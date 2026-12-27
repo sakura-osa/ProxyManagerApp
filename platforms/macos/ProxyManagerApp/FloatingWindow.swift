@@ -17,6 +17,7 @@ enum FloatingMetrics {
     static let padRight: CGFloat = 13
 
     /// Width follows the text, measured with the same font that draws it, so the name is never clipped.
+    /// Privacy status is shown as a badge on the status icon (composite), not a separate icon.
     static func width(for text: String) -> CGFloat {
         let font = NSFont.systemFont(ofSize: 12)
         let textWidth = ceil((text as NSString).size(withAttributes: [.font: font]).width) + 2
@@ -68,18 +69,37 @@ extension ProxyManager {
 struct FloatingStatusView: View {
     @ObservedObject var manager: ProxyManager
     @ObservedObject private var settings = AppSettings.shared   // re-render when the language changes
+    @ObservedObject private var privacyHistory = PrivacyCheckHistoryStore.shared
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         let title = manager.floatingTitle
         HStack(spacing: FloatingMetrics.gap) {
-            Image(nsImage: IconStore.trayIcon(
-                state: manager.iconState,
-                manualContext: manager.usesManualStateIcon
-            ))
-                .resizable()
-                .interpolation(.high)
-                .frame(width: FloatingMetrics.iconSize, height: FloatingMetrics.iconSize)
+            // Single composite status icon (proxy state + privacy badge), same approach as the tray.
+            Button {
+                openPrivacySettings()
+            } label: {
+                ZStack(alignment: .bottomTrailing) {
+                    Image(nsImage: IconStore.trayIcon(
+                        state: manager.iconState,
+                        manualContext: manager.usesManualStateIcon
+                    ))
+                    .resizable()
+                    .interpolation(.high)
+                    .frame(width: FloatingMetrics.iconSize, height: FloatingMetrics.iconSize)
+                    if let badge = privacyBadge {
+                        Image(systemName: badge.symbol)
+                            .font(.system(size: 6, weight: .black))
+                            .foregroundStyle(Color.black.opacity(0.75))
+                            .frame(width: 8, height: 8)
+                            .background(Color.white.opacity(0.9), in: Circle())
+                            .overlay(Circle().stroke(Color.black.opacity(0.25), lineWidth: 0.5))
+                            .offset(x: 1, y: 1)
+                    }
+                }
+            }
+            .buttonStyle(.plain)
+            .help(privacyTooltip)
             Text(title)
                 .font(.system(size: 12))
                 .foregroundColor(.white)
@@ -99,6 +119,7 @@ struct FloatingStatusView: View {
                 lines.append(external.detail ?? external.primary)
             }
             lines.append(manager.currentDnsHintLine)
+            lines.append(privacyTooltip)
             return lines.joined(separator: "\n")
         }())
         .contextMenu {
@@ -133,6 +154,13 @@ struct FloatingStatusView: View {
                 manager.unsetAll()
             }
             Divider()
+            Button((privacyHistory.latestOverallResult == "failed" || privacyHistory.latestOverallResult == "error")
+                   ? "⚠️ \(L10n.t("privacy_status")): \(privacyHistory.aggregateStatus)"
+                   : "\(L10n.t("privacy_status")): \(privacyHistory.aggregateStatus)") {
+                openPrivacySettings()
+            }
+            .help(privacyHistory.tooltipDetails)
+            Divider()
             Button(L10n.t("run_dns_test")) {
                 DnsLeakChecker.runFromTray(proxyActive: manager.activePreset != "none" || manager.externalProxy != nil)
             }
@@ -151,6 +179,29 @@ struct FloatingStatusView: View {
             Button(L10n.t("floating_hide")) {
                 AppSettings.shared.showFloatingWindow = false
             }
+        }
+    }
+
+    /// Privacy badge overlay on the status icon — monochrome to match system style / tray template.
+    private var privacyBadge: (symbol: String, color: Color)? {
+        switch privacyHistory.latestOverallResult {
+        case "passed": return ("checkmark", Color.white.opacity(0.95))
+        case "failed": return ("exclamationmark", Color.white.opacity(0.95))
+        case "error": return ("xmark", Color.white.opacity(0.85))
+        default: return nil
+        }
+    }
+
+    private var privacyTooltip: String {
+        let last = privacyHistory.lastCheckAt?.formatted(date: .omitted, time: .standard) ?? "Never"
+        return "\(L10n.t("privacy_dns_leak")): \(privacyHistory.status(for: "dns_leak")) • \(L10n.t("privacy_webrtc")): \(privacyHistory.status(for: "webrtc")) • \(last)"
+    }
+
+    private func openPrivacySettings() {
+        NSApp.activate(ignoringOtherApps: true)
+        openWindow(id: "main")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+            NotificationCenter.default.post(name: .openSettingsTab, object: nil, userInfo: ["tab": "dnsleak"])
         }
     }
 
@@ -184,6 +235,11 @@ private final class PillHostingView<Content: View>: NSHostingView<Content> {
     override func mouseDown(with event: NSEvent) {
         if event.clickCount == 2 {
             onDoubleClick?()
+            return
+        }
+        let point = convert(event.locationInWindow, from: nil)
+        if point.x >= 30 && point.x <= 52 {
+            super.mouseDown(with: event)
             return
         }
         window?.performDrag(with: event)

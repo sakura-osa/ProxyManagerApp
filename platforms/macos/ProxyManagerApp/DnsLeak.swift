@@ -1,12 +1,18 @@
 import SwiftUI
 import AppKit
 import WebKit
+import UserNotifications
 
 // MARK: - Settings tab (in-app WebKit scrape of the selected test page)
 
 struct DNSLeakTab: View {
     @EnvironmentObject var manager: ProxyManager
     @ObservedObject private var settings = AppSettings.shared
+    @ObservedObject private var privacyHistory = PrivacyCheckHistoryStore.shared
+    /// Brief confirmation after a WebRTC result is recorded (or corrected).
+    @State private var webrtcFeedback: String = ""
+    /// Prevent rapid double-clicks from appending many identical records.
+    @State private var webrtcRecordBusy = false
 
     private var siteSelection: Binding<String> {
         Binding(
@@ -34,7 +40,7 @@ struct DNSLeakTab: View {
         switch settings.dnsLeakLastResult {
         case "leak": result = L10n.t("dns_result_leak_short")
         case "clear": result = L10n.t("dns_result_clear_short")
-        case "failed": result = L10n.t("dns_result_failed_short")
+        case "failed": result = "Error"
         default: result = settings.dnsLeakLastResult.isEmpty ? "—" : settings.dnsLeakLastResult
         }
         let source: String
@@ -42,6 +48,7 @@ struct DNSLeakTab: View {
         case "scheduled": source = L10n.t("dns_check_source_scheduled")
         case "switch": source = L10n.t("dns_check_source_switch")
         case "manual": source = L10n.t("dns_check_source_manual")
+        case "automatic": source = L10n.t("privacy_automatic")
         default: source = settings.dnsLeakLastSource
         }
         var line = "\(L10n.t("dns_last_check")): \(when)    \(result)"
@@ -55,7 +62,7 @@ struct DNSLeakTab: View {
         }
         let df = DateFormatter()
         df.dateFormat = "yyyy-MM-dd HH:mm:ss"
-        return "\(L10n.t("webrtc_last_tested")): \(df.string(from: at))"
+        return "\(L10n.t("webrtc_last_tested")): \(df.string(from: at))    \(privacyHistory.status(for: "webrtc"))"
     }
 
     var body: some View {
@@ -150,6 +157,21 @@ struct DNSLeakTab: View {
                             settings.openWebRTCTest()
                         }
                     }
+                    HStack(spacing: 8) {
+                        Spacer(minLength: 0)
+                        Button(L10n.t("privacy_record_passed")) { recordWebRTCResult("passed") }
+                            .disabled(webrtcRecordBusy)
+                        Button(L10n.t("privacy_record_failed")) { recordWebRTCResult("failed") }
+                            .disabled(webrtcRecordBusy)
+                        Button(L10n.t("privacy_record_error")) { recordWebRTCResult("error") }
+                            .disabled(webrtcRecordBusy)
+                    }
+                    if !webrtcFeedback.isEmpty {
+                        Text(webrtcFeedback)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity, alignment: .trailing)
+                    }
                     formHint(L10n.t("webrtc_hint"))
                 }
                 // Status row (not a hint): own Form row → separator above.
@@ -161,9 +183,49 @@ struct DNSLeakTab: View {
                 Text(L10n.t("webrtc_section"))
             }
             .textCase(nil)
+
+            // Retention saves immediately (same as other settings); no separate Save button.
+            Section {
+                HStack(spacing: 8) {
+                    Text(L10n.t("privacy_history_retention"))
+                    TextField(
+                        L10n.t("privacy_days"),
+                        value: $settings.privacyHistoryRetentionDays,
+                        format: .number
+                    )
+                    .frame(width: 70)
+                    .multilineTextAlignment(.trailing)
+                    Text(L10n.t("privacy_days"))
+                    Spacer()
+                }
+            }
         }
         .formStyle(.grouped)
         .scrollContentBackground(.automatic)
+    }
+
+    /// Records (or corrects) a WebRTC result. Rapid re-clicks update the latest recent
+    /// manual webrtc entry instead of creating duplicates; a short busy window blocks spam.
+    private func recordWebRTCResult(_ result: String) {
+        guard !webrtcRecordBusy else { return }
+        webrtcRecordBusy = true
+        let resultLabel = result == "passed" ? L10n.t("privacy_passed")
+            : result == "failed" ? L10n.t("privacy_failed") : L10n.t("privacy_error")
+        let summary = L10n.f("privacy_webrtc_marked", resultLabel)
+        let corrected = settings.recordOrCorrectWebRTCCheck(result: result, source: "manual", summary: summary)
+        webrtcFeedback = corrected
+            ? L10n.f("privacy_result_corrected", resultLabel)
+            : L10n.f("privacy_result_recorded", resultLabel)
+        // Re-enable after a short cooldown so accidental multi-clicks are ignored.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+            webrtcRecordBusy = false
+        }
+        // Clear feedback after a few seconds.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4) {
+            if webrtcFeedback.contains(resultLabel) {
+                webrtcFeedback = ""
+            }
+        }
     }
 
     /// Caption under a related control: left-aligned, same Form row (no separator).
@@ -519,7 +581,17 @@ private struct DNSLeakCheckDialogView: View {
                     } else {
                         result = "failed"
                     }
-                    AppSettings.shared.recordDnsLeakCheck(result: result, source: "manual")
+                    AppSettings.shared.recordDnsLeakCheck(result: result, source: "manual", summary: message,
+                        details: matched.joined(separator: ", "))
+                    if leak == true || leak == nil {
+                        let content = UNMutableNotificationContent()
+                        content.title = leak == true ? L10n.t("dns_possible_leak") : "DNS Leak Check Error"
+                        content.body = message
+                        content.sound = .default
+                        UNUserNotificationCenter.current().add(UNNotificationRequest(
+                            identifier: "privacy-manual-\(UUID().uuidString)", content: content, trigger: nil
+                        ))
+                    }
                 }
             )
             .frame(maxWidth: .infinity, minHeight: finished ? 0 : 220)
@@ -588,7 +660,14 @@ private struct DNSLeakCheckDialogView: View {
                     isLeak = nil
                     matchedTerms = []
                     resultMessage = L10n.t("dns_test_timeout")
-                    AppSettings.shared.recordDnsLeakCheck(result: "failed", source: "manual")
+                    AppSettings.shared.recordDnsLeakCheck(result: "failed", source: "manual", summary: resultMessage)
+                    let content = UNMutableNotificationContent()
+                    content.title = "DNS Leak Check Error"
+                    content.body = resultMessage
+                    content.sound = .default
+                    UNUserNotificationCenter.current().add(UNNotificationRequest(
+                        identifier: "privacy-manual-\(UUID().uuidString)", content: content, trigger: nil
+                    ))
                 }
             }
         }

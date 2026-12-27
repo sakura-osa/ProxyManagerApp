@@ -24,6 +24,8 @@ public partial class TrayAppContext : ApplicationContext
     private readonly System.Windows.Forms.Timer _updateScheduleTimer = new() { Interval = 60 * 60 * 1000 }; // 1h backup
 
     private int _toggleBusy;
+    private DetailsDialog? _openDetailsDialog;
+    private int _checkUpdateBusy;
 
     private void UiPost(Action action)
     {
@@ -48,6 +50,7 @@ public partial class TrayAppContext : ApplicationContext
         view.DefaultProfileSelected += SelectProfileAsync;
         view.DisablePacRequested += () => SwitchAsync(false);
         view.SettingsRequested += ShowSettingsDialog;
+        view.PrivacySettingsRequested += () => ShowSettingsDialog(openPrivacy: true);
         view.ExitRequested += ExitThread;
         view.ShowDetailsRequested += ShowDetails;
         view.CheckUpdateRequested += CheckUpdate;
@@ -470,8 +473,24 @@ public partial class TrayAppContext : ApplicationContext
 
     private void ShowDetails()
     {
+        if (_openDetailsDialog != null && !_openDetailsDialog.IsDisposed)
+        {
+            if (_openDetailsDialog.WindowState == FormWindowState.Minimized)
+                _openDetailsDialog.WindowState = FormWindowState.Normal;
+            _openDetailsDialog.Activate();
+            _openDetailsDialog.BringToFront();
+            return;
+        }
+
         var dlg = new DetailsDialog();
+        _openDetailsDialog = dlg;
+        dlg.FormClosed += (_, _) =>
+        {
+            if (ReferenceEquals(_openDetailsDialog, dlg))
+                _openDetailsDialog = null;
+        };
         dlg.ShowDialog();
+        _openDetailsDialog = null;
     }
 
     private void ToggleAutoCheck()

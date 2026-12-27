@@ -1233,6 +1233,318 @@ enum L10n {
             .japanese: "評価中…"
         ],
 
+        "privacy_history_button": [
+            .english: "Privacy Check History",
+            .simplifiedChinese: "隐私检查历史",
+            .traditionalChinese: "隱私檢查歷史",
+            .japanese: "プライバシーチェック履歴"
+        ],
+        "privacy_history_title": [
+            .english: "Privacy Check History",
+            .simplifiedChinese: "隐私检查历史",
+            .traditionalChinese: "隱私檢查歷史",
+            .japanese: "プライバシーチェック履歴"
+        ],
+        "privacy_history_section": [
+            .english: "Privacy History",
+            .simplifiedChinese: "隐私历史",
+            .traditionalChinese: "隱私歷史",
+            .japanese: "プライバシー履歴"
+        ],
+        "privacy_history_retention": [
+            .english: "History retention",
+            .simplifiedChinese: "历史记录保留期",
+            .traditionalChinese: "歷史記錄保留期限",
+            .japanese: "履歴の保存期間"
+        ],
+        "privacy_days": [
+            .english: "days",
+            .simplifiedChinese: "天",
+            .traditionalChinese: "天",
+            .japanese: "日"
+        ],
+        "privacy_save": [
+            .english: "Save",
+            .simplifiedChinese: "保存",
+            .traditionalChinese: "儲存",
+            .japanese: "保存"
+        ],
+        "privacy_record_passed": [
+            .english: "Record Passed",
+            .simplifiedChinese: "记录为通过",
+            .traditionalChinese: "記錄為通過",
+            .japanese: "合格として記録"
+        ],
+        "privacy_record_failed": [
+            .english: "Record Failed",
+            .simplifiedChinese: "记录为失败",
+            .traditionalChinese: "記錄為失敗",
+            .japanese: "失敗として記録"
+        ],
+        "privacy_record_error": [
+            .english: "Record Error",
+            .simplifiedChinese: "记录为错误",
+            .traditionalChinese: "記錄為錯誤",
+            .japanese: "エラーとして記録"
+        ],
+        "privacy_result_recorded": [
+            .english: "WebRTC result recorded: %@",
+            .simplifiedChinese: "WebRTC 结果已记录：%@",
+            .traditionalChinese: "WebRTC 結果已記錄：%@",
+            .japanese: "WebRTC の結果を記録しました：%@"
+        ],
+        "privacy_result_corrected": [
+            .english: "WebRTC result updated: %@",
+            .simplifiedChinese: "WebRTC 结果已更正：%@",
+            .traditionalChinese: "WebRTC 結果已更正：%@",
+            .japanese: "WebRTC の結果を更新しました：%@"
+        ],
+        "privacy_status": [
+            .english: "Privacy",
+            .simplifiedChinese: "隐私状态",
+            .traditionalChinese: "隱私狀態",
+            .japanese: "プライバシー"
+        ],
+        "privacy_normal": [
+            .english: "Normal",
+            .simplifiedChinese: "正常",
+            .traditionalChinese: "正常",
+            .japanese: "正常"
+        ],
+        "privacy_abnormal": [
+            .english: "Abnormal",
+            .simplifiedChinese: "异常",
+            .traditionalChinese: "異常",
+            .japanese: "異常"
+        ],
+        "privacy_unknown": [
+            .english: "Unknown",
+            .simplifiedChinese: "未知",
+            .traditionalChinese: "未知",
+            .japanese: "不明"
+        ],
+        "privacy_not_checked": [
+            .english: "Not checked",
+            .simplifiedChinese: "尚未检查",
+            .traditionalChinese: "尚未檢查",
+            .japanese: "未チェック"
+        ],
+        "privacy_passed": [
+            .english: "Passed",
+            .simplifiedChinese: "通过",
+            .traditionalChinese: "通過",
+            .japanese: "合格"
+        ],
+        "privacy_failed": [
+            .english: "Failed",
+            .simplifiedChinese: "失败",
+            .traditionalChinese: "失敗",
+            .japanese: "失敗"
+        ],
+        "privacy_error": [
+            .english: "Error",
+            .simplifiedChinese: "错误",
+            .traditionalChinese: "錯誤",
+            .japanese: "エラー"
+        ],
+        "privacy_all_types": [
+            .english: "All Types",
+            .simplifiedChinese: "所有类型",
+            .traditionalChinese: "所有類型",
+            .japanese: "すべての種類"
+        ],
+        "privacy_all_sources": [
+            .english: "All Sources",
+            .simplifiedChinese: "所有来源",
+            .traditionalChinese: "所有來源",
+            .japanese: "すべてのソース"
+        ],
+        "privacy_all_results": [
+            .english: "All Results",
+            .simplifiedChinese: "所有结果",
+            .traditionalChinese: "所有結果",
+            .japanese: "すべての結果"
+        ],
+        "privacy_all_time": [
+            .english: "All Time",
+            .simplifiedChinese: "全部时间",
+            .traditionalChinese: "全部時間",
+            .japanese: "すべての期間"
+        ],
+        "privacy_last24": [
+            .english: "Last 24 Hours",
+            .simplifiedChinese: "最近 24 小时",
+            .traditionalChinese: "最近 24 小時",
+            .japanese: "過去 24 時間"
+        ],
+        "privacy_last7": [
+            .english: "Last 7 Days",
+            .simplifiedChinese: "最近 7 天",
+            .traditionalChinese: "最近 7 天",
+            .japanese: "過去 7 日間"
+        ],
+        "privacy_last30": [
+            .english: "Last 30 Days",
+            .simplifiedChinese: "最近 30 天",
+            .traditionalChinese: "最近 30 天",
+            .japanese: "過去 30 日間"
+        ],
+        "privacy_custom_range": [
+            .english: "Custom Range",
+            .simplifiedChinese: "自定义范围",
+            .traditionalChinese: "自訂範圍",
+            .japanese: "期間を指定"
+        ],
+        "privacy_from": [
+            .english: "From",
+            .simplifiedChinese: "开始",
+            .traditionalChinese: "開始",
+            .japanese: "開始"
+        ],
+        "privacy_to": [
+            .english: "To",
+            .simplifiedChinese: "结束",
+            .traditionalChinese: "結束",
+            .japanese: "終了"
+        ],
+        "privacy_type": [
+            .english: "Check Type",
+            .simplifiedChinese: "检查类型",
+            .traditionalChinese: "檢查類型",
+            .japanese: "チェック種類"
+        ],
+        "privacy_source": [
+            .english: "Source",
+            .simplifiedChinese: "来源",
+            .traditionalChinese: "來源",
+            .japanese: "ソース"
+        ],
+        "privacy_date_time": [
+            .english: "Date / Time",
+            .simplifiedChinese: "日期 / 时间",
+            .traditionalChinese: "日期 / 時間",
+            .japanese: "日時"
+        ],
+        "privacy_result": [
+            .english: "Result",
+            .simplifiedChinese: "结果",
+            .traditionalChinese: "結果",
+            .japanese: "結果"
+        ],
+        "privacy_details": [
+            .english: "Details",
+            .simplifiedChinese: "详情",
+            .traditionalChinese: "詳細資料",
+            .japanese: "詳細"
+        ],
+        "privacy_close": [
+            .english: "Close",
+            .simplifiedChinese: "关闭",
+            .traditionalChinese: "關閉",
+            .japanese: "閉じる"
+        ],
+        "privacy_no_records": [
+            .english: "No privacy checks have been recorded yet.",
+            .simplifiedChinese: "尚无隐私检查记录。",
+            .traditionalChinese: "尚無隱私檢查記錄。",
+            .japanese: "プライバシーチェックの履歴はありません。"
+        ],
+        "privacy_no_matches": [
+            .english: "No records match the selected filters.",
+            .simplifiedChinese: "没有符合所选筛选条件的记录。",
+            .traditionalChinese: "沒有符合所選篩選條件的記錄。",
+            .japanese: "選択したフィルターに一致する記録はありません。"
+        ],
+        "privacy_clear_filters": [
+            .english: "Clear Filters",
+            .simplifiedChinese: "清除筛选条件",
+            .traditionalChinese: "清除篩選條件",
+            .japanese: "フィルターをクリア"
+        ],
+        "privacy_showing": [
+            .english: "Showing %d records",
+            .simplifiedChinese: "显示 %d 条记录",
+            .traditionalChinese: "顯示 %d 筆記錄",
+            .japanese: "%d 件を表示"
+        ],
+        "privacy_details_title": [
+            .english: "Privacy Check Details",
+            .simplifiedChinese: "隐私检查详情",
+            .traditionalChinese: "隱私檢查詳細資料",
+            .japanese: "プライバシーチェックの詳細"
+        ],
+        "privacy_completed": [
+            .english: "Completed",
+            .simplifiedChinese: "完成时间",
+            .traditionalChinese: "完成時間",
+            .japanese: "完了日時"
+        ],
+        "privacy_duration": [
+            .english: "Duration",
+            .simplifiedChinese: "耗时",
+            .traditionalChinese: "耗時",
+            .japanese: "所要時間"
+        ],
+        "privacy_invalid_retention": [
+            .english: "Enter a positive whole number of days for history retention.",
+            .simplifiedChinese: "请输入大于零的整数作为历史保留天数。",
+            .traditionalChinese: "請輸入大於零的整數作為歷史保留天數。",
+            .japanese: "履歴の保存日数には正の整数を入力してください。"
+        ],
+        "privacy_manual": [
+            .english: "Manual",
+            .simplifiedChinese: "手动",
+            .traditionalChinese: "手動",
+            .japanese: "手動"
+        ],
+        "privacy_automatic": [
+            .english: "Automatic",
+            .simplifiedChinese: "自动",
+            .traditionalChinese: "自動",
+            .japanese: "自動"
+        ],
+        "privacy_dns_leak": [
+            .english: "DNS Leak",
+            .simplifiedChinese: "DNS 泄漏",
+            .traditionalChinese: "DNS 洩漏",
+            .japanese: "DNSリーク"
+        ],
+        "privacy_webrtc": [
+            .english: "WebRTC",
+            .simplifiedChinese: "WebRTC",
+            .traditionalChinese: "WebRTC",
+            .japanese: "WebRTC"
+        ],
+        "privacy_never": [
+            .english: "Never",
+            .simplifiedChinese: "从未",
+            .traditionalChinese: "從未",
+            .japanese: "未実行"
+        ],
+        "privacy_last_check": [
+            .english: "Last Check",
+            .simplifiedChinese: "上次检查",
+            .traditionalChinese: "上次檢查",
+            .japanese: "最終チェック"
+        ],
+        "privacy_no_records_hint": [
+            .english: "Run a DNS Leak or WebRTC check to create a history entry.",
+            .simplifiedChinese: "运行 DNS 泄漏或 WebRTC 检查即可创建历史记录。",
+            .traditionalChinese: "執行 DNS 洩漏或 WebRTC 檢查即可建立歷史記錄。",
+            .japanese: "DNSリークまたはWebRTCチェックを実行すると履歴が作成されます。"
+        ],
+        "privacy_webrtc_marked": [
+            .english: "WebRTC check manually marked %@.",
+            .simplifiedChinese: "WebRTC 检查已手动标记为 %@。",
+            .traditionalChinese: "WebRTC 檢查已手動標記為 %@。",
+            .japanese: "WebRTCチェックを手動で%@として記録しました。"
+        ],
+        "privacy_webrtc_check": [
+            .english: "WebRTC Privacy Check",
+            .simplifiedChinese: "WebRTC 隐私检查",
+            .traditionalChinese: "WebRTC 隱私檢查",
+            .japanese: "WebRTCプライバシーチェック"
+        ],
         "support_section": [
             .english: "Support",
             .simplifiedChinese: "支持",
@@ -1895,10 +2207,20 @@ final class AppSettings: ObservableObject {
         didSet { defaults.set(webrtcTestURL, forKey: "webrtcTestURL") }
     }
     @Published private(set) var webrtcLastTestedAt: Date?
+    @Published var privacyHistoryRetentionDays: Int {
+        didSet {
+            guard privacyHistoryRetentionDays > 0 else {
+                privacyHistoryRetentionDays = oldValue
+                return
+            }
+            defaults.set(privacyHistoryRetentionDays, forKey: "privacyHistoryRetentionDays")
+            PrivacyCheckHistoryStore.shared.prune(retentionDays: privacyHistoryRetentionDays)
+        }
+    }
 
     static let defaultWebRTCTestURL = "https://browserleaks.com/webrtc"
 
-    func recordDnsLeakCheck(result: String, source: String) {
+    func recordDnsLeakCheck(result: String, source: String, summary: String = "", details: String = "") {
         let at = Date()
         dnsLeakLastCheckAt = at
         dnsLeakLastResult = result
@@ -1906,6 +2228,45 @@ final class AppSettings: ObservableObject {
         defaults.set(at, forKey: "dnsLeakLastCheckAt")
         defaults.set(result, forKey: "dnsLeakLastResult")
         defaults.set(source, forKey: "dnsLeakLastSource")
+        let normalizedResult = result == "clear" ? "passed" : (result == "leak" ? "failed" : "error")
+        let trigger: String
+        switch source {
+        case "manual": trigger = "manual"
+        case "automatic", "scheduled", "switch": trigger = "automatic"
+        default: return
+        }
+        PrivacyCheckHistoryStore.shared.record(
+            type: "dns_leak", source: trigger, result: normalizedResult,
+            summary: summary, details: details
+        )
+    }
+
+    func recordWebRTCCheck(result: String, source: String = "manual", summary: String = "", details: String = "") {
+        _ = recordOrCorrectWebRTCCheck(result: result, source: source, summary: summary, details: details)
+    }
+
+    /// Records a WebRTC result. If the latest manual webrtc record is recent (within 5 minutes),
+    /// updates that record in place so a mistaken click can be corrected without a duplicate.
+    /// Returns `true` when an existing record was corrected, `false` when a new one was added.
+    @discardableResult
+    func recordOrCorrectWebRTCCheck(result: String, source: String = "manual", summary: String = "", details: String = "") -> Bool {
+        let at = Date()
+        webrtcLastTestedAt = at
+        defaults.set(at, forKey: "webrtcLastTestedAt")
+        let corrected = PrivacyCheckHistoryStore.shared.recordOrCorrect(
+            type: "webrtc", source: source, result: result,
+            summary: summary, details: details, withinSeconds: 300
+        )
+        if result == "failed" || result == "error" {
+            let content = UNMutableNotificationContent()
+            content.title = L10n.t("privacy_webrtc_check")
+            content.body = summary
+            content.sound = .default
+            UNUserNotificationCenter.current().add(UNNotificationRequest(
+                identifier: "webrtc-privacy-\(UUID().uuidString)", content: content, trigger: nil
+            ))
+        }
+        return corrected
     }
 
     func recordWebRTCTestOpened() {
@@ -1979,6 +2340,7 @@ final class AppSettings: ObservableObject {
         dnsLeakLastSource = defaults.string(forKey: "dnsLeakLastSource") ?? ""
         webrtcTestURL = defaults.string(forKey: "webrtcTestURL") ?? Self.defaultWebRTCTestURL
         webrtcLastTestedAt = defaults.object(forKey: "webrtcLastTestedAt") as? Date
+        privacyHistoryRetentionDays = max(1, defaults.object(forKey: "privacyHistoryRetentionDays") as? Int ?? 90)
         let storedLevel = LogLevel.from(defaults.string(forKey: "logLevel"))
         logLevel = storedLevel
         AppLog.setMinLevel(storedLevel)

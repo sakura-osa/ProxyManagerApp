@@ -100,7 +100,7 @@ public partial class SettingsDialog : Form, ILanguageAware
 
     private const int LabelColW = 120;
 
-    public SettingsDialog(Action<SettingsResult>? onSaved)
+    public SettingsDialog(Action<SettingsResult>? onSaved, bool openPrivacy = false)
     {
         this.onSaved = onSaved;
         _langOnOpen = AppSettings.Lang ?? "en-US";
@@ -117,6 +117,14 @@ public partial class SettingsDialog : Form, ILanguageAware
 
         LoadSettings();
         WireEvents();
+        if (openPrivacy) tabControl.SelectedTab = _tabNetwork;
+    }
+
+    /// <summary>Select the Privacy tab (used when reactivating an existing Settings instance).</summary>
+    public void SelectPrivacyTab()
+    {
+        if (!IsDisposed && tabControl != null)
+            tabControl.SelectedTab = _tabNetwork;
     }
 
     private int Dp(int logical) => LogicalToDeviceUnits(logical);
@@ -302,8 +310,11 @@ public partial class SettingsDialog : Form, ILanguageAware
         btnOpenLogFile.Margin = new Padding(0, 0, Dp(8), 0);
         btnOpenConfigFolder.AutoSize = true;
         btnOpenConfigFolder.Margin = new Padding(0);
+        btnPrivacyHistory = new Button { AutoSize = true, Text = Localization.Get("Privacy_HistoryButton"), Margin = new Padding(Dp(8), 0, 0, 0) };
+        btnPrivacyHistory.Click += (_, _) => OpenPrivacyHistoryDialog();
         supportFlow.Controls.Add(btnOpenLogFile);
         supportFlow.Controls.Add(btnOpenConfigFolder);
+        supportFlow.Controls.Add(btnPrivacyHistory);
         supportBox.Controls.Add(supportFlow);
 
         var host = new TableLayoutPanel
@@ -524,14 +535,23 @@ public partial class SettingsDialog : Form, ILanguageAware
         var webrtcBtnRow = new FlowLayoutPanel
         {
             Dock = DockStyle.Fill,
-            AutoSize = false,
-            Height = Dp(34),
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
             FlowDirection = FlowDirection.LeftToRight,
-            WrapContents = false,
+            WrapContents = true,
             Margin = new Padding(0, Dp(2), 0, Dp(2)),
             Padding = Padding.Empty,
         };
         webrtcBtnRow.Controls.Add(btnOpenWebRTC);
+        btnWebRTCPassed = new Button { AutoSize = true, Text = Localization.Get("Privacy_RecordPassed"), Margin = new Padding(Dp(8), Dp(2), Dp(4), Dp(2)) };
+        btnWebRTCFailed = new Button { AutoSize = true, Text = Localization.Get("Privacy_RecordFailed"), Margin = new Padding(Dp(4), Dp(2), Dp(4), Dp(2)) };
+        btnWebRTCError = new Button { AutoSize = true, Text = Localization.Get("Privacy_RecordError"), Margin = new Padding(Dp(4), Dp(2), Dp(4), Dp(2)) };
+        webrtcBtnRow.Controls.Add(btnWebRTCPassed);
+        webrtcBtnRow.Controls.Add(btnWebRTCFailed);
+        webrtcBtnRow.Controls.Add(btnWebRTCError);
+        btnWebRTCPassed.Click += (_, _) => RecordWebRTCResult("passed");
+        btnWebRTCFailed.Click += (_, _) => RecordWebRTCResult("failed");
+        btnWebRTCError.Click += (_, _) => RecordWebRTCResult("error");
         webrtcGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         r = webrtcGrid.RowCount++;
         webrtcGrid.Controls.Add(webrtcBtnRow, 0, r);
@@ -552,7 +572,42 @@ public partial class SettingsDialog : Form, ILanguageAware
         r = webrtcGrid.RowCount++;
         webrtcGrid.Controls.Add(labelWebRTCHint, 0, r);
         webrtcGrid.SetColumnSpan(labelWebRTCHint, 2);
+
         webrtcBox.Controls.Add(webrtcGrid);
+
+        var historyBox = _privacyHistorySection = Section(Localization.Get("Privacy_HistorySection"));
+        historyBox.Dock = DockStyle.Top;
+        var historyGrid = InnerGrid();
+        var retentionLabel = _privacyRetentionLabel = new Label
+        {
+            Text = Localization.Get("Privacy_Retention"),
+            AutoSize = true,
+            Anchor = AnchorStyles.Left,
+        };
+        var retentionInput = txtPrivacyHistoryRetention = new TextBox
+        {
+            Text = AppSettings.PrivacyHistoryRetentionDays.ToString(),
+            Width = Dp(90),
+        };
+        var retentionPanel = new FlowLayoutPanel
+        {
+            AutoSize = true,
+            WrapContents = false,
+            FlowDirection = FlowDirection.LeftToRight,
+            Margin = Padding.Empty,
+            Padding = Padding.Empty,
+        };
+        retentionPanel.Controls.Add(retentionInput);
+        _privacyRetentionDaysLabel = new Label
+        {
+            Text = Localization.Get("Privacy_Days"),
+            AutoSize = true,
+            Anchor = AnchorStyles.Left,
+            Margin = new Padding(Dp(6), Dp(7), 0, 0),
+        };
+        retentionPanel.Controls.Add(_privacyRetentionDaysLabel);
+        AddLabeled(historyGrid, retentionLabel, retentionPanel);
+        historyBox.Controls.Add(historyGrid);
 
         // Same host pattern as Updates/General: no extra panel padding (that left a
         // light fringe around the GroupBoxes and made the panel look darker).
@@ -567,8 +622,10 @@ public partial class SettingsDialog : Form, ILanguageAware
         };
         host.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         host.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        host.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         host.Controls.Add(dnsOuter, 0, 0);
         host.Controls.Add(webrtcBox, 0, 1);
+        host.Controls.Add(historyBox, 0, 2);
 
         PrepareTab(_tabNetwork, host);
 
@@ -612,8 +669,69 @@ public partial class SettingsDialog : Form, ILanguageAware
     private TextBox? txtWebRTCUrl;
     private Label? labelWebRTCHint;
     private Button? btnOpenWebRTC;
+    private TextBox? txtPrivacyHistoryRetention;
+    private Button? btnWebRTCPassed;
+    private Button? btnWebRTCFailed;
+    private Button? btnWebRTCError;
+    private Button? btnPrivacyHistory;
+    private GroupBox? _privacyHistorySection;
+    private Label? _privacyRetentionLabel;
+    private Label? _privacyRetentionDaysLabel;
     private Label? _dnsAutomaticHeader;
     private Label? _dnsManualHeader;
+
+    private PrivacyCheckHistoryDialog? _openPrivacyHistoryDialog;
+
+    private void OpenPrivacyHistoryDialog()
+    {
+        if (_openPrivacyHistoryDialog != null && !_openPrivacyHistoryDialog.IsDisposed)
+        {
+            if (_openPrivacyHistoryDialog.WindowState == FormWindowState.Minimized)
+                _openPrivacyHistoryDialog.WindowState = FormWindowState.Normal;
+            _openPrivacyHistoryDialog.Activate();
+            _openPrivacyHistoryDialog.BringToFront();
+            return;
+        }
+
+        var dlg = new PrivacyCheckHistoryDialog();
+        _openPrivacyHistoryDialog = dlg;
+        dlg.FormClosed += (_, _) =>
+        {
+            if (ReferenceEquals(_openPrivacyHistoryDialog, dlg))
+                _openPrivacyHistoryDialog = null;
+        };
+        dlg.ShowDialog(this);
+        _openPrivacyHistoryDialog = null;
+    }
+
+    private DateTime _webrtcLastRecordClick = DateTime.MinValue;
+
+    private void RecordWebRTCResult(string result)
+    {
+        // Ignore rapid multi-clicks (accidental double-click / spam).
+        if ((DateTime.UtcNow - _webrtcLastRecordClick).TotalMilliseconds < 800)
+            return;
+        _webrtcLastRecordClick = DateTime.UtcNow;
+
+        string resultLabel = result switch
+        {
+            "passed" => Localization.Get("Privacy_Passed"),
+            "failed" => Localization.Get("Privacy_Failed"),
+            _ => Localization.Get("Privacy_Error"),
+        };
+        string summary = string.Format(Localization.Get("Privacy_ResultRecorded"), resultLabel);
+        bool corrected = AppSettings.RecordWebRTCCheck(result, summary, source: "manual");
+        RefreshPrivacyStatusLabels();
+        string feedback = corrected
+            ? string.Format(Localization.Get("Privacy_ResultCorrected"), resultLabel)
+            : string.Format(Localization.Get("Privacy_ResultRecorded"), resultLabel);
+        if (_webrtcLastLabel != null)
+        {
+            // Show brief confirmation on the status line; RefreshPrivacyStatusLabels already updated time/result.
+            _webrtcLastLabel.Text = feedback + "  ·  " + _webrtcLastLabel.Text;
+        }
+        // Re-enable is implicit (no disable); cooldown above prevents duplicates.
+    }
 
     private void RefreshPrivacyStatusLabels()
     {
@@ -626,7 +744,7 @@ public partial class SettingsDialog : Form, ILanguageAware
             {
                 "leak" => Localization.Get("DnsLeak_ResultLeak"),
                 "clear" => Localization.Get("DnsLeak_ResultClear"),
-                "failed" => Localization.Get("DnsLeak_ResultFailed"),
+                "failed" => Localization.Get("Privacy_Error"),
                 _ => "",
             };
             string source = AppSettings.DnsLeakLastSource switch
@@ -634,6 +752,7 @@ public partial class SettingsDialog : Form, ILanguageAware
                 "manual" => Localization.Get("DnsLeak_SourceManual"),
                 "scheduled" => Localization.Get("DnsLeak_SourceScheduled"),
                 "switch" => Localization.Get("DnsLeak_SourceSwitch"),
+                "automatic" => Localization.Get("Privacy_Automatic"),
                 _ => AppSettings.DnsLeakLastSource,
             };
             string line = Localization.Get("DnsLeak_LastCheck") + ": " + when;
@@ -647,7 +766,8 @@ public partial class SettingsDialog : Form, ILanguageAware
             string when = string.IsNullOrWhiteSpace(AppSettings.WebRTCLastTestedAt)
                 ? Localization.Get("DnsLeak_LastNever")
                 : AppSettings.WebRTCLastTestedAt;
-            _webrtcLastLabel.Text = Localization.Get("WebRTC_LastTested") + ": " + when;
+            _webrtcLastLabel.Text = Localization.Get("WebRTC_LastTested") + ": " + when
+                + "    " + PrivacyCheckHistory.StatusFor("webrtc");
         }
     }
 
@@ -876,6 +996,20 @@ public partial class SettingsDialog : Form, ILanguageAware
             _dnsManualHeader.Text = Localization.Get("DnsLeak_SectionManual");
         if (_webrtcSection != null)
             _webrtcSection.Text = Localization.Get("WebRTC_Section");
+        if (_privacyHistorySection != null)
+            _privacyHistorySection.Text = Localization.Get("Privacy_HistorySection");
+        if (_privacyRetentionLabel != null)
+            _privacyRetentionLabel.Text = Localization.Get("Privacy_Retention");
+        if (_privacyRetentionDaysLabel != null)
+            _privacyRetentionDaysLabel.Text = Localization.Get("Privacy_Days");
+        if (btnPrivacyHistory != null)
+            btnPrivacyHistory.Text = Localization.Get("Privacy_HistoryButton");
+        if (btnWebRTCPassed != null)
+            btnWebRTCPassed.Text = Localization.Get("Privacy_RecordPassed");
+        if (btnWebRTCFailed != null)
+            btnWebRTCFailed.Text = Localization.Get("Privacy_RecordFailed");
+        if (btnWebRTCError != null)
+            btnWebRTCError.Text = Localization.Get("Privacy_RecordError");
         labelDnsBlacklist.Text = Strings.Settings_DnsLeakBlacklist;
         labelDnsTestUrl.Text = Strings.Settings_DnsLeakTestUrl;
         labelDnsHint.Text = Strings.Settings_DnsLeakHint;
@@ -1221,6 +1355,18 @@ public partial class SettingsDialog : Form, ILanguageAware
         }
 
         var selectedLang = (cmbLanguage?.SelectedItem as ComboboxItem)?.Value;
+        if (txtPrivacyHistoryRetention == null
+            || !int.TryParse(txtPrivacyHistoryRetention.Text.Trim(), System.Globalization.NumberStyles.None,
+                System.Globalization.CultureInfo.InvariantCulture, out int retentionDays)
+            || retentionDays <= 0)
+        {
+            tabControl.SelectedTab = _tabNetwork;
+            MessageBox.Show(this, Localization.Get("Privacy_InvalidRetention"),
+                Strings.Title_Error, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            txtPrivacyHistoryRetention?.Focus();
+            return;
+        }
+        AppSettings.PrivacyHistoryRetentionDays = retentionDays;
 
         // Log level is applied immediately (hot) via AppSettings setter.
         var selectedLog = (cmbLogLevel?.SelectedItem as ComboboxItem)?.Value;

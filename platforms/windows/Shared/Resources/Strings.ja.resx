@@ -1105,4 +1105,153 @@
   <data name="DnsLeak_SectionDns" xml:space="preserve">
     <value>DNSリーク</value>
   </data>
+
+  <data name="Privacy_HistoryButton" xml:space="preserve">
+    <value>プライバシーチェック履歴</value>
+  </data>
+  <data name="Privacy_HistoryTitle" xml:space="preserve">
+    <value>プライバシーチェック履歴</value>
+  </data>
+  <data name="Privacy_HistorySection" xml:space="preserve">
+    <value>プライバシー履歴</value>
+  </data>
+  <data name="Privacy_Retention" xml:space="preserve">
+    <value>履歴の保存期間</value>
+  </data>
+  <data name="Privacy_Days" xml:space="preserve">
+    <value>日</value>
+  </data>
+  <data name="Privacy_RecordPassed" xml:space="preserve">
+    <value>合格として記録</value>
+  </data>
+  <data name="Privacy_RecordFailed" xml:space="preserve">
+    <value>失敗として記録</value>
+  </data>
+  <data name="Privacy_RecordError" xml:space="preserve">
+    <value>エラーとして記録</value>
+  </data>
+  <data name="Privacy_ResultRecorded" xml:space="preserve">
+    <value>WebRTC の結果を記録しました：{0}</value>
+  </data>
+  <data name="Privacy_ResultCorrected" xml:space="preserve">
+    <value>WebRTC の結果を更新しました：{0}</value>
+  </data>
+  <data name="Privacy_StatusLabel" xml:space="preserve">
+    <value>プライバシー</value>
+  </data>
+  <data name="Privacy_Normal" xml:space="preserve">
+    <value>正常</value>
+  </data>
+  <data name="Privacy_Abnormal" xml:space="preserve">
+    <value>異常</value>
+  </data>
+  <data name="Privacy_Unknown" xml:space="preserve">
+    <value>不明</value>
+  </data>
+  <data name="Privacy_NotChecked" xml:space="preserve">
+    <value>未チェック</value>
+  </data>
+  <data name="Privacy_Passed" xml:space="preserve">
+    <value>合格</value>
+  </data>
+  <data name="Privacy_Failed" xml:space="preserve">
+    <value>失敗</value>
+  </data>
+  <data name="Privacy_Error" xml:space="preserve">
+    <value>エラー</value>
+  </data>
+  <data name="Privacy_AllTypes" xml:space="preserve">
+    <value>すべての種類</value>
+  </data>
+  <data name="Privacy_AllSources" xml:space="preserve">
+    <value>すべてのソース</value>
+  </data>
+  <data name="Privacy_AllResults" xml:space="preserve">
+    <value>すべての結果</value>
+  </data>
+  <data name="Privacy_AllTime" xml:space="preserve">
+    <value>すべての期間</value>
+  </data>
+  <data name="Privacy_Last24Hours" xml:space="preserve">
+    <value>過去 24 時間</value>
+  </data>
+  <data name="Privacy_Last7Days" xml:space="preserve">
+    <value>過去 7 日間</value>
+  </data>
+  <data name="Privacy_Last30Days" xml:space="preserve">
+    <value>過去 30 日間</value>
+  </data>
+  <data name="Privacy_CustomRange" xml:space="preserve">
+    <value>期間を指定</value>
+  </data>
+  <data name="Privacy_From" xml:space="preserve">
+    <value>開始</value>
+  </data>
+  <data name="Privacy_To" xml:space="preserve">
+    <value>終了</value>
+  </data>
+  <data name="Privacy_CheckType" xml:space="preserve">
+    <value>チェック種類</value>
+  </data>
+  <data name="Privacy_Source" xml:space="preserve">
+    <value>ソース</value>
+  </data>
+  <data name="Privacy_DateTime" xml:space="preserve">
+    <value>日時</value>
+  </data>
+  <data name="Privacy_Result" xml:space="preserve">
+    <value>結果</value>
+  </data>
+  <data name="Privacy_Details" xml:space="preserve">
+    <value>詳細</value>
+  </data>
+  <data name="Privacy_Close" xml:space="preserve">
+    <value>閉じる</value>
+  </data>
+  <data name="Privacy_NoRecords" xml:space="preserve">
+    <value>プライバシーチェックの履歴はありません。</value>
+  </data>
+  <data name="Privacy_NoMatches" xml:space="preserve">
+    <value>選択したフィルターに一致する記録はありません。</value>
+  </data>
+  <data name="Privacy_ClearFilters" xml:space="preserve">
+    <value>フィルターをクリア</value>
+  </data>
+  <data name="Privacy_ShowingRecords" xml:space="preserve">
+    <value>{0} 件を表示 · 行をダブルクリックして詳細を表示</value>
+  </data>
+  <data name="Privacy_DetailsTitle" xml:space="preserve">
+    <value>プライバシーチェックの詳細</value>
+  </data>
+  <data name="Privacy_Completed" xml:space="preserve">
+    <value>完了日時</value>
+  </data>
+  <data name="Privacy_Duration" xml:space="preserve">
+    <value>所要時間</value>
+  </data>
+  <data name="Privacy_InvalidRetention" xml:space="preserve">
+    <value>履歴の保存日数には正の整数を入力してください。</value>
+  </data>
+  <data name="Privacy_Manual" xml:space="preserve">
+    <value>手動</value>
+  </data>
+  <data name="Privacy_Automatic" xml:space="preserve">
+    <value>自動</value>
+  </data>
+  <data name="Privacy_DnsLeak" xml:space="preserve">
+    <value>DNSリーク</value>
+  </data>
+  <data name="Privacy_WebRTC" xml:space="preserve">
+    <value>WebRTC</value>
+  </data>
+
+  <data name="Privacy_LastCheck" xml:space="preserve">
+    <value>最終チェック</value>
+  </data>
+  <data name="Privacy_Never" xml:space="preserve">
+    <value>未実行</value>
+  </data>
+  <data name="Privacy_WebRTCCheck" xml:space="preserve">
+    <value>WebRTC プライバシーチェック</value>
+  </data>
 </root>

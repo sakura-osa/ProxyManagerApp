@@ -49,14 +49,29 @@ public static class DnsLeakSites
     }
 
     /// <summary>
-    /// Only the site selected in Settings → Test URL.
-    /// Does not fall through to other backends — the user chose one URL and expects that one.
+    /// Sites the automated (scheduled / on-switch / API) check tries, in order:
+    /// the selected Test URL when it has an API engine, then the other API-backed sites.
+    /// BrowserLeaks / DNSLeakTest.com / etc. have <see cref="DnsLeakEngine.None"/> and are
+    /// only usable via the interactive browser dialog — they never appear here alone.
+    /// ipleak.net is last because it needs a direct (proxy-free) connection.
+    /// Matches macOS DnsLeakSites.quickCheckOrder.
     /// </summary>
     public static IReadOnlyList<DnsLeakSite> QuickCheckOrder()
     {
+        var order = new List<DnsLeakSite>();
         var selected = FindByUrl(AppSettings.DnsLeakTestUrl);
         if (selected is { Engine: not DnsLeakEngine.None })
-            return new[] { selected };
-        return Array.Empty<DnsLeakSite>();
+            order.Add(selected);
+
+        // Prefer stable API backends; skip engines already covered by the selection.
+        foreach (var engine in new[] { DnsLeakEngine.BashWs, DnsLeakEngine.DnsCheckTools, DnsLeakEngine.IpLeak })
+        {
+            if (order.Any(s => s.Engine == engine))
+                continue;
+            var site = All.FirstOrDefault(s => s.Engine == engine);
+            if (site != null)
+                order.Add(site);
+        }
+        return order;
     }
 }

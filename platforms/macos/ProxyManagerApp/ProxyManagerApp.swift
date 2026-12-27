@@ -37,6 +37,7 @@ struct ProxyManagerApp: App {
     }
 
     @StateObject private var manager = ProxyManager()
+    @StateObject private var privacyHistory = PrivacyCheckHistoryStore.shared
 
     private var proxyEnabled: Bool {
         manager.activePreset != "none"
@@ -50,10 +51,11 @@ struct ProxyManagerApp: App {
                     manager.handleDeepLink(url)
                 }
         } label: {
-            // Status-only tray artwork; IconStore provides an SF Symbol fallback.
-            Image(nsImage: IconStore.trayIcon(
+            // Composite tray artwork: proxy status + privacy badge (non-template so colours stay visible).
+            Image(nsImage: IconStore.trayIconWithPrivacy(
                 state: manager.iconState,
-                manualContext: manager.usesManualStateIcon
+                manualContext: manager.usesManualStateIcon,
+                privacyResult: privacyHistory.latestOverallResult
             ))
             .resizable()
             .interpolation(.high)
@@ -87,6 +89,13 @@ struct ProxyManagerApp: App {
             CommandGroup(replacing: .newItem) {}
         }
         // Keep About independent from the transient MenuBarExtra window.
+        Window(L10n.t("privacy_history_title"), id: "privacy-history") {
+            PrivacyCheckHistoryView()
+        }
+        .windowStyle(.automatic)
+        .windowResizability(.contentSize)
+        .defaultSize(width: 900, height: 560)
+
         Window(L10n.t("about"), id: "about") {
             AboutView(manager: manager)
         }
@@ -110,6 +119,11 @@ struct ProxyManagerApp: App {
             if !ep.isEmpty { lines.append(ep) }
         }
         lines.append(manager.currentDnsHintLine)
+        lines.append("\(L10n.t("privacy_dns_leak")): \(privacyHistory.status(for: "dns_leak")) | \(L10n.t("privacy_webrtc")): \(privacyHistory.status(for: "webrtc"))")
+        let timeFormatter = DateFormatter()
+        timeFormatter.dateFormat = "HH:mm:ss"
+        let lastCheck = privacyHistory.lastCheckAt.map { timeFormatter.string(from: $0) } ?? L10n.t("privacy_never")
+        lines.append("\(L10n.t("privacy_last_check")): \(lastCheck)")
         return lines.joined(separator: "\n")
     }
 }
@@ -121,12 +135,14 @@ struct MenuBarView: View {
     @Environment(\.openWindow) private var openWindow
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var settings = AppSettings.shared
+    @ObservedObject private var privacyHistory = PrivacyCheckHistoryStore.shared
 
     var body: some View {
         let pacProfiles = manager.profiles.filter { $0.kind == .pac && $0.enabled }
         let manualProfiles = manager.profiles.filter { $0.kind == .manual && $0.enabled }
 
         VStack(alignment: .leading, spacing: 0) {
+            // Proxy Details... (primary) + status caption as sub-line
             Button {
                 openMain(tab: "status")
             } label: {
@@ -145,11 +161,22 @@ struct MenuBarView: View {
             .buttonStyle(.plain)
             .keyboardShortcut("i", modifiers: [.command, .shift])
 
+            // Status is a sub-item of Proxy Details (caption only, not a separate menu entry).
             Text(manager.activeSummary)
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 12)
-                .padding(.bottom, 6)
+                .padding(.bottom, 2)
+
+            // Privacy: xxx — same menu level as Proxy Details... (not nested under it).
+            // Abnormal results use colour + emoji so the user notices and can fix the issue.
+            Button {
+                openMain(tab: "dnsleak")
+            } label: {
+                privacyMenuLabel
+            }
+            .buttonStyle(.plain)
+            .help(privacyHistory.tooltipDetails)
 
             Divider()
 
@@ -368,6 +395,28 @@ struct MenuBarView: View {
         }
         .buttonStyle(.plain)
         .help(manager.endpointDnsHint(for: profile))
+    }
+
+    private var privacyIsAbnormal: Bool {
+        let r = privacyHistory.latestOverallResult
+        return r == "failed" || r == "error"
+    }
+
+    private var privacyMenuLabel: some View {
+        HStack {
+            Text(privacyIsAbnormal
+                 ? "⚠️ \(L10n.t("privacy_status")): \(privacyHistory.aggregateStatus)"
+                 : "\(L10n.t("privacy_status")): \(privacyHistory.aggregateStatus)")
+                .font(privacyIsAbnormal ? .body.weight(.semibold) : .body)
+                .foregroundStyle(privacyIsAbnormal ? Color.orange : Color.primary)
+            Spacer()
+            Image(systemName: "chevron.right")
+                .font(.caption2)
+                .foregroundStyle(.tertiary)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .contentShape(Rectangle())
     }
 
     private func menuRow(title: String, systemImage: String?, checked: Bool, destructive: Bool = false, shortcut: String? = nil) -> some View {

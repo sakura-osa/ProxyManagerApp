@@ -1002,4 +1002,153 @@
   <data name="DnsLeak_SectionDns" xml:space="preserve">
     <value>DNS 泄漏</value>
   </data>
+
+  <data name="Privacy_HistoryButton" xml:space="preserve">
+    <value>隐私检查历史</value>
+  </data>
+  <data name="Privacy_HistoryTitle" xml:space="preserve">
+    <value>隐私检查历史</value>
+  </data>
+  <data name="Privacy_HistorySection" xml:space="preserve">
+    <value>隐私历史</value>
+  </data>
+  <data name="Privacy_Retention" xml:space="preserve">
+    <value>历史记录保留期</value>
+  </data>
+  <data name="Privacy_Days" xml:space="preserve">
+    <value>天</value>
+  </data>
+  <data name="Privacy_RecordPassed" xml:space="preserve">
+    <value>记录为通过</value>
+  </data>
+  <data name="Privacy_RecordFailed" xml:space="preserve">
+    <value>记录为失败</value>
+  </data>
+  <data name="Privacy_RecordError" xml:space="preserve">
+    <value>记录为错误</value>
+  </data>
+  <data name="Privacy_ResultRecorded" xml:space="preserve">
+    <value>WebRTC 结果已记录：{0}</value>
+  </data>
+  <data name="Privacy_ResultCorrected" xml:space="preserve">
+    <value>WebRTC 结果已更正：{0}</value>
+  </data>
+  <data name="Privacy_StatusLabel" xml:space="preserve">
+    <value>隐私状态</value>
+  </data>
+  <data name="Privacy_Normal" xml:space="preserve">
+    <value>正常</value>
+  </data>
+  <data name="Privacy_Abnormal" xml:space="preserve">
+    <value>异常</value>
+  </data>
+  <data name="Privacy_Unknown" xml:space="preserve">
+    <value>未知</value>
+  </data>
+  <data name="Privacy_NotChecked" xml:space="preserve">
+    <value>尚未检查</value>
+  </data>
+  <data name="Privacy_Passed" xml:space="preserve">
+    <value>通过</value>
+  </data>
+  <data name="Privacy_Failed" xml:space="preserve">
+    <value>失败</value>
+  </data>
+  <data name="Privacy_Error" xml:space="preserve">
+    <value>错误</value>
+  </data>
+  <data name="Privacy_AllTypes" xml:space="preserve">
+    <value>所有类型</value>
+  </data>
+  <data name="Privacy_AllSources" xml:space="preserve">
+    <value>所有来源</value>
+  </data>
+  <data name="Privacy_AllResults" xml:space="preserve">
+    <value>所有结果</value>
+  </data>
+  <data name="Privacy_AllTime" xml:space="preserve">
+    <value>全部时间</value>
+  </data>
+  <data name="Privacy_Last24Hours" xml:space="preserve">
+    <value>最近 24 小时</value>
+  </data>
+  <data name="Privacy_Last7Days" xml:space="preserve">
+    <value>最近 7 天</value>
+  </data>
+  <data name="Privacy_Last30Days" xml:space="preserve">
+    <value>最近 30 天</value>
+  </data>
+  <data name="Privacy_CustomRange" xml:space="preserve">
+    <value>自定义范围</value>
+  </data>
+  <data name="Privacy_From" xml:space="preserve">
+    <value>开始</value>
+  </data>
+  <data name="Privacy_To" xml:space="preserve">
+    <value>结束</value>
+  </data>
+  <data name="Privacy_CheckType" xml:space="preserve">
+    <value>检查类型</value>
+  </data>
+  <data name="Privacy_Source" xml:space="preserve">
+    <value>来源</value>
+  </data>
+  <data name="Privacy_DateTime" xml:space="preserve">
+    <value>日期 / 时间</value>
+  </data>
+  <data name="Privacy_Result" xml:space="preserve">
+    <value>结果</value>
+  </data>
+  <data name="Privacy_Details" xml:space="preserve">
+    <value>详情</value>
+  </data>
+  <data name="Privacy_Close" xml:space="preserve">
+    <value>关闭</value>
+  </data>
+  <data name="Privacy_NoRecords" xml:space="preserve">
+    <value>尚无隐私检查记录。</value>
+  </data>
+  <data name="Privacy_NoMatches" xml:space="preserve">
+    <value>没有符合所选筛选条件的记录。</value>
+  </data>
+  <data name="Privacy_ClearFilters" xml:space="preserve">
+    <value>清除筛选条件</value>
+  </data>
+  <data name="Privacy_ShowingRecords" xml:space="preserve">
+    <value>显示 {0} 条记录 · 双击行查看详情</value>
+  </data>
+  <data name="Privacy_DetailsTitle" xml:space="preserve">
+    <value>隐私检查详情</value>
+  </data>
+  <data name="Privacy_Completed" xml:space="preserve">
+    <value>完成时间</value>
+  </data>
+  <data name="Privacy_Duration" xml:space="preserve">
+    <value>耗时</value>
+  </data>
+  <data name="Privacy_InvalidRetention" xml:space="preserve">
+    <value>请输入大于零的整数作为历史保留天数。</value>
+  </data>
+  <data name="Privacy_Manual" xml:space="preserve">
+    <value>手动</value>
+  </data>
+  <data name="Privacy_Automatic" xml:space="preserve">
+    <value>自动</value>
+  </data>
+  <data name="Privacy_DnsLeak" xml:space="preserve">
+    <value>DNS 泄漏</value>
+  </data>
+  <data name="Privacy_WebRTC" xml:space="preserve">
+    <value>WebRTC</value>
+  </data>
+
+  <data name="Privacy_LastCheck" xml:space="preserve">
+    <value>上次检查</value>
+  </data>
+  <data name="Privacy_Never" xml:space="preserve">
+    <value>从未</value>
+  </data>
+  <data name="Privacy_WebRTCCheck" xml:space="preserve">
+    <value>WebRTC 隐私检查</value>
+  </data>
 </root>
