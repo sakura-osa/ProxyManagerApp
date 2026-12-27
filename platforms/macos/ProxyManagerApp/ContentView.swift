@@ -710,6 +710,8 @@ struct StatusTab: View {
 
 struct GeneralTab: View {
     @EnvironmentObject private var manager: ProxyManager
+    @Environment(\.openWindow) private var openWindow
+    private var selectableLogLevels: [LogLevel] { LogLevel.allCases.filter { $0 != .off } }
     @ObservedObject private var settings = AppSettings.shared
     @State private var githubRepoDraft = ""
     @State private var isConfirmingGitHubRepoChange = false
@@ -916,10 +918,10 @@ struct GeneralTab: View {
             Section {
                 VStack(alignment: .leading, spacing: 4) {
                     Picker(L10n.t("log_level"), selection: $settings.logLevel) {
-                        ForEach(LogLevel.allCases.filter { $0 != .off }, id: \.self) { level in
-                            Text(level.displayName).tag(level)
+                        ForEach(selectableLogLevels, id: \.rawValue) { level in
+                            Text(verbatim: level.displayName).tag(level)
                         }
-                        Text(LogLevel.off.displayName).tag(LogLevel.off)
+                        Text(verbatim: LogLevel.off.displayName).tag(LogLevel.off)
                     }
                     Text(L10n.t("log_level_help"))
                         .font(.caption)

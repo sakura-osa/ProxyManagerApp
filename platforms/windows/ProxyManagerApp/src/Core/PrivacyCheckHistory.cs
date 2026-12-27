@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Shared.Lang;
 using Shared.Settings;
 
 internal sealed class PrivacyCheckRecord

@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Shared.Lang;
 using Shared.Utils;
 
 internal sealed class PrivacyCheckHistoryDialog : Form
