@@ -24,6 +24,8 @@ internal static class DnsLeakScheduler
         PrivacyCheckHistory.Prune(AppSettings.PrivacyHistoryRetentionDays);
         _view = view;
         _uiContext = SynchronizationContext.Current;
+        // AppSettings records WebRTC results without referencing the scheduler (keeps Shared.Tests lean).
+        AppSettings.PrivacyAbnormalNotified = NotifyPrivacyAbnormal;
         // Restore last scheduled run from history so app restarts do not immediately re-fire.
         try
         {

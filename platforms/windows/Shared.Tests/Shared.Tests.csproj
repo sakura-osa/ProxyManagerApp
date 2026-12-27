@@ -28,6 +28,7 @@
     </EmbeddedResource>
     <!-- App core logic that has no UI dependency: compile-checked (and partly unit-tested) here. -->
     <Compile Include="..\ProxyManagerApp\src\Core\AppSettings.cs" />
+    <Compile Include="..\ProxyManagerApp\src\Core\PrivacyCheckHistory.cs" />
     <Compile Include="..\ProxyManagerApp\src\Core\ProxyProfileManager.cs" />
     <Compile Include="..\ProxyManagerApp\src\Core\ProxyManager.cs" />
     <Compile Include="..\ProxyManagerApp\src\Core\DnsManager.cs" />

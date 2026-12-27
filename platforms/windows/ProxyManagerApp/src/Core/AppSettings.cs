@@ -172,6 +172,12 @@ public static class AppSettings
         set => Set(A.WebRTCLastTestedAt, value ?? "", v => A.WebRTCLastTestedAt = v);
     }
 
+    /// <summary>
+    /// Optional UI notification hook for abnormal privacy results (failed/error).
+    /// DnsLeakScheduler wires this to ShowNotification; unit tests leave it null.
+    /// </summary>
+    public static Action<string, string>? PrivacyAbnormalNotified { get; set; }
+
     public static int PrivacyHistoryRetentionDays
     {
         get => A.PrivacyHistoryRetentionDays > 0 ? A.PrivacyHistoryRetentionDays : 90;
@@ -222,7 +228,7 @@ public static class AppSettings
         WebRTCLastTestedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
         bool corrected = PrivacyCheckHistory.RecordOrCorrect("webrtc", source, normalized, summary, details, withinSeconds: 300);
         if (normalized is "failed" or "error")
-            DnsLeakScheduler.NotifyPrivacyAbnormal(Localization.Get("Privacy_WebRTCCheck"), summary);
+            PrivacyAbnormalNotified?.Invoke(Localization.Get("Privacy_WebRTCCheck"), summary);
         return corrected;
     }
 
