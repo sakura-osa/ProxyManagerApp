@@ -185,18 +185,23 @@ struct DNSLeakTab: View {
             .textCase(nil)
 
             // Retention saves immediately (same as other settings); no separate Save button.
+            // Label left, value + unit right — fixedSize on unit avoids "da/ys" wrap on narrow (x86) layouts.
             Section {
-                HStack(spacing: 8) {
+                HStack(alignment: .center, spacing: 8) {
                     Text(L10n.t("privacy_history_retention"))
+                        .layoutPriority(1)
+                    Spacer(minLength: 12)
                     TextField(
-                        L10n.t("privacy_days"),
+                        "",
                         value: $settings.privacyHistoryRetentionDays,
                         format: .number
                     )
-                    .frame(width: 70)
+                    .labelsHidden()
                     .multilineTextAlignment(.trailing)
+                    .frame(width: 56, alignment: .trailing)
+                    .fixedSize(horizontal: true, vertical: false)
                     Text(L10n.t("privacy_days"))
-                    Spacer()
+                        .fixedSize(horizontal: true, vertical: true)
                 }
             }
         }
@@ -360,8 +365,10 @@ enum DnsLeakChecker {
         var blacklistUsed: String
     }
 
-    /// Tries the selected site first, then the other API-backed sites, each limited to 15 s, so one unreachable
-    /// service cannot make the whole check fail or hang. Cancelling the calling task stops it early.
+    /// Tries the selected site first, then the other API-backed sites.
+    /// Each site is limited to 15 s and retried once on transient errors (timeouts,
+    /// empty resolver lists, brief network blips) so occasional failures do not
+    /// surface as a hard Error. Cancelling the calling task stops it early.
     static func run() async -> Result {
         let (blacklist, testURL) = await MainActor.run {
             (AppSettings.shared.dnsLeakBlacklist, AppSettings.shared.dnsLeakTestURL)
@@ -369,38 +376,57 @@ enum DnsLeakChecker {
         let terms = DnsLeakAnalyzer.parseBlacklist(blacklist)
 
         var failures: [String] = []
+        // Per-site attempts: first try + one retry after a short backoff.
+        let attemptsPerSite = 2
         for site in DnsLeakSites.quickCheckOrder(forURL: testURL) {
             if Task.isCancelled { break }
-            do {
-                let resolvers = try await DnsLeakEngines.detect(site: site)
-                guard !resolvers.isEmpty else {
-                    throw DnsLeakError.message(L10n.f("dns_no_resolvers", site.name))
-                }
-
-                let matched = terms.filter { term in
-                    resolvers.contains { DnsLeakAnalyzer.matches("\($0.country) \($0.org)", term: term) }
-                }
-                let leak = !matched.isEmpty
-
-                var lines: [String] = []
-                if leak { lines.append(L10n.t("dns_matched_terms") + matched.joined(separator: ", ")) }
-                lines.append(L10n.f("dns_check_source", site.name))
-                for f in failures { lines.append("(skipped \(f))") }
-                for r in resolvers {
-                    let info = [r.country, r.org].filter { !$0.isEmpty }.joined(separator: ", ")
-                    lines.append(info.isEmpty ? r.ip : "\(r.ip)  [\(info)]")
-                }
-
-                return Result(
-                    completed: true,
-                    possibleLeak: leak,
-                    summary: leak ? L10n.t("dns_result_leak_detail") : L10n.t("dns_result_clear_detail"),
-                    detail: lines.joined(separator: "\n"),
-                    blacklistUsed: blacklist
-                )
-            } catch {
+            var siteError: Error?
+            for attempt in 1...attemptsPerSite {
                 if Task.isCancelled { break }
-                failures.append("\(site.name): \(error.localizedDescription)")
+                do {
+                    let resolvers = try await DnsLeakEngines.detect(site: site)
+                    guard !resolvers.isEmpty else {
+                        throw DnsLeakError.message(L10n.f("dns_no_resolvers", site.name))
+                    }
+
+                    let matched = terms.filter { term in
+                        resolvers.contains { DnsLeakAnalyzer.matches("\($0.country) \($0.org)", term: term) }
+                    }
+                    let leak = !matched.isEmpty
+
+                    var lines: [String] = []
+                    if leak { lines.append(L10n.t("dns_matched_terms") + matched.joined(separator: ", ")) }
+                    lines.append(L10n.f("dns_check_source", site.name))
+                    if attempt > 1 {
+                        lines.append("(succeeded on retry \(attempt)/\(attemptsPerSite))")
+                    }
+                    for f in failures { lines.append("(skipped \(f))") }
+                    for r in resolvers {
+                        let info = [r.country, r.org].filter { !$0.isEmpty }.joined(separator: ", ")
+                        lines.append(info.isEmpty ? r.ip : "\(r.ip)  [\(info)]")
+                    }
+
+                    return Result(
+                        completed: true,
+                        possibleLeak: leak,
+                        summary: leak ? L10n.t("dns_result_leak_detail") : L10n.t("dns_result_clear_detail"),
+                        detail: lines.joined(separator: "\n"),
+                        blacklistUsed: blacklist
+                    )
+                } catch {
+                    if Task.isCancelled { break }
+                    siteError = error
+                    // Retry only transient failures (timeout / empty / network), not cancellation.
+                    if attempt < attemptsPerSite {
+                        AppLog.warning(
+                            "DNS leak check \(site.name) attempt \(attempt)/\(attemptsPerSite) failed: \(error.localizedDescription). Retrying…"
+                        )
+                        try? await Task.sleep(nanoseconds: 800_000_000) // 0.8 s
+                    }
+                }
+            }
+            if let siteError {
+                failures.append("\(site.name): \(siteError.localizedDescription)")
             }
         }
 
