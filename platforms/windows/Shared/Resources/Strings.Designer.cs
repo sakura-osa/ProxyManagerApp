@@ -1609,6 +1609,447 @@ namespace Shared.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Abnormal.
+        /// </summary>
+        public static string Privacy_Abnormal {
+            get {
+                return ResourceManager.GetString("Privacy_Abnormal", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All Results.
+        /// </summary>
+        public static string Privacy_AllResults {
+            get {
+                return ResourceManager.GetString("Privacy_AllResults", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All Sources.
+        /// </summary>
+        public static string Privacy_AllSources {
+            get {
+                return ResourceManager.GetString("Privacy_AllSources", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All Time.
+        /// </summary>
+        public static string Privacy_AllTime {
+            get {
+                return ResourceManager.GetString("Privacy_AllTime", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All Types.
+        /// </summary>
+        public static string Privacy_AllTypes {
+            get {
+                return ResourceManager.GetString("Privacy_AllTypes", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Automatic.
+        /// </summary>
+        public static string Privacy_Automatic {
+            get {
+                return ResourceManager.GetString("Privacy_Automatic", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Check Type.
+        /// </summary>
+        public static string Privacy_CheckType {
+            get {
+                return ResourceManager.GetString("Privacy_CheckType", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Clear Filters.
+        /// </summary>
+        public static string Privacy_ClearFilters {
+            get {
+                return ResourceManager.GetString("Privacy_ClearFilters", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Close.
+        /// </summary>
+        public static string Privacy_Close {
+            get {
+                return ResourceManager.GetString("Privacy_Close", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Completed.
+        /// </summary>
+        public static string Privacy_Completed {
+            get {
+                return ResourceManager.GetString("Privacy_Completed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Custom Range.
+        /// </summary>
+        public static string Privacy_CustomRange {
+            get {
+                return ResourceManager.GetString("Privacy_CustomRange", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Date / Time.
+        /// </summary>
+        public static string Privacy_DateTime {
+            get {
+                return ResourceManager.GetString("Privacy_DateTime", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to days.
+        /// </summary>
+        public static string Privacy_Days {
+            get {
+                return ResourceManager.GetString("Privacy_Days", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Details.
+        /// </summary>
+        public static string Privacy_Details {
+            get {
+                return ResourceManager.GetString("Privacy_Details", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Privacy Check Details.
+        /// </summary>
+        public static string Privacy_DetailsTitle {
+            get {
+                return ResourceManager.GetString("Privacy_DetailsTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to DNS Leak.
+        /// </summary>
+        public static string Privacy_DnsLeak {
+            get {
+                return ResourceManager.GetString("Privacy_DnsLeak", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Duration.
+        /// </summary>
+        public static string Privacy_Duration {
+            get {
+                return ResourceManager.GetString("Privacy_Duration", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Error.
+        /// </summary>
+        public static string Privacy_Error {
+            get {
+                return ResourceManager.GetString("Privacy_Error", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed.
+        /// </summary>
+        public static string Privacy_Failed {
+            get {
+                return ResourceManager.GetString("Privacy_Failed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to From.
+        /// </summary>
+        public static string Privacy_From {
+            get {
+                return ResourceManager.GetString("Privacy_From", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Privacy Check History.
+        /// </summary>
+        public static string Privacy_HistoryButton {
+            get {
+                return ResourceManager.GetString("Privacy_HistoryButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Privacy History.
+        /// </summary>
+        public static string Privacy_HistorySection {
+            get {
+                return ResourceManager.GetString("Privacy_HistorySection", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Privacy Check History.
+        /// </summary>
+        public static string Privacy_HistoryTitle {
+            get {
+                return ResourceManager.GetString("Privacy_HistoryTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter a positive whole number of days for history retention..
+        /// </summary>
+        public static string Privacy_InvalidRetention {
+            get {
+                return ResourceManager.GetString("Privacy_InvalidRetention", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Last 24 Hours.
+        /// </summary>
+        public static string Privacy_Last24Hours {
+            get {
+                return ResourceManager.GetString("Privacy_Last24Hours", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Last 30 Days.
+        /// </summary>
+        public static string Privacy_Last30Days {
+            get {
+                return ResourceManager.GetString("Privacy_Last30Days", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Last 7 Days.
+        /// </summary>
+        public static string Privacy_Last7Days {
+            get {
+                return ResourceManager.GetString("Privacy_Last7Days", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Last Check.
+        /// </summary>
+        public static string Privacy_LastCheck {
+            get {
+                return ResourceManager.GetString("Privacy_LastCheck", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Manual.
+        /// </summary>
+        public static string Privacy_Manual {
+            get {
+                return ResourceManager.GetString("Privacy_Manual", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Never.
+        /// </summary>
+        public static string Privacy_Never {
+            get {
+                return ResourceManager.GetString("Privacy_Never", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No records match the selected filters..
+        /// </summary>
+        public static string Privacy_NoMatches {
+            get {
+                return ResourceManager.GetString("Privacy_NoMatches", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No privacy checks have been recorded yet..
+        /// </summary>
+        public static string Privacy_NoRecords {
+            get {
+                return ResourceManager.GetString("Privacy_NoRecords", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Normal.
+        /// </summary>
+        public static string Privacy_Normal {
+            get {
+                return ResourceManager.GetString("Privacy_Normal", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Not checked.
+        /// </summary>
+        public static string Privacy_NotChecked {
+            get {
+                return ResourceManager.GetString("Privacy_NotChecked", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Passed.
+        /// </summary>
+        public static string Privacy_Passed {
+            get {
+                return ResourceManager.GetString("Privacy_Passed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Record Error.
+        /// </summary>
+        public static string Privacy_RecordError {
+            get {
+                return ResourceManager.GetString("Privacy_RecordError", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Record Failed.
+        /// </summary>
+        public static string Privacy_RecordFailed {
+            get {
+                return ResourceManager.GetString("Privacy_RecordFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Record Passed.
+        /// </summary>
+        public static string Privacy_RecordPassed {
+            get {
+                return ResourceManager.GetString("Privacy_RecordPassed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Result.
+        /// </summary>
+        public static string Privacy_Result {
+            get {
+                return ResourceManager.GetString("Privacy_Result", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to WebRTC result updated: {0}.
+        /// </summary>
+        public static string Privacy_ResultCorrected {
+            get {
+                return ResourceManager.GetString("Privacy_ResultCorrected", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to WebRTC result recorded: {0}.
+        /// </summary>
+        public static string Privacy_ResultRecorded {
+            get {
+                return ResourceManager.GetString("Privacy_ResultRecorded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to History retention.
+        /// </summary>
+        public static string Privacy_Retention {
+            get {
+                return ResourceManager.GetString("Privacy_Retention", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Showing {0} records · Double-click a row for details.
+        /// </summary>
+        public static string Privacy_ShowingRecords {
+            get {
+                return ResourceManager.GetString("Privacy_ShowingRecords", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Source.
+        /// </summary>
+        public static string Privacy_Source {
+            get {
+                return ResourceManager.GetString("Privacy_Source", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Privacy.
+        /// </summary>
+        public static string Privacy_StatusLabel {
+            get {
+                return ResourceManager.GetString("Privacy_StatusLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to To.
+        /// </summary>
+        public static string Privacy_To {
+            get {
+                return ResourceManager.GetString("Privacy_To", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Unknown.
+        /// </summary>
+        public static string Privacy_Unknown {
+            get {
+                return ResourceManager.GetString("Privacy_Unknown", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to WebRTC.
+        /// </summary>
+        public static string Privacy_WebRTC {
+            get {
+                return ResourceManager.GetString("Privacy_WebRTC", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to WebRTC Privacy Check.
+        /// </summary>
+        public static string Privacy_WebRTCCheck {
+            get {
+                return ResourceManager.GetString("Privacy_WebRTCCheck", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Add.
         /// </summary>
         public static string Profile_Add {
