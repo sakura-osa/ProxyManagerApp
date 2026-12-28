@@ -215,10 +215,9 @@ struct FloatingStatusView: View {
         // Use a trailing checkmark character so the mark sits after the name (right side of text).
         let checked = manager.activePreset == profile.id
         let title = profileTitle(profile)
-        Button {
+        return Button {
             manager.applyProfile(id: profile.id)
         } label: {
-            // Fixed-width trailing slot keeps checkmarks column-aligned across items.
             Text(checked ? "\(title)\u{2003}✓" : title)
         }
     }
