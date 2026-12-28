@@ -369,7 +369,7 @@ enum DnsLeakChecker {
     /// Each site is limited to 15 s and retried once on transient errors (timeouts,
     /// empty resolver lists, brief network blips) so occasional failures do not
     /// surface as a hard Error. Cancelling the calling task stops it early.
-    static func run() async -> Result {
+    static func run(preferProxyCompatible: Bool = false) async -> Result {
         let (blacklist, testURL) = await MainActor.run {
             (AppSettings.shared.dnsLeakBlacklist, AppSettings.shared.dnsLeakTestURL)
         }
@@ -378,7 +378,7 @@ enum DnsLeakChecker {
         var failures: [String] = []
         // Per-site attempts: first try + one retry after a short backoff.
         let attemptsPerSite = 2
-        for site in DnsLeakSites.quickCheckOrder(forURL: testURL) {
+        for site in DnsLeakSites.quickCheckOrder(forURL: testURL, preferProxyCompatible: preferProxyCompatible) {
             if Task.isCancelled { break }
             var siteError: Error?
             for attempt in 1...attemptsPerSite {

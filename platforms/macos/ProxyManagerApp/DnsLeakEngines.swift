@@ -49,11 +49,20 @@ enum DnsLeakSites {
 
     /// Sites the quick check tries, in order: the selected one when it has an API, then the other API-backed sites.
     /// ipleak.net goes last because it needs a direct (proxy-free) connection.
+    /// When `preferProxyCompatible` is true (post-proxy-switch auto check), ipleak is never first —
+    /// a live system proxy usually blocks its direct path and would only burn the 15s timeout.
     /// The selected page is still what the web view loads and what "open in browser" opens.
-    static func quickCheckOrder(forURL url: String) -> [DnsLeakSite] {
+    static func quickCheckOrder(forURL url: String, preferProxyCompatible: Bool = false) -> [DnsLeakSite] {
         var order: [DnsLeakSite] = []
-        if let site = find(url: url), site.engine != .none { order.append(site) }
-        for engine in [DnsLeakEngine.bashWs, .dnsCheckTools, .ipLeak] where !order.contains(where: { $0.engine == engine }) {
+        if let site = find(url: url), site.engine != .none {
+            if !(preferProxyCompatible && site.engine == .ipLeak) {
+                order.append(site)
+            }
+        }
+        let engines: [DnsLeakEngine] = preferProxyCompatible
+            ? [.bashWs, .dnsCheckTools, .ipLeak]
+            : [.bashWs, .dnsCheckTools, .ipLeak]
+        for engine in engines where !order.contains(where: { $0.engine == engine }) {
             if let site = all.first(where: { $0.engine == engine }) { order.append(site) }
         }
         return order
@@ -80,6 +89,16 @@ enum DnsLeakError: LocalizedError {
 /// A DNS leak test makes this machine resolve unique host names; the site's authoritative DNS server records
 /// which resolver asked. The lookups use the system resolver on purpose (that is what is being tested), never the proxy.
 enum DnsLeakEngines {
+    /// Fresh session that follows the *current* system proxy (unlike a long-lived shared
+    /// session which can keep stale connections after a proxy switch).
+    private static func makeSystemProxySession() -> URLSession {
+        let config = URLSessionConfiguration.ephemeral
+        config.timeoutIntervalForRequest = 20
+        config.waitsForConnectivity = false
+        // Leave connectionProxyDictionary nil so CFNetwork uses the live system proxy/PAC.
+        return URLSession(configuration: config)
+    }
+
     static func detect(site: DnsLeakSite) async throws -> [DnsResolver] {
         try await withTimeout(15) { () async throws -> [DnsResolver] in
             switch site.engine {
@@ -93,16 +112,21 @@ enum DnsLeakEngines {
     // MARK: bash.ws
 
     private static func bashWs() async throws -> [DnsResolver] {
-        let id = try await fetchText("https://bash.ws/id", session: .shared)
+        let session = makeSystemProxySession()
+        let id = try await fetchText("https://bash.ws/id", session: session)
             .trimmingCharacters(in: .whitespacesAndNewlines)
         guard !id.isEmpty, id.count <= 32, id.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber) }) else {
             throw DnsLeakError.message("bash.ws returned an invalid test id.")
         }
 
-        await resolve((1...10).map { "\($0).\(id).bash.ws" })
+        // Match the browser/WKWebView path: load resources through the system proxy so the
+        // proxy performs DNS. Bare getaddrinfo uses system DNS only and often yields empty
+        // resolvers when a local HTTP/SOCKS proxy (or fake-ip DNS) is active — while manual
+        // checks still pass because WebKit goes through the proxy.
+        await resolveViaProxy((1...10).map { "\($0).\(id).bash.ws" }, session: session)
 
         for _ in 0..<3 {
-            let data = try await fetchData("https://bash.ws/dnsleak/test/\(id)?json", session: .shared)
+            let data = try await fetchData("https://bash.ws/dnsleak/test/\(id)?json", session: session)
             let found = parseBashWs(data)
             if !found.isEmpty { return found }
             try await Task.sleep(nanoseconds: 1_000_000_000) // the server may still be collecting the queries
@@ -133,7 +157,8 @@ enum DnsLeakEngines {
             throw DnsLeakError.message("Invalid dnscheck.tools address.")
         }
 
-        let socket = URLSession.shared.webSocketTask(with: url)
+        let session = makeSystemProxySession()
+        let socket = session.webSocketTask(with: url)
         socket.resume()
         defer { socket.cancel(with: .goingAway, reason: nil) }
 
@@ -163,7 +188,8 @@ enum DnsLeakEngines {
         }
         defer { reader.cancel() }
 
-        await resolve(["a", "b", "c", "d"].map { "\($0).\(id)-nxdomain.test.dnscheck.tools" })
+        // Same as bash.ws: trigger name lookups via the system proxy (browser-equivalent path).
+        await resolveViaProxy(["a", "b", "c", "d"].map { "\($0).\(id)-nxdomain.test.dnscheck.tools" }, session: session)
         try await Task.sleep(nanoseconds: 2_000_000_000) // let the last notifications arrive
 
         return await geo(await collector.all())
@@ -219,7 +245,27 @@ enum DnsLeakEngines {
 
     // MARK: helpers
 
-    /// Resolves each name with the system resolver. NXDOMAIN and similar failures are expected and ignored.
+    /// Triggers DNS the way a browser does under a system proxy/PAC: issue short HTTP requests
+    /// for each hostname so CFNetwork (and the proxy) perform the lookup. NXDOMAIN / connection
+    /// failures are expected and ignored — we only need the resolver query to be observed by the
+    /// test site. This matches the manual WKWebView path; pure getaddrinfo does not.
+    private static func resolveViaProxy(_ hosts: [String], session: URLSession) async {
+        await withTaskGroup(of: Void.self) { group in
+            for host in hosts {
+                group.addTask {
+                    // Prefer a plain HTTP URL (as image/script loads on the test pages do).
+                    guard let url = URL(string: "http://\(host)/") else { return }
+                    var request = URLRequest(url: url)
+                    request.httpMethod = "GET"
+                    request.timeoutInterval = 8
+                    request.cachePolicy = .reloadIgnoringLocalAndRemoteCacheData
+                    _ = try? await session.data(for: request)
+                }
+            }
+        }
+    }
+
+    /// Resolves each name with the system resolver (no proxy). Kept for direct-path engines.
     private static func resolve(_ hosts: [String]) async {
         await withTaskGroup(of: Void.self) { group in
             for host in hosts {
@@ -263,7 +309,7 @@ enum DnsLeakEngines {
     }
 
     private static func geoOne(_ ip: String) async -> DnsResolver {
-        guard let data = try? await fetchData("https://ipinfo.io/\(ip)/json", session: .shared),
+        guard let data = try? await fetchData("https://ipinfo.io/\(ip)/json", session: makeSystemProxySession()),
               let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             return DnsResolver(ip: ip, country: "", org: "")
         }
