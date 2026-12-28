@@ -468,6 +468,9 @@
   <data name="Menu_ProxyOff" xml:space="preserve">
     <value>关闭系统代理</value>
   </data>
+  <data name="Menu_ProxyOn" xml:space="preserve">
+    <value>开启系统代理</value>
+  </data>
   <data name="Tab_Profiles" xml:space="preserve">
     <value>代理</value>
   </data>
@@ -949,7 +952,7 @@
     <value>手动</value>
   </data>
   <data name="DnsLeak_RunCheck" xml:space="preserve">
-    <value>运行检查…</value>
+    <value>DNS 泄漏检查…</value>
   </data>
   <data name="Tab_Privacy" xml:space="preserve">
     <value>隐私检测</value>

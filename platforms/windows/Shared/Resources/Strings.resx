@@ -133,6 +133,9 @@
   <data name="Menu_ProxyOff" xml:space="preserve">
     <value>Turn Off System Proxy</value>
   </data>
+  <data name="Menu_ProxyOn" xml:space="preserve">
+    <value>Turn On System Proxy</value>
+  </data>
   <data name="Tab_Profiles" xml:space="preserve">
     <value>Proxies</value>
   </data>
@@ -877,7 +880,7 @@
     <value>Manual</value>
   </data>
   <data name="DnsLeak_RunCheck" xml:space="preserve">
-    <value>Run check…</value>
+    <value>DNS Leak Check…</value>
   </data>
   <data name="Tab_Privacy" xml:space="preserve">
     <value>Privacy</value>

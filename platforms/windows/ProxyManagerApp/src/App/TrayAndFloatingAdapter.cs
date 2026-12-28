@@ -92,7 +92,7 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
         floatingForm = new FloatingForm();
         floatingForm.PrivacySettingsRequested += () => PrivacySettingsRequested?.Invoke();
         PrivacyCheckHistory.Changed += UpdatePrivacyStatus;
-        floatingForm.MenuRequested += p => trayIcon.ContextMenuStrip?.Show(p);
+        floatingForm.MenuRequested += ShowFloatingContextMenu;
         floatingForm.ShowDetailsRequested += () => ShowDetailsRequested?.Invoke();
         floatingForm.Show();
     }
@@ -104,7 +104,10 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
     {
         if (offItem != null)
         {
-            offItem.Text = Strings.Menu_ProxyOff;
+            bool proxyActive = pacEnabled || !string.IsNullOrWhiteSpace(detectedSystemManualProxy);
+            offItem.Text = proxyActive
+                ? Strings.Menu_ProxyOff
+                : Localization.Get("Menu_ProxyOn");
             offItem.ShortcutKeyDisplayString = Localization.Get("Shortcut_ToggleProxy");
         }
         if (aboutItem != null) aboutItem.Text = Strings.Menu_About;
@@ -206,20 +209,6 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
         menu.Items.Add(offItem);
         menu.Items.Add(profilesEndSeparator);
         menu.AutoClose = true;
-        // FloatingForm is WS_EX_NOACTIVATE; avoid aggressive polling (it closed the menu on open → flash).
-        // Close only on LostFocus after the menu has had a chance to take focus.
-        DateTime menuShownAt = DateTime.MinValue;
-        menu.VisibleChanged += (_, _) =>
-        {
-            if (menu.Visible) menuShownAt = DateTime.UtcNow;
-        };
-        menu.LostFocus += (_, _) =>
-        {
-            if (menu.IsDisposed || !menu.Visible) return;
-            // Ignore LostFocus events that fire while the menu is still opening.
-            if ((DateTime.UtcNow - menuShownAt).TotalMilliseconds < 250) return;
-            CloseMenuIfUnfocused(menu);
-        };
         menu.Items.Add(dnsLeakItem);
         menu.Items.Add(webrtcItem);
         menu.Items.Add(new ToolStripSeparator());
@@ -242,6 +231,37 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
         return menu;
     }
 
+
+
+    /// <summary>
+    /// Show the shared tray ContextMenuStrip anchored to the floating form so Windows
+    /// tracks outside clicks and closes the menu on focus loss (Show(Point) alone does not).
+    /// </summary>
+    private void ShowFloatingContextMenu(Point screenPoint)
+    {
+        var menu = trayIcon.ContextMenuStrip;
+        if (menu == null || floatingForm == null || floatingForm.IsDisposed) return;
+
+        // If already open, close first so a second right-click works cleanly.
+        if (menu.Visible)
+        {
+            try { menu.Close(ToolStripDropDownCloseReason.AppFocusChange); } catch { }
+        }
+
+        try
+        {
+            var client = floatingForm.PointToClient(screenPoint);
+            // Clamp to form bounds so the drop-down is associated with the control.
+            client.X = Math.Max(0, Math.Min(client.X, Math.Max(0, floatingForm.ClientSize.Width - 1)));
+            client.Y = Math.Max(0, Math.Min(client.Y, Math.Max(0, floatingForm.ClientSize.Height - 1)));
+            menu.Show(floatingForm, client);
+        }
+        catch
+        {
+            // Fallback: screen coordinates
+            try { menu.Show(screenPoint); } catch { }
+        }
+    }
 
     private static void CloseMenuIfUnfocused(ContextMenuStrip menu)
     {
@@ -280,8 +300,11 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
                            && tag.Mode == currentMode;
         systemProxyItem.Checked = externalActive;
         offItem.Checked = !pacEnabled && !externalActive;
-        // Highlight "Turn off system proxy" when a proxy is active (macOS destructive red style).
+        // Toggle label: Turn Off when proxy is active, Turn On when idle.
         bool canTurnOff = pacEnabled || externalActive;
+        offItem.Text = canTurnOff
+            ? Strings.Menu_ProxyOff
+            : Localization.Get("Menu_ProxyOn");
         offItem.ForeColor = canTurnOff ? Color.Firebrick : SystemColors.ControlText;
         try
         {

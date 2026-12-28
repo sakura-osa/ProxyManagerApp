@@ -211,16 +211,18 @@ struct FloatingStatusView: View {
     }
 
     private func profileToggle(_ profile: ProxyProfile) -> some View {
-        Toggle(isOn: Binding(
-            get: { manager.activePreset == profile.id },
-            set: { isSelected in
-                // Selecting a profile applies it; deselecting the current
-                // profile must not silently change the proxy state.
-                guard isSelected else { return }
-                manager.applyProfile(id: profile.id)
+        // Button (not Toggle) so the checkmark can sit on the trailing edge,
+        // consistent with tray parent menu rows.
+        Button {
+            manager.applyProfile(id: profile.id)
+        } label: {
+            HStack {
+                Text(profileTitle(profile))
+                Spacer(minLength: 16)
+                if manager.activePreset == profile.id {
+                    Image(systemName: "checkmark")
+                }
             }
-        )) {
-            Text(profileTitle(profile))
         }
     }
 
