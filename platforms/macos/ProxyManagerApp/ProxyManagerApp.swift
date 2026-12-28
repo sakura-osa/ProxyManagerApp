@@ -147,6 +147,9 @@ struct MenuBarView: View {
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var settings = AppSettings.shared
     @ObservedObject private var privacyHistory = PrivacyCheckHistoryStore.shared
+    /// Hover-driven Proxy Profiles cascading panel (MenuBarExtra .window cannot host a real NSMenu submenu).
+    @State private var profilesMenuPresented = false
+    @State private var profilesPanelHovered = false
 
     var body: some View {
         let pacProfiles = manager.profiles.filter { $0.kind == .pac && $0.enabled }
@@ -192,8 +195,8 @@ struct MenuBarView: View {
             Divider()
 
             if !pacProfiles.isEmpty || !manualProfiles.isEmpty {
-                // Cascading NSMenu submenu (hover or click), not in-place collapsible Menu.
-                // Hover matches standard submenu trigger; cascade anchors to trailing edge of tray popover.
+                // Cascading panel (hover to show / leave to hide), not in-place collapsible Menu.
+                // Width is content-driven like a standard NSMenu / floating context submenu.
                 HStack {
                     Image(systemName: "network")
                         .frame(width: 16)
@@ -206,24 +209,39 @@ struct MenuBarView: View {
                 .padding(.horizontal, 12)
                 .padding(.vertical, 5)
                 .contentShape(Rectangle())
+                .background(profilesMenuPresented ? Color.accentColor.opacity(0.12) : Color.clear)
                 .onHover { hovering in
                     if hovering {
-                        ProfileNSMenu.present(
-                            pac: pacProfiles,
-                            manual: manualProfiles,
-                            activeId: manager.activePreset,
-                            localizedName: { manager.localizedName(for: $0) },
-                            apply: { manager.applyProfile(id: $0) }
-                        )
+                        profilesMenuPresented = true
+                    } else {
+                        // Allow a short grace period to move into the cascading panel.
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
+                            if !profilesPanelHovered {
+                                profilesMenuPresented = false
+                            }
+                        }
                     }
                 }
-                .onTapGesture {
-                    ProfileNSMenu.present(
+                .popover(isPresented: $profilesMenuPresented, attachmentAnchor: .rect(.bounds), arrowEdge: .trailing) {
+                    ProfileSubmenuPanel(
                         pac: pacProfiles,
                         manual: manualProfiles,
                         activeId: manager.activePreset,
                         localizedName: { manager.localizedName(for: $0) },
-                        apply: { manager.applyProfile(id: $0) }
+                        apply: { id in
+                            manager.applyProfile(id: id)
+                            profilesMenuPresented = false
+                        },
+                        onHoverChange: { hovering in
+                            profilesPanelHovered = hovering
+                            if !hovering {
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
+                                    if !profilesPanelHovered {
+                                        profilesMenuPresented = false
+                                    }
+                                }
+                            }
+                        }
                     )
                 }
             }
@@ -438,22 +456,6 @@ struct MenuBarView: View {
         .help(manager.endpointDnsHint(for: profile))
     }
 
-    /// Standard hierarchical menu item (for Menu submenu): title + trailing checkmark.
-    private func profileMenuItem(_ profile: ProxyProfile) -> some View {
-        Button {
-            manager.applyProfile(id: profile.id)
-        } label: {
-            HStack {
-                Text(manager.localizedName(for: profile))
-                Spacer(minLength: 16)
-                if manager.activePreset == profile.id {
-                    Image(systemName: "checkmark")
-                }
-            }
-        }
-        .help(manager.endpointDnsHint(for: profile))
-    }
-
     private var privacyIsAbnormal: Bool {
         let r = privacyHistory.latestOverallResult
         return r == "failed" || r == "error"
@@ -504,203 +506,74 @@ struct MenuBarView: View {
 }
 
 
-// MARK: - Profile submenu (AppKit NSMenu cascading from MenuBarExtra window)
+// MARK: - Profile submenu (hover panel for MenuBarExtra .window)
 
-/// Cascading profile submenu for MenuBarExtra `.window` style, which cannot host a real
-/// SwiftUI hierarchical Menu (those expand in-place). Positioned like a standard submenu
-/// to the trailing edge of the tray popover; checkmark is trailing to match parent rows.
-@MainActor
-enum ProfileNSMenu {
-    private static var isTracking = false
+/// Content-sized profile list matching floating-window context submenu behaviour:
+/// - width from longest title (+ trailing check + padding), not a fixed 240pt frame
+/// - hides when the pointer leaves both the parent row and this panel
+struct ProfileSubmenuPanel: View {
+    let pac: [ProxyProfile]
+    let manual: [ProxyProfile]
+    let activeId: String
+    let localizedName: (ProxyProfile) -> String
+    let apply: (String) -> Void
+    let onHoverChange: (Bool) -> Void
 
-    static func present(
-        pac: [ProxyProfile],
-        manual: [ProxyProfile],
-        activeId: String,
-        localizedName: (ProxyProfile) -> String,
-        apply: @escaping (String) -> Void
-    ) {
-        // Avoid re-entry while an NSMenu is already tracking (hover can re-fire).
-        guard !isTracking else { return }
-        isTracking = true
-        defer {
-            // popUp is modal for the tracking run loop; clear when it returns.
-            isTracking = false
-        }
-
-        let menu = NSMenu()
-        menu.autoenablesItems = false
-
-        func addSection(title: String, profiles: [ProxyProfile]) {
-            guard !profiles.isEmpty else { return }
-            let header = NSMenuItem(title: title, action: nil, keyEquivalent: "")
-            header.isEnabled = false
-            menu.addItem(header)
-            for p in profiles {
-                let item = NSMenuItem(
-                    title: "",
-                    action: #selector(ProfileNSMenuTarget.applyProfile(_:)),
-                    keyEquivalent: ""
-                )
-                item.target = ProfileNSMenuTarget.shared
-                item.representedObject = p.id
-                // Custom row: title leading, checkmark trailing (matches parent menuRow).
-                item.view = ProfileMenuItemView(
-                    title: localizedName(p),
-                    checked: p.id == activeId,
-                    item: item
-                )
-                menu.addItem(item)
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if !pac.isEmpty {
+                sectionHeader(L10n.t("section_auto"))
+                ForEach(pac) { profileRow($0) }
+            }
+            if !pac.isEmpty && !manual.isEmpty {
+                Divider().padding(.vertical, 4)
+            }
+            if !manual.isEmpty {
+                sectionHeader(L10n.t("section_manual"))
+                ForEach(manual) { profileRow($0) }
             }
         }
-
-        ProfileNSMenuTarget.shared.applyHandler = apply
-        addSection(title: L10n.t("section_auto"), profiles: pac)
-        if !pac.isEmpty && !manual.isEmpty {
-            menu.addItem(.separator())
-        }
-        addSection(title: L10n.t("section_manual"), profiles: manual)
-
-        // Cascade to the trailing side of the MenuBarExtra window (submenu location),
-        // not under the cursor — same relative placement as a standard NSMenu submenu.
-        let anchor = cascadeAnchorPoint()
-        menu.popUp(positioning: nil, at: anchor, in: nil)
+        // Standard menu sizing: hug content, clamp to a reasonable menu range.
+        .padding(.vertical, 4)
+        .fixedSize(horizontal: true, vertical: true)
+        .frame(minWidth: 160, maxWidth: 320, alignment: .leading)
+        .onHover(perform: onHoverChange)
     }
 
-    /// Screen point at the trailing edge of the visible MenuBarExtra popover, vertically near the cursor.
-    private static func cascadeAnchorPoint() -> NSPoint {
-        let mouse = NSEvent.mouseLocation
-        // Prefer the MenuBarExtra window (borderless / utility near menu bar).
-        let candidates = NSApp.windows.filter { win in
-            win.isVisible && win.frame.width > 0 && win.frame.height > 0
-                && (win.level.rawValue >= NSWindow.Level.statusBar.rawValue
-                    || win.styleMask.contains(.borderless))
+    private func sectionHeader(_ title: String) -> some View {
+        Text(title)
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 12)
+            .padding(.top, 4)
+            .padding(.bottom, 2)
+    }
+
+    private func profileRow(_ profile: ProxyProfile) -> some View {
+        let checked = profile.id == activeId
+        let title = localizedName(profile)
+        return Button {
+            apply(profile.id)
+        } label: {
+            HStack(spacing: 8) {
+                Text(title)
+                    .foregroundStyle(.primary)
+                Spacer(minLength: 16)
+                // Trailing check column — same idea as parent menuRow / floating submenu.
+                Image(systemName: "checkmark")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(.blue)
+                    .opacity(checked ? 1 : 0)
+                    .frame(width: 14)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 5)
+            .contentShape(Rectangle())
+            .background(checked ? Color.accentColor.opacity(0.12) : Color.clear)
         }
-        // Fall back to any key window if needed.
-        let host = candidates.first(where: { $0.frame.contains(mouse) })
-            ?? candidates.max(by: { $0.frame.width * $0.frame.height < $1.frame.width * $1.frame.height })
-            ?? NSApp.keyWindow
-        guard let frame = host?.frame else { return mouse }
-        // Open just outside the trailing edge (submenu cascade).
-        let x = frame.maxX + 2
-        let y = min(max(mouse.y, frame.minY + 8), frame.maxY - 8)
-        return NSPoint(x: x, y: y)
+        .buttonStyle(.plain)
     }
 }
-
-@MainActor
-final class ProfileNSMenuTarget: NSObject {
-    static let shared = ProfileNSMenuTarget()
-    var applyHandler: ((String) -> Void)?
-    @objc func applyProfile(_ sender: NSMenuItem) {
-        guard let id = sender.representedObject as? String else { return }
-        applyHandler?(id)
-    }
-}
-
-/// Custom NSMenuItem view matching parent tray menuRow: title leading, check trailing, hover highlight.
-@MainActor
-final class ProfileMenuItemView: NSView {
-    private let item: NSMenuItem
-    private let titleLabel = NSTextField(labelWithString: "")
-    private let checkView = NSImageView()
-    private var tracking: NSTrackingArea?
-    private var highlighted = false
-
-    init(title: String, checked: Bool, item: NSMenuItem) {
-        self.item = item
-        // Width aligned with typical tray popover (~260); height matches menuRow vertical padding.
-        super.init(frame: NSRect(x: 0, y: 0, width: 240, height: 26))
-        wantsLayer = true
-
-        titleLabel.stringValue = title
-        titleLabel.font = NSFont.menuFont(ofSize: NSFont.systemFontSize)
-        titleLabel.textColor = .labelColor
-        titleLabel.backgroundColor = .clear
-        titleLabel.isBordered = false
-        titleLabel.isEditable = false
-        titleLabel.lineBreakMode = .byTruncatingTail
-        addSubview(titleLabel)
-
-        let cfg = NSImage.SymbolConfiguration(pointSize: 13, weight: .semibold)
-        if let img = NSImage(systemSymbolName: "checkmark", accessibilityDescription: nil)?
-            .withSymbolConfiguration(cfg) {
-            checkView.image = img
-            checkView.contentTintColor = .controlAccentColor
-            checkView.imageScaling = .scaleProportionallyUpOrDown
-        }
-        checkView.isHidden = !checked
-        addSubview(checkView)
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError() }
-
-    override func updateTrackingAreas() {
-        super.updateTrackingAreas()
-        if let tracking { removeTrackingArea(tracking) }
-        let area = NSTrackingArea(
-            rect: bounds,
-            options: [.activeAlways, .mouseEnteredAndExited, .inVisibleRect],
-            owner: self,
-            userInfo: nil
-        )
-        addTrackingArea(area)
-        tracking = area
-    }
-
-    override func mouseEntered(with event: NSEvent) {
-        highlighted = true
-        needsDisplay = true
-    }
-
-    override func mouseExited(with event: NSEvent) {
-        highlighted = false
-        needsDisplay = true
-    }
-
-    override func draw(_ dirtyRect: NSRect) {
-        super.draw(dirtyRect)
-        if highlighted {
-            // System menu selection colour
-            NSColor.selectedContentBackgroundColor.setFill()
-            bounds.fill()
-            titleLabel.textColor = .selectedMenuItemTextColor
-            checkView.contentTintColor = .selectedMenuItemTextColor
-        } else {
-            titleLabel.textColor = .labelColor
-            checkView.contentTintColor = .controlAccentColor
-        }
-    }
-
-    override func layout() {
-        super.layout()
-        // Match parent menuRow horizontal padding (12).
-        let pad: CGFloat = 12
-        let checkW: CGFloat = 14
-        titleLabel.frame = NSRect(
-            x: pad, y: 3,
-            width: max(0, bounds.width - pad * 2 - checkW - 8),
-            height: bounds.height - 6
-        )
-        checkView.frame = NSRect(
-            x: bounds.width - pad - checkW,
-            y: (bounds.height - checkW) / 2,
-            width: checkW, height: checkW
-        )
-    }
-
-    override func mouseUp(with event: NSEvent) {
-        guard let menu = item.menu else { return }
-        menu.cancelTracking()
-        if let action = item.action, let target = item.target {
-            NSApp.sendAction(action, to: target, from: item)
-        }
-    }
-
-    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-}
-
 
 // MARK: - About
 
