@@ -598,24 +598,33 @@ final class ProfileNSMenuTarget: NSObject {
     }
 }
 
-/// Custom NSMenuItem view: title on the left, checkmark on the right (parent menu alignment).
+/// Custom NSMenuItem view matching parent tray menuRow: title leading, check trailing, hover highlight.
 @MainActor
 final class ProfileMenuItemView: NSView {
     private let item: NSMenuItem
     private let titleLabel = NSTextField(labelWithString: "")
     private let checkView = NSImageView()
+    private var tracking: NSTrackingArea?
+    private var highlighted = false
 
     init(title: String, checked: Bool, item: NSMenuItem) {
         self.item = item
-        super.init(frame: NSRect(x: 0, y: 0, width: 220, height: 24))
+        // Width aligned with typical tray popover (~260); height matches menuRow vertical padding.
+        super.init(frame: NSRect(x: 0, y: 0, width: 240, height: 26))
+        wantsLayer = true
+
         titleLabel.stringValue = title
-        titleLabel.font = NSFont.menuFont(ofSize: 0)
+        titleLabel.font = NSFont.menuFont(ofSize: NSFont.systemFontSize)
+        titleLabel.textColor = .labelColor
         titleLabel.backgroundColor = .clear
         titleLabel.isBordered = false
+        titleLabel.isEditable = false
         titleLabel.lineBreakMode = .byTruncatingTail
         addSubview(titleLabel)
 
-        if let img = NSImage(systemSymbolName: "checkmark", accessibilityDescription: nil) {
+        let cfg = NSImage.SymbolConfiguration(pointSize: 13, weight: .semibold)
+        if let img = NSImage(systemSymbolName: "checkmark", accessibilityDescription: nil)?
+            .withSymbolConfiguration(cfg) {
             checkView.image = img
             checkView.contentTintColor = .controlAccentColor
             checkView.imageScaling = .scaleProportionallyUpOrDown
@@ -627,12 +636,58 @@ final class ProfileMenuItemView: NSView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let tracking { removeTrackingArea(tracking) }
+        let area = NSTrackingArea(
+            rect: bounds,
+            options: [.activeAlways, .mouseEnteredAndExited, .inVisibleRect],
+            owner: self,
+            userInfo: nil
+        )
+        addTrackingArea(area)
+        tracking = area
+    }
+
+    override func mouseEntered(with event: NSEvent) {
+        highlighted = true
+        needsDisplay = true
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        highlighted = false
+        needsDisplay = true
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        super.draw(dirtyRect)
+        if highlighted {
+            // System menu selection colour
+            NSColor.selectedContentBackgroundColor.setFill()
+            bounds.fill()
+            titleLabel.textColor = .selectedMenuItemTextColor
+            checkView.contentTintColor = .selectedMenuItemTextColor
+        } else {
+            titleLabel.textColor = .labelColor
+            checkView.contentTintColor = .controlAccentColor
+        }
+    }
+
     override func layout() {
         super.layout()
-        let pad: CGFloat = 10
+        // Match parent menuRow horizontal padding (12).
+        let pad: CGFloat = 12
         let checkW: CGFloat = 14
-        titleLabel.frame = NSRect(x: pad, y: 2, width: bounds.width - pad * 2 - checkW - 6, height: bounds.height - 4)
-        checkView.frame = NSRect(x: bounds.width - pad - checkW, y: (bounds.height - checkW) / 2, width: checkW, height: checkW)
+        titleLabel.frame = NSRect(
+            x: pad, y: 3,
+            width: max(0, bounds.width - pad * 2 - checkW - 8),
+            height: bounds.height - 6
+        )
+        checkView.frame = NSRect(
+            x: bounds.width - pad - checkW,
+            y: (bounds.height - checkW) / 2,
+            width: checkW, height: checkW
+        )
     }
 
     override func mouseUp(with event: NSEvent) {

@@ -234,47 +234,118 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
 
 
     /// <summary>
-    /// Show the shared tray ContextMenuStrip anchored to the floating form so Windows
-    /// tracks outside clicks and closes the menu on focus loss (Show(Point) alone does not).
+    /// FloatingForm uses WS_EX_NOACTIVATE, so ContextMenuStrip AutoClose / focus tracking is
+    /// unreliable. Show at screen coords and install a message filter that closes the menu on
+    /// any mouse-down outside the menu (and its drop-downs).
     /// </summary>
+    private OutsideClickMenuFilter? _floatingMenuFilter;
+
     private void ShowFloatingContextMenu(Point screenPoint)
     {
         var menu = trayIcon.ContextMenuStrip;
-        if (menu == null || floatingForm == null || floatingForm.IsDisposed) return;
+        if (menu == null) return;
 
-        // If already open, close first so a second right-click works cleanly.
+        // Toggle: second right-click while open dismisses.
         if (menu.Visible)
         {
-            try { menu.Close(ToolStripDropDownCloseReason.AppFocusChange); } catch { }
+            DismissFloatingMenu(menu);
+            return;
         }
 
         try
         {
-            var client = floatingForm.PointToClient(screenPoint);
-            // Clamp to form bounds so the drop-down is associated with the control.
-            client.X = Math.Max(0, Math.Min(client.X, Math.Max(0, floatingForm.ClientSize.Width - 1)));
-            client.Y = Math.Max(0, Math.Min(client.Y, Math.Max(0, floatingForm.ClientSize.Height - 1)));
-            menu.Show(floatingForm, client);
+            menu.Show(screenPoint);
         }
         catch
         {
-            // Fallback: screen coordinates
-            try { menu.Show(screenPoint); } catch { }
+            return;
         }
+
+        // Remove any prior filter, then install a fresh one for this open session.
+        if (_floatingMenuFilter != null)
+        {
+            Application.RemoveMessageFilter(_floatingMenuFilter);
+            _floatingMenuFilter = null;
+        }
+
+        _floatingMenuFilter = new OutsideClickMenuFilter(menu, () =>
+        {
+            if (_floatingMenuFilter != null)
+            {
+                Application.RemoveMessageFilter(_floatingMenuFilter);
+                _floatingMenuFilter = null;
+            }
+        });
+        Application.AddMessageFilter(_floatingMenuFilter);
+
+        void onClosed(object? s, ToolStripDropDownClosedEventArgs e)
+        {
+            menu.Closed -= onClosed;
+            if (_floatingMenuFilter != null)
+            {
+                Application.RemoveMessageFilter(_floatingMenuFilter);
+                _floatingMenuFilter = null;
+            }
+        }
+        menu.Closed += onClosed;
     }
 
-    private static void CloseMenuIfUnfocused(ContextMenuStrip menu)
+    private static void DismissFloatingMenu(ContextMenuStrip menu)
     {
         if (menu.IsDisposed || !menu.Visible) return;
-        try
+        try { menu.Close(ToolStripDropDownCloseReason.AppClicked); } catch { }
+    }
+
+    /// <summary>
+    /// Closes <paramref name="menu"/> when the user presses a mouse button outside its bounds
+    /// (including submenu drop-downs). Works even when the owner is WS_EX_NOACTIVATE.
+    /// </summary>
+    private sealed class OutsideClickMenuFilter : IMessageFilter
+    {
+        private const int WM_LBUTTONDOWN = 0x0201;
+        private const int WM_RBUTTONDOWN = 0x0204;
+        private const int WM_MBUTTONDOWN = 0x0207;
+        private const int WM_NCLBUTTONDOWN = 0x00A1;
+        private const int WM_NCRBUTTONDOWN = 0x00A4;
+
+        private readonly ContextMenuStrip _menu;
+        private readonly Action _onRemoved;
+
+        public OutsideClickMenuFilter(ContextMenuStrip menu, Action onRemoved)
         {
-            menu.BeginInvoke(new Action(() =>
-            {
-                if (!menu.IsDisposed && menu.Visible && !menu.ContainsFocus && !menu.Focused)
-                    menu.Close(ToolStripDropDownCloseReason.AppFocusChange);
-            }));
+            _menu = menu;
+            _onRemoved = onRemoved;
         }
-        catch { /* menu is already closing */ }
+
+        public bool PreFilterMessage(ref Message m)
+        {
+            if (_menu.IsDisposed || !_menu.Visible) return false;
+
+            if (m.Msg is not (WM_LBUTTONDOWN or WM_RBUTTONDOWN or WM_MBUTTONDOWN
+                or WM_NCLBUTTONDOWN or WM_NCRBUTTONDOWN))
+                return false;
+
+            var pt = Control.MousePosition;
+            if (IsPointOnMenuTree(_menu, pt))
+                return false;
+
+            try { _menu.Close(ToolStripDropDownCloseReason.AppClicked); } catch { }
+            _onRemoved();
+            return false; // do not swallow the click
+        }
+
+        private static bool IsPointOnMenuTree(ToolStripDropDown root, Point screenPt)
+        {
+            if (root.Bounds.Contains(screenPt)) return true;
+            foreach (ToolStripItem item in root.Items)
+            {
+                if (item is ToolStripMenuItem mi && mi.DropDown is { Visible: true } sub)
+                {
+                    if (IsPointOnMenuTree(sub, screenPt)) return true;
+                }
+            }
+            return false;
+        }
     }
 
     private ToolStripMenuItem CreateMenuItem(string text, Action? onClick = null)

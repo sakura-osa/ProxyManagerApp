@@ -211,18 +211,15 @@ struct FloatingStatusView: View {
     }
 
     private func profileToggle(_ profile: ProxyProfile) -> some View {
-        // Button (not Toggle) so the checkmark can sit on the trailing edge,
-        // consistent with tray parent menu rows.
+        // contextMenu → AppKit NSMenu: HStack/Spacer in Button labels is not laid out.
+        // Use a trailing checkmark character so the mark sits after the name (right side of text).
+        let checked = manager.activePreset == profile.id
+        let title = profileTitle(profile)
         Button {
             manager.applyProfile(id: profile.id)
         } label: {
-            HStack {
-                Text(profileTitle(profile))
-                Spacer(minLength: 16)
-                if manager.activePreset == profile.id {
-                    Image(systemName: "checkmark")
-                }
-            }
+            // Fixed-width trailing slot keeps checkmarks column-aligned across items.
+            Text(checked ? "\(title)\u{2003}✓" : title)
         }
     }
 
