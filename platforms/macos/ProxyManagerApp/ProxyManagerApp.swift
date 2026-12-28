@@ -459,6 +459,7 @@ struct MenuBarView: View {
     }
 
     private var privacyMenuLabel: some View {
+        // Opens Settings → Privacy; not a submenu — no trailing chevron.
         TrayHoverableRow(verticalPadding: 6, forcePrimaryWhenIdle: !privacyIsAbnormal) { hovering in
             HStack {
                 Text(privacyIsAbnormal
@@ -466,10 +467,7 @@ struct MenuBarView: View {
                      : "\(L10n.t("privacy_status")): \(privacyHistory.aggregateStatus)")
                     .font(privacyIsAbnormal ? .body.weight(.semibold) : .body)
                     .foregroundStyle(hovering ? TrayMenuSelection.foreground : (privacyIsAbnormal ? Color.orange : Color.primary))
-                Spacer()
-                Image(systemName: "chevron.right")
-                    .font(.caption2)
-                    .foregroundStyle(hovering ? TrayMenuSelection.foreground.opacity(0.85) : Color.secondary)
+                Spacer(minLength: 0)
             }
         }
     }

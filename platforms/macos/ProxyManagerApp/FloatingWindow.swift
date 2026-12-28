@@ -211,7 +211,8 @@ struct FloatingStatusView: View {
     }
 
     private func profileToggle(_ profile: ProxyProfile) -> some View {
-        // Match tray submenu: trailing check column, system check colour, shared width chrome.
+        // Match tray submenu: trailing check only for the active profile (not opacity tricks —
+        // AppKit context menus can still render SF Symbols at opacity 0).
         let checked = manager.activePreset == profile.id
         let title = profileTitle(profile)
         return Button {
@@ -221,13 +222,16 @@ struct FloatingStatusView: View {
                 Text(title)
                     .lineLimit(1)
                 Spacer(minLength: 16)
-                Image(systemName: "checkmark")
-                    .font(.body.weight(.medium))
-                    .foregroundStyle(ProxyMenuChrome.checkmarkIdle)
-                    .opacity(checked ? 1 : 0)
-                    .frame(width: ProxyMenuChrome.checkColumnWidth, alignment: .trailing)
+                if checked {
+                    Image(systemName: "checkmark")
+                        .font(.body.weight(.medium))
+                        .foregroundStyle(ProxyMenuChrome.checkmarkIdle)
+                        .frame(width: ProxyMenuChrome.checkColumnWidth, alignment: .trailing)
+                } else {
+                    Color.clear
+                        .frame(width: ProxyMenuChrome.checkColumnWidth, height: 1)
+                }
             }
-            // Same content-width strategy as tray ProfileSubmenuPanel.
             .frame(minWidth: ProxyMenuChrome.submenuMinWidth - ProxyMenuChrome.rowHorizontalPad * 2,
                    maxWidth: ProxyMenuChrome.submenuMaxWidth - ProxyMenuChrome.rowHorizontalPad * 2,
                    alignment: .leading)
