@@ -650,14 +650,9 @@ struct ProfileSubmenuPanel: View {
                 ForEach(manual) { profileRow($0) }
             }
         }
-        // Same content-hugging width strategy as floating context submenu.
+        // Fixed menu width so every row stretches and checkmarks share one trailing column.
         .padding(.vertical, 4)
-        .fixedSize(horizontal: true, vertical: true)
-        .frame(
-            minWidth: ProxyMenuChrome.submenuMinWidth,
-            maxWidth: ProxyMenuChrome.submenuMaxWidth,
-            alignment: .leading
-        )
+        .frame(width: ProxyMenuChrome.submenuMinWidth, alignment: .leading)
         .onHover(perform: onHoverChange)
     }
 
@@ -679,7 +674,7 @@ struct ProfileSubmenuPanel: View {
     }
 }
 
-/// Shared profile row: trailing check column + system check colour (tray popover & floating menu).
+/// Shared profile row: name leading, checkmark on the far trailing edge.
 struct ProfileSubmenuRow: View {
     let title: String
     let checked: Bool
@@ -692,7 +687,7 @@ struct ProfileSubmenuRow: View {
                 Text(title)
                     .foregroundStyle(hovering ? TrayMenuSelection.foreground : Color.primary)
                     .lineLimit(1)
-                Spacer(minLength: 16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: "checkmark")
                     .font(.body.weight(.medium))
                     .foregroundStyle(hovering ? TrayMenuSelection.foreground : ProxyMenuChrome.checkmarkIdle)
@@ -701,6 +696,7 @@ struct ProfileSubmenuRow: View {
             }
             .padding(.horizontal, ProxyMenuChrome.rowHorizontalPad)
             .padding(.vertical, ProxyMenuChrome.rowVerticalPad)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
             .background(
                 RoundedRectangle(cornerRadius: 4, style: .continuous)

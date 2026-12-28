@@ -211,30 +211,30 @@ struct FloatingStatusView: View {
     }
 
     private func profileToggle(_ profile: ProxyProfile) -> some View {
-        // Match tray submenu: trailing check only for the active profile (not opacity tricks —
-        // AppKit context menus can still render SF Symbols at opacity 0).
+        // AppKit context menus collapse Spacer; pin a fixed row width and leading-align the name
+        // so the checkmark sits on the trailing edge (not next to the title).
         let checked = manager.activePreset == profile.id
         let title = profileTitle(profile)
+        let rowWidth = ProxyMenuChrome.submenuMinWidth - ProxyMenuChrome.rowHorizontalPad * 2
         return Button {
             manager.applyProfile(id: profile.id)
         } label: {
             HStack(spacing: 0) {
                 Text(title)
                     .lineLimit(1)
-                Spacer(minLength: 16)
-                if checked {
-                    Image(systemName: "checkmark")
-                        .font(.body.weight(.medium))
-                        .foregroundStyle(ProxyMenuChrome.checkmarkIdle)
-                        .frame(width: ProxyMenuChrome.checkColumnWidth, alignment: .trailing)
-                } else {
-                    Color.clear
-                        .frame(width: ProxyMenuChrome.checkColumnWidth, height: 1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Group {
+                    if checked {
+                        Image(systemName: "checkmark")
+                            .font(.body.weight(.medium))
+                            .foregroundStyle(ProxyMenuChrome.checkmarkIdle)
+                    } else {
+                        Color.clear
+                    }
                 }
+                .frame(width: ProxyMenuChrome.checkColumnWidth, alignment: .trailing)
             }
-            .frame(minWidth: ProxyMenuChrome.submenuMinWidth - ProxyMenuChrome.rowHorizontalPad * 2,
-                   maxWidth: ProxyMenuChrome.submenuMaxWidth - ProxyMenuChrome.rowHorizontalPad * 2,
-                   alignment: .leading)
+            .frame(width: rowWidth, alignment: .leading)
         }
     }
 
