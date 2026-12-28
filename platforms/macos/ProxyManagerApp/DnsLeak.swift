@@ -123,7 +123,7 @@ struct DNSLeakTab: View {
 
                 HStack(spacing: 10) {
                     Spacer(minLength: 0)
-                    Button(L10n.t("run_check")) {
+                    Button(L10n.t("run_dns_test")) {
                         let proxyActive = manager.activePreset != "none" || manager.externalProxy != nil
                         DnsLeakChecker.runFromTray(proxyActive: proxyActive)
                     }

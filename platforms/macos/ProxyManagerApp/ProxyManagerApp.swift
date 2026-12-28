@@ -192,24 +192,30 @@ struct MenuBarView: View {
             Divider()
 
             if !pacProfiles.isEmpty || !manualProfiles.isEmpty {
-                Menu {
-                    if !pacProfiles.isEmpty {
-                        Section(L10n.t("section_auto")) {
-                            ForEach(pacProfiles) { profile in
-                                profileRow(profile)
-                            }
-                        }
-                    }
-                    if !manualProfiles.isEmpty {
-                        Section(L10n.t("section_manual")) {
-                            ForEach(manualProfiles) { profile in
-                                profileRow(profile)
-                            }
-                        }
-                    }
+                // Real NSMenu submenu (cascading), not in-place collapsible Menu in .window style.
+                Button {
+                    ProfileNSMenu.present(
+                        pac: pacProfiles,
+                        manual: manualProfiles,
+                        activeId: manager.activePreset,
+                        localizedName: { manager.localizedName(for: $0) },
+                        apply: { manager.applyProfile(id: $0) }
+                    )
                 } label: {
-                    menuRow(title: L10n.t("proxy_profiles"), systemImage: "network", checked: false)
+                    HStack {
+                        Image(systemName: "network")
+                            .frame(width: 16)
+                        Text(L10n.t("proxy_profiles"))
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 5)
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
             }
             if let external = manager.externalProxy {
                 // Two-line layout:
@@ -257,9 +263,14 @@ struct MenuBarView: View {
             Button {
                 manager.toggleProxy()
             } label: {
-                menuRow(title: L10n.t("turn_off_system_proxy"), systemImage: "xmark.circle",
-                        checked: manager.activePreset == "none", destructive: true,
-                        shortcut: L10n.t("shortcut_toggle_proxy"))
+                let proxyOn = manager.activePreset != "none" || manager.externalProxy != nil
+                menuRow(
+                    title: L10n.t(proxyOn ? "turn_off_system_proxy" : "turn_on_system_proxy"),
+                    systemImage: proxyOn ? "xmark.circle" : "checkmark.circle",
+                    checked: false,
+                    destructive: proxyOn,
+                    shortcut: L10n.t("shortcut_toggle_proxy")
+                )
             }
             .buttonStyle(.plain)
             .keyboardShortcut("p", modifiers: [.command, .shift])
@@ -417,6 +428,22 @@ struct MenuBarView: View {
         .help(manager.endpointDnsHint(for: profile))
     }
 
+    /// Standard hierarchical menu item (for Menu submenu): title + trailing checkmark.
+    private func profileMenuItem(_ profile: ProxyProfile) -> some View {
+        Button {
+            manager.applyProfile(id: profile.id)
+        } label: {
+            HStack {
+                Text(manager.localizedName(for: profile))
+                Spacer(minLength: 16)
+                if manager.activePreset == profile.id {
+                    Image(systemName: "checkmark")
+                }
+            }
+        }
+        .help(manager.endpointDnsHint(for: profile))
+    }
+
     private var privacyIsAbnormal: Bool {
         let r = privacyHistory.latestOverallResult
         return r == "failed" || r == "error"
@@ -465,6 +492,66 @@ struct MenuBarView: View {
         .background(checked ? Color.accentColor.opacity(0.12) : Color.clear)
     }
 }
+
+
+// MARK: - Profile submenu (AppKit NSMenu for true hierarchical popup in MenuBarExtra .window)
+
+@MainActor
+enum ProfileNSMenu {
+    static func present(
+        pac: [ProxyProfile],
+        manual: [ProxyProfile],
+        activeId: String,
+        localizedName: (ProxyProfile) -> String,
+        apply: @escaping (String) -> Void
+    ) {
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+
+        func addSection(title: String, profiles: [ProxyProfile]) {
+            guard !profiles.isEmpty else { return }
+            let header = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+            header.isEnabled = false
+            menu.addItem(header)
+            for p in profiles {
+                let item = NSMenuItem(
+                    title: localizedName(p),
+                    action: #selector(ProfileNSMenuTarget.applyProfile(_:)),
+                    keyEquivalent: ""
+                )
+                item.target = ProfileNSMenuTarget.shared
+                item.representedObject = p.id
+                item.state = (p.id == activeId) ? .on : .off
+                menu.addItem(item)
+            }
+        }
+
+        ProfileNSMenuTarget.shared.applyHandler = apply
+        addSection(title: L10n.t("section_auto"), profiles: pac)
+        if !pac.isEmpty && !manual.isEmpty {
+            menu.addItem(.separator())
+        }
+        addSection(title: L10n.t("section_manual"), profiles: manual)
+
+        // Show next to the cursor so it behaves like a cascading submenu.
+        if let event = NSApp.currentEvent {
+            NSMenu.popUpContextMenu(menu, with: event, for: NSApp.keyWindow?.contentView ?? NSView())
+        } else {
+            menu.popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
+        }
+    }
+}
+
+@MainActor
+final class ProfileNSMenuTarget: NSObject {
+    static let shared = ProfileNSMenuTarget()
+    var applyHandler: ((String) -> Void)?
+    @objc func applyProfile(_ sender: NSMenuItem) {
+        guard let id = sender.representedObject as? String else { return }
+        applyHandler?(id)
+    }
+}
+
 
 // MARK: - About
 

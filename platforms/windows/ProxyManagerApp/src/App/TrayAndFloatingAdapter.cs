@@ -206,30 +206,19 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
         menu.Items.Add(offItem);
         menu.Items.Add(profilesEndSeparator);
         menu.AutoClose = true;
-        menu.LostFocus += (_, _) => CloseMenuIfUnfocused(menu);
-        // FloatingForm is WS_EX_NOACTIVATE, so standard drop-down auto-close is unreliable.
-        // Poll while visible so a click outside still dismisses the menu.
+        // FloatingForm is WS_EX_NOACTIVATE; avoid aggressive polling (it closed the menu on open → flash).
+        // Close only on LostFocus after the menu has had a chance to take focus.
+        DateTime menuShownAt = DateTime.MinValue;
         menu.VisibleChanged += (_, _) =>
         {
-            if (!menu.Visible) return;
-            System.Windows.Forms.Timer? poll = null;
-            poll = new System.Windows.Forms.Timer { Interval = 150 };
-            poll.Tick += (_, _) =>
-            {
-                if (menu.IsDisposed || !menu.Visible)
-                {
-                    poll?.Stop();
-                    poll?.Dispose();
-                    return;
-                }
-                if (!menu.ContainsFocus && !menu.Focused)
-                {
-                    try { menu.Close(ToolStripDropDownCloseReason.AppFocusChange); } catch { }
-                    poll?.Stop();
-                    poll?.Dispose();
-                }
-            };
-            poll.Start();
+            if (menu.Visible) menuShownAt = DateTime.UtcNow;
+        };
+        menu.LostFocus += (_, _) =>
+        {
+            if (menu.IsDisposed || !menu.Visible) return;
+            // Ignore LostFocus events that fire while the menu is still opening.
+            if ((DateTime.UtcNow - menuShownAt).TotalMilliseconds < 250) return;
+            CloseMenuIfUnfocused(menu);
         };
         menu.Items.Add(dnsLeakItem);
         menu.Items.Add(webrtcItem);

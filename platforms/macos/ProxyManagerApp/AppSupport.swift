@@ -576,6 +576,12 @@ enum L10n {
             .traditionalChinese: "關閉系統代理",
             .japanese: "システムプロキシをオフ"
         ],
+        "turn_on_system_proxy": [
+            .english: "Turn On System Proxy",
+            .simplifiedChinese: "开启系统代理",
+            .traditionalChinese: "開啟系統代理",
+            .japanese: "システムプロキシをオン"
+        ],
         "dns_label": [
             .english: "DNS",
             .simplifiedChinese: "DNS",

@@ -145,8 +145,12 @@ struct FloatingStatusView: View {
                 }
             }
             Divider()
-            Button(L10n.t("disable_proxy")) {
-                manager.unsetAll()
+            Button(
+                (manager.activePreset != "none" || manager.externalProxy != nil)
+                    ? L10n.t("turn_off_system_proxy")
+                    : L10n.t("turn_on_system_proxy")
+            ) {
+                manager.toggleProxy()
             }
             Divider()
             Button((privacyHistory.latestOverallResult == "failed" || privacyHistory.latestOverallResult == "error")
