@@ -171,6 +171,7 @@ struct MenuBarView: View {
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
                 .contentShape(Rectangle())
+                .modifier(TrayMenuHoverBackground())
             }
             .buttonStyle(.plain)
             .keyboardShortcut("i", modifiers: [.command, .shift])
@@ -209,7 +210,7 @@ struct MenuBarView: View {
                 .padding(.horizontal, 12)
                 .padding(.vertical, 5)
                 .contentShape(Rectangle())
-                .background(profilesMenuPresented ? Color.accentColor.opacity(0.12) : Color.clear)
+                .modifier(TrayMenuHoverBackground(emphasized: profilesMenuPresented))
                 .onHover { hovering in
                     if hovering {
                         profilesMenuPresented = true
@@ -476,9 +477,53 @@ struct MenuBarView: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
         .contentShape(Rectangle())
+        .modifier(TrayMenuHoverBackground())
     }
 
     private func menuRow(title: String, systemImage: String?, checked: Bool, destructive: Bool = false, shortcut: String? = nil) -> some View {
+        TrayMenuRowLabel(
+            title: title,
+            systemImage: systemImage,
+            checked: checked,
+            destructive: destructive,
+            shortcut: shortcut
+        )
+    }
+}
+
+/// Shared hover highlight for MenuBarExtra `.window` rows (matches floating context-menu selection).
+private struct TrayMenuHoverBackground: ViewModifier {
+    var emphasized: Bool = false
+    @State private var hovering = false
+
+    func body(content: Content) -> some View {
+        content
+            .background(
+                RoundedRectangle(cornerRadius: 5, style: .continuous)
+                    .fill(backgroundFill)
+            )
+            .onHover { hovering = $0 }
+    }
+
+    private var backgroundFill: Color {
+        if hovering {
+            return Color.primary.opacity(0.10)
+        }
+        if emphasized {
+            return Color.accentColor.opacity(0.12)
+        }
+        return Color.clear
+    }
+}
+
+private struct TrayMenuRowLabel: View {
+    let title: String
+    let systemImage: String?
+    let checked: Bool
+    var destructive: Bool = false
+    var shortcut: String? = nil
+
+    var body: some View {
         HStack {
             if let systemImage {
                 Image(systemName: systemImage)
@@ -501,7 +546,7 @@ struct MenuBarView: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 5)
         .contentShape(Rectangle())
-        .background(checked ? Color.accentColor.opacity(0.12) : Color.clear)
+        .modifier(TrayMenuHoverBackground(emphasized: checked))
     }
 }
 
@@ -569,7 +614,7 @@ struct ProfileSubmenuPanel: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 5)
             .contentShape(Rectangle())
-            .background(checked ? Color.accentColor.opacity(0.12) : Color.clear)
+            .modifier(TrayMenuHoverBackground(emphasized: checked))
         }
         .buttonStyle(.plain)
     }
