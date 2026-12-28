@@ -160,18 +160,16 @@ struct MenuBarView: View {
             Button {
                 openMain(tab: "status")
             } label: {
-                HStack {
-                    Text(L10n.t("menu_proxy_details"))
-                        .font(.headline)
-                    Spacer()
-                    if manager.isBusy {
-                        ProgressView().controlSize(.small)
+                TrayHoverableRow(verticalPadding: 8) {
+                    HStack {
+                        Text(L10n.t("menu_proxy_details"))
+                            .font(.headline)
+                        Spacer()
+                        if manager.isBusy {
+                            ProgressView().controlSize(.small)
+                        }
                     }
                 }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .contentShape(Rectangle())
-                .modifier(TrayMenuHoverBackground())
             }
             .buttonStyle(.plain)
             .keyboardShortcut("i", modifiers: [.command, .shift])
@@ -198,19 +196,17 @@ struct MenuBarView: View {
             if !pacProfiles.isEmpty || !manualProfiles.isEmpty {
                 // Cascading panel (hover to show / leave to hide), not in-place collapsible Menu.
                 // Width is content-driven like a standard NSMenu / floating context submenu.
-                HStack {
-                    Image(systemName: "network")
-                        .frame(width: 16)
-                    Text(L10n.t("proxy_profiles"))
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
+                TrayHoverableRow(verticalPadding: 5) { hovering in
+                    HStack {
+                        Image(systemName: "network")
+                            .frame(width: 16)
+                        Text(L10n.t("proxy_profiles"))
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(.caption2)
+                            .foregroundStyle(hovering ? TrayMenuSelection.foreground.opacity(0.85) : Color.secondary)
+                    }
                 }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 5)
-                .contentShape(Rectangle())
-                .modifier(TrayMenuHoverBackground(emphasized: profilesMenuPresented))
                 .onHover { hovering in
                     if hovering {
                         profilesMenuPresented = true
@@ -463,21 +459,19 @@ struct MenuBarView: View {
     }
 
     private var privacyMenuLabel: some View {
-        HStack {
-            Text(privacyIsAbnormal
-                 ? "⚠️ \(L10n.t("privacy_status")): \(privacyHistory.aggregateStatus)"
-                 : "\(L10n.t("privacy_status")): \(privacyHistory.aggregateStatus)")
-                .font(privacyIsAbnormal ? .body.weight(.semibold) : .body)
-                .foregroundStyle(privacyIsAbnormal ? Color.orange : Color.primary)
-            Spacer()
-            Image(systemName: "chevron.right")
-                .font(.caption2)
-                .foregroundStyle(.tertiary)
+        TrayHoverableRow(verticalPadding: 6, forcePrimaryWhenIdle: !privacyIsAbnormal) { hovering in
+            HStack {
+                Text(privacyIsAbnormal
+                     ? "⚠️ \(L10n.t("privacy_status")): \(privacyHistory.aggregateStatus)"
+                     : "\(L10n.t("privacy_status")): \(privacyHistory.aggregateStatus)")
+                    .font(privacyIsAbnormal ? .body.weight(.semibold) : .body)
+                    .foregroundStyle(hovering ? TrayMenuSelection.foreground : (privacyIsAbnormal ? Color.orange : Color.primary))
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.caption2)
+                    .foregroundStyle(hovering ? TrayMenuSelection.foreground.opacity(0.85) : Color.secondary)
+            }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 6)
-        .contentShape(Rectangle())
-        .modifier(TrayMenuHoverBackground())
     }
 
     private func menuRow(title: String, systemImage: String?, checked: Bool, destructive: Bool = false, shortcut: String? = nil) -> some View {
@@ -491,28 +485,89 @@ struct MenuBarView: View {
     }
 }
 
-/// Shared hover highlight for MenuBarExtra `.window` rows (matches floating context-menu selection).
-private struct TrayMenuHoverBackground: ViewModifier {
-    var emphasized: Bool = false
+/// Generic tray row: system accent hover fill + callback with hover state for label colours.
+private struct TrayHoverableRow<Content: View>: View {
+    var verticalPadding: CGFloat = 5
+    var forcePrimaryWhenIdle: Bool = true
+    @ViewBuilder var content: (Bool) -> Content
     @State private var hovering = false
+
+    init(verticalPadding: CGFloat = 5, forcePrimaryWhenIdle: Bool = true, @ViewBuilder content: @escaping (Bool) -> Content) {
+        self.verticalPadding = verticalPadding
+        self.forcePrimaryWhenIdle = forcePrimaryWhenIdle
+        self.content = content
+    }
+
+    /// Convenience when content ignores hover flag.
+    init(verticalPadding: CGFloat = 5, @ViewBuilder content: @escaping () -> Content) {
+        self.verticalPadding = verticalPadding
+        self.forcePrimaryWhenIdle = true
+        self.content = { _ in content() }
+    }
+
+    var body: some View {
+        content(hovering)
+            .padding(.horizontal, 12)
+            .padding(.vertical, verticalPadding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+            .background(
+                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                    .fill(hovering ? TrayMenuSelection.background : Color.clear)
+            )
+            .foregroundStyle(hovering ? TrayMenuSelection.foreground : Color.primary)
+            .onHover { hovering = $0 }
+    }
+}
+
+/// System menu selection colours (same as AppKit / floating `contextMenu` highlight).
+private enum TrayMenuSelection {
+    /// System control accent — same solid blue used by AppKit menus / floating contextMenu.
+    static var background: Color { Color(nsColor: .controlAccentColor) }
+    /// Text on the selected menu row (system selected-menu item text).
+    static var foreground: Color { Color(nsColor: .selectedMenuItemTextColor) }
+}
+
+/// Shared layout chrome so tray and floating profile submenus match.
+enum ProxyMenuChrome {
+    /// Content-hugging range used by both tray popover and floating submenu sizing.
+    static let submenuMinWidth: CGFloat = 180
+    static let submenuMaxWidth: CGFloat = 280
+    static let rowHorizontalPad: CGFloat = 12
+    static let rowVerticalPad: CGFloat = 5
+    static let checkColumnWidth: CGFloat = 16
+    /// Idle checkmark colour — system label (not accent blue), same as AppKit menus.
+    static var checkmarkIdle: Color { Color.primary }
+}
+
+/// Hover highlight for MenuBarExtra `.window` rows — system selected-menu colours only while hovering.
+/// Checked state alone does not paint a permanent blue row (matches floating context menu).
+private struct TrayMenuHoverBackground: ViewModifier {
+    @State private var hovering = false
+    var onHoverChange: ((Bool) -> Void)? = nil
 
     func body(content: Content) -> some View {
         content
             .background(
-                RoundedRectangle(cornerRadius: 5, style: .continuous)
-                    .fill(backgroundFill)
+                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                    .fill(hovering ? TrayMenuSelection.background : Color.clear)
             )
-            .onHover { hovering = $0 }
+            .onHover { isHovering in
+                hovering = isHovering
+                onHoverChange?(isHovering)
+            }
+            .environment(\.trayMenuRowHovering, hovering)
     }
+}
 
-    private var backgroundFill: Color {
-        if hovering {
-            return Color.primary.opacity(0.10)
-        }
-        if emphasized {
-            return Color.accentColor.opacity(0.12)
-        }
-        return Color.clear
+private struct TrayMenuRowHoveringKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    var trayMenuRowHovering: Bool {
+        get { self[TrayMenuRowHoveringKey.self] }
+        set { self[TrayMenuRowHoveringKey.self] = newValue }
     }
 }
 
@@ -522,31 +577,50 @@ private struct TrayMenuRowLabel: View {
     let checked: Bool
     var destructive: Bool = false
     var shortcut: String? = nil
+    @State private var hovering = false
 
     var body: some View {
         HStack {
             if let systemImage {
                 Image(systemName: systemImage)
                     .frame(width: 16)
+                    .foregroundStyle(iconColor)
             }
             Text(title)
-                .foregroundStyle(destructive ? AnyShapeStyle(.red) : AnyShapeStyle(.primary))
+                .foregroundStyle(titleColor)
             Spacer()
             if let shortcut {
                 Text(shortcut)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(hovering ? TrayMenuSelection.foreground.opacity(0.85) : Color.secondary)
             }
-            if checked {
-                Image(systemName: "checkmark")
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(.blue)
-            }
+            // Trailing check column — same alignment as profile submenu / floating menu.
+            Image(systemName: "checkmark")
+                .font(.body.weight(.medium))
+                .foregroundStyle(hovering ? TrayMenuSelection.foreground : ProxyMenuChrome.checkmarkIdle)
+                .opacity(checked ? 1 : 0)
+                .frame(width: ProxyMenuChrome.checkColumnWidth, alignment: .trailing)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 5)
         .contentShape(Rectangle())
-        .modifier(TrayMenuHoverBackground(emphasized: checked))
+        .background(
+            RoundedRectangle(cornerRadius: 4, style: .continuous)
+                .fill(hovering ? TrayMenuSelection.background : Color.clear)
+        )
+        .onHover { hovering = $0 }
+    }
+
+    private var titleColor: AnyShapeStyle {
+        if hovering { return AnyShapeStyle(TrayMenuSelection.foreground) }
+        if destructive { return AnyShapeStyle(.red) }
+        return AnyShapeStyle(.primary)
+    }
+
+    private var iconColor: AnyShapeStyle {
+        if hovering { return AnyShapeStyle(TrayMenuSelection.foreground) }
+        if destructive { return AnyShapeStyle(.red) }
+        return AnyShapeStyle(.primary)
     }
 }
 
@@ -578,10 +652,14 @@ struct ProfileSubmenuPanel: View {
                 ForEach(manual) { profileRow($0) }
             }
         }
-        // Standard menu sizing: hug content, clamp to a reasonable menu range.
+        // Same content-hugging width strategy as floating context submenu.
         .padding(.vertical, 4)
         .fixedSize(horizontal: true, vertical: true)
-        .frame(minWidth: 160, maxWidth: 320, alignment: .leading)
+        .frame(
+            minWidth: ProxyMenuChrome.submenuMinWidth,
+            maxWidth: ProxyMenuChrome.submenuMaxWidth,
+            alignment: .leading
+        )
         .onHover(perform: onHoverChange)
     }
 
@@ -595,28 +673,44 @@ struct ProfileSubmenuPanel: View {
     }
 
     private func profileRow(_ profile: ProxyProfile) -> some View {
-        let checked = profile.id == activeId
-        let title = localizedName(profile)
-        return Button {
-            apply(profile.id)
-        } label: {
-            HStack(spacing: 8) {
+        ProfileSubmenuRow(
+            title: localizedName(profile),
+            checked: profile.id == activeId,
+            action: { apply(profile.id) }
+        )
+    }
+}
+
+/// Shared profile row: trailing check column + system check colour (tray popover & floating menu).
+struct ProfileSubmenuRow: View {
+    let title: String
+    let checked: Bool
+    let action: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 0) {
                 Text(title)
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(hovering ? TrayMenuSelection.foreground : Color.primary)
+                    .lineLimit(1)
                 Spacer(minLength: 16)
-                // Trailing check column — same idea as parent menuRow / floating submenu.
                 Image(systemName: "checkmark")
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(.blue)
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(hovering ? TrayMenuSelection.foreground : ProxyMenuChrome.checkmarkIdle)
                     .opacity(checked ? 1 : 0)
-                    .frame(width: 14)
+                    .frame(width: ProxyMenuChrome.checkColumnWidth, alignment: .trailing)
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 5)
+            .padding(.horizontal, ProxyMenuChrome.rowHorizontalPad)
+            .padding(.vertical, ProxyMenuChrome.rowVerticalPad)
             .contentShape(Rectangle())
-            .modifier(TrayMenuHoverBackground(emphasized: checked))
+            .background(
+                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                    .fill(hovering ? TrayMenuSelection.background : Color.clear)
+            )
         }
         .buttonStyle(.plain)
+        .onHover { hovering = $0 }
     }
 }
 
