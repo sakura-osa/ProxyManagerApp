@@ -126,27 +126,22 @@ struct FloatingStatusView: View {
             let pacProfiles = manager.profiles.filter { $0.kind == .pac && $0.enabled }
             let manualProfiles = manager.profiles.filter { $0.kind == .manual && $0.enabled }
 
-            if !pacProfiles.isEmpty && !manualProfiles.isEmpty {
-                Section {
-                    ForEach(pacProfiles) { profile in
-                        profileToggle(profile)
+            if !pacProfiles.isEmpty || !manualProfiles.isEmpty {
+                Menu(L10n.t("proxy_profiles")) {
+                    if !pacProfiles.isEmpty {
+                        Section(L10n.t("section_auto")) {
+                            ForEach(pacProfiles) { profile in
+                                profileToggle(profile)
+                            }
+                        }
                     }
-                } header: {
-                    Text(L10n.t("section_auto"))
-                }
-                Section {
-                    ForEach(manualProfiles) { profile in
-                        profileToggle(profile)
+                    if !manualProfiles.isEmpty {
+                        Section(L10n.t("section_manual")) {
+                            ForEach(manualProfiles) { profile in
+                                profileToggle(profile)
+                            }
+                        }
                     }
-                } header: {
-                    Text(L10n.t("section_manual"))
-                }
-            } else {
-                ForEach(pacProfiles) { profile in
-                    profileToggle(profile)
-                }
-                ForEach(manualProfiles) { profile in
-                    profileToggle(profile)
                 }
             }
             Divider()
@@ -162,7 +157,11 @@ struct FloatingStatusView: View {
             .help(privacyHistory.tooltipDetails)
             Divider()
             Button(L10n.t("run_dns_test")) {
-                DnsLeakChecker.runFromTray(proxyActive: manager.activePreset != "none" || manager.externalProxy != nil)
+                let proxyActive = manager.activePreset != "none" || manager.externalProxy != nil
+                openWindow(id: "main")
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                    DnsLeakChecker.runFromTray(proxyActive: proxyActive)
+                }
             }
             Button(L10n.t("webrtc_menu")) {
                 AppSettings.shared.openWebRTCTest()

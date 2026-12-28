@@ -1245,4 +1245,13 @@
   <data name="Privacy_WebRTCCheck" xml:space="preserve">
     <value>WebRTC 隱私檢查</value>
   </data>
+  <data name="Menu_ProxyProfiles" xml:space="preserve">
+    <value>代理設定</value>
+  </data>
+  <data name="Button_Refresh" xml:space="preserve">
+    <value>重新整理</value>
+  </data>
+  <data name="DnsLeak_RunAgain" xml:space="preserve">
+    <value>重新執行</value>
+  </data>
 </root>

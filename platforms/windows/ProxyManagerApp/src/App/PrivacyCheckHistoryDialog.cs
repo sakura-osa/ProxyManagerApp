@@ -14,6 +14,7 @@ internal sealed class PrivacyCheckHistoryDialog : Form
     private readonly DataGridView grid = new();
     private readonly Label countLabel = new() { AutoSize = true, ForeColor = SystemColors.GrayText, Anchor = AnchorStyles.Left };
     private readonly Button clearFilters = new() { Text = Localization.Get("Privacy_ClearFilters"), AutoSize = true, Visible = false };
+    private readonly Button refreshButton = new() { Text = Localization.Get("Button_Refresh"), AutoSize = true };
     private readonly BindingSource binding = new();
 
     private static ComboBox Filter(params string[] items)
@@ -125,6 +126,9 @@ internal sealed class PrivacyCheckHistoryDialog : Form
             Padding = Padding.Empty,
             Anchor = AnchorStyles.Right,
         };
+        refreshButton.Margin = new Padding(0, 0, LogicalToDeviceUnits(8), 0);
+        refreshButton.Click += (_, _) => PrivacyCheckHistory.Reload();
+        actions.Controls.Add(refreshButton);
         clearFilters.Margin = new Padding(0, 0, LogicalToDeviceUnits(8), 0);
         actions.Controls.Add(clearFilters);
         actions.Controls.Add(close);

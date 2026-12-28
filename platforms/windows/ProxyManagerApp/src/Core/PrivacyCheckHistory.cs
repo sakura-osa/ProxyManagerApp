@@ -129,6 +129,14 @@ internal static class PrivacyCheckHistory
         return corrected;
     }
 
+    public static void Reload()
+    {
+        lock (Gate)
+            _records = null;
+        _ = Records;
+        Changed?.Invoke();
+    }
+
     public static void Prune(int retentionDays)
     {
         lock (Gate)

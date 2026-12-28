@@ -529,36 +529,17 @@ enum MenuActions {
     }
 }
 
-// MARK: - Modeless DNS check window
+// MARK: - DNS check sheet
 
 @MainActor
 private enum DNSLeakCheckWindow {
-    private static weak var window: NSWindow?
-
     static func show() {
-        if let existing = window, existing.isVisible {
-            existing.makeKeyAndOrderFront(nil)
-            NSApp.activate(ignoringOtherApps: true)
-            return
-        }
-        let newWindow = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 560, height: 500),
-            styleMask: [.titled, .closable, .resizable],
-            backing: .buffered,
-            defer: false
-        )
-        newWindow.contentMinSize = NSSize(width: 500, height: 460)
-        newWindow.title = L10n.t("dns_alert_title")
-        newWindow.contentView = NSHostingView(rootView: DNSLeakCheckDialogView())
-        newWindow.center()
-        newWindow.isReleasedWhenClosed = false
-        window = newWindow
-        newWindow.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: true)
+        NotificationCenter.default.post(name: .showDNSLeakCheckSheet, object: nil)
     }
 }
 
-private struct DNSLeakCheckDialogView: View {
+struct DNSLeakCheckDialogView: View {
+    @Environment(\.dismiss) private var dismiss
     /// Same path as Settings → DNS Leak: load the selected URL in WKWebView (uses system proxy / PAC)
     /// and scrape the page text. Floating window and tray menu must not use the headless API cascade.
     @ObservedObject private var settings = AppSettings.shared
@@ -632,6 +613,11 @@ private struct DNSLeakCheckDialogView: View {
 
             HStack {
                 Spacer()
+                if finished {
+                    Button(L10n.t("run_dns_test")) {
+                        startTest()
+                    }
+                }
                 Button(L10n.t("open_in_browser")) {
                     DnsLeakChecker.openInteractiveTest()
                 }
@@ -641,14 +627,14 @@ private struct DNSLeakCheckDialogView: View {
                         stopID = UUID()
                         shouldLoad = false
                         isRunning = false
-                        NSApp.keyWindow?.close()
+                        dismiss()
                     }
                     .keyboardShortcut(.cancelAction)
                 }
                 Button(L10n.t("ok")) {
                     timeoutTask?.cancel()
                     stopID = UUID()
-                    NSApp.keyWindow?.close()
+                    dismiss()
                 }
                 .keyboardShortcut(.defaultAction)
                 .disabled(!finished && isRunning)
@@ -665,7 +651,8 @@ private struct DNSLeakCheckDialogView: View {
     }
 
     private func startTest() {
-        guard !finished else { return }
+        timeoutTask?.cancel()
+        finished = false
         isRunning = true
         resultMessage = ""
         isLeak = nil

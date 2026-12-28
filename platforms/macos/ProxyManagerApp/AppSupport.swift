@@ -528,6 +528,12 @@ enum L10n {
             .traditionalChinese: "正在載入 DNS 測試頁面…",
             .japanese: "DNS テストページを読み込み中…"
         ],
+        "proxy_profiles": [
+            .english: "Proxy Profiles",
+            .simplifiedChinese: "代理配置",
+            .traditionalChinese: "代理設定",
+            .japanese: "プロキシプロファイル"
+        ],
         "section_auto": [
             .english: "Automatic (PAC)",
             .simplifiedChinese: "自动代理 (PAC)",

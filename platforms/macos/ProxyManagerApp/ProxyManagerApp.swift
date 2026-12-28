@@ -4,6 +4,9 @@ import UserNotifications
 
 extension Notification.Name {
     static let openSettingsTab = Notification.Name("ProxyManagerApp.openSettingsTab")
+    static let showAboutSheet = Notification.Name("ProxyManagerApp.showAboutSheet")
+    static let showPrivacyHistorySheet = Notification.Name("ProxyManagerApp.showPrivacyHistorySheet")
+    static let showDNSLeakCheckSheet = Notification.Name("ProxyManagerApp.showDNSLeakCheckSheet")
 }
 
 /// System Settings scene and the main window share the same UI.
@@ -97,21 +100,6 @@ struct ProxyManagerApp: App {
         .commands {
             CommandGroup(replacing: .newItem) {}
         }
-        // Keep About independent from the transient MenuBarExtra window.
-        Window(L10n.t("privacy_history_title"), id: "privacy-history") {
-            PrivacyCheckHistoryView()
-        }
-        .windowStyle(.automatic)
-        .windowResizability(.contentSize)
-        .defaultSize(width: 900, height: 560)
-
-        Window(L10n.t("about"), id: "about") {
-            AboutView(manager: manager)
-        }
-        .windowStyle(.automatic)
-        .windowResizability(.contentSize)
-        .defaultSize(width: 440, height: 420)
-
         Settings {
             SettingsView()
                 .environmentObject(manager)
@@ -189,21 +177,25 @@ struct MenuBarView: View {
 
             Divider()
 
-            if !pacProfiles.isEmpty {
-                if !manualProfiles.isEmpty {
-                    sectionHeader(L10n.t("section_auto"))
+            if !pacProfiles.isEmpty || !manualProfiles.isEmpty {
+                Menu {
+                    if !pacProfiles.isEmpty {
+                        Section(L10n.t("section_auto")) {
+                            ForEach(pacProfiles) { profile in
+                                profileRow(profile)
+                            }
+                        }
+                    }
+                    if !manualProfiles.isEmpty {
+                        Section(L10n.t("section_manual")) {
+                            ForEach(manualProfiles) { profile in
+                                profileRow(profile)
+                            }
+                        }
+                    }
+                } label: {
+                    menuRow(title: L10n.t("proxy_profiles"), systemImage: "network", checked: false)
                 }
-                ForEach(pacProfiles) { profile in
-                    profileRow(profile)
-                }
-            }
-
-            if !pacProfiles.isEmpty && !manualProfiles.isEmpty {
-                Divider().padding(.vertical, 4)
-                sectionHeader(L10n.t("section_manual"))
-            }
-            ForEach(manualProfiles) { profile in
-                profileRow(profile)
             }
             if let external = manager.externalProxy {
                 // Two-line layout:
@@ -273,8 +265,8 @@ struct MenuBarView: View {
             Button {
                 // Windows parity: API check + result card; optional open browser. Do not open Settings tab.
                 let proxyActive = manager.activePreset != "none" || manager.externalProxy != nil
-                dismiss()
-                DispatchQueue.main.async {
+                openMain(tab: nil)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
                     DnsLeakChecker.runFromTray(proxyActive: proxyActive)
                 }
             } label: {
@@ -342,10 +334,9 @@ struct MenuBarView: View {
             .buttonStyle(.plain)
 
             Button {
-                dismiss()
-                DispatchQueue.main.async {
-                    NSApp.activate(ignoringOtherApps: true)
-                    openWindow(id: "about")
+                openMain(tab: nil)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                    NotificationCenter.default.post(name: .showAboutSheet, object: nil)
                 }
             } label: {
                 menuRow(title: L10n.t("about"), systemImage: "info.circle", checked: false)
@@ -458,6 +449,7 @@ struct MenuBarView: View {
 // MARK: - About
 
 struct AboutView: View {
+    @Environment(\.dismiss) private var dismiss
     @ObservedObject private var settings = AppSettings.shared
     @ObservedObject var manager: ProxyManager
     @State private var isOpenErrorPresented = false
@@ -500,6 +492,12 @@ struct AboutView: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+
+            HStack {
+                Spacer()
+                Button(L10n.t("ok")) { dismiss() }
+                    .keyboardShortcut(.defaultAction)
+            }
         }
         .padding(24)
         .frame(width: 440)

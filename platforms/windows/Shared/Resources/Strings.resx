@@ -1079,4 +1079,13 @@
   <data name="Privacy_WebRTCCheck" xml:space="preserve">
     <value>WebRTC Privacy Check</value>
   </data>
+  <data name="Menu_ProxyProfiles" xml:space="preserve">
+    <value>Proxy Profiles</value>
+  </data>
+  <data name="Button_Refresh" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="DnsLeak_RunAgain" xml:space="preserve">
+    <value>Run Again</value>
+  </data>
 </root>

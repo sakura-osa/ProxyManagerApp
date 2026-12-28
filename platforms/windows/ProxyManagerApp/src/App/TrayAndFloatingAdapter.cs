@@ -30,6 +30,7 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
     private ToolStripMenuItem? settingsItem;
     private ToolStripSeparator profilesOffSeparator = null!;
     private ToolStripSeparator profilesEndSeparator = null!;
+    private ToolStripMenuItem proxyProfilesItem = null!;
     private ToolStripMenuItem systemProxyItem = null!;
     private ToolStripMenuItem systemProxyHintItem = null!;
     private ToolStripMenuItem saveExternalItem = null!;
@@ -131,6 +132,7 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
         }
         if (exitItem != null) exitItem.Text = Strings.Menu_Exit;
         if (settingsItem != null) settingsItem.Text = Strings.Menu_Settings;
+        if (proxyProfilesItem != null) proxyProfilesItem.Text = Localization.Get("Menu_ProxyProfiles");
         if (systemProxyItem != null) UpdateDetectedSystemProxyMenuItem();
         if (floatingForm != null) UpdatePrivacyStatus();
     }
@@ -175,6 +177,8 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
         exitItem = CreateMenuItem(Strings.Menu_Exit, () => ExitRequested?.Invoke());
         profilesOffSeparator = new ToolStripSeparator { Visible = false };
         profilesEndSeparator = new ToolStripSeparator();
+        proxyProfilesItem = CreateMenuItem(Localization.Get("Menu_ProxyProfiles"));
+        proxyProfilesItem.Visible = false;
         systemProxyItem = CreateMenuItem("");
         systemProxyItem.Enabled = false;
         systemProxyItem.Visible = false;
@@ -197,10 +201,23 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
         menu.Items.Add(proxyStatusCaptionItem);
         menu.Items.Add(privacyStatusItem);
         menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add(profilesOffSeparator);
+        menu.Items.Add(proxyProfilesItem);
         menu.Items.Add(offItem);
-        // profiles insert just before Off (after the Privacy separator).
-        menu.Items.Insert(menu.Items.IndexOf(offItem), profilesOffSeparator);
         menu.Items.Add(profilesEndSeparator);
+        menu.LostFocus += (_, _) =>
+        {
+            if (menu.IsDisposed || !menu.Visible) return;
+            try
+            {
+                menu.BeginInvoke(new Action(() =>
+                {
+                    if (!menu.IsDisposed && menu.Visible && !menu.ContainsFocus)
+                        menu.Close(ToolStripDropDownCloseReason.AppFocusChange);
+                }));
+            }
+            catch { /* menu is already closing */ }
+        };
         menu.Items.Add(dnsLeakItem);
         menu.Items.Add(webrtcItem);
         menu.Items.Add(new ToolStripSeparator());
@@ -443,7 +460,7 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
             }
         }
 
-        profilesOffSeparator.Visible = profileItems.Count > 0 || detected;
+        profilesOffSeparator.Visible = proxyProfilesItem.Visible || detected;
         RefreshChecks();
     }
 
@@ -481,19 +498,19 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
 
         foreach (var old in profileItems)
         {
-            menu.Items.Remove(old);
+            proxyProfilesItem.DropDownItems.Remove(old);
             old.Dispose();
         }
         profileItems.Clear();
         foreach (var old in captionItems)
         {
-            menu.Items.Remove(old);
+            proxyProfilesItem.DropDownItems.Remove(old);
             old.Dispose();
         }
         captionItems.Clear();
         foreach (var old in profileGroupSeparators)
         {
-            menu.Items.Remove(old);
+            proxyProfilesItem.DropDownItems.Remove(old);
             old.Dispose();
         }
         profileGroupSeparators.Clear();
@@ -504,7 +521,7 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
         var manualProfiles = profiles.Where(kv => kv.Value.Enabled && kv.Value.HasManual).ToList();
         bool showCaptions = pacProfiles.Count > 0 && manualProfiles.Count > 0;
 
-        int insertAt = menu.Items.IndexOf(profilesOffSeparator);
+        int insertAt = 0;
         bool firstGroup = true;
         foreach (var (caption, group, mode) in new[]
                  {
@@ -519,11 +536,11 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
                 if (!firstGroup)
                 {
                     var separator = new ToolStripSeparator();
-                    menu.Items.Insert(insertAt++, separator);
+                    proxyProfilesItem.DropDownItems.Insert(insertAt++, separator);
                     profileGroupSeparators.Add(separator);
                 }
                 var label = new ToolStripLabel(caption) { Enabled = false, Margin = MENU_ITEM_PADDING };
-                menu.Items.Insert(insertAt++, label);
+                proxyProfilesItem.DropDownItems.Insert(insertAt++, label);
                 captionItems.Add(label);
             }
 
@@ -553,12 +570,16 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
                     : endpointTip + Environment.NewLine + dnsTip);
                 item.Click += (_, _) => DefaultProfileSelected?.Invoke(profileId, mode);
 
-                menu.Items.Insert(insertAt++, item);
+                proxyProfilesItem.DropDownItems.Insert(insertAt++, item);
                 profileItems.Add(item);
             }
             firstGroup = false;
         }
 
+        proxyProfilesItem.Visible = pacProfiles.Count > 0 || manualProfiles.Count > 0;
+        proxyProfilesItem.Text = Localization.Get("Menu_ProxyProfiles");
+        profilesOffSeparator.Visible = proxyProfilesItem.Visible || !string.IsNullOrWhiteSpace(externalProxyType)
+            || !string.IsNullOrWhiteSpace(detectedSystemManualProxy);
         UpdateDetectedSystemProxyMenuItem();
         UiFont.ApplyTo(menu, size: 9.5f);
         // Keep Privacy as a primary item; only the status caption under Proxy Details is muted.
