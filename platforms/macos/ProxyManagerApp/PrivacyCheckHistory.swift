@@ -309,10 +309,14 @@ private struct HistoryTableDoubleClickInstaller: NSViewRepresentable {
         func install(from view: NSView) {
             DispatchQueue.main.async { [weak self, weak view] in
                 guard let self, let view else { return }
-                if let table = Self.findTableView(from: view) {
+                // Search the entire window hierarchy; .background placement may not share
+                // a simple parent/child path with the Table's NSTableView.
+                let root: NSView = view.window?.contentView ?? view.superview ?? view
+                if let table = Self.findTableView(from: root) {
                     table.target = self
                     table.doubleAction = #selector(doubleClicked(_:))
-                } else if self.attempts < 20 {
+                    self.attempts = 0
+                } else if self.attempts < 30 {
                     self.attempts += 1
                     self.install(from: view)
                 }

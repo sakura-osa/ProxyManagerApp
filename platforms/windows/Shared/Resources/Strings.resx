@@ -1086,6 +1086,6 @@
     <value>Refresh</value>
   </data>
   <data name="DnsLeak_RunAgain" xml:space="preserve">
-    <value>Run Again</value>
+    <value>Run Check</value>
   </data>
 </root>

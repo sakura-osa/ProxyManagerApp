@@ -1252,6 +1252,6 @@
     <value>重新整理</value>
   </data>
   <data name="DnsLeak_RunAgain" xml:space="preserve">
-    <value>重新執行</value>
+    <value>執行檢查</value>
   </data>
 </root>

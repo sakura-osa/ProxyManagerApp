@@ -1158,6 +1158,6 @@
     <value>刷新</value>
   </data>
   <data name="DnsLeak_RunAgain" xml:space="preserve">
-    <value>重新运行</value>
+    <value>运行检查</value>
   </data>
 </root>

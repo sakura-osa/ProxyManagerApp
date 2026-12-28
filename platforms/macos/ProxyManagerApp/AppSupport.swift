@@ -504,6 +504,12 @@ enum L10n {
             .traditionalChinese: "DNS 洩漏檢查…",
             .japanese: "DNS リークチェック…"
         ],
+        "run_check": [
+            .english: "Run Check",
+            .simplifiedChinese: "运行检查",
+            .traditionalChinese: "執行檢查",
+            .japanese: "チェック実行"
+        ],
         "open_in_browser": [
             .english: "Open in Browser",
             .simplifiedChinese: "在浏览器中打开",
@@ -661,10 +667,10 @@ enum L10n {
             .japanese: "を終了"
         ],
         "refresh": [
-            .english: "Refresh Status",
-            .simplifiedChinese: "刷新状态",
-            .traditionalChinese: "重新整理狀態",
-            .japanese: "状態を更新"
+            .english: "Refresh",
+            .simplifiedChinese: "刷新",
+            .traditionalChinese: "重新整理",
+            .japanese: "更新"
         ],
         "window_section": [
             .english: "Floating window",

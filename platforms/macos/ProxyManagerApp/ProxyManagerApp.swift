@@ -100,6 +100,20 @@ struct ProxyManagerApp: App {
         .commands {
             CommandGroup(replacing: .newItem) {}
         }
+
+        Window("About", id: "about") {
+            AboutView(manager: manager)
+                .environmentObject(manager)
+        }
+        .windowResizability(.contentSize)
+        .defaultSize(width: 460, height: 520)
+
+        Window("DNS Leak Check", id: "dnsleakcheck") {
+            DNSLeakCheckDialogView()
+        }
+        .windowResizability(.contentSize)
+        .defaultSize(width: 520, height: 460)
+
         Settings {
             SettingsView()
                 .environmentObject(manager)
@@ -263,11 +277,16 @@ struct MenuBarView: View {
             Divider().padding(.vertical, 4)
 
             Button {
-                // Windows parity: API check + result card; optional open browser. Do not open Settings tab.
+                // Open dedicated DNS Leak Check window (do not open Settings).
                 let proxyActive = manager.activePreset != "none" || manager.externalProxy != nil
-                openMain(tab: nil)
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-                    DnsLeakChecker.runFromTray(proxyActive: proxyActive)
+                dismiss()
+                DispatchQueue.main.async {
+                    NSApp.activate(ignoringOtherApps: true)
+                    if proxyActive {
+                        openWindow(id: "dnsleakcheck")
+                    } else {
+                        DnsLeakChecker.runFromTray(proxyActive: false)
+                    }
                 }
             } label: {
                 menuRow(title: L10n.t("run_dns_test"), systemImage: "dot.radiowaves.left.and.right", checked: false,
@@ -334,9 +353,10 @@ struct MenuBarView: View {
             .buttonStyle(.plain)
 
             Button {
-                openMain(tab: nil)
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-                    NotificationCenter.default.post(name: .showAboutSheet, object: nil)
+                dismiss()
+                DispatchQueue.main.async {
+                    NSApp.activate(ignoringOtherApps: true)
+                    openWindow(id: "about")
                 }
             } label: {
                 menuRow(title: L10n.t("about"), systemImage: "info.circle", checked: false)

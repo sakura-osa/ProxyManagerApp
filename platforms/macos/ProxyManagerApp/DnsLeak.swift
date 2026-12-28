@@ -123,7 +123,7 @@ struct DNSLeakTab: View {
 
                 HStack(spacing: 10) {
                     Spacer(minLength: 0)
-                    Button(L10n.t("run_dns_test")) {
+                    Button(L10n.t("run_check")) {
                         let proxyActive = manager.activePreset != "none" || manager.externalProxy != nil
                         DnsLeakChecker.runFromTray(proxyActive: proxyActive)
                     }
@@ -534,6 +534,14 @@ enum MenuActions {
 @MainActor
 private enum DNSLeakCheckWindow {
     static func show() {
+        // Bring existing dedicated window to front, or rely on callers that have openWindow.
+        for w in NSApp.windows where w.title == "DNS Leak Check" || w.identifier?.rawValue == "dnsleakcheck" {
+            w.makeKeyAndOrderFront(nil)
+            NSApp.activate(ignoringOtherApps: true)
+            return
+        }
+        // Fallback for code paths without openWindow environment: post sheet notification
+        // (Settings must already be open for the sheet to appear).
         NotificationCenter.default.post(name: .showDNSLeakCheckSheet, object: nil)
     }
 }
@@ -614,7 +622,7 @@ struct DNSLeakCheckDialogView: View {
             HStack {
                 Spacer()
                 if finished {
-                    Button(L10n.t("run_dns_test")) {
+                    Button(L10n.t("run_check")) {
                         startTest()
                     }
                 }

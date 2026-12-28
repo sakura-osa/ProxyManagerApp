@@ -158,9 +158,11 @@ struct FloatingStatusView: View {
             Divider()
             Button(L10n.t("run_dns_test")) {
                 let proxyActive = manager.activePreset != "none" || manager.externalProxy != nil
-                openWindow(id: "main")
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-                    DnsLeakChecker.runFromTray(proxyActive: proxyActive)
+                if !proxyActive {
+                    DnsLeakChecker.runFromTray(proxyActive: false)
+                } else {
+                    NSApp.activate(ignoringOtherApps: true)
+                    openWindow(id: "dnsleakcheck")
                 }
             }
             Button(L10n.t("webrtc_menu")) {

@@ -205,18 +205,31 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
         menu.Items.Add(proxyProfilesItem);
         menu.Items.Add(offItem);
         menu.Items.Add(profilesEndSeparator);
-        menu.LostFocus += (_, _) =>
+        menu.AutoClose = true;
+        menu.LostFocus += (_, _) => CloseMenuIfUnfocused(menu);
+        // FloatingForm is WS_EX_NOACTIVATE, so standard drop-down auto-close is unreliable.
+        // Poll while visible so a click outside still dismisses the menu.
+        menu.VisibleChanged += (_, _) =>
         {
-            if (menu.IsDisposed || !menu.Visible) return;
-            try
+            if (!menu.Visible) return;
+            System.Windows.Forms.Timer? poll = null;
+            poll = new System.Windows.Forms.Timer { Interval = 150 };
+            poll.Tick += (_, _) =>
             {
-                menu.BeginInvoke(new Action(() =>
+                if (menu.IsDisposed || !menu.Visible)
                 {
-                    if (!menu.IsDisposed && menu.Visible && !menu.ContainsFocus)
-                        menu.Close(ToolStripDropDownCloseReason.AppFocusChange);
-                }));
-            }
-            catch { /* menu is already closing */ }
+                    poll?.Stop();
+                    poll?.Dispose();
+                    return;
+                }
+                if (!menu.ContainsFocus && !menu.Focused)
+                {
+                    try { menu.Close(ToolStripDropDownCloseReason.AppFocusChange); } catch { }
+                    poll?.Stop();
+                    poll?.Dispose();
+                }
+            };
+            poll.Start();
         };
         menu.Items.Add(dnsLeakItem);
         menu.Items.Add(webrtcItem);
@@ -238,6 +251,21 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
         // Status caption stays muted under Proxy Details.
         proxyStatusCaptionItem.Font = privacyMenuFont;
         return menu;
+    }
+
+
+    private static void CloseMenuIfUnfocused(ContextMenuStrip menu)
+    {
+        if (menu.IsDisposed || !menu.Visible) return;
+        try
+        {
+            menu.BeginInvoke(new Action(() =>
+            {
+                if (!menu.IsDisposed && menu.Visible && !menu.ContainsFocus && !menu.Focused)
+                    menu.Close(ToolStripDropDownCloseReason.AppFocusChange);
+            }));
+        }
+        catch { /* menu is already closing */ }
     }
 
     private ToolStripMenuItem CreateMenuItem(string text, Action? onClick = null)
