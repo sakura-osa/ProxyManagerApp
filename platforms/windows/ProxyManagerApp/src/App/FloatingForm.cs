@@ -80,6 +80,7 @@ public class FloatingForm : Form, ILanguageAware
         MouseDown += StartDrag;
         MouseMove += Drag;
         MouseUp += EndDrag;
+        MouseUp += HandleRightMouseUp;
         MouseClick += HandleClick;
         MouseDoubleClick += (_, _) => ShowDetailsRequested?.Invoke();
 
@@ -277,6 +278,20 @@ public class FloatingForm : Form, ILanguageAware
         moved = false;
     }
 
+    // FIX-v0.0.15-floating-rightclick: right-click via MouseUp (NOACTIVATE)
+    private void HandleRightMouseUp(object? s, MouseEventArgs e)
+    {
+        // WS_EX_NOACTIVATE: MouseClick is not always raised for right-button.
+        // MouseUp is reliable; HandleClick still covers left-button privacy badge.
+        if (e.Button != MouseButtons.Right) return;
+        if (suppressNextClick)
+        {
+            suppressNextClick = false;
+            return;
+        }
+        MenuRequested?.Invoke(Cursor.Position);
+    }
+
     private void HandleClick(object? s, MouseEventArgs e)
     {
         if (suppressNextClick)
@@ -284,9 +299,8 @@ public class FloatingForm : Form, ILanguageAware
             suppressNextClick = false;
             return;
         }
-        if (e.Button == MouseButtons.Right)
-            MenuRequested?.Invoke(Cursor.Position);
-        else if (e.Button == MouseButtons.Left && _privacyIconRect.Contains(e.Location))
+        // Right-click handled in HandleRightMouseUp to avoid double-open/toggle-close.
+        if (e.Button == MouseButtons.Left && _privacyIconRect.Contains(e.Location))
             PrivacySettingsRequested?.Invoke();
     }
 

@@ -205,6 +205,15 @@ namespace Shared.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Refresh.
+        /// </summary>
+        public static string Button_Refresh {
+            get {
+                return ResourceManager.GetString("Button_Refresh", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Save.
         /// </summary>
         public static string Button_Save {
@@ -457,7 +466,16 @@ namespace Shared.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Run check….
+        ///   Looks up a localized string similar to Run Check.
+        /// </summary>
+        public static string DnsLeak_RunAgain {
+            get {
+                return ResourceManager.GetString("DnsLeak_RunAgain", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to DNS Leak Check….
         /// </summary>
         public static string DnsLeak_RunCheck {
             get {
@@ -939,6 +957,24 @@ namespace Shared.Resources {
         public static string Menu_ProxyOff {
             get {
                 return ResourceManager.GetString("Menu_ProxyOff", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Turn On System Proxy.
+        /// </summary>
+        public static string Menu_ProxyOn {
+            get {
+                return ResourceManager.GetString("Menu_ProxyOn", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Proxy Profiles.
+        /// </summary>
+        public static string Menu_ProxyProfiles {
+            get {
+                return ResourceManager.GetString("Menu_ProxyProfiles", resourceCulture);
             }
         }
         
@@ -2577,6 +2613,60 @@ namespace Shared.Resources {
         public static string Settings_EnablePac {
             get {
                 return ResourceManager.GetString("Settings_EnablePac", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All items.
+        /// </summary>
+        public static string Settings_FloatingMenuAll {
+            get {
+                return ResourceManager.GetString("Settings_FloatingMenuAll", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Custom.
+        /// </summary>
+        public static string Settings_FloatingMenuCustom {
+            get {
+                return ResourceManager.GetString("Settings_FloatingMenuCustom", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Default.
+        /// </summary>
+        public static string Settings_FloatingMenuDefault {
+            get {
+                return ResourceManager.GetString("Settings_FloatingMenuDefault", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Floating window menu items.
+        /// </summary>
+        public static string Settings_FloatingMenuItems {
+            get {
+                return ResourceManager.GetString("Settings_FloatingMenuItems", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to None selected.
+        /// </summary>
+        public static string Settings_FloatingMenuNone {
+            get {
+                return ResourceManager.GetString("Settings_FloatingMenuNone", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Restore Defaults.
+        /// </summary>
+        public static string Settings_FloatingMenuRestore {
+            get {
+                return ResourceManager.GetString("Settings_FloatingMenuRestore", resourceCulture);
             }
         }
         

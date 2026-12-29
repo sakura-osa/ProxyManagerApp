@@ -1266,4 +1266,22 @@
   <data name="DnsLeak_RunAgain" xml:space="preserve">
     <value>チェック実行</value>
   </data>
+  <data name="Settings_FloatingMenuItems" xml:space="preserve">
+    <value>フローティングウィンドウのメニュー項目</value>
+  </data>
+  <data name="Settings_FloatingMenuRestore" xml:space="preserve">
+    <value>デフォルトに戻す</value>
+  </data>
+  <data name="Settings_FloatingMenuDefault" xml:space="preserve">
+    <value>デフォルト</value>
+  </data>
+  <data name="Settings_FloatingMenuCustom" xml:space="preserve">
+    <value>カスタム</value>
+  </data>
+  <data name="Settings_FloatingMenuAll" xml:space="preserve">
+    <value>すべての項目</value>
+  </data>
+  <data name="Settings_FloatingMenuNone" xml:space="preserve">
+    <value>未選択</value>
+  </data>
 </root>

@@ -99,7 +99,7 @@ public partial class SettingsDialog : Form, ILanguageAware
     private GroupBox? versionSection;
     private GroupBox? githubSection;
 
-    private const int LabelColW = 120;
+    private const int LabelColW = 180; // room for CJK + 'Floating window menu items'
 
     public SettingsDialog(Action<SettingsResult>? onSaved, bool openPrivacy = false)
     {
@@ -288,25 +288,31 @@ public partial class SettingsDialog : Form, ILanguageAware
         // with Default first, item toggles, All items last. No separate Restore button.
         labelFloatingMenuItems = new Label
         {
+            // AutoSize + no Dock.Fill so long CJK / English labels are not clipped in the label column.
             AutoSize = true,
             Text = Localization.Get("Settings_FloatingMenuItems"),
-            Margin = new Padding(0, Dp(8), 0, Dp(4)),
         };
         btnFloatingMenuPicker = new Button
         {
             AutoSize = false,
-            Width = Dp(200),
+            MinimumSize = new Size(Dp(160), Dp(28)),
             Height = Dp(28),
             TextAlign = ContentAlignment.MiddleLeft,
-            Margin = new Padding(0, 0, 0, Dp(4)),
             FlatStyle = FlatStyle.System,
+            // Padding so localized summary text is readable.
+            Padding = new Padding(Dp(6), 0, Dp(6), 0),
         };
         btnFloatingMenuPicker.Click += (_, _) => ShowFloatingMenuPickerDropdown();
         _floatingMenuSelected = new HashSet<string>(
             TrayAndFloatingAdapter.GetFloatingMenuIdSet(), StringComparer.OrdinalIgnoreCase);
         UpdateFloatingMenuPickerSummary();
-        uiGrid.Controls.Add(labelFloatingMenuItems);
-        uiGrid.Controls.Add(btnFloatingMenuPicker);
+        // Use AddLabeled so column/row placement matches the rest of the grid (raw Add
+        // was packing both controls into the wrong cells and squeezing the label).
+        AddLabeled(uiGrid, labelFloatingMenuItems, btnFloatingMenuPicker);
+        // After AddLabeled, allow the label to grow vertically if text wraps.
+        labelFloatingMenuItems.AutoSize = true;
+        labelFloatingMenuItems.Dock = DockStyle.None;
+        labelFloatingMenuItems.Anchor = AnchorStyles.Left | AnchorStyles.Top;
         uiBox.Controls.Add(uiGrid);
 
         var systemBox = systemSection = Section(Localization.Get("Settings_Section_System"));
@@ -367,7 +373,7 @@ public partial class SettingsDialog : Form, ILanguageAware
     private static readonly (string Id, string LabelKey)[] FloatingMenuChoices =
     {
         (TrayAndFloatingAdapter.MenuId_ProxyDetails, "Menu_ProxyDetails"),
-        (TrayAndFloatingAdapter.MenuId_Privacy, "Privacy_Status"),
+        (TrayAndFloatingAdapter.MenuId_Privacy, "Privacy_StatusLabel"),
         (TrayAndFloatingAdapter.MenuId_ProxyProfiles, "Menu_ProxyProfiles"),
         (TrayAndFloatingAdapter.MenuId_ToggleProxy, "Menu_ProxyOff"),
         (TrayAndFloatingAdapter.MenuId_DnsLeak, "DnsLeak_Menu"),
@@ -1208,6 +1214,10 @@ public partial class SettingsDialog : Form, ILanguageAware
         labelBypass.Text = Localization.Get("Settings_BypassHint");
         // proxy section removed from Settings (Apply/Disable live on Proxies tab)
         windowSection!.Text = Localization.Get("Settings_Section_Window");
+        if (labelFloatingMenuItems != null)
+            labelFloatingMenuItems.Text = Localization.Get("Settings_FloatingMenuItems");
+        UpdateFloatingMenuPickerSummary();
+
         systemSection!.Text = Localization.Get("Settings_Section_System");
         if (bypassSection != null) bypassSection.Text = Localization.Get("Settings_Section_Bypass");
         btnResetBypass.Text = Strings.Settings_BypassReset;

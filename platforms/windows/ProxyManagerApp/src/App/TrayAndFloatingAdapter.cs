@@ -323,9 +323,11 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
 
             bool show;
             if (item == proxyStatusCaptionItem)
-                show = visible.Contains(MenuId_ProxyDetails) && item.Visible;
+                show = visible.Contains(MenuId_ProxyDetails);
             else if (item.Tag is string id)
-                show = visible.Contains(id) && item.Visible;
+                // Do not require item.Visible: proxyProfilesItem starts hidden until RebuildProfiles,
+                // and other items may be temporarily hidden for state reasons.
+                show = visible.Contains(id);
             else
                 // External-proxy detail rows are dynamic children of the profiles group.
                 show = item.Visible && (item == systemProxyItem || item == systemProxyHintItem || item == saveExternalItem);
@@ -399,6 +401,7 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
         return clone;
     }
 
+    // FIX-v0.0.15-floating-filtered-menu: independent filtered menu + Show(screenPoint)
     private void ShowFloatingContextMenu(Point screenPoint)
     {
         // Toggle: second right-click while open dismisses the independent context menu.
@@ -413,15 +416,41 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
             Application.RemoveMessageFilter(_floatingMenuFilter);
             _floatingMenuFilter = null;
         }
-        _floatingContextMenu?.Dispose();
-        var menu = BuildFloatingContextMenu();
+        if (_floatingContextMenu != null)
+        {
+            try { _floatingContextMenu.Dispose(); } catch { }
+            _floatingContextMenu = null;
+        }
+
+        // Profiles submenu is filled on tray Opening — refresh before cloning.
+        try { RebuildProfiles(ProxyProfileManager.Profiles); } catch { }
+
+        ContextMenuStrip menu;
+        try
+        {
+            menu = BuildFloatingContextMenu();
+        }
+        catch (Exception ex)
+        {
+            Exception("BuildFloatingContextMenu", ex);
+            return;
+        }
+
+        if (menu.Items.Count == 0)
+        {
+            menu.Dispose();
+            return;
+        }
+
         _floatingContextMenu = menu;
+
+        if (screenPoint.IsEmpty)
+            screenPoint = Control.MousePosition;
 
         try
         {
-            // Show the menu as an owned popup of the floating form. Using the screen-only
-            // overload can fail to position/show reliably for this WS_EX_NOACTIVATE window.
-            menu.Show(floatingForm, floatingForm.PointToClient(screenPoint));
+            // Screen coordinates work with WS_EX_NOACTIVATE; Show(floatingForm, ...) does not.
+            menu.Show(screenPoint);
         }
         catch (Exception ex)
         {
@@ -451,7 +480,19 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
             }
             if (ReferenceEquals(_floatingContextMenu, menu))
                 _floatingContextMenu = null;
-            menu.Dispose();
+            // Defer dispose so Click handlers finish.
+            try
+            {
+                if (!menu.IsDisposed)
+                    menu.BeginInvoke(new Action(() =>
+                    {
+                        try { if (!menu.IsDisposed) menu.Dispose(); } catch { }
+                    }));
+            }
+            catch
+            {
+                try { if (!menu.IsDisposed) menu.Dispose(); } catch { }
+            }
         }
         menu.Closed += onClosed;
     }

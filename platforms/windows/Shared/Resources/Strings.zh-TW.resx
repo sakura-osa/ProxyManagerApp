@@ -1257,4 +1257,22 @@
   <data name="DnsLeak_RunAgain" xml:space="preserve">
     <value>執行檢查</value>
   </data>
+  <data name="Settings_FloatingMenuItems" xml:space="preserve">
+    <value>浮動視窗選單項目</value>
+  </data>
+  <data name="Settings_FloatingMenuRestore" xml:space="preserve">
+    <value>還原預設</value>
+  </data>
+  <data name="Settings_FloatingMenuDefault" xml:space="preserve">
+    <value>預設</value>
+  </data>
+  <data name="Settings_FloatingMenuCustom" xml:space="preserve">
+    <value>自訂</value>
+  </data>
+  <data name="Settings_FloatingMenuAll" xml:space="preserve">
+    <value>全部項目</value>
+  </data>
+  <data name="Settings_FloatingMenuNone" xml:space="preserve">
+    <value>未選取</value>
+  </data>
 </root>
