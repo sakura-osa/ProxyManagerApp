@@ -417,9 +417,15 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
         var menu = BuildFloatingContextMenu();
         _floatingContextMenu = menu;
 
-        try { menu.Show(screenPoint); }
-        catch
+        try
         {
+            // Show the menu as an owned popup of the floating form. Using the screen-only
+            // overload can fail to position/show reliably for this WS_EX_NOACTIVATE window.
+            menu.Show(floatingForm, floatingForm.PointToClient(screenPoint));
+        }
+        catch (Exception ex)
+        {
+            Exception("ShowFloatingContextMenu", ex);
             menu.Dispose();
             _floatingContextMenu = null;
             return;
