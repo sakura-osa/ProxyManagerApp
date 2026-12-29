@@ -106,8 +106,10 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
 
 
     /// <summary>
-    /// Shows or clears ShortcutKeyDisplayString according to AppSettings.ShowMenuShortcuts.
-    /// ShortcutKeys remain registered so hotkeys still work when hints are hidden.
+    /// Shows or hides shortcut hints according to AppSettings.ShowMenuShortcuts.
+    /// Clearing ShortcutKeyDisplayString alone is not enough: WinForms still paints
+    /// the shortcut from ShortcutKeys unless ShowShortcutKeys is false.
+    /// ShortcutKeys stay set so keyboard accelerators continue to work.
     /// </summary>
     private void ApplyShortcutVisibility(ContextMenuStrip? menu = null)
     {
@@ -115,7 +117,7 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
         if (menu == null) return;
         bool show = AppSettings.ShowMenuShortcuts;
 
-        if (show)
+        if (show && ReferenceEquals(menu, trayIcon.ContextMenuStrip))
             RestoreShortcutDisplayStrings();
 
         void walk(ToolStripItemCollection items)
@@ -124,6 +126,7 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
             {
                 if (it is ToolStripMenuItem mi)
                 {
+                    mi.ShowShortcutKeys = show;
                     if (!show)
                         mi.ShortcutKeyDisplayString = "";
                     if (mi.HasDropDownItems)
@@ -132,34 +135,32 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
             }
         }
         walk(menu.Items);
-
-        // Floating clone may not share offItem references — clear/restore by walking only
-        // is enough when show is false; when show is true, Restore fills the tray items and
-        // clones already copied display strings from the tray before this runs.
-        if (!show)
-        {
-            // ensure known tray items cleared even if walk missed a non-menu-item edge case
-            if (ReferenceEquals(menu, trayIcon.ContextMenuStrip))
-            {
-                if (offItem != null) offItem.ShortcutKeyDisplayString = "";
-                if (showDetailsItem != null) showDetailsItem.ShortcutKeyDisplayString = "";
-                if (dnsLeakItem != null) dnsLeakItem.ShortcutKeyDisplayString = "";
-                if (checkUpdatesItem != null) checkUpdatesItem.ShortcutKeyDisplayString = "";
-            }
-        }
     }
 
     private void RestoreShortcutDisplayStrings()
     {
         if (offItem != null)
+        {
+            offItem.ShowShortcutKeys = true;
             offItem.ShortcutKeyDisplayString = Localization.Get("Shortcut_ToggleProxy");
+        }
         if (showDetailsItem != null)
+        {
+            showDetailsItem.ShowShortcutKeys = true;
             showDetailsItem.ShortcutKeyDisplayString = Localization.Get("Shortcut_ProxyDetails");
+        }
         if (dnsLeakItem != null)
+        {
+            dnsLeakItem.ShowShortcutKeys = true;
             dnsLeakItem.ShortcutKeyDisplayString = Localization.Get("Shortcut_DnsLeak");
+        }
         if (checkUpdatesItem != null)
+        {
+            checkUpdatesItem.ShowShortcutKeys = true;
             checkUpdatesItem.ShortcutKeyDisplayString = Localization.Get("Shortcut_CheckUpdates");
+        }
     }
+
 
     public TrayAndFloatingAdapter()
     {
@@ -234,6 +235,7 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
         if (proxyProfilesItem != null) proxyProfilesItem.Text = Localization.Get("Menu_ProxyProfiles");
         if (systemProxyItem != null) UpdateDetectedSystemProxyMenuItem();
         if (floatingForm != null) UpdatePrivacyStatus();
+        ApplyShortcutVisibility();
     }
 
     private ContextMenuStrip BuildMenu()
@@ -255,6 +257,9 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
             Enabled = false,
             ForeColor = SystemColors.GrayText,
             Margin = MENU_ITEM_PADDING,
+            // Same catalog id as Proxy Details so the floating subset keeps this caption
+            // directly under that item (tray order: Details → status → Privacy).
+            Tag = MenuId_ProxyDetails,
         };
         // Privacy at the same level and style as Proxy Details.
         privacyStatusItem = CreateMenuItem(
@@ -395,8 +400,11 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
 
             bool show;
             string? tagId = item.Tag as string;
-            if (item == proxyStatusCaptionItem)
+            bool isStatusCaption = ReferenceEquals(item, proxyStatusCaptionItem);
+
+            if (isStatusCaption)
             {
+                // Status line under Proxy Details (tray: Details → caption → Privacy).
                 show = visible.Contains(MenuId_ProxyDetails);
                 tagId = MenuId_ProxyDetails;
             }
@@ -417,7 +425,16 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
             if (anyItem && group >= 0 && lastGroup >= 0 && group != lastGroup)
                 menu.Items.Add(new ToolStripSeparator());
 
-            menu.Items.Add(CloneFloatingMenuItem(item));
+            // Caption must not participate in group-change separators against the
+            // preceding Proxy Details item (same group, same section).
+            var cloned = CloneFloatingMenuItem(item);
+            if (isStatusCaption && cloned is ToolStripLabel label)
+            {
+                label.Enabled = false;
+                label.Visible = true;
+                label.ForeColor = SystemColors.GrayText;
+            }
+            menu.Items.Add(cloned);
             if (group >= 0)
                 lastGroup = group;
             anyItem = true;
@@ -435,17 +452,19 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
             return new ToolStripLabel(sourceLabel.Text)
             {
                 Enabled = sourceLabel.Enabled,
-                Visible = sourceLabel.Visible,
+                Visible = true, // independent menu; do not inherit a stale Visible=false
                 ForeColor = sourceLabel.ForeColor,
                 Font = sourceLabel.Font,
                 Margin = sourceLabel.Margin,
                 ToolTipText = sourceLabel.ToolTipText,
+                Tag = sourceLabel.Tag,
             };
         }
 
         if (source is not ToolStripMenuItem sourceMenuItem)
             return new ToolStripLabel(source.Text) { Enabled = source.Enabled, Margin = source.Margin };
 
+        bool showShortcuts = AppSettings.ShowMenuShortcuts;
         var clone = new ToolStripMenuItem(sourceMenuItem.Text)
         {
             Enabled = sourceMenuItem.Enabled,
@@ -457,7 +476,8 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
             Margin = sourceMenuItem.Margin,
             ToolTipText = sourceMenuItem.ToolTipText,
             ShortcutKeys = sourceMenuItem.ShortcutKeys,
-            ShortcutKeyDisplayString = sourceMenuItem.ShortcutKeyDisplayString,
+            ShowShortcutKeys = showShortcuts,
+            ShortcutKeyDisplayString = showShortcuts ? sourceMenuItem.ShortcutKeyDisplayString : "",
             Tag = sourceMenuItem.Tag,
         };
         clone.Click += (_, _) => sourceMenuItem.PerformClick();
