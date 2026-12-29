@@ -160,10 +160,14 @@ struct MenuBarView: View {
             Button {
                 openMain(tab: "status")
             } label: {
-                TrayHoverableRow(verticalPadding: 8) {
-                    HStack {
+                TrayHoverableRow(verticalPadding: 8) { hovering in
+                    HStack(spacing: 8) {
+                        Image(systemName: "list.bullet.rectangle")
+                            .frame(width: 16)
+                            .foregroundStyle(hovering ? TrayMenuSelection.foreground : Color.primary)
                         Text(L10n.t("menu_proxy_details"))
                             .font(.headline)
+                            .foregroundStyle(hovering ? TrayMenuSelection.foreground : Color.primary)
                         Spacer()
                         if manager.isBusy {
                             ProgressView().controlSize(.small)
@@ -175,10 +179,12 @@ struct MenuBarView: View {
             .keyboardShortcut("i", modifiers: [.command, .shift])
 
             // Status is a sub-item of Proxy Details (caption only, not a separate menu entry).
+            // Indent past the leading icon column (12 pad + 16 icon + 8 spacing).
             Text(manager.activeSummary)
                 .font(.caption)
                 .foregroundStyle(.secondary)
-                .padding(.horizontal, 12)
+                .padding(.leading, 36)
+                .padding(.trailing, 12)
                 .padding(.bottom, 2)
 
             // Privacy: xxx — same menu level as Proxy Details... (not nested under it).
@@ -220,13 +226,10 @@ struct MenuBarView: View {
                     }
                 }
                 .popover(isPresented: $profilesMenuPresented, attachmentAnchor: .rect(.bounds), arrowEdge: .trailing) {
-                    ProfileSubmenuPanel(
-                        pac: pacProfiles,
-                        manual: manualProfiles,
-                        activeId: manager.activePreset,
-                        localizedName: { manager.localizedName(for: $0) },
-                        apply: { id in
-                            manager.applyProfile(id: id)
+                    SharedProfileSubmenuPanel(
+                        model: SharedMenuModel.build(manager: manager, privacy: privacyHistory),
+                        onSelect: { id in
+                            SharedMenuActions.perform(.applyProfile(id), manager: manager)
                             profilesMenuPresented = false
                         },
                         onHoverChange: { hovering in
@@ -286,14 +289,15 @@ struct MenuBarView: View {
             Divider().padding(.vertical, 4)
 
             Button {
-                manager.toggleProxy()
+                SharedMenuActions.perform(.toggleProxy, manager: manager)
             } label: {
-                let proxyOn = manager.activePreset != "none" || manager.externalProxy != nil
+                let model = SharedMenuModel.build(manager: manager, privacy: privacyHistory)
+                // Same style as other rows — no destructive/red tint when proxy is on.
                 menuRow(
-                    title: L10n.t(proxyOn ? "turn_off_system_proxy" : "turn_on_system_proxy"),
-                    systemImage: proxyOn ? "xmark.circle" : "checkmark.circle",
+                    title: L10n.t(model.proxyOn ? "turn_off_system_proxy" : "turn_on_system_proxy"),
+                    systemImage: model.proxyOn ? "xmark.circle" : "checkmark.circle",
                     checked: false,
-                    destructive: proxyOn,
+                    destructive: false,
                     shortcut: L10n.t("shortcut_toggle_proxy")
                 )
             }
@@ -460,8 +464,15 @@ struct MenuBarView: View {
 
     private var privacyMenuLabel: some View {
         // Opens Settings → Privacy; not a submenu — no trailing chevron.
+        // lock.shield = privacy; abnormal keeps orange + warning glyph in the title.
         TrayHoverableRow(verticalPadding: 6, forcePrimaryWhenIdle: !privacyIsAbnormal) { hovering in
-            HStack {
+            HStack(spacing: 8) {
+                Image(systemName: privacyIsAbnormal ? "exclamationmark.shield.fill" : "lock.shield")
+                    .frame(width: 16)
+                    .foregroundStyle(
+                        hovering ? TrayMenuSelection.foreground
+                        : (privacyIsAbnormal ? Color.orange : Color.primary)
+                    )
                 Text(privacyIsAbnormal
                      ? "⚠️ \(L10n.t("privacy_status")): \(privacyHistory.aggregateStatus)"
                      : "\(L10n.t("privacy_status")): \(privacyHistory.aggregateStatus)")
@@ -524,18 +535,6 @@ private enum TrayMenuSelection {
     static var background: Color { Color(nsColor: .controlAccentColor) }
     /// Text on the selected menu row (system selected-menu item text).
     static var foreground: Color { Color(nsColor: .selectedMenuItemTextColor) }
-}
-
-/// Shared layout chrome so tray and floating profile submenus match.
-enum ProxyMenuChrome {
-    /// Content-hugging range used by both tray popover and floating submenu sizing.
-    static let submenuMinWidth: CGFloat = 180
-    static let submenuMaxWidth: CGFloat = 280
-    static let rowHorizontalPad: CGFloat = 12
-    static let rowVerticalPad: CGFloat = 5
-    static let checkColumnWidth: CGFloat = 16
-    /// Idle checkmark colour — system label (not accent blue), same as AppKit menus.
-    static var checkmarkIdle: Color { Color.primary }
 }
 
 /// Hover highlight for MenuBarExtra `.window` rows — system selected-menu colours only while hovering.
@@ -622,91 +621,6 @@ private struct TrayMenuRowLabel: View {
     }
 }
 
-
-// MARK: - Profile submenu (hover panel for MenuBarExtra .window)
-
-/// Content-sized profile list matching floating-window context submenu behaviour:
-/// - width from longest title (+ trailing check + padding), not a fixed 240pt frame
-/// - hides when the pointer leaves both the parent row and this panel
-struct ProfileSubmenuPanel: View {
-    let pac: [ProxyProfile]
-    let manual: [ProxyProfile]
-    let activeId: String
-    let localizedName: (ProxyProfile) -> String
-    let apply: (String) -> Void
-    let onHoverChange: (Bool) -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if !pac.isEmpty {
-                sectionHeader(L10n.t("section_auto"))
-                ForEach(pac) { profileRow($0) }
-            }
-            if !pac.isEmpty && !manual.isEmpty {
-                Divider().padding(.vertical, 4)
-            }
-            if !manual.isEmpty {
-                sectionHeader(L10n.t("section_manual"))
-                ForEach(manual) { profileRow($0) }
-            }
-        }
-        // Fixed menu width so every row stretches and checkmarks share one trailing column.
-        .padding(.vertical, 4)
-        .frame(width: ProxyMenuChrome.submenuMinWidth, alignment: .leading)
-        .onHover(perform: onHoverChange)
-    }
-
-    private func sectionHeader(_ title: String) -> some View {
-        Text(title)
-            .font(.caption)
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 12)
-            .padding(.top, 4)
-            .padding(.bottom, 2)
-    }
-
-    private func profileRow(_ profile: ProxyProfile) -> some View {
-        ProfileSubmenuRow(
-            title: localizedName(profile),
-            checked: profile.id == activeId,
-            action: { apply(profile.id) }
-        )
-    }
-}
-
-/// Shared profile row: name leading, checkmark on the far trailing edge.
-struct ProfileSubmenuRow: View {
-    let title: String
-    let checked: Bool
-    let action: () -> Void
-    @State private var hovering = false
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 0) {
-                Text(title)
-                    .foregroundStyle(hovering ? TrayMenuSelection.foreground : Color.primary)
-                    .lineLimit(1)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "checkmark")
-                    .font(.body.weight(.medium))
-                    .foregroundStyle(hovering ? TrayMenuSelection.foreground : ProxyMenuChrome.checkmarkIdle)
-                    .opacity(checked ? 1 : 0)
-                    .frame(width: ProxyMenuChrome.checkColumnWidth, alignment: .trailing)
-            }
-            .padding(.horizontal, ProxyMenuChrome.rowHorizontalPad)
-            .padding(.vertical, ProxyMenuChrome.rowVerticalPad)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
-            .background(
-                RoundedRectangle(cornerRadius: 4, style: .continuous)
-                    .fill(hovering ? TrayMenuSelection.background : Color.clear)
-            )
-        }
-        .buttonStyle(.plain)
-        .onHover { hovering = $0 }
-    }
-}
 
 // MARK: - About
 
