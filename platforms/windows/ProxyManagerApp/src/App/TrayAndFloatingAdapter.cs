@@ -429,11 +429,7 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
             // preceding Proxy Details item (same group, same section).
             var cloned = CloneFloatingMenuItem(item);
             if (isStatusCaption && cloned is ToolStripLabel label)
-            {
-                label.Enabled = false;
-                label.Visible = true;
-                label.ForeColor = SystemColors.GrayText;
-            }
+                StyleProxyStatusCaption(label);
             menu.Items.Add(cloned);
             if (group >= 0)
                 lastGroup = group;
@@ -441,9 +437,28 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
         }
 
         UiFont.ApplyTo(menu, size: 9.5f);
+        // UiFont.ApplyTo resets every item to 9.5f — restore tray hint style on status captions.
+        foreach (ToolStripItem it in menu.Items)
+        {
+            if (it is ToolStripLabel lbl && IsProxyStatusCaptionLabel(lbl))
+                StyleProxyStatusCaption(lbl);
+        }
         ApplyShortcutVisibility(menu);
         return menu;
     }
+
+    /// <summary>Same look as tray: disabled gray label, smaller hint font, menu padding.</summary>
+    private void StyleProxyStatusCaption(ToolStripLabel label)
+    {
+        label.Enabled = false;
+        label.Visible = true;
+        label.ForeColor = SystemColors.GrayText;
+        label.Font = privacyMenuFont; // 8.5f — matches tray proxyStatusCaptionItem
+        label.Margin = MENU_ITEM_PADDING;
+    }
+
+    private static bool IsProxyStatusCaptionLabel(ToolStripLabel label) =>
+        label.Tag is string id && string.Equals(id, MenuId_ProxyDetails, StringComparison.OrdinalIgnoreCase);
 
     private static ToolStripItem CloneFloatingMenuItem(ToolStripItem source)
     {
