@@ -64,17 +64,16 @@ struct ProxyManagerApp: App {
                 }
         } label: {
             // Composite tray artwork: proxy status + privacy badge (non-template so colours stay visible).
-            Image(nsImage: IconStore.trayIconWithPrivacy(
-                state: manager.iconState,
-                manualContext: manager.usesManualStateIcon,
-                privacyResult: privacyHistory.latestOverallResult
-            ))
-            .resizable()
-            .interpolation(.high)
-            .aspectRatio(contentMode: .fit)
-            .frame(width: IconStore.defaultTrayPointSize, height: IconStore.defaultTrayPointSize)
-            .help(trayTooltip)
-            .accessibilityLabel(trayTooltip)
+            // Label is always mounted (unlike MenuBarView content), so register openWindow here
+            // for floating-context-menu actions that must open the main settings window cold.
+            TrayLabelView(
+                tooltip: trayTooltip,
+                icon: IconStore.trayIconWithPrivacy(
+                    state: manager.iconState,
+                    manualContext: manager.usesManualStateIcon,
+                    privacyResult: privacyHistory.latestOverallResult
+                )
+            )
         }
         .menuBarExtraStyle(.window)
 
@@ -139,9 +138,44 @@ struct ProxyManagerApp: App {
     }
 }
 
+// MARK: - Tray label (always alive — holds openWindow for floating menu)
+
+private struct TrayLabelView: View {
+    @Environment(\.openWindow) private var openWindow
+    let tooltip: String
+    let icon: NSImage
+
+    var body: some View {
+        Image(nsImage: icon)
+            .resizable()
+            .interpolation(.high)
+            .aspectRatio(contentMode: .fit)
+            .frame(width: IconStore.defaultTrayPointSize, height: IconStore.defaultTrayPointSize)
+            .help(tooltip)
+            .accessibilityLabel(tooltip)
+            .onAppear { registerOpener() }
+            .onChange(of: tooltip) { _ in registerOpener() }
+    }
+
+    private func registerOpener() {
+        MainWindowBridge.opener = { tab in
+            NSApp.activate(ignoringOtherApps: true)
+            openWindow(id: "main")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                NotificationCenter.default.post(
+                    name: .openSettingsTab,
+                    object: nil,
+                    userInfo: ["tab": tab]
+                )
+            }
+        }
+    }
+}
+
 // MARK: - Tray popover
 
 struct MenuBarView: View {
+
     @EnvironmentObject var manager: ProxyManager
     @Environment(\.openWindow) private var openWindow
     @Environment(\.dismiss) private var dismiss
@@ -418,6 +452,21 @@ struct MenuBarView: View {
         .id(settings.language)
         .onAppear {
             Task { await manager.refreshStatus() }
+        }
+        // Floating AppKit context menu cannot use openWindow; it posts openSettingsTab with open=true.
+        .onReceive(NotificationCenter.default.publisher(for: .openSettingsTab)) { note in
+            guard note.userInfo?["open"] as? Bool == true else { return }
+            NSApp.activate(ignoringOtherApps: true)
+            openWindow(id: "main")
+            if let tab = note.userInfo?["tab"] as? String {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                    NotificationCenter.default.post(
+                        name: .openSettingsTab,
+                        object: nil,
+                        userInfo: ["tab": tab]
+                    )
+                }
+            }
         }
     }
 

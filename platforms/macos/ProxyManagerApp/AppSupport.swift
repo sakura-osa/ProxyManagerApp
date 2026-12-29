@@ -2405,7 +2405,10 @@ final class AppSettings: ObservableObject {
         if let stored = defaults.array(forKey: "floatingMenuItemIds") as? [String], !stored.isEmpty {
             floatingMenuItemIds = stored
         } else {
-            floatingMenuItemIds = SharedMenuItemId.floatingDefaults.map(\.rawValue)
+            // didSet does not run during init — persist so Settings save is not required to prime.
+            let ids = SharedMenuItemId.floatingDefaults.map(\.rawValue)
+            floatingMenuItemIds = ids
+            defaults.set(ids, forKey: "floatingMenuItemIds")
         }
         floatingAlwaysOnTop = defaults.object(forKey: "floatingAlwaysOnTop") as? Bool ?? true
         autoCheckUpdates = defaults.object(forKey: "autoCheckUpdates") as? Bool ?? true

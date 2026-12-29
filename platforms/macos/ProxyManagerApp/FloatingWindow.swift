@@ -154,6 +154,10 @@ struct FloatingStatusView: View {
 private final class PillHostingView<Content: View>: NSHostingView<Content> {
     var onDoubleClick: (() -> Void)?
     var menuBuilder: (() -> NSMenu)?
+    /// Keeps the popup NSMenu (and its associated SharedNSMenuTarget) alive for the
+    /// whole tracking/action cycle. Without this, ARC can release the target as soon
+    /// as popUpContextMenu returns from building the stack frame.
+    private var retainedContextMenu: NSMenu?
 
     override var mouseDownCanMoveWindow: Bool { true }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
@@ -176,8 +180,9 @@ private final class PillHostingView<Content: View>: NSHostingView<Content> {
             super.rightMouseDown(with: event)
             return
         }
-        // Activate so menu-item actions (and subsequent dialogs) run reliably
-        // when the floating panel is a nonactivating panel.
+        retainedContextMenu = menu
+        // Nonactivating panel never activates the app by itself; without this, item
+        // actions are dropped until some other UI (Settings save) has activated the app.
         NSApp.activate(ignoringOtherApps: true)
         NSMenu.popUpContextMenu(menu, with: event, for: self)
     }
@@ -256,9 +261,9 @@ final class FloatingStatusController {
                             defer: false)
         let content = PillHostingView(rootView: FloatingStatusView(manager: manager))
         content.onDoubleClick = { [weak manager] in manager?.toggleProxy() }
-        content.menuBuilder = { [weak manager] in
-            guard let manager else { return NSMenu() }
-            return SharedNSMenu.buildFloating(manager: manager)
+        // Strong capture: controller already owns manager for the panel lifetime.
+        content.menuBuilder = {
+            SharedNSMenu.buildFloating(manager: manager)
         }
         panel.contentView = content
         panel.isOpaque = false

@@ -197,24 +197,10 @@ enum SharedMenuActions {
             manager.toggleProxy()
 
         case .openProxyDetails:
-            NSApp.activate(ignoringOtherApps: true)
-            bringMainWindow()
-            NotificationCenter.default.post(
-                name: .openSettingsTab,
-                object: nil,
-                userInfo: ["tab": "status"]
-            )
+            bringMainWindow(tab: "status")
 
         case .openPrivacy:
-            NSApp.activate(ignoringOtherApps: true)
-            bringMainWindow()
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
-                NotificationCenter.default.post(
-                    name: .openSettingsTab,
-                    object: nil,
-                    userInfo: ["tab": "dnsleak"]
-                )
-            }
+            bringMainWindow(tab: "dnsleak")
 
         case .runDnsCheck:
             let proxyActive = manager.activePreset != "none" || manager.externalProxy != nil
@@ -231,8 +217,7 @@ enum SharedMenuActions {
             MenuActions.checkForUpdates()
 
         case .openSettings:
-            NSApp.activate(ignoringOtherApps: true)
-            bringMainWindow()
+            bringMainWindow(tab: "general")
 
         case .toggleShowFloating:
             AppSettings.shared.showFloatingWindow.toggle()
@@ -251,19 +236,11 @@ enum SharedMenuActions {
         }
     }
 
-    private static func bringMainWindow() {
-        for w in NSApp.windows where w.identifier?.rawValue == "main" {
-            w.makeKeyAndOrderFront(nil)
-            return
-        }
-        // Settings window may not exist yet; tab notification still helps once it opens.
-        NotificationCenter.default.post(
-            name: .openSettingsTab,
-            object: nil,
-            userInfo: ["tab": "general", "open": true]
-        )
+    private static func bringMainWindow(tab: String = "general") {
+        MainWindowBridge.open(tab: tab)
     }
 }
+
 
 
 
@@ -357,6 +334,43 @@ private enum SharedMenuWindowPresenter {
     }
 }
 
+// MARK: - Open main settings window from AppKit (floating menu has no openWindow)
+
+/// MenuBarExtra's SwiftUI `openWindow` is only reachable while a View is alive.
+/// Register it from the tray *label* (always mounted) so floating-menu actions can open
+/// Settings / Proxy Details / Privacy without requiring Settings to have been opened once.
+@MainActor
+enum MainWindowBridge {
+    /// Set by MenuBarExtra label / MenuBarView: opens Window(id: "main") and selects tab.
+    static var opener: ((String) -> Void)?
+
+    static func open(tab: String) {
+        NSApp.activate(ignoringOtherApps: true)
+        if let opener {
+            opener(tab)
+            return
+        }
+        // Fallback if registration has not run yet: raise any existing main window, else post.
+        if let w = NSApp.windows.first(where: {
+            $0.identifier?.rawValue == "main" || $0.title == AppBrand.name
+        }) {
+            w.collectionBehavior.insert(.moveToActiveSpace)
+            w.makeKeyAndOrderFront(nil)
+            NotificationCenter.default.post(
+                name: .openSettingsTab,
+                object: nil,
+                userInfo: ["tab": tab]
+            )
+            return
+        }
+        NotificationCenter.default.post(
+            name: .openSettingsTab,
+            object: nil,
+            userInfo: ["tab": tab, "open": true]
+        )
+    }
+}
+
 // MARK: - AppKit menu (floating context menu)
 
 @MainActor
@@ -372,7 +386,7 @@ enum SharedNSMenu {
             menu,
             &SharedNSMenuTarget.assocKey,
             target,
-            .OBJC_ASSOCIATION_RETAIN_NONATOMIC
+            .OBJC_ASSOCIATION_RETAIN
         )
 
         // Tray group boundaries — separator only when the group changes between visible items.
@@ -389,7 +403,6 @@ enum SharedNSMenu {
             }
         }
 
-        let rowWidth = max(model.profileSubmenuWidth, ProxyMenuChrome.submenuMinWidth)
         var lastGroup: Int? = nil
 
         func addSepIfNeeded(_ id: SharedMenuItemId) {
@@ -400,11 +413,13 @@ enum SharedNSMenu {
             lastGroup = g
         }
 
-        /// Toggle-style row with trailing checkmark (matches tray, not AppKit leading state image).
+        /// Standard AppKit check state. Custom NSMenuItem.view does not receive actions
+        /// reliably when the menu is popped up from a nonactivating floating panel.
         func addToggleRow(title: String, checked: Bool, action: Selector) {
-            let item = NSMenuItem(title: "", action: action, keyEquivalent: "")
+            let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
             item.target = target
-            item.view = SharedProfileMenuItemView(title: title, checked: checked, width: rowWidth)
+            item.state = checked ? .on : .off
+            item.isEnabled = true
             menu.addItem(item)
         }
 
@@ -506,7 +521,6 @@ enum SharedNSMenu {
     ) -> NSMenu {
         let sub = NSMenu()
         sub.autoenablesItems = false
-        let width = model.profileSubmenuWidth
 
         for (index, section) in model.profileSections.enumerated() {
             if index > 0 { sub.addItem(.separator()) }
@@ -515,17 +529,14 @@ enum SharedNSMenu {
             sub.addItem(header)
             for profile in section.profiles {
                 let item = NSMenuItem(
-                    title: "",
+                    title: profile.title,
                     action: #selector(SharedNSMenuTarget.applyProfile(_:)),
                     keyEquivalent: ""
                 )
                 item.target = target
                 item.representedObject = profile.id
-                item.view = SharedProfileMenuItemView(
-                    title: profile.title,
-                    checked: profile.checked,
-                    width: width
-                )
+                item.state = profile.checked ? .on : .off
+                item.isEnabled = true
                 sub.addItem(item)
             }
         }
@@ -540,6 +551,7 @@ enum SharedNSMenu {
     ) {
         let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
         item.target = target
+        item.isEnabled = true
         menu.addItem(item)
     }
 }
@@ -547,10 +559,12 @@ enum SharedNSMenu {
 @MainActor
 final class SharedNSMenuTarget: NSObject {
     static var assocKey: UInt8 = 0
-    weak var manager: ProxyManager?
+    /// Strong: the popup is short-lived; weak was nil before actions ran from the nonactivating panel.
+    var manager: ProxyManager?
 
     init(manager: ProxyManager) {
         self.manager = manager
+        super.init()
     }
 
     @objc func applyProfile(_ sender: NSMenuItem) {
