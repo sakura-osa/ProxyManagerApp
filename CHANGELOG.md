@@ -1,5 +1,34 @@
 # Changelog
 
+## [v0.0.15] - 2026-12-29
+
+### Added
+- Added configurable **Floating Window context menus** on macOS and Windows, allowing users to select which tray menu items appear while preserving the original menu order.
+- Added hierarchical **Proxy Profiles** menus, grouping Automatic (PAC) and Manual profiles into separate submenus, with active-profile indicators.
+- Added a **Run Again** action to the DNS Leak check result dialog on Windows and macOS.
+- Added a refresh action to the Privacy Check History window.
+- Added feedback for update-check actions to indicate progress and prevent repeated submissions.
+
+### Changed
+- Unified macOS tray and floating-window menu construction through a shared menu model and action-handling implementation, keeping profile selection, status indicators, and menu behavior consistent.
+- Improved Windows floating-window context menus to follow the tray menu structure and respect user-configured menu visibility.
+- Improved automatic DNS leak checks after proxy switches:
+  - Wait for the system resolver to become available before testing.
+  - Retry incomplete checks with failure-driven exponential backoff.
+  - Cancel outdated checks when a newer proxy switch occurs.
+  - Apply cooldown protection to avoid unnecessary repeated checks.
+- Improved DNS Leak check dialog usability and result handling, including rerunning checks after completion.
+- Refined proxy profile submenu presentation, including right-aligned active-profile checkmarks on macOS.
+- Simplified repository configuration in macOS Settings by removing the redundant Apply action.
+- Updated menu, DNS Leak, Privacy History, and update-related localization across English, Simplified Chinese, Traditional Chinese, and Japanese.
+
+### Fixed
+- Fixed Windows floating-window right-click handling so the context menu opens reliably without activating the floating window.
+- Fixed Windows floating-menu proxy status captions losing their intended smaller font and styling after menu-wide font initialization.
+- Improved Privacy History refresh and synchronization behavior.
+- Prevented repeated update-check actions during the cooldown period.
+
+
 ## [v0.0.14] - 2026-12-27
 
 ### Added

@@ -133,6 +133,9 @@
   <data name="Menu_ProxyOff" xml:space="preserve">
     <value>Turn Off System Proxy</value>
   </data>
+  <data name="Menu_ProxyOn" xml:space="preserve">
+    <value>Turn On System Proxy</value>
+  </data>
   <data name="Tab_Profiles" xml:space="preserve">
     <value>Proxies</value>
   </data>
@@ -877,7 +880,7 @@
     <value>Manual</value>
   </data>
   <data name="DnsLeak_RunCheck" xml:space="preserve">
-    <value>Run check…</value>
+    <value>DNS Leak Check…</value>
   </data>
   <data name="Tab_Privacy" xml:space="preserve">
     <value>Privacy</value>
@@ -1078,5 +1081,35 @@
   </data>
   <data name="Privacy_WebRTCCheck" xml:space="preserve">
     <value>WebRTC Privacy Check</value>
+  </data>
+  <data name="Menu_ProxyProfiles" xml:space="preserve">
+    <value>Proxy Profiles</value>
+  </data>
+  <data name="Button_Refresh" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="DnsLeak_RunAgain" xml:space="preserve">
+    <value>Run Check</value>
+  </data>
+  <data name="Settings_FloatingMenuItems" xml:space="preserve">
+    <value>Floating window menu items</value>
+  </data>
+  <data name="Settings_FloatingMenuRestore" xml:space="preserve">
+    <value>Restore Defaults</value>
+  </data>
+  <data name="Settings_FloatingMenuDefault" xml:space="preserve">
+    <value>Default</value>
+  </data>
+  <data name="Settings_FloatingMenuCustom" xml:space="preserve">
+    <value>Custom</value>
+  </data>
+  <data name="Settings_FloatingMenuAll" xml:space="preserve">
+    <value>All items</value>
+  </data>
+  <data name="Settings_FloatingMenuNone" xml:space="preserve">
+    <value>None selected</value>
+  </data>
+  <data name="Settings_ShowMenuShortcuts" xml:space="preserve">
+    <value>Show keyboard shortcuts in menus</value>
   </data>
 </root>

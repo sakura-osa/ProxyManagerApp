@@ -62,49 +62,62 @@ public static class DnsLeakChecker
         }
 
         var failures = new List<string>();
+        const int attemptsPerSite = 2; // first try + one retry for transient network/timeout errors
         foreach (var site in sites)
-
         {
             ct.ThrowIfCancellationRequested();
-            try
+            Exception? siteError = null;
+            for (int attempt = 1; attempt <= attemptsPerSite; attempt++)
             {
-                using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-                cts.CancelAfter(TimeSpan.FromSeconds(15));
-
-                List<Resolver> resolvers = site.Engine switch
+                ct.ThrowIfCancellationRequested();
+                try
                 {
-                    DnsLeakEngine.DnsCheckTools => await DetectDnsCheckToolsAsync(cts.Token),
-                    DnsLeakEngine.IpLeak => await DetectIpLeakAsync(cts.Token),
-                    _ => await DetectBashWsAsync(cts.Token),
-                };
-                if (resolvers.Count == 0)
-                    throw new InvalidOperationException("no DNS resolver was reported");
+                    using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                    cts.CancelAfter(TimeSpan.FromSeconds(15));
 
-                var matched = terms
-                    .Where(t => resolvers.Any(r => TermMatches($"{r.Country} {r.Org}", t)))
-                    .ToList();
-                bool leak = matched.Count > 0;
-                return new Result
+                    List<Resolver> resolvers = site.Engine switch
+                    {
+                        DnsLeakEngine.DnsCheckTools => await DetectDnsCheckToolsAsync(cts.Token),
+                        DnsLeakEngine.IpLeak => await DetectIpLeakAsync(cts.Token),
+                        _ => await DetectBashWsAsync(cts.Token),
+                    };
+                    if (resolvers.Count == 0)
+                        throw new InvalidOperationException("no DNS resolver was reported");
+
+                    var matched = terms
+                        .Where(t => resolvers.Any(r => TermMatches($"{r.Country} {r.Org}", t)))
+                        .ToList();
+                    bool leak = matched.Count > 0;
+                    return new Result
+                    {
+                        Ran = true,
+                        PossibleLeak = leak,
+                        BlacklistUsed = string.Join(", ", terms),
+                        MatchedTerms = matched,
+                        Summary = leak
+                            ? string.Format(Localization.Get("DnsLeak_Summary_Leak_Format"), string.Join(", ", matched))
+                            : Localization.Get("DnsLeak_Summary_Clear"),
+                        Detail = FormatDetail(site, resolvers, failures),
+                    };
+                }
+                catch (OperationCanceledException) when (ct.IsCancellationRequested)
                 {
-                    Ran = true,
-                    PossibleLeak = leak,
-                    BlacklistUsed = string.Join(", ", terms),
-                    MatchedTerms = matched,
-                    Summary = leak
-                        ? string.Format(Localization.Get("DnsLeak_Summary_Leak_Format"), string.Join(", ", matched))
-                        : Localization.Get("DnsLeak_Summary_Clear"),
-                    Detail = FormatDetail(site, resolvers, failures),
-                };
+                    throw;
+                }
+                catch (Exception ex)
+                {
+                    siteError = ex;
+                    Exception("DnsLeakChecker", ex);
+                    if (attempt < attemptsPerSite)
+                    {
+                        Info($"DnsLeakChecker: {site.Name} attempt {attempt}/{attemptsPerSite} failed ({ex.Message}); retrying…");
+                        try { await Task.Delay(800, ct); }
+                        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+                    }
+                }
             }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested)
-            {
-                throw;
-            }
-            catch (Exception ex)
-            {
-                Exception("DnsLeakChecker", ex);
-                failures.Add($"{site.Name}: {(ex is OperationCanceledException ? "timed out" : ex.Message)}");
-            }
+            if (siteError != null)
+                failures.Add($"{site.Name}: {(siteError is OperationCanceledException ? "timed out" : siteError.Message)}");
         }
 
         return new Result

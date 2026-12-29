@@ -185,18 +185,23 @@ struct DNSLeakTab: View {
             .textCase(nil)
 
             // Retention saves immediately (same as other settings); no separate Save button.
+            // Label left, value + unit right — fixedSize on unit avoids "da/ys" wrap on narrow (x86) layouts.
             Section {
-                HStack(spacing: 8) {
+                HStack(alignment: .center, spacing: 8) {
                     Text(L10n.t("privacy_history_retention"))
+                        .layoutPriority(1)
+                    Spacer(minLength: 12)
                     TextField(
-                        L10n.t("privacy_days"),
+                        "",
                         value: $settings.privacyHistoryRetentionDays,
                         format: .number
                     )
-                    .frame(width: 70)
+                    .labelsHidden()
                     .multilineTextAlignment(.trailing)
+                    .frame(width: 56, alignment: .trailing)
+                    .fixedSize(horizontal: true, vertical: false)
                     Text(L10n.t("privacy_days"))
-                    Spacer()
+                        .fixedSize(horizontal: true, vertical: true)
                 }
             }
         }
@@ -360,47 +365,68 @@ enum DnsLeakChecker {
         var blacklistUsed: String
     }
 
-    /// Tries the selected site first, then the other API-backed sites, each limited to 15 s, so one unreachable
-    /// service cannot make the whole check fail or hang. Cancelling the calling task stops it early.
-    static func run() async -> Result {
+    /// Tries the selected site first, then the other API-backed sites.
+    /// Each site is limited to 15 s and retried once on transient errors (timeouts,
+    /// empty resolver lists, brief network blips) so occasional failures do not
+    /// surface as a hard Error. Cancelling the calling task stops it early.
+    static func run(preferProxyCompatible: Bool = false) async -> Result {
         let (blacklist, testURL) = await MainActor.run {
             (AppSettings.shared.dnsLeakBlacklist, AppSettings.shared.dnsLeakTestURL)
         }
         let terms = DnsLeakAnalyzer.parseBlacklist(blacklist)
 
         var failures: [String] = []
-        for site in DnsLeakSites.quickCheckOrder(forURL: testURL) {
+        // Per-site attempts: first try + one retry after a short backoff.
+        let attemptsPerSite = 2
+        for site in DnsLeakSites.quickCheckOrder(forURL: testURL, preferProxyCompatible: preferProxyCompatible) {
             if Task.isCancelled { break }
-            do {
-                let resolvers = try await DnsLeakEngines.detect(site: site)
-                guard !resolvers.isEmpty else {
-                    throw DnsLeakError.message(L10n.f("dns_no_resolvers", site.name))
-                }
-
-                let matched = terms.filter { term in
-                    resolvers.contains { DnsLeakAnalyzer.matches("\($0.country) \($0.org)", term: term) }
-                }
-                let leak = !matched.isEmpty
-
-                var lines: [String] = []
-                if leak { lines.append(L10n.t("dns_matched_terms") + matched.joined(separator: ", ")) }
-                lines.append(L10n.f("dns_check_source", site.name))
-                for f in failures { lines.append("(skipped \(f))") }
-                for r in resolvers {
-                    let info = [r.country, r.org].filter { !$0.isEmpty }.joined(separator: ", ")
-                    lines.append(info.isEmpty ? r.ip : "\(r.ip)  [\(info)]")
-                }
-
-                return Result(
-                    completed: true,
-                    possibleLeak: leak,
-                    summary: leak ? L10n.t("dns_result_leak_detail") : L10n.t("dns_result_clear_detail"),
-                    detail: lines.joined(separator: "\n"),
-                    blacklistUsed: blacklist
-                )
-            } catch {
+            var siteError: Error?
+            for attempt in 1...attemptsPerSite {
                 if Task.isCancelled { break }
-                failures.append("\(site.name): \(error.localizedDescription)")
+                do {
+                    let resolvers = try await DnsLeakEngines.detect(site: site)
+                    guard !resolvers.isEmpty else {
+                        throw DnsLeakError.message(L10n.f("dns_no_resolvers", site.name))
+                    }
+
+                    let matched = terms.filter { term in
+                        resolvers.contains { DnsLeakAnalyzer.matches("\($0.country) \($0.org)", term: term) }
+                    }
+                    let leak = !matched.isEmpty
+
+                    var lines: [String] = []
+                    if leak { lines.append(L10n.t("dns_matched_terms") + matched.joined(separator: ", ")) }
+                    lines.append(L10n.f("dns_check_source", site.name))
+                    if attempt > 1 {
+                        lines.append("(succeeded on retry \(attempt)/\(attemptsPerSite))")
+                    }
+                    for f in failures { lines.append("(skipped \(f))") }
+                    for r in resolvers {
+                        let info = [r.country, r.org].filter { !$0.isEmpty }.joined(separator: ", ")
+                        lines.append(info.isEmpty ? r.ip : "\(r.ip)  [\(info)]")
+                    }
+
+                    return Result(
+                        completed: true,
+                        possibleLeak: leak,
+                        summary: leak ? L10n.t("dns_result_leak_detail") : L10n.t("dns_result_clear_detail"),
+                        detail: lines.joined(separator: "\n"),
+                        blacklistUsed: blacklist
+                    )
+                } catch {
+                    if Task.isCancelled { break }
+                    siteError = error
+                    // Retry only transient failures (timeout / empty / network), not cancellation.
+                    if attempt < attemptsPerSite {
+                        AppLog.warning(
+                            "DNS leak check \(site.name) attempt \(attempt)/\(attemptsPerSite) failed: \(error.localizedDescription). Retrying…"
+                        )
+                        try? await Task.sleep(nanoseconds: 800_000_000) // 0.8 s
+                    }
+                }
+            }
+            if let siteError {
+                failures.append("\(site.name): \(siteError.localizedDescription)")
             }
         }
 
@@ -503,36 +529,27 @@ enum MenuActions {
     }
 }
 
-// MARK: - Modeless DNS check window
+// MARK: - DNS check sheet
 
 @MainActor
 private enum DNSLeakCheckWindow {
-    private static weak var window: NSWindow?
-
     static func show() {
-        if let existing = window, existing.isVisible {
-            existing.makeKeyAndOrderFront(nil)
+        // Bring existing dedicated window to front, or rely on callers that have openWindow.
+        for w in NSApp.windows where w.title == "DNS Leak Check" || w.identifier?.rawValue == "dnsleakcheck" {
+            w.makeKeyAndOrderFront(nil)
             NSApp.activate(ignoringOtherApps: true)
             return
         }
-        let newWindow = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 560, height: 500),
-            styleMask: [.titled, .closable, .resizable],
-            backing: .buffered,
-            defer: false
-        )
-        newWindow.contentMinSize = NSSize(width: 500, height: 460)
-        newWindow.title = L10n.t("dns_alert_title")
-        newWindow.contentView = NSHostingView(rootView: DNSLeakCheckDialogView())
-        newWindow.center()
-        newWindow.isReleasedWhenClosed = false
-        window = newWindow
-        newWindow.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: true)
+        // Fallback for code paths without openWindow environment: post sheet notification
+        // (Settings must already be open for the sheet to appear).
+        NotificationCenter.default.post(name: .showDNSLeakCheckSheet, object: nil)
     }
 }
 
-private struct DNSLeakCheckDialogView: View {
+struct DNSLeakCheckDialogView: View {
+    @Environment(\.dismiss) private var dismiss
+    /// Set when presented in a standalone NSWindow (floating context menu); nil for sheets.
+    @Environment(\.standaloneWindowClose) private var standaloneWindowClose
     /// Same path as Settings → DNS Leak: load the selected URL in WKWebView (uses system proxy / PAC)
     /// and scrape the page text. Floating window and tray menu must not use the headless API cascade.
     @ObservedObject private var settings = AppSettings.shared
@@ -606,6 +623,11 @@ private struct DNSLeakCheckDialogView: View {
 
             HStack {
                 Spacer()
+                if finished {
+                    Button(L10n.t("run_check")) {
+                        startTest()
+                    }
+                }
                 Button(L10n.t("open_in_browser")) {
                     DnsLeakChecker.openInteractiveTest()
                 }
@@ -615,14 +637,14 @@ private struct DNSLeakCheckDialogView: View {
                         stopID = UUID()
                         shouldLoad = false
                         isRunning = false
-                        NSApp.keyWindow?.close()
+                        closeDialog()
                     }
                     .keyboardShortcut(.cancelAction)
                 }
                 Button(L10n.t("ok")) {
                     timeoutTask?.cancel()
                     stopID = UUID()
-                    NSApp.keyWindow?.close()
+                    closeDialog()
                 }
                 .keyboardShortcut(.defaultAction)
                 .disabled(!finished && isRunning)
@@ -638,8 +660,14 @@ private struct DNSLeakCheckDialogView: View {
         }
     }
 
+    private func closeDialog() {
+        dismiss()
+        standaloneWindowClose?()
+    }
+
     private func startTest() {
-        guard !finished else { return }
+        timeoutTask?.cancel()
+        finished = false
         isRunning = true
         resultMessage = ""
         isLeak = nil

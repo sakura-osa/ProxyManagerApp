@@ -237,6 +237,9 @@
   <data name="Menu_ProxyOff" xml:space="preserve">
     <value>システムプロキシをオフ</value>
   </data>
+  <data name="Menu_ProxyOn" xml:space="preserve">
+    <value>システムプロキシをオン</value>
+  </data>
 
   <data name="Menu_Section_Manual" xml:space="preserve">
     <value>手動</value>
@@ -1052,7 +1055,7 @@
     <value>手動</value>
   </data>
   <data name="DnsLeak_RunCheck" xml:space="preserve">
-    <value>チェックを実行…</value>
+    <value>DNS リークチェック…</value>
   </data>
   <data name="Tab_Privacy" xml:space="preserve">
     <value>プライバシー</value>
@@ -1253,5 +1256,35 @@
   </data>
   <data name="Privacy_WebRTCCheck" xml:space="preserve">
     <value>WebRTC プライバシーチェック</value>
+  </data>
+  <data name="Menu_ProxyProfiles" xml:space="preserve">
+    <value>プロキシプロファイル</value>
+  </data>
+  <data name="Button_Refresh" xml:space="preserve">
+    <value>更新</value>
+  </data>
+  <data name="DnsLeak_RunAgain" xml:space="preserve">
+    <value>チェック実行</value>
+  </data>
+  <data name="Settings_FloatingMenuItems" xml:space="preserve">
+    <value>フローティングウィンドウのメニュー項目</value>
+  </data>
+  <data name="Settings_FloatingMenuRestore" xml:space="preserve">
+    <value>デフォルトに戻す</value>
+  </data>
+  <data name="Settings_FloatingMenuDefault" xml:space="preserve">
+    <value>デフォルト</value>
+  </data>
+  <data name="Settings_FloatingMenuCustom" xml:space="preserve">
+    <value>カスタム</value>
+  </data>
+  <data name="Settings_FloatingMenuAll" xml:space="preserve">
+    <value>すべての項目</value>
+  </data>
+  <data name="Settings_FloatingMenuNone" xml:space="preserve">
+    <value>未選択</value>
+  </data>
+  <data name="Settings_ShowMenuShortcuts" xml:space="preserve">
+    <value>メニューにショートカットを表示</value>
   </data>
 </root>

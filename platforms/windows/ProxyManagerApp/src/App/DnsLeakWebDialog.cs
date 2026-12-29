@@ -24,6 +24,7 @@ internal sealed class DnsLeakWebDialog : Form
     private readonly Button _openBrowser = new();
     private readonly Button _cancel = new();
     private readonly Button _close = new();
+    private readonly Button _rerun = new();
 
     private CancellationTokenSource? _timeoutCts;
     private bool _finished;
@@ -185,8 +186,15 @@ internal sealed class DnsLeakWebDialog : Form
         _openBrowser.Margin = new Padding(Dp(6), 0, 0, 0);
         _openBrowser.Click += (_, _) => DnsLeakChecker.OpenInteractiveTest();
 
-        // RightToLeft → visual order left-to-right: Open | Cancel | Close
+        _rerun.Text = Localization.Get("DnsLeak_RunAgain");
+        _rerun.AutoSize = true;
+        _rerun.Margin = new Padding(Dp(6), 0, 0, 0);
+        _rerun.Visible = false;
+        _rerun.Click += async (_, _) => await RerunAsync();
+
+        // RightToLeft → visual order left-to-right: Open | Run Again | Cancel | Close
         _buttons.Controls.Add(_close);
+        _buttons.Controls.Add(_rerun);
         _buttons.Controls.Add(_cancel);
         _buttons.Controls.Add(_openBrowser);
     }
@@ -224,12 +232,13 @@ internal sealed class DnsLeakWebDialog : Form
         _web.CoreWebView2.Settings.AreDevToolsEnabled = false;
         _web.NavigationCompleted += OnNavigationCompleted;
 
-        _timeoutCts = new CancellationTokenSource();
+        var timeoutCts = new CancellationTokenSource();
+        _timeoutCts = timeoutCts;
         _ = Task.Run(async () =>
         {
             try
             {
-                await Task.Delay(TimeSpan.FromSeconds(45), _timeoutCts.Token);
+                await Task.Delay(TimeSpan.FromSeconds(45), timeoutCts.Token);
                 if (!_finished)
                     BeginInvoke(() => Finish(failed: true,
                         summary: string.Format(Localization.Get("DnsLeak_Summary_Failed_Format"), "timed out"),
@@ -336,6 +345,40 @@ internal sealed class DnsLeakWebDialog : Form
         _resultSummary.Text = summary;
         _resultBlacklist.Text = Localization.Get("DnsLeak_Blacklist") + ": " + Result.BlacklistUsed;
         _resultBanner.Visible = true;
+        _rerun.Visible = true;
+    }
+
+    private async Task RerunAsync()
+    {
+        if (_web.CoreWebView2 == null || !_finished) return;
+        _timeoutCts?.Cancel();
+        _scrapeGeneration++;
+        _finished = false;
+        _navigating = true;
+        Result = null;
+        _resultBanner.Visible = false;
+        _runningPanel.Visible = true;
+        _rerun.Visible = false;
+        _cancel.Visible = true;
+        _cancel.Enabled = true;
+        _close.Enabled = false;
+        _urlLabel.Text = AppSettings.DnsLeakTestUrl;
+        var timeoutCts = new CancellationTokenSource();
+        _timeoutCts = timeoutCts;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay(TimeSpan.FromSeconds(45), timeoutCts.Token);
+                if (!_finished && IsHandleCreated)
+                    BeginInvoke(() => Finish(failed: true,
+                        summary: string.Format(Localization.Get("DnsLeak_Summary_Failed_Format"), "timed out"),
+                        detail: AppSettings.DnsLeakTestUrl));
+            }
+            catch (OperationCanceledException) { }
+        });
+        _web.CoreWebView2.Navigate(AppSettings.DnsLeakTestUrl);
+        await Task.CompletedTask;
     }
 
     private static (bool Leak, IReadOnlyList<string> Matched) MatchPageText(string pageText, string? blacklist)

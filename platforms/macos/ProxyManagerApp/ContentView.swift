@@ -1,35 +1,47 @@
 import SwiftUI
 import AppKit
 
+private enum SettingsChildSheet: String, Identifiable {
+    case about
+    case privacyHistory
+    case dnsLeakCheck
+    var id: String { rawValue }
+}
+
 struct ContentView: View {
     @EnvironmentObject var manager: ProxyManager
     @Environment(\.openWindow) private var openWindow
     @ObservedObject private var settings = AppSettings.shared
     @State private var selectedTab: String = "proxies"
+    @State private var activeChildSheet: SettingsChildSheet?
 
     private static let tabOrder = ["proxies", "bypass", "status", "dnsleak", "general"]
 
     var body: some View {
-        TabView(selection: $selectedTab) {
-            ProxiesTab()
-                .tabItem { Label(L10n.t("tab_proxies"), systemImage: "network") }
-                .tag("proxies")
+        VStack(spacing: 0) {
+            HStack(spacing: 2) {
+                settingsTab("proxies", title: L10n.t("tab_proxies"), icon: "network")
+                settingsTab("bypass", title: L10n.t("tab_bypass"), icon: "shield")
+                settingsTab("status", title: L10n.t("tab_status"), icon: "list.bullet.rectangle")
+                settingsTab("dnsleak", title: L10n.t("tab_dnsleak"), icon: "dot.radiowaves.left.and.right")
+                settingsTab("general", title: L10n.t("tab_general"), icon: "gearshape")
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(.bar)
 
-            BypassTab()
-                .tabItem { Label(L10n.t("tab_bypass"), systemImage: "shield") }
-                .tag("bypass")
+            Divider()
 
-            StatusTab()
-                .tabItem { Label(L10n.t("tab_status"), systemImage: "list.bullet.rectangle") }
-                .tag("status")
-
-            DNSLeakTab()
-                .tabItem { Label(L10n.t("tab_dnsleak"), systemImage: "dot.radiowaves.left.and.right") }
-                .tag("dnsleak")
-
-            GeneralTab()
-                .tabItem { Label(L10n.t("tab_general"), systemImage: "gearshape") }
-                .tag("general")
+            Group {
+                switch selectedTab {
+                case "bypass": BypassTab()
+                case "status": StatusTab()
+                case "dnsleak": DNSLeakTab()
+                case "general": GeneralTab()
+                default: ProxiesTab()
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .id(settings.language)
         .frame(minWidth: 540, idealWidth: 620, minHeight: 520, idealHeight: 680)
@@ -49,6 +61,42 @@ struct ContentView: View {
         .onChange(of: settings.language) { _ in
             Task { await manager.refreshStatus() }
         }
+        .onReceive(NotificationCenter.default.publisher(for: .showAboutSheet)) { _ in
+            activeChildSheet = .about
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .showPrivacyHistorySheet)) { _ in
+            activeChildSheet = .privacyHistory
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .showDNSLeakCheckSheet)) { _ in
+            activeChildSheet = .dnsLeakCheck
+        }
+        .sheet(item: $activeChildSheet) { sheet in
+            switch sheet {
+            case .about:
+                AboutView(manager: manager)
+                    .frame(minWidth: 420, minHeight: 400)
+            case .privacyHistory:
+                PrivacyCheckHistoryView()
+            case .dnsLeakCheck:
+                DNSLeakCheckDialogView()
+            }
+        }
+    }
+
+    private func settingsTab(_ id: String, title: String, icon: String) -> some View {
+        Button {
+            selectedTab = id
+        } label: {
+            Label(title, systemImage: icon)
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 6)
+                .background(selectedTab == id ? Color.accentColor.opacity(0.16) : Color.clear,
+                            in: RoundedRectangle(cornerRadius: 7))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(selectedTab == id ? Color.accentColor : Color.primary)
     }
 }
 
@@ -713,8 +761,6 @@ struct GeneralTab: View {
     @Environment(\.openWindow) private var openWindow
     private var selectableLogLevels: [LogLevel] { LogLevel.allCases.filter { $0 != .off } }
     @ObservedObject private var settings = AppSettings.shared
-    @State private var githubRepoDraft = ""
-    @State private var isConfirmingGitHubRepoChange = false
     @State private var repoIsPrivate: Bool? = nil
     @State private var checkingRepo = false
     @State private var helperInstallationProblem = PrivilegedHelperClient.installationProblem
@@ -723,6 +769,15 @@ struct GeneralTab: View {
     @State private var isOpenErrorPresented = false
     @State private var openErrorTitle = ""
     @State private var openErrorMessage = ""
+
+    private var floatingMenuSummary: String {
+        let set = settings.floatingMenuItemIdSet
+        let defaults = Set(SharedMenuItemId.floatingDefaults)
+        if set == defaults { return L10n.t("floating_menu_default") }
+        if set.count == SharedMenuItemId.allCases.count { return L10n.t("floating_menu_all") }
+        if set.isEmpty { return L10n.t("floating_menu_none") }
+        return L10n.t("floating_menu_custom")
+    }
 
     var body: some View {
         Form {
@@ -742,6 +797,56 @@ struct GeneralTab: View {
                     Text(L10n.t("tab_general")).tag("general")
                 }
                 .pickerStyle(.menu)
+
+                // Floating context menu = configurable subset of tray items (tray order fixed).
+                LabeledContent(L10n.t("floating_menu_items")) {
+                    Menu {
+                        // First: restore defaults
+                        Button {
+                            settings.restoreFloatingMenuItemDefaults()
+                        } label: {
+                            HStack {
+                                Text(L10n.t("floating_menu_default"))
+                                Spacer(minLength: 12)
+                                if settings.floatingMenuItemIdSet == Set(SharedMenuItemId.floatingDefaults) {
+                                    Image(systemName: "checkmark")
+                                }
+                            }
+                        }
+                        Divider()
+                        ForEach(SharedMenuItemId.allCases) { item in
+                            Button {
+                                settings.toggleFloatingMenuItem(item)
+                            } label: {
+                                HStack {
+                                    Text(item.settingsLabel)
+                                    Spacer(minLength: 12)
+                                    if settings.floatingMenuItemIdSet.contains(item) {
+                                        Image(systemName: "checkmark")
+                                    }
+                                }
+                            }
+                        }
+                        Divider()
+                        // Last: select all tray items
+                        Button {
+                            settings.floatingMenuItemIds = SharedMenuItemId.allCases.map(\.rawValue)
+                        } label: {
+                            HStack {
+                                Text(L10n.t("floating_menu_all"))
+                                Spacer(minLength: 12)
+                                if settings.floatingMenuItemIdSet.count == SharedMenuItemId.allCases.count {
+                                    Image(systemName: "checkmark")
+                                }
+                            }
+                        }
+                    } label: {
+                        Text(floatingMenuSummary)
+                            .lineLimit(1)
+                    }
+                    .frame(maxWidth: 220, alignment: .leading)
+                }
+                .help(L10n.t("floating_menu_items_help"))
             }
 
             Section {
@@ -879,20 +984,12 @@ struct GeneralTab: View {
                     }
                 }
                 VStack(alignment: .leading, spacing: 4) {
-                    HStack {
-                        TextField(L10n.t("github_repo"), text: $githubRepoDraft)
-                        Button(L10n.t("apply")) {
-                            let proposed = githubRepoDraft.trimmingCharacters(in: .whitespacesAndNewlines).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-                            let current = settings.githubRepo.trimmingCharacters(in: .whitespacesAndNewlines).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-                            guard !proposed.isEmpty,
-                                  proposed.caseInsensitiveCompare(current) != .orderedSame else {
-                                githubRepoDraft = current
-                                return
-                            }
-                            isConfirmingGitHubRepoChange = true
+                    TextField(L10n.t("github_repo"), text: $settings.githubRepo)
+                        .onSubmit {
+                            settings.githubRepo = settings.githubRepo.trimmingCharacters(in: .whitespacesAndNewlines)
+                                .trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+                            Task { await checkRepoPrivacy() }
                         }
-                        .disabled(githubRepoDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                    }
                     Text("\(L10n.t("default_repository"))\(ReleaseContract.defaultRepository)")
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -942,7 +1039,7 @@ struct GeneralTab: View {
                         openConfigFolder()
                     }
                     Button(L10n.t("privacy_history_button")) {
-                        openWindow(id: "privacy-history")
+                        NotificationCenter.default.post(name: .showPrivacyHistorySheet, object: nil)
                     }
                 }
             } header: {
@@ -957,23 +1054,8 @@ struct GeneralTab: View {
             Text(openErrorMessage)
         }
         .onAppear {
-            githubRepoDraft = settings.githubRepo
             refreshHelperStatus()
             settings.refreshLaunchAtLoginStatus()
-        }
-        .confirmationDialog(
-            L10n.t("github_repo_confirm_title"),
-            isPresented: $isConfirmingGitHubRepoChange,
-            titleVisibility: .visible
-        ) {
-            Button(L10n.t("apply")) {
-                settings.githubRepo = githubRepoDraft
-                    .trimmingCharacters(in: .whitespacesAndNewlines)
-                    .trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-            }
-            Button(L10n.t("cancel"), role: .cancel) {}
-        } message: {
-            Text(L10n.f("github_repo_confirm_message", settings.githubRepo, githubRepoDraft))
         }
         .onChange(of: settings.privilegedHelperStatus) { status in
             if status == .enabled || status == .approvalRequired {
@@ -988,10 +1070,6 @@ struct GeneralTab: View {
             settings.refreshLaunchAtLoginStatus()
         }
         .onAppear { Task { await checkRepoPrivacy() } }
-        .onChange(of: settings.githubRepo) { repository in
-            githubRepoDraft = repository
-            Task { await checkRepoPrivacy() }
-        }
     }
 
     private func openLogFile() {

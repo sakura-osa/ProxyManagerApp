@@ -3,6 +3,8 @@ public class SettingsResult
     public bool EnablePac = false;
     public bool AlwaysOnTop = true;
     public bool ShowFloating = true;
+    public string FloatingMenuItems = "";
+    public bool ShowMenuShortcuts = false;
     public string? DefaultProfileId = "auto_hosted";
     public bool AutoCheck = true;
     public string AutoCheckInterval = "daily";

@@ -1,3 +1,4 @@
+using System.Linq;
 ﻿using Shared.Lang;
 using System.Diagnostics;
 using Shared.Settings;
@@ -98,7 +99,7 @@ public partial class SettingsDialog : Form, ILanguageAware
     private GroupBox? versionSection;
     private GroupBox? githubSection;
 
-    private const int LabelColW = 120;
+    private const int LabelColW = 180; // room for CJK + 'Floating window menu items'
 
     public SettingsDialog(Action<SettingsResult>? onSaved, bool openPrivacy = false)
     {
@@ -282,6 +283,39 @@ public partial class SettingsDialog : Form, ILanguageAware
         var uiGrid = InnerGrid();
         AddCheck(uiGrid, chkShowFloatingForm);
         AddCheck(uiGrid, chkAlwaysOnTop);
+        chkShowMenuShortcuts ??= new CheckBox();
+        chkShowMenuShortcuts.AutoSize = true;
+        AddCheck(uiGrid, chkShowMenuShortcuts);
+
+        // Floating menu: same UX as macOS — summary (Default/Custom/All) + dropdown
+        // with Default first, item toggles, All items last. No separate Restore button.
+        labelFloatingMenuItems = new Label
+        {
+            // AutoSize + no Dock.Fill so long CJK / English labels are not clipped in the label column.
+            AutoSize = true,
+            Text = Localization.Get("Settings_FloatingMenuItems"),
+        };
+        btnFloatingMenuPicker = new Button
+        {
+            AutoSize = false,
+            MinimumSize = new Size(Dp(160), Dp(28)),
+            Height = Dp(28),
+            TextAlign = ContentAlignment.MiddleLeft,
+            FlatStyle = FlatStyle.System,
+            // Padding so localized summary text is readable.
+            Padding = new Padding(Dp(6), 0, Dp(6), 0),
+        };
+        btnFloatingMenuPicker.Click += (_, _) => ShowFloatingMenuPickerDropdown();
+        _floatingMenuSelected = new HashSet<string>(
+            TrayAndFloatingAdapter.GetFloatingMenuIdSet(), StringComparer.OrdinalIgnoreCase);
+        UpdateFloatingMenuPickerSummary();
+        // Use AddLabeled so column/row placement matches the rest of the grid (raw Add
+        // was packing both controls into the wrong cells and squeezing the label).
+        AddLabeled(uiGrid, labelFloatingMenuItems, btnFloatingMenuPicker);
+        // After AddLabeled, allow the label to grow vertically if text wraps.
+        labelFloatingMenuItems.AutoSize = true;
+        labelFloatingMenuItems.Dock = DockStyle.None;
+        labelFloatingMenuItems.Anchor = AnchorStyles.Left | AnchorStyles.Top;
         uiBox.Controls.Add(uiGrid);
 
         var systemBox = systemSection = Section(Localization.Get("Settings_Section_System"));
@@ -335,6 +369,118 @@ public partial class SettingsDialog : Form, ILanguageAware
         PrepareTab(tabGeneral, host);
     }
 
+    private CheckBox? chkShowMenuShortcuts;
+    private Label? labelFloatingMenuItems;
+    private Button? btnFloatingMenuPicker;
+    private HashSet<string> _floatingMenuSelected = new(StringComparer.OrdinalIgnoreCase);
+
+    private static readonly (string Id, string LabelKey)[] FloatingMenuChoices =
+    {
+        (TrayAndFloatingAdapter.MenuId_ProxyDetails, "Menu_ProxyDetails"),
+        (TrayAndFloatingAdapter.MenuId_Privacy, "Privacy_StatusLabel"),
+        (TrayAndFloatingAdapter.MenuId_ProxyProfiles, "Menu_ProxyProfiles"),
+        (TrayAndFloatingAdapter.MenuId_ToggleProxy, "Menu_ProxyOff"),
+        (TrayAndFloatingAdapter.MenuId_DnsLeak, "DnsLeak_Menu"),
+        (TrayAndFloatingAdapter.MenuId_WebRTC, "WebRTC_Menu"),
+        (TrayAndFloatingAdapter.MenuId_ShowFloating, "Menu_ShowFloatingWindow"),
+        (TrayAndFloatingAdapter.MenuId_AlwaysOnTop, "Menu_AlwaysOnTop"),
+        (TrayAndFloatingAdapter.MenuId_CheckUpdate, "Menu_CheckForUpdates"),
+        (TrayAndFloatingAdapter.MenuId_AutoUpdate, "Menu_AutoCheckUpdates"),
+        (TrayAndFloatingAdapter.MenuId_Settings, "Menu_Settings"),
+        (TrayAndFloatingAdapter.MenuId_About, "Menu_About"),
+        (TrayAndFloatingAdapter.MenuId_Exit, "Menu_Exit"),
+    };
+
+    private void PopulateFloatingMenuChecklist()
+    {
+        _floatingMenuSelected = new HashSet<string>(
+            TrayAndFloatingAdapter.GetFloatingMenuIdSet(), StringComparer.OrdinalIgnoreCase);
+        UpdateFloatingMenuPickerSummary();
+    }
+
+    private void UpdateFloatingMenuPickerSummary()
+    {
+        if (btnFloatingMenuPicker == null) return;
+        var defaults = new HashSet<string>(TrayAndFloatingAdapter.FloatingMenuDefaults, StringComparer.OrdinalIgnoreCase);
+        if (_floatingMenuSelected.SetEquals(defaults))
+            btnFloatingMenuPicker.Text = Localization.Get("Settings_FloatingMenuDefault");
+        else if (_floatingMenuSelected.Count >= FloatingMenuChoices.Length)
+            btnFloatingMenuPicker.Text = Localization.Get("Settings_FloatingMenuAll");
+        else if (_floatingMenuSelected.Count == 0)
+            btnFloatingMenuPicker.Text = Localization.Get("Settings_FloatingMenuNone");
+        else
+            btnFloatingMenuPicker.Text = Localization.Get("Settings_FloatingMenuCustom");
+    }
+
+    private void ShowFloatingMenuPickerDropdown()
+    {
+        if (btnFloatingMenuPicker == null) return;
+        var menu = new ContextMenuStrip();
+        menu.ShowImageMargin = true;
+
+        // First: Default
+        var defaults = new HashSet<string>(TrayAndFloatingAdapter.FloatingMenuDefaults, StringComparer.OrdinalIgnoreCase);
+        var defaultItem = new ToolStripMenuItem(Localization.Get("Settings_FloatingMenuDefault"))
+        {
+            Checked = _floatingMenuSelected.SetEquals(defaults),
+        };
+        defaultItem.Click += (_, _) =>
+        {
+            _floatingMenuSelected = new HashSet<string>(defaults, StringComparer.OrdinalIgnoreCase);
+            UpdateFloatingMenuPickerSummary();
+        };
+        menu.Items.Add(defaultItem);
+        menu.Items.Add(new ToolStripSeparator());
+
+        foreach (var (id, key) in FloatingMenuChoices)
+        {
+            var label = Localization.Get(key);
+            if (string.IsNullOrEmpty(label) || label == key)
+            {
+                try { label = Strings.ResourceManager.GetString(key) ?? id; }
+                catch { label = id; }
+            }
+            var itemId = id;
+            var item = new ToolStripMenuItem(label)
+            {
+                Checked = _floatingMenuSelected.Contains(id),
+                CheckOnClick = true,
+            };
+            item.CheckedChanged += (_, _) =>
+            {
+                if (item.Checked) _floatingMenuSelected.Add(itemId);
+                else _floatingMenuSelected.Remove(itemId);
+                UpdateFloatingMenuPickerSummary();
+            };
+            menu.Items.Add(item);
+        }
+
+        menu.Items.Add(new ToolStripSeparator());
+        // Last: All items
+        var allItem = new ToolStripMenuItem(Localization.Get("Settings_FloatingMenuAll"))
+        {
+            Checked = _floatingMenuSelected.Count >= FloatingMenuChoices.Length,
+        };
+        allItem.Click += (_, _) =>
+        {
+            _floatingMenuSelected = new HashSet<string>(
+                TrayAndFloatingAdapter.FloatingMenuCatalogOrder, StringComparer.OrdinalIgnoreCase);
+            UpdateFloatingMenuPickerSummary();
+        };
+        menu.Items.Add(allItem);
+
+        var screen = btnFloatingMenuPicker.PointToScreen(new Point(0, btnFloatingMenuPicker.Height));
+        menu.Show(screen);
+    }
+
+    private string CollectFloatingMenuItems()
+    {
+        if (_floatingMenuSelected == null || _floatingMenuSelected.Count == 0)
+            return string.Join(",", TrayAndFloatingAdapter.FloatingMenuDefaults);
+        return string.Join(",",
+            TrayAndFloatingAdapter.FloatingMenuCatalogOrder.Where(id =>
+                _floatingMenuSelected.Contains(id)));
+    }
 
     private GroupBox? _dnsOuterSection;
     private GroupBox? _webrtcSection;
@@ -1050,6 +1196,8 @@ public partial class SettingsDialog : Form, ILanguageAware
         chkAutoStartup.Text = Strings.Settings_AutoStartup;
         chkShowFloatingForm.Text = Strings.Settings_ShowFloating;
         chkAlwaysOnTop.Text = Strings.Settings_AlwaysOnTop;
+        if (chkShowMenuShortcuts != null)
+            chkShowMenuShortcuts.Text = Localization.Get("Settings_ShowMenuShortcuts");
         chkEnablePac.Text = Strings.Settings_EnablePac;
         chkAutoCheck.Text = Strings.Update_EnableAutoCheck;
         labelAutoUpdateHelp.Text = Localization.Get("Settings_AutomaticallyUpdate_Help");
@@ -1072,6 +1220,10 @@ public partial class SettingsDialog : Form, ILanguageAware
         labelBypass.Text = Localization.Get("Settings_BypassHint");
         // proxy section removed from Settings (Apply/Disable live on Proxies tab)
         windowSection!.Text = Localization.Get("Settings_Section_Window");
+        if (labelFloatingMenuItems != null)
+            labelFloatingMenuItems.Text = Localization.Get("Settings_FloatingMenuItems");
+        UpdateFloatingMenuPickerSummary();
+
         systemSection!.Text = Localization.Get("Settings_Section_System");
         if (bypassSection != null) bypassSection.Text = Localization.Get("Settings_Section_Bypass");
         btnResetBypass.Text = Strings.Settings_BypassReset;
@@ -1158,6 +1310,10 @@ public partial class SettingsDialog : Form, ILanguageAware
             chkEnablePac!.Checked = AppSettings.EnablePac;
             chkAlwaysOnTop!.Checked = AppSettings.AlwaysOnTop;
             chkShowFloatingForm!.Checked = AppSettings.ShowFloatingForm;
+            if (chkShowMenuShortcuts != null)
+                chkShowMenuShortcuts.Checked = AppSettings.ShowMenuShortcuts;
+            PopulateFloatingMenuChecklist();
+
             chkAutoCheck!.Checked = UpdaterSettings.AutoCheckEnabled;
             FillAutoCheckIntervalCombo(UpdaterSettings.AutoCheckInterval);
             var t = DateTime.Today.AddHours(UpdaterSettings.AutoCheckHour).AddMinutes(UpdaterSettings.AutoCheckMinute);
@@ -1381,6 +1537,8 @@ public partial class SettingsDialog : Form, ILanguageAware
             EnablePac = AppSettings.EnablePac,  // toggled via Proxies tab Apply / Disable proxy
             AlwaysOnTop = chkAlwaysOnTop!.Checked,
             ShowFloating = chkShowFloatingForm!.Checked,
+            ShowMenuShortcuts = chkShowMenuShortcuts?.Checked ?? false,
+            FloatingMenuItems = CollectFloatingMenuItems(),
             DefaultProfileId = AppSettings.DefaultProfileId, // set via Proxies tab Apply
             AutoCheck = chkAutoCheck!.Checked,
             AutoCheckInterval = (cmbAutoCheckInterval.SelectedItem as ComboboxItem)?.Value ?? "daily",

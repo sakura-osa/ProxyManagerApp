@@ -123,11 +123,21 @@ final class PrivacyCheckHistoryStore: ObservableObject {
         if records.count != oldCount { save() }
     }
 
+    func reload() {
+        load()
+    }
+
     private func load() {
-        guard let data = try? Data(contentsOf: fileURL) else { return }
+        guard let data = try? Data(contentsOf: fileURL) else {
+            records = []
+            return
+        }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
-        guard let loaded = try? decoder.decode([PrivacyCheckRecord].self, from: data) else { return }
+        guard let loaded = try? decoder.decode([PrivacyCheckRecord].self, from: data) else {
+            records = []
+            return
+        }
         records = loaded.sorted { $0.completedAt > $1.completedAt }
     }
 
@@ -145,6 +155,7 @@ final class PrivacyCheckHistoryStore: ObservableObject {
 }
 
 struct PrivacyCheckHistoryView: View {
+    @Environment(\.dismiss) private var dismiss
     @ObservedObject private var history = PrivacyCheckHistoryStore.shared
     @ObservedObject private var settings = AppSettings.shared
     @State private var typeFilter = L10n.t("privacy_all_types")
@@ -223,13 +234,19 @@ struct PrivacyCheckHistoryView: View {
                             .buttonStyle(.link)
                     }.width(min: 65, ideal: 80)
                 }
+                .background(HistoryTableDoubleClickInstaller { table in
+                    let row = table.clickedRow
+                    guard filtered.indices.contains(row) else { return }
+                    selectedRecord = filtered[row]
+                })
             }
             HStack {
                 Text(L10n.f("privacy_showing", filtered.count))
                     .foregroundStyle(.secondary)
                     .font(.caption)
                 Spacer()
-                Button(L10n.t("privacy_close")) { NSApp.keyWindow?.close() }
+                Button(L10n.t("refresh")) { history.reload() }
+                Button(L10n.t("privacy_close")) { dismiss() }
                     .keyboardShortcut(.cancelAction)
             }
         }
@@ -266,6 +283,52 @@ struct PrivacyCheckHistoryView: View {
             }
             .labelsHidden()
             .frame(minWidth: 105)
+        }
+    }
+}
+
+
+private struct HistoryTableDoubleClickInstaller: NSViewRepresentable {
+    var action: (NSTableView) -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator(action: action) }
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        context.coordinator.install(from: view)
+        return view
+    }
+    func updateNSView(_ nsView: NSView, context: Context) {
+        context.coordinator.action = action
+        context.coordinator.install(from: nsView)
+    }
+
+    final class Coordinator: NSObject {
+        var action: (NSTableView) -> Void
+        private var attempts = 0
+        init(action: @escaping (NSTableView) -> Void) { self.action = action }
+        func install(from view: NSView) {
+            DispatchQueue.main.async { [weak self, weak view] in
+                guard let self, let view else { return }
+                // Search the entire window hierarchy; .background placement may not share
+                // a simple parent/child path with the Table's NSTableView.
+                let root: NSView = view.window?.contentView ?? view.superview ?? view
+                if let table = Self.findTableView(from: root) {
+                    table.target = self
+                    table.doubleAction = #selector(doubleClicked(_:))
+                    self.attempts = 0
+                } else if self.attempts < 30 {
+                    self.attempts += 1
+                    self.install(from: view)
+                }
+            }
+        }
+        @objc func doubleClicked(_ sender: NSTableView) { action(sender) }
+        private static func findTableView(from view: NSView) -> NSTableView? {
+            if let table = view as? NSTableView { return table }
+            for child in view.subviews {
+                if let table = findTableView(from: child) { return table }
+            }
+            return nil
         }
     }
 }

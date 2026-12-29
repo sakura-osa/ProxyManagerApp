@@ -122,64 +122,6 @@ struct FloatingStatusView: View {
             lines.append(privacyTooltip)
             return lines.joined(separator: "\n")
         }())
-        .contextMenu {
-            let pacProfiles = manager.profiles.filter { $0.kind == .pac && $0.enabled }
-            let manualProfiles = manager.profiles.filter { $0.kind == .manual && $0.enabled }
-
-            if !pacProfiles.isEmpty && !manualProfiles.isEmpty {
-                Section {
-                    ForEach(pacProfiles) { profile in
-                        profileToggle(profile)
-                    }
-                } header: {
-                    Text(L10n.t("section_auto"))
-                }
-                Section {
-                    ForEach(manualProfiles) { profile in
-                        profileToggle(profile)
-                    }
-                } header: {
-                    Text(L10n.t("section_manual"))
-                }
-            } else {
-                ForEach(pacProfiles) { profile in
-                    profileToggle(profile)
-                }
-                ForEach(manualProfiles) { profile in
-                    profileToggle(profile)
-                }
-            }
-            Divider()
-            Button(L10n.t("disable_proxy")) {
-                manager.unsetAll()
-            }
-            Divider()
-            Button((privacyHistory.latestOverallResult == "failed" || privacyHistory.latestOverallResult == "error")
-                   ? "⚠️ \(L10n.t("privacy_status")): \(privacyHistory.aggregateStatus)"
-                   : "\(L10n.t("privacy_status")): \(privacyHistory.aggregateStatus)") {
-                openPrivacySettings()
-            }
-            .help(privacyHistory.tooltipDetails)
-            Divider()
-            Button(L10n.t("run_dns_test")) {
-                DnsLeakChecker.runFromTray(proxyActive: manager.activePreset != "none" || manager.externalProxy != nil)
-            }
-            Button(L10n.t("webrtc_menu")) {
-                AppSettings.shared.openWebRTCTest()
-            }
-            Divider()
-            Button(L10n.t("check_update")) {
-                MenuActions.checkForUpdates()
-            }
-            Button(L10n.t("settings")) {
-                NSApp.activate(ignoringOtherApps: true)
-                openWindow(id: "main")
-            }
-            Divider()
-            Button(L10n.t("floating_hide")) {
-                AppSettings.shared.showFloatingWindow = false
-            }
-        }
     }
 
     /// Privacy badge overlay on the status icon — monochrome to match system style / tray template.
@@ -204,30 +146,18 @@ struct FloatingStatusView: View {
             NotificationCenter.default.post(name: .openSettingsTab, object: nil, userInfo: ["tab": "dnsleak"])
         }
     }
-
-    private func profileToggle(_ profile: ProxyProfile) -> some View {
-        Toggle(isOn: Binding(
-            get: { manager.activePreset == profile.id },
-            set: { isSelected in
-                // Selecting a profile applies it; deselecting the current
-                // profile must not silently change the proxy state.
-                guard isSelected else { return }
-                manager.applyProfile(id: profile.id)
-            }
-        )) {
-            Text(profileTitle(profile))
-        }
-    }
-
-    private func profileTitle(_ profile: ProxyProfile) -> String {
-        let name = manager.localizedName(for: profile)
-        return profile.kind == .manual ? "\(name) (\(L10n.t("type_manual")))" : name
-    }
 }
+
+// MARK: - Pill hosting (drag + shared AppKit context menu)
 
 /// Starts a window drag on mouse down (so the pill moves from anywhere) and reports double clicks.
 private final class PillHostingView<Content: View>: NSHostingView<Content> {
     var onDoubleClick: (() -> Void)?
+    var menuBuilder: (() -> NSMenu)?
+    /// Keeps the popup NSMenu (and its associated SharedNSMenuTarget) alive for the
+    /// whole tracking/action cycle. Without this, ARC can release the target as soon
+    /// as popUpContextMenu returns from building the stack frame.
+    private var retainedContextMenu: NSMenu?
 
     override var mouseDownCanMoveWindow: Bool { true }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
@@ -243,6 +173,18 @@ private final class PillHostingView<Content: View>: NSHostingView<Content> {
             return
         }
         window?.performDrag(with: event)
+    }
+
+    override func rightMouseDown(with event: NSEvent) {
+        guard let menu = menuBuilder?() else {
+            super.rightMouseDown(with: event)
+            return
+        }
+        retainedContextMenu = menu
+        // Nonactivating panel never activates the app by itself; without this, item
+        // actions are dropped until some other UI (Settings save) has activated the app.
+        NSApp.activate(ignoringOtherApps: true)
+        NSMenu.popUpContextMenu(menu, with: event, for: self)
     }
 }
 
@@ -319,6 +261,10 @@ final class FloatingStatusController {
                             defer: false)
         let content = PillHostingView(rootView: FloatingStatusView(manager: manager))
         content.onDoubleClick = { [weak manager] in manager?.toggleProxy() }
+        // Strong capture: controller already owns manager for the panel lifetime.
+        content.menuBuilder = {
+            SharedNSMenu.buildFloating(manager: manager)
+        }
         panel.contentView = content
         panel.isOpaque = false
         panel.backgroundColor = .clear

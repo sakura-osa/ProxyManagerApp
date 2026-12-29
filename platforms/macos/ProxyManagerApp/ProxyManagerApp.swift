@@ -4,6 +4,9 @@ import UserNotifications
 
 extension Notification.Name {
     static let openSettingsTab = Notification.Name("ProxyManagerApp.openSettingsTab")
+    static let showAboutSheet = Notification.Name("ProxyManagerApp.showAboutSheet")
+    static let showPrivacyHistorySheet = Notification.Name("ProxyManagerApp.showPrivacyHistorySheet")
+    static let showDNSLeakCheckSheet = Notification.Name("ProxyManagerApp.showDNSLeakCheckSheet")
 }
 
 /// System Settings scene and the main window share the same UI.
@@ -61,17 +64,16 @@ struct ProxyManagerApp: App {
                 }
         } label: {
             // Composite tray artwork: proxy status + privacy badge (non-template so colours stay visible).
-            Image(nsImage: IconStore.trayIconWithPrivacy(
-                state: manager.iconState,
-                manualContext: manager.usesManualStateIcon,
-                privacyResult: privacyHistory.latestOverallResult
-            ))
-            .resizable()
-            .interpolation(.high)
-            .aspectRatio(contentMode: .fit)
-            .frame(width: IconStore.defaultTrayPointSize, height: IconStore.defaultTrayPointSize)
-            .help(trayTooltip)
-            .accessibilityLabel(trayTooltip)
+            // Label is always mounted (unlike MenuBarView content), so register openWindow here
+            // for floating-context-menu actions that must open the main settings window cold.
+            TrayLabelView(
+                tooltip: trayTooltip,
+                icon: IconStore.trayIconWithPrivacy(
+                    state: manager.iconState,
+                    manualContext: manager.usesManualStateIcon,
+                    privacyResult: privacyHistory.latestOverallResult
+                )
+            )
         }
         .menuBarExtraStyle(.window)
 
@@ -97,20 +99,19 @@ struct ProxyManagerApp: App {
         .commands {
             CommandGroup(replacing: .newItem) {}
         }
-        // Keep About independent from the transient MenuBarExtra window.
-        Window(L10n.t("privacy_history_title"), id: "privacy-history") {
-            PrivacyCheckHistoryView()
-        }
-        .windowStyle(.automatic)
-        .windowResizability(.contentSize)
-        .defaultSize(width: 900, height: 560)
 
-        Window(L10n.t("about"), id: "about") {
+        Window("About", id: "about") {
             AboutView(manager: manager)
+                .environmentObject(manager)
         }
-        .windowStyle(.automatic)
         .windowResizability(.contentSize)
-        .defaultSize(width: 440, height: 420)
+        .defaultSize(width: 460, height: 520)
+
+        Window("DNS Leak Check", id: "dnsleakcheck") {
+            DNSLeakCheckDialogView()
+        }
+        .windowResizability(.contentSize)
+        .defaultSize(width: 520, height: 460)
 
         Settings {
             SettingsView()
@@ -137,14 +138,52 @@ struct ProxyManagerApp: App {
     }
 }
 
+// MARK: - Tray label (always alive — holds openWindow for floating menu)
+
+private struct TrayLabelView: View {
+    @Environment(\.openWindow) private var openWindow
+    let tooltip: String
+    let icon: NSImage
+
+    var body: some View {
+        Image(nsImage: icon)
+            .resizable()
+            .interpolation(.high)
+            .aspectRatio(contentMode: .fit)
+            .frame(width: IconStore.defaultTrayPointSize, height: IconStore.defaultTrayPointSize)
+            .help(tooltip)
+            .accessibilityLabel(tooltip)
+            .onAppear { registerOpener() }
+            .onChange(of: tooltip) { _ in registerOpener() }
+    }
+
+    private func registerOpener() {
+        MainWindowBridge.opener = { tab in
+            NSApp.activate(ignoringOtherApps: true)
+            openWindow(id: "main")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                NotificationCenter.default.post(
+                    name: .openSettingsTab,
+                    object: nil,
+                    userInfo: ["tab": tab]
+                )
+            }
+        }
+    }
+}
+
 // MARK: - Tray popover
 
 struct MenuBarView: View {
+
     @EnvironmentObject var manager: ProxyManager
     @Environment(\.openWindow) private var openWindow
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var settings = AppSettings.shared
     @ObservedObject private var privacyHistory = PrivacyCheckHistoryStore.shared
+    /// Hover-driven Proxy Profiles cascading panel (MenuBarExtra .window cannot host a real NSMenu submenu).
+    @State private var profilesMenuPresented = false
+    @State private var profilesPanelHovered = false
 
     var body: some View {
         let pacProfiles = manager.profiles.filter { $0.kind == .pac && $0.enabled }
@@ -155,26 +194,31 @@ struct MenuBarView: View {
             Button {
                 openMain(tab: "status")
             } label: {
-                HStack {
-                    Text(L10n.t("menu_proxy_details"))
-                        .font(.headline)
-                    Spacer()
-                    if manager.isBusy {
-                        ProgressView().controlSize(.small)
+                TrayHoverableRow(verticalPadding: 8) { hovering in
+                    HStack(spacing: 8) {
+                        Image(systemName: "list.bullet.rectangle")
+                            .frame(width: 16)
+                            .foregroundStyle(hovering ? TrayMenuSelection.foreground : Color.primary)
+                        Text(L10n.t("menu_proxy_details"))
+                            .font(.headline)
+                            .foregroundStyle(hovering ? TrayMenuSelection.foreground : Color.primary)
+                        Spacer()
+                        if manager.isBusy {
+                            ProgressView().controlSize(.small)
+                        }
                     }
                 }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .keyboardShortcut("i", modifiers: [.command, .shift])
 
             // Status is a sub-item of Proxy Details (caption only, not a separate menu entry).
+            // Indent past the leading icon column (12 pad + 16 icon + 8 spacing).
             Text(manager.activeSummary)
                 .font(.caption)
                 .foregroundStyle(.secondary)
-                .padding(.horizontal, 12)
+                .padding(.leading, 36)
+                .padding(.trailing, 12)
                 .padding(.bottom, 2)
 
             // Privacy: xxx — same menu level as Proxy Details... (not nested under it).
@@ -189,21 +233,51 @@ struct MenuBarView: View {
 
             Divider()
 
-            if !pacProfiles.isEmpty {
-                if !manualProfiles.isEmpty {
-                    sectionHeader(L10n.t("section_auto"))
+            if !pacProfiles.isEmpty || !manualProfiles.isEmpty {
+                // Cascading panel (hover to show / leave to hide), not in-place collapsible Menu.
+                // Width is content-driven like a standard NSMenu / floating context submenu.
+                TrayHoverableRow(verticalPadding: 5) { hovering in
+                    HStack {
+                        Image(systemName: "network")
+                            .frame(width: 16)
+                        Text(L10n.t("proxy_profiles"))
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(.caption2)
+                            .foregroundStyle(hovering ? TrayMenuSelection.foreground.opacity(0.85) : Color.secondary)
+                    }
                 }
-                ForEach(pacProfiles) { profile in
-                    profileRow(profile)
+                .onHover { hovering in
+                    if hovering {
+                        profilesMenuPresented = true
+                    } else {
+                        // Allow a short grace period to move into the cascading panel.
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
+                            if !profilesPanelHovered {
+                                profilesMenuPresented = false
+                            }
+                        }
+                    }
                 }
-            }
-
-            if !pacProfiles.isEmpty && !manualProfiles.isEmpty {
-                Divider().padding(.vertical, 4)
-                sectionHeader(L10n.t("section_manual"))
-            }
-            ForEach(manualProfiles) { profile in
-                profileRow(profile)
+                .popover(isPresented: $profilesMenuPresented, attachmentAnchor: .rect(.bounds), arrowEdge: .trailing) {
+                    SharedProfileSubmenuPanel(
+                        model: SharedMenuModel.build(manager: manager, privacy: privacyHistory),
+                        onSelect: { id in
+                            SharedMenuActions.perform(.applyProfile(id), manager: manager)
+                            profilesMenuPresented = false
+                        },
+                        onHoverChange: { hovering in
+                            profilesPanelHovered = hovering
+                            if !hovering {
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
+                                    if !profilesPanelHovered {
+                                        profilesMenuPresented = false
+                                    }
+                                }
+                            }
+                        }
+                    )
+                }
             }
             if let external = manager.externalProxy {
                 // Two-line layout:
@@ -249,11 +323,17 @@ struct MenuBarView: View {
             Divider().padding(.vertical, 4)
 
             Button {
-                manager.toggleProxy()
+                SharedMenuActions.perform(.toggleProxy, manager: manager)
             } label: {
-                menuRow(title: L10n.t("turn_off_system_proxy"), systemImage: "xmark.circle",
-                        checked: manager.activePreset == "none", destructive: true,
-                        shortcut: L10n.t("shortcut_toggle_proxy"))
+                let model = SharedMenuModel.build(manager: manager, privacy: privacyHistory)
+                // Same style as other rows — no destructive/red tint when proxy is on.
+                menuRow(
+                    title: L10n.t(model.proxyOn ? "turn_off_system_proxy" : "turn_on_system_proxy"),
+                    systemImage: model.proxyOn ? "xmark.circle" : "checkmark.circle",
+                    checked: false,
+                    destructive: false,
+                    shortcut: L10n.t("shortcut_toggle_proxy")
+                )
             }
             .buttonStyle(.plain)
             .keyboardShortcut("p", modifiers: [.command, .shift])
@@ -271,11 +351,16 @@ struct MenuBarView: View {
             Divider().padding(.vertical, 4)
 
             Button {
-                // Windows parity: API check + result card; optional open browser. Do not open Settings tab.
+                // Open dedicated DNS Leak Check window (do not open Settings).
                 let proxyActive = manager.activePreset != "none" || manager.externalProxy != nil
                 dismiss()
                 DispatchQueue.main.async {
-                    DnsLeakChecker.runFromTray(proxyActive: proxyActive)
+                    NSApp.activate(ignoringOtherApps: true)
+                    if proxyActive {
+                        openWindow(id: "dnsleakcheck")
+                    } else {
+                        DnsLeakChecker.runFromTray(proxyActive: false)
+                    }
                 }
             } label: {
                 menuRow(title: L10n.t("run_dns_test"), systemImage: "dot.radiowaves.left.and.right", checked: false,
@@ -368,6 +453,21 @@ struct MenuBarView: View {
         .onAppear {
             Task { await manager.refreshStatus() }
         }
+        // Floating AppKit context menu cannot use openWindow; it posts openSettingsTab with open=true.
+        .onReceive(NotificationCenter.default.publisher(for: .openSettingsTab)) { note in
+            guard note.userInfo?["open"] as? Bool == true else { return }
+            NSApp.activate(ignoringOtherApps: true)
+            openWindow(id: "main")
+            if let tab = note.userInfo?["tab"] as? String {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                    NotificationCenter.default.post(
+                        name: .openSettingsTab,
+                        object: nil,
+                        userInfo: ["tab": tab]
+                    )
+                }
+            }
+        }
     }
 
     private func openMain(tab: String?) {
@@ -412,52 +512,171 @@ struct MenuBarView: View {
     }
 
     private var privacyMenuLabel: some View {
-        HStack {
-            Text(privacyIsAbnormal
-                 ? "⚠️ \(L10n.t("privacy_status")): \(privacyHistory.aggregateStatus)"
-                 : "\(L10n.t("privacy_status")): \(privacyHistory.aggregateStatus)")
-                .font(privacyIsAbnormal ? .body.weight(.semibold) : .body)
-                .foregroundStyle(privacyIsAbnormal ? Color.orange : Color.primary)
-            Spacer()
-            Image(systemName: "chevron.right")
-                .font(.caption2)
-                .foregroundStyle(.tertiary)
+        // Opens Settings → Privacy; not a submenu — no trailing chevron.
+        // lock.shield = privacy; abnormal keeps orange + warning glyph in the title.
+        TrayHoverableRow(verticalPadding: 6, forcePrimaryWhenIdle: !privacyIsAbnormal) { hovering in
+            HStack(spacing: 8) {
+                Image(systemName: privacyIsAbnormal ? "exclamationmark.shield.fill" : "lock.shield")
+                    .frame(width: 16)
+                    .foregroundStyle(
+                        hovering ? TrayMenuSelection.foreground
+                        : (privacyIsAbnormal ? Color.orange : Color.primary)
+                    )
+                Text(privacyIsAbnormal
+                     ? "⚠️ \(L10n.t("privacy_status")): \(privacyHistory.aggregateStatus)"
+                     : "\(L10n.t("privacy_status")): \(privacyHistory.aggregateStatus)")
+                    .font(privacyIsAbnormal ? .body.weight(.semibold) : .body)
+                    .foregroundStyle(hovering ? TrayMenuSelection.foreground : (privacyIsAbnormal ? Color.orange : Color.primary))
+                Spacer(minLength: 0)
+            }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 6)
-        .contentShape(Rectangle())
     }
 
     private func menuRow(title: String, systemImage: String?, checked: Bool, destructive: Bool = false, shortcut: String? = nil) -> some View {
+        TrayMenuRowLabel(
+            title: title,
+            systemImage: systemImage,
+            checked: checked,
+            destructive: destructive,
+            shortcut: shortcut
+        )
+    }
+}
+
+/// Generic tray row: system accent hover fill + callback with hover state for label colours.
+private struct TrayHoverableRow<Content: View>: View {
+    var verticalPadding: CGFloat = 5
+    var forcePrimaryWhenIdle: Bool = true
+    @ViewBuilder var content: (Bool) -> Content
+    @State private var hovering = false
+
+    init(verticalPadding: CGFloat = 5, forcePrimaryWhenIdle: Bool = true, @ViewBuilder content: @escaping (Bool) -> Content) {
+        self.verticalPadding = verticalPadding
+        self.forcePrimaryWhenIdle = forcePrimaryWhenIdle
+        self.content = content
+    }
+
+    /// Convenience when content ignores hover flag.
+    init(verticalPadding: CGFloat = 5, @ViewBuilder content: @escaping () -> Content) {
+        self.verticalPadding = verticalPadding
+        self.forcePrimaryWhenIdle = true
+        self.content = { _ in content() }
+    }
+
+    var body: some View {
+        content(hovering)
+            .padding(.horizontal, 12)
+            .padding(.vertical, verticalPadding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+            .background(
+                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                    .fill(hovering ? TrayMenuSelection.background : Color.clear)
+            )
+            .foregroundStyle(hovering ? TrayMenuSelection.foreground : Color.primary)
+            .onHover { hovering = $0 }
+    }
+}
+
+/// System menu selection colours (same as AppKit / floating `contextMenu` highlight).
+private enum TrayMenuSelection {
+    /// System control accent — same solid blue used by AppKit menus / floating contextMenu.
+    static var background: Color { Color(nsColor: .controlAccentColor) }
+    /// Text on the selected menu row (system selected-menu item text).
+    static var foreground: Color { Color(nsColor: .selectedMenuItemTextColor) }
+}
+
+/// Hover highlight for MenuBarExtra `.window` rows — system selected-menu colours only while hovering.
+/// Checked state alone does not paint a permanent blue row (matches floating context menu).
+private struct TrayMenuHoverBackground: ViewModifier {
+    @State private var hovering = false
+    var onHoverChange: ((Bool) -> Void)? = nil
+
+    func body(content: Content) -> some View {
+        content
+            .background(
+                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                    .fill(hovering ? TrayMenuSelection.background : Color.clear)
+            )
+            .onHover { isHovering in
+                hovering = isHovering
+                onHoverChange?(isHovering)
+            }
+            .environment(\.trayMenuRowHovering, hovering)
+    }
+}
+
+private struct TrayMenuRowHoveringKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    var trayMenuRowHovering: Bool {
+        get { self[TrayMenuRowHoveringKey.self] }
+        set { self[TrayMenuRowHoveringKey.self] = newValue }
+    }
+}
+
+private struct TrayMenuRowLabel: View {
+    let title: String
+    let systemImage: String?
+    let checked: Bool
+    var destructive: Bool = false
+    var shortcut: String? = nil
+    @State private var hovering = false
+
+    var body: some View {
         HStack {
             if let systemImage {
                 Image(systemName: systemImage)
                     .frame(width: 16)
+                    .foregroundStyle(iconColor)
             }
             Text(title)
-                .foregroundStyle(destructive ? AnyShapeStyle(.red) : AnyShapeStyle(.primary))
+                .foregroundStyle(titleColor)
             Spacer()
             if let shortcut {
                 Text(shortcut)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(hovering ? TrayMenuSelection.foreground.opacity(0.85) : Color.secondary)
             }
-            if checked {
-                Image(systemName: "checkmark")
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(.blue)
-            }
+            // Trailing check column — same alignment as profile submenu / floating menu.
+            Image(systemName: "checkmark")
+                .font(.body.weight(.medium))
+                .foregroundStyle(hovering ? TrayMenuSelection.foreground : ProxyMenuChrome.checkmarkIdle)
+                .opacity(checked ? 1 : 0)
+                .frame(width: ProxyMenuChrome.checkColumnWidth, alignment: .trailing)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 5)
         .contentShape(Rectangle())
-        .background(checked ? Color.accentColor.opacity(0.12) : Color.clear)
+        .background(
+            RoundedRectangle(cornerRadius: 4, style: .continuous)
+                .fill(hovering ? TrayMenuSelection.background : Color.clear)
+        )
+        .onHover { hovering = $0 }
+    }
+
+    private var titleColor: AnyShapeStyle {
+        if hovering { return AnyShapeStyle(TrayMenuSelection.foreground) }
+        if destructive { return AnyShapeStyle(.red) }
+        return AnyShapeStyle(.primary)
+    }
+
+    private var iconColor: AnyShapeStyle {
+        if hovering { return AnyShapeStyle(TrayMenuSelection.foreground) }
+        if destructive { return AnyShapeStyle(.red) }
+        return AnyShapeStyle(.primary)
     }
 }
+
 
 // MARK: - About
 
 struct AboutView: View {
+    @Environment(\.dismiss) private var dismiss
+    /// Set when presented in a standalone NSWindow (floating context menu); nil for sheets.
+    @Environment(\.standaloneWindowClose) private var standaloneWindowClose
     @ObservedObject private var settings = AppSettings.shared
     @ObservedObject var manager: ProxyManager
     @State private var isOpenErrorPresented = false
@@ -500,6 +719,12 @@ struct AboutView: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+
+            HStack {
+                Spacer()
+                Button(L10n.t("ok")) { closeAbout() }
+                    .keyboardShortcut(.defaultAction)
+            }
         }
         .padding(24)
         .frame(width: 440)
@@ -509,6 +734,11 @@ struct AboutView: View {
         } message: {
             Text(openErrorMessage)
         }
+    }
+
+    private func closeAbout() {
+        dismiss()
+        standaloneWindowClose?()
     }
 
     private func openReleaseNotes() {
