@@ -78,7 +78,13 @@ public partial class TrayAppContext
         if (AppSettings.ShowMenuShortcuts != r.ShowMenuShortcuts)
         {
             AppSettings.ShowMenuShortcuts = r.ShowMenuShortcuts;
-            try { view.ApplyLanguage(); } catch { }
+            // Refresh shortcut display strings on the tray/floating menus.
+            try
+            {
+                if (view is ILanguageAware langAware)
+                    langAware.ApplyLanguage();
+            }
+            catch { }
         }
 
         if (UpdaterSettings.AutoCheckEnabled != r.AutoCheck)
