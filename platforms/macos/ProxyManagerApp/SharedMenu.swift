@@ -219,17 +219,7 @@ enum SharedMenuActions {
         case .runDnsCheck:
             let proxyActive = manager.activePreset != "none" || manager.externalProxy != nil
             if proxyActive {
-                NSApp.activate(ignoringOtherApps: true)
-                var brought = false
-                for w in NSApp.windows
-                    where w.identifier?.rawValue == "dnsleakcheck" || w.title == "DNS Leak Check" {
-                    w.makeKeyAndOrderFront(nil)
-                    brought = true
-                    break
-                }
-                if !brought {
-                    NotificationCenter.default.post(name: .showDNSLeakCheckSheet, object: nil)
-                }
+                SharedMenuWindowPresenter.showDNSLeakCheck()
             } else {
                 DnsLeakChecker.runFromTray(proxyActive: false)
             }
@@ -254,12 +244,7 @@ enum SharedMenuActions {
             AppSettings.shared.autoCheckUpdates.toggle()
 
         case .openAbout:
-            NSApp.activate(ignoringOtherApps: true)
-            for w in NSApp.windows where w.identifier?.rawValue == "about" {
-                w.makeKeyAndOrderFront(nil)
-                return
-            }
-            NotificationCenter.default.post(name: .openSettingsTab, object: nil, userInfo: ["tab": "about", "open": true])
+            SharedMenuWindowPresenter.showAbout(manager: manager)
 
         case .quit:
             NSApp.terminate(nil)
@@ -277,6 +262,67 @@ enum SharedMenuActions {
             object: nil,
             userInfo: ["tab": "general", "open": true]
         )
+    }
+}
+
+
+
+// MARK: - Dedicated windows opened from AppKit context menus
+
+/// The floating-window NSMenu has no SwiftUI Environment, so it cannot use
+/// @Environment(\.openWindow). Present these views directly instead of
+/// posting sheet requests to ContentView (which may be hidden or not mounted).
+@MainActor
+private enum SharedMenuWindowPresenter {
+    private static var windows: [String: NSWindow] = [:]
+
+    static func showDNSLeakCheck() {
+        show(
+            id: "dnsleakcheck",
+            title: "DNS Leak Check",
+            size: NSSize(width: 520, height: 460)
+        ) {
+            DNSLeakCheckDialogView()
+        }
+    }
+
+    static func showAbout(manager: ProxyManager) {
+        show(
+            id: "about",
+            title: "About",
+            size: NSSize(width: 500, height: 460)
+        ) {
+            AboutView(manager: manager)
+                .environmentObject(manager)
+        }
+    }
+
+    private static func show<Content: View>(
+        id: String,
+        title: String,
+        size: NSSize,
+        @ViewBuilder content: () -> Content
+    ) {
+        NSApp.activate(ignoringOtherApps: true)
+
+        if let existing = NSApp.windows.first(where: { $0.identifier?.rawValue == id }) {
+            existing.makeKeyAndOrderFront(nil)
+            return
+        }
+
+        let window = NSWindow(
+            contentRect: NSRect(origin: .zero, size: size),
+            styleMask: [.titled, .closable, .miniaturizable],
+            backing: .buffered,
+            defer: false
+        )
+        window.identifier = NSUserInterfaceItemIdentifier(id)
+        window.title = title
+        window.contentViewController = NSHostingController(rootView: content())
+        window.isReleasedWhenClosed = false
+        window.center()
+        windows[id] = window
+        window.makeKeyAndOrderFront(nil)
     }
 }
 
