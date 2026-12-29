@@ -770,6 +770,15 @@ struct GeneralTab: View {
     @State private var openErrorTitle = ""
     @State private var openErrorMessage = ""
 
+    private var floatingMenuSummary: String {
+        let set = settings.floatingMenuItemIdSet
+        let defaults = Set(SharedMenuItemId.floatingDefaults)
+        if set == defaults { return L10n.t("floating_menu_default") }
+        if set.count == SharedMenuItemId.allCases.count { return L10n.t("floating_menu_all") }
+        if set.isEmpty { return L10n.t("floating_menu_none") }
+        return L10n.t("floating_menu_custom")
+    }
+
     var body: some View {
         Form {
             Section {
@@ -788,6 +797,56 @@ struct GeneralTab: View {
                     Text(L10n.t("tab_general")).tag("general")
                 }
                 .pickerStyle(.menu)
+
+                // Floating context menu = configurable subset of tray items (tray order fixed).
+                LabeledContent(L10n.t("floating_menu_items")) {
+                    Menu {
+                        // First: restore defaults
+                        Button {
+                            settings.restoreFloatingMenuItemDefaults()
+                        } label: {
+                            HStack {
+                                Text(L10n.t("floating_menu_default"))
+                                Spacer(minLength: 12)
+                                if settings.floatingMenuItemIdSet == Set(SharedMenuItemId.floatingDefaults) {
+                                    Image(systemName: "checkmark")
+                                }
+                            }
+                        }
+                        Divider()
+                        ForEach(SharedMenuItemId.allCases) { item in
+                            Button {
+                                settings.toggleFloatingMenuItem(item)
+                            } label: {
+                                HStack {
+                                    Text(item.settingsLabel)
+                                    Spacer(minLength: 12)
+                                    if settings.floatingMenuItemIdSet.contains(item) {
+                                        Image(systemName: "checkmark")
+                                    }
+                                }
+                            }
+                        }
+                        Divider()
+                        // Last: select all tray items
+                        Button {
+                            settings.floatingMenuItemIds = SharedMenuItemId.allCases.map(\.rawValue)
+                        } label: {
+                            HStack {
+                                Text(L10n.t("floating_menu_all"))
+                                Spacer(minLength: 12)
+                                if settings.floatingMenuItemIdSet.count == SharedMenuItemId.allCases.count {
+                                    Image(systemName: "checkmark")
+                                }
+                            }
+                        }
+                    } label: {
+                        Text(floatingMenuSummary)
+                            .lineLimit(1)
+                    }
+                    .frame(maxWidth: 220, alignment: .leading)
+                }
+                .help(L10n.t("floating_menu_items_help"))
             }
 
             Section {

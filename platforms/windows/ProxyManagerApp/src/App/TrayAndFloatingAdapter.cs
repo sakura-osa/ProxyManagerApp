@@ -66,6 +66,44 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
     public event Action? PrivacySettingsRequested;
     public event Action? ExitRequested;
 
+
+    // Tray-ordered catalog ids (floating context = configurable subset).
+    public const string MenuId_ProxyDetails = "proxy_details";
+    public const string MenuId_Privacy = "privacy";
+    public const string MenuId_ProxyProfiles = "proxy_profiles";
+    public const string MenuId_ToggleProxy = "toggle_proxy";
+    public const string MenuId_DnsLeak = "dns_leak";
+    public const string MenuId_WebRTC = "webrtc";
+    public const string MenuId_ShowFloating = "show_floating";
+    public const string MenuId_AlwaysOnTop = "always_on_top";
+    public const string MenuId_CheckUpdate = "check_update";
+    public const string MenuId_AutoUpdate = "auto_update";
+    public const string MenuId_Settings = "settings";
+    public const string MenuId_About = "about";
+    public const string MenuId_Exit = "quit";
+
+    public static readonly string[] FloatingMenuCatalogOrder =
+    {
+        MenuId_ProxyDetails, MenuId_Privacy, MenuId_ProxyProfiles, MenuId_ToggleProxy,
+        MenuId_DnsLeak, MenuId_WebRTC, MenuId_ShowFloating, MenuId_AlwaysOnTop,
+        MenuId_CheckUpdate, MenuId_AutoUpdate, MenuId_Settings, MenuId_About, MenuId_Exit,
+    };
+
+    public static readonly string[] FloatingMenuDefaults =
+    {
+        MenuId_ProxyProfiles, MenuId_ToggleProxy, MenuId_Privacy, MenuId_DnsLeak,
+        MenuId_WebRTC, MenuId_Settings, MenuId_ShowFloating,
+    };
+
+    public static HashSet<string> GetFloatingMenuIdSet()
+    {
+        var raw = (AppSettings.FloatingMenuItems ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var set = new HashSet<string>(raw, StringComparer.OrdinalIgnoreCase);
+        if (set.Count == 0)
+            set = new HashSet<string>(FloatingMenuDefaults, StringComparer.OrdinalIgnoreCase);
+        return set;
+    }
+
     public TrayAndFloatingAdapter()
     {
         trayIcon = new NotifyIcon { Visible = true };
@@ -200,6 +238,21 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
         //   Privacy: xxx                (same level/style as Proxy Details)
         //   ──────── separator ────────
         //   profiles / Off / rest
+
+        showDetailsItem.Tag = MenuId_ProxyDetails;
+        privacyStatusItem.Tag = MenuId_Privacy;
+        proxyProfilesItem.Tag = MenuId_ProxyProfiles;
+        offItem.Tag = MenuId_ToggleProxy;
+        dnsLeakItem.Tag = MenuId_DnsLeak;
+        webrtcItem.Tag = MenuId_WebRTC;
+        floatingItem.Tag = MenuId_ShowFloating;
+        alwaysOnTopItem.Tag = MenuId_AlwaysOnTop;
+        checkUpdatesItem.Tag = MenuId_CheckUpdate;
+        autoCheckItem.Tag = MenuId_AutoUpdate;
+        settingsItem.Tag = MenuId_Settings;
+        aboutItem.Tag = MenuId_About;
+        exitItem.Tag = MenuId_Exit;
+
         menu.Items.Add(showDetailsItem);
         menu.Items.Add(proxyStatusCaptionItem);
         menu.Items.Add(privacyStatusItem);
@@ -240,6 +293,62 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
     /// </summary>
     private OutsideClickMenuFilter? _floatingMenuFilter;
 
+
+    private readonly Dictionary<ToolStripItem, bool> _floatingFilterRestore = new();
+
+    private void ApplyFloatingMenuFilter(ContextMenuStrip menu)
+    {
+        _floatingFilterRestore.Clear();
+        var visible = GetFloatingMenuIdSet();
+        foreach (ToolStripItem item in menu.Items)
+        {
+            _floatingFilterRestore[item] = item.Visible;
+            if (item is ToolStripSeparator)
+            {
+                item.Visible = true; // cleaned up below
+                continue;
+            }
+            if (item == proxyStatusCaptionItem)
+            {
+                item.Visible = visible.Contains(MenuId_ProxyDetails);
+                continue;
+            }
+            if (item.Tag is string id)
+                item.Visible = visible.Contains(id);
+            // Untagged dynamic items (profile rows live under submenu) keep prior visibility
+        }
+        // Hide consecutive / edge separators
+        bool anySinceSep = false;
+        ToolStripItem? lastSep = null;
+        foreach (ToolStripItem item in menu.Items)
+        {
+            if (item is ToolStripSeparator)
+            {
+                item.Visible = anySinceSep;
+                if (anySinceSep) lastSep = item;
+                anySinceSep = false;
+            }
+            else if (item.Visible)
+            {
+                anySinceSep = true;
+                lastSep = null;
+            }
+        }
+        if (lastSep != null) lastSep.Visible = false;
+        menu.Closed += RestoreFloatingMenuFilterOnce;
+    }
+
+    private void RestoreFloatingMenuFilterOnce(object? sender, ToolStripDropDownClosedEventArgs e)
+    {
+        if (sender is ContextMenuStrip menu)
+        {
+            menu.Closed -= RestoreFloatingMenuFilterOnce;
+            foreach (var kv in _floatingFilterRestore)
+                kv.Key.Visible = kv.Value;
+            _floatingFilterRestore.Clear();
+        }
+    }
+
     private void ShowFloatingContextMenu(Point screenPoint)
     {
         var menu = trayIcon.ContextMenuStrip;
@@ -254,6 +363,7 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
 
         try
         {
+            ApplyFloatingMenuFilter(menu);
             menu.Show(screenPoint);
         }
         catch

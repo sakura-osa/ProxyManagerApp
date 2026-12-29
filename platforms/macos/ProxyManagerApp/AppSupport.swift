@@ -54,7 +54,50 @@ enum L10n {
             .traditionalChinese: "代理詳情…",
             .japanese: "プロキシ詳細…"
         ],
-        "enable_profile_format": [
+        
+        "floating_menu_items": [
+            .english: "Floating window menu",
+            .simplifiedChinese: "浮动窗口菜单",
+            .traditionalChinese: "浮動視窗選單",
+            .japanese: "フローティングメニュー"
+        ],
+        "floating_menu_items_help": [
+            .english: "Choose which tray menu items appear in the floating window context menu. Order always matches the tray menu.",
+            .simplifiedChinese: "选择浮动窗口右键菜单中显示的托盘菜单项。顺序与托盘菜单一致。",
+            .traditionalChinese: "選擇浮動視窗右鍵選單中顯示的選單項目。順序與系統匣選單一致。",
+            .japanese: "フローティングウィンドウのコンテキストメニューに表示する項目を選びます。順序はトレイメニューと同じです。"
+        ],
+        "floating_menu_restore_defaults": [
+            .english: "Restore Defaults",
+            .simplifiedChinese: "恢复默认",
+            .traditionalChinese: "還原預設",
+            .japanese: "デフォルトに戻す"
+        ],
+        "floating_menu_default": [
+            .english: "Default",
+            .simplifiedChinese: "默认",
+            .traditionalChinese: "預設",
+            .japanese: "デフォルト"
+        ],
+        "floating_menu_custom": [
+            .english: "Custom",
+            .simplifiedChinese: "自定义",
+            .traditionalChinese: "自訂",
+            .japanese: "カスタム"
+        ],
+        "floating_menu_all": [
+            .english: "All items",
+            .simplifiedChinese: "全部项目",
+            .traditionalChinese: "全部項目",
+            .japanese: "すべて"
+        ],
+        "floating_menu_none": [
+            .english: "None selected",
+            .simplifiedChinese: "未选择",
+            .traditionalChinese: "未選擇",
+            .japanese: "未選択"
+        ],
+"enable_profile_format": [
             .english: "Enable “%@”",
             .simplifiedChinese: "启用“%@”",
             .traditionalChinese: "啟用「%@」",
@@ -2123,7 +2166,35 @@ final class AppSettings: ObservableObject {
     @Published var showFloatingWindow: Bool {
         didSet { defaults.set(showFloatingWindow, forKey: "showFloatingWindow") }
     }
-    @Published var floatingAlwaysOnTop: Bool {
+    
+    /// Floating context menu item ids (tray order). Empty / missing → floatingDefaults.
+    @Published var floatingMenuItemIds: [String] {
+        didSet { defaults.set(floatingMenuItemIds, forKey: "floatingMenuItemIds") }
+    }
+
+    var floatingMenuItemIdSet: Set<SharedMenuItemId> {
+        let raw = floatingMenuItemIds
+        let parsed = raw.compactMap { SharedMenuItemId(rawValue: $0) }
+        if parsed.isEmpty { return Set(SharedMenuItemId.floatingDefaults) }
+        return Set(parsed)
+    }
+
+    func toggleFloatingMenuItem(_ id: SharedMenuItemId) {
+        var set = floatingMenuItemIdSet
+        if set.contains(id) {
+            set.remove(id)
+        } else {
+            set.insert(id)
+        }
+        // Persist in catalog order
+        floatingMenuItemIds = SharedMenuItemId.allCases.filter { set.contains($0) }.map(\.rawValue)
+    }
+
+    func restoreFloatingMenuItemDefaults() {
+        floatingMenuItemIds = SharedMenuItemId.floatingDefaults.map(\.rawValue)
+    }
+
+@Published var floatingAlwaysOnTop: Bool {
         didSet { defaults.set(floatingAlwaysOnTop, forKey: "floatingAlwaysOnTop") }
     }
     @Published var autoCheckUpdates: Bool {
@@ -2331,6 +2402,11 @@ final class AppSettings: ObservableObject {
         language = AppLanguage(rawValue: langRaw) ?? .english
         // Off by default on macOS: an always-on-top window appearing after an upgrade would surprise people.
         showFloatingWindow = defaults.object(forKey: "showFloatingWindow") as? Bool ?? false
+        if let stored = defaults.array(forKey: "floatingMenuItemIds") as? [String], !stored.isEmpty {
+            floatingMenuItemIds = stored
+        } else {
+            floatingMenuItemIds = SharedMenuItemId.floatingDefaults.map(\.rawValue)
+        }
         floatingAlwaysOnTop = defaults.object(forKey: "floatingAlwaysOnTop") as? Bool ?? true
         autoCheckUpdates = defaults.object(forKey: "autoCheckUpdates") as? Bool ?? true
         autoInstallUpdates = defaults.object(forKey: "autoInstallUpdates") as? Bool ?? false

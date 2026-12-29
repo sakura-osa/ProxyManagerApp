@@ -14,6 +14,65 @@ enum ProxyMenuChrome {
     static var checkmarkIdle: Color { Color.primary }
 }
 
+
+// MARK: - Tray-ordered catalog (floating context = configurable subset)
+
+/// Stable ids for every tray menu entry, in tray display order.
+/// Floating context menu shows a user-selected subset in this same order.
+enum SharedMenuItemId: String, CaseIterable, Identifiable {
+    case proxyDetails = "proxy_details"
+    case privacy = "privacy"
+    case proxyProfiles = "proxy_profiles"
+    case toggleProxy = "toggle_proxy"
+    case dnsLeak = "dns_leak"
+    case webrtc = "webrtc"
+    case showFloating = "show_floating"
+    case alwaysOnTop = "always_on_top"
+    case checkUpdate = "check_update"
+    case autoUpdate = "auto_update"
+    case settings = "settings"
+    case about = "about"
+    case quit = "quit"
+
+    var id: String { rawValue }
+
+    /// Defaults when the user has not customized the floating menu.
+    static let floatingDefaults: [SharedMenuItemId] = [
+        .proxyProfiles, .toggleProxy, .privacy, .dnsLeak, .webrtc, .settings, .showFloating
+    ]
+
+    var localizationKey: String {
+        switch self {
+        case .proxyDetails: return "menu_proxy_details"
+        case .privacy: return "privacy_status"
+        case .proxyProfiles: return "proxy_profiles"
+        case .toggleProxy: return "turn_off_system_proxy" // label is dynamic at runtime
+        case .dnsLeak: return "run_dns_test"
+        case .webrtc: return "webrtc_menu"
+        case .showFloating: return "menu_show_floating"
+        case .alwaysOnTop: return "menu_always_on_top"
+        case .checkUpdate: return "check_update"
+        case .autoUpdate: return "auto_update"
+        case .settings: return "settings"
+        case .about: return "about"
+        case .quit: return "quit"
+        }
+    }
+
+    /// Label for the settings multi-select (not the live dynamic titles).
+    var settingsLabel: String {
+        switch self {
+        case .toggleProxy:
+            return L10n.t("turn_off_system_proxy") + " / " + L10n.t("turn_on_system_proxy")
+        case .privacy:
+            return L10n.t("privacy_status")
+        default:
+            return L10n.t(localizationKey)
+        }
+    }
+}
+
+
 // MARK: - Model
 
 /// One enabled proxy profile as shown in menus.
@@ -120,7 +179,11 @@ enum SharedMenuAction {
     case openWebRTC
     case checkUpdate
     case openSettings
-    case hideFloating
+    case toggleShowFloating
+    case toggleAlwaysOnTop
+    case toggleAutoUpdate
+    case openAbout
+    case quit
 }
 
 @MainActor
@@ -181,8 +244,25 @@ enum SharedMenuActions {
             NSApp.activate(ignoringOtherApps: true)
             bringMainWindow()
 
-        case .hideFloating:
-            AppSettings.shared.showFloatingWindow = false
+        case .toggleShowFloating:
+            AppSettings.shared.showFloatingWindow.toggle()
+
+        case .toggleAlwaysOnTop:
+            AppSettings.shared.floatingAlwaysOnTop.toggle()
+
+        case .toggleAutoUpdate:
+            AppSettings.shared.autoCheckUpdates.toggle()
+
+        case .openAbout:
+            NSApp.activate(ignoringOtherApps: true)
+            for w in NSApp.windows where w.identifier?.rawValue == "about" {
+                w.makeKeyAndOrderFront(nil)
+                return
+            }
+            NotificationCenter.default.post(name: .openSettingsTab, object: nil, userInfo: ["tab": "about", "open": true])
+
+        case .quit:
+            NSApp.terminate(nil)
         }
     }
 
@@ -207,6 +287,7 @@ enum SharedNSMenu {
     /// Floating window context menu — subset of tray, same profile row layout.
     static func buildFloating(manager: ProxyManager) -> NSMenu {
         let model = SharedMenuModel.build(manager: manager)
+        let visible = AppSettings.shared.floatingMenuItemIdSet
         let menu = NSMenu()
         menu.autoenablesItems = false
         let target = SharedNSMenuTarget(manager: manager)
@@ -217,34 +298,128 @@ enum SharedNSMenu {
             .OBJC_ASSOCIATION_RETAIN_NONATOMIC
         )
 
-        if !model.profileSections.isEmpty {
-            let root = NSMenuItem(title: L10n.t("proxy_profiles"), action: nil, keyEquivalent: "")
-            root.submenu = buildProfileSubmenu(model: model, target: target)
-            menu.addItem(root)
-            menu.addItem(.separator())
+        // Tray group boundaries — separator only when the group changes between visible items.
+        // 0: details+privacy  1: profiles+toggle  2: dns+webrtc  3: window  4: updates  5: settings+about  6: quit
+        func group(of id: SharedMenuItemId) -> Int {
+            switch id {
+            case .proxyDetails, .privacy: return 0
+            case .proxyProfiles, .toggleProxy: return 1
+            case .dnsLeak, .webrtc: return 2
+            case .showFloating, .alwaysOnTop: return 3
+            case .checkUpdate, .autoUpdate: return 4
+            case .settings, .about: return 5
+            case .quit: return 6
+            }
         }
 
-        add(
-            menu,
-            title: L10n.t(model.proxyOn ? "turn_off_system_proxy" : "turn_on_system_proxy"),
-            action: #selector(SharedNSMenuTarget.toggleProxy(_:)),
-            target: target
-        )
-        menu.addItem(.separator())
+        let rowWidth = max(model.profileSubmenuWidth, ProxyMenuChrome.submenuMinWidth)
+        var lastGroup: Int? = nil
 
-        add(menu, title: model.privacyTitle, action: #selector(SharedNSMenuTarget.openPrivacy(_:)), target: target)
-        menu.addItem(.separator())
+        func addSepIfNeeded(_ id: SharedMenuItemId) {
+            let g = group(of: id)
+            if let last = lastGroup, last != g {
+                menu.addItem(.separator())
+            }
+            lastGroup = g
+        }
 
-        add(menu, title: L10n.t("run_dns_test"), action: #selector(SharedNSMenuTarget.runDnsCheck(_:)), target: target)
-        add(menu, title: L10n.t("webrtc_menu"), action: #selector(SharedNSMenuTarget.openWebRTC(_:)), target: target)
-        menu.addItem(.separator())
+        /// Toggle-style row with trailing checkmark (matches tray, not AppKit leading state image).
+        func addToggleRow(title: String, checked: Bool, action: Selector) {
+            let item = NSMenuItem(title: "", action: action, keyEquivalent: "")
+            item.target = target
+            item.view = SharedProfileMenuItemView(title: title, checked: checked, width: rowWidth)
+            menu.addItem(item)
+        }
 
-        add(menu, title: L10n.t("check_update"), action: #selector(SharedNSMenuTarget.checkUpdate(_:)), target: target)
-        add(menu, title: L10n.t("settings"), action: #selector(SharedNSMenuTarget.openSettings(_:)), target: target)
-        menu.addItem(.separator())
+        for id in SharedMenuItemId.allCases where visible.contains(id) {
+            switch id {
+            case .proxyDetails:
+                addSepIfNeeded(id)
+                add(menu, title: L10n.t("menu_proxy_details"),
+                    action: #selector(SharedNSMenuTarget.openProxyDetails(_:)), target: target)
+                // Status caption under Proxy Details (same as tray).
+                let status = NSMenuItem(title: model.activeSummary, action: nil, keyEquivalent: "")
+                status.isEnabled = false
+                menu.addItem(status)
 
-        add(menu, title: L10n.t("floating_hide"), action: #selector(SharedNSMenuTarget.hideFloating(_:)), target: target)
+            case .privacy:
+                addSepIfNeeded(id)
+                add(menu, title: model.privacyTitle,
+                    action: #selector(SharedNSMenuTarget.openPrivacy(_:)), target: target)
 
+            case .proxyProfiles:
+                guard !model.profileSections.isEmpty else { break }
+                addSepIfNeeded(id)
+                let root = NSMenuItem(title: L10n.t("proxy_profiles"), action: nil, keyEquivalent: "")
+                root.submenu = buildProfileSubmenu(model: model, target: target)
+                menu.addItem(root)
+
+            case .toggleProxy:
+                addSepIfNeeded(id)
+                add(menu,
+                    title: L10n.t(model.proxyOn ? "turn_off_system_proxy" : "turn_on_system_proxy"),
+                    action: #selector(SharedNSMenuTarget.toggleProxy(_:)), target: target)
+
+            case .dnsLeak:
+                addSepIfNeeded(id)
+                add(menu, title: L10n.t("run_dns_test"),
+                    action: #selector(SharedNSMenuTarget.runDnsCheck(_:)), target: target)
+
+            case .webrtc:
+                addSepIfNeeded(id)
+                add(menu, title: L10n.t("webrtc_menu"),
+                    action: #selector(SharedNSMenuTarget.openWebRTC(_:)), target: target)
+
+            case .showFloating:
+                addSepIfNeeded(id)
+                addToggleRow(
+                    title: L10n.t("menu_show_floating"),
+                    checked: AppSettings.shared.showFloatingWindow,
+                    action: #selector(SharedNSMenuTarget.toggleShowFloating(_:))
+                )
+
+            case .alwaysOnTop:
+                addSepIfNeeded(id)
+                addToggleRow(
+                    title: L10n.t("menu_always_on_top"),
+                    checked: AppSettings.shared.floatingAlwaysOnTop,
+                    action: #selector(SharedNSMenuTarget.toggleAlwaysOnTop(_:))
+                )
+
+            case .checkUpdate:
+                addSepIfNeeded(id)
+                add(menu, title: L10n.t("check_update"),
+                    action: #selector(SharedNSMenuTarget.checkUpdate(_:)), target: target)
+
+            case .autoUpdate:
+                addSepIfNeeded(id)
+                addToggleRow(
+                    title: L10n.t("auto_update"),
+                    checked: AppSettings.shared.autoCheckUpdates,
+                    action: #selector(SharedNSMenuTarget.toggleAutoUpdate(_:))
+                )
+
+            case .settings:
+                addSepIfNeeded(id)
+                add(menu, title: L10n.t("settings"),
+                    action: #selector(SharedNSMenuTarget.openSettings(_:)), target: target)
+
+            case .about:
+                addSepIfNeeded(id)
+                add(menu, title: L10n.t("about"),
+                    action: #selector(SharedNSMenuTarget.openAbout(_:)), target: target)
+
+            case .quit:
+                addSepIfNeeded(id)
+                add(menu, title: L10n.t("quit"),
+                    action: #selector(SharedNSMenuTarget.quitApp(_:)), target: target)
+            }
+        }
+
+        if menu.items.isEmpty {
+            add(menu, title: L10n.t("settings"),
+                action: #selector(SharedNSMenuTarget.openSettings(_:)), target: target)
+        }
         return menu
     }
 
@@ -336,9 +511,34 @@ final class SharedNSMenuTarget: NSObject {
         SharedMenuActions.perform(.openSettings, manager: manager)
     }
 
-    @objc func hideFloating(_ sender: NSMenuItem) {
+    @objc func openProxyDetails(_ sender: NSMenuItem) {
         guard let manager else { return }
-        SharedMenuActions.perform(.hideFloating, manager: manager)
+        SharedMenuActions.perform(.openProxyDetails, manager: manager)
+    }
+
+    @objc func toggleShowFloating(_ sender: NSMenuItem) {
+        guard let manager else { return }
+        SharedMenuActions.perform(.toggleShowFloating, manager: manager)
+    }
+
+    @objc func toggleAlwaysOnTop(_ sender: NSMenuItem) {
+        guard let manager else { return }
+        SharedMenuActions.perform(.toggleAlwaysOnTop, manager: manager)
+    }
+
+    @objc func toggleAutoUpdate(_ sender: NSMenuItem) {
+        guard let manager else { return }
+        SharedMenuActions.perform(.toggleAutoUpdate, manager: manager)
+    }
+
+    @objc func openAbout(_ sender: NSMenuItem) {
+        guard let manager else { return }
+        SharedMenuActions.perform(.openAbout, manager: manager)
+    }
+
+    @objc func quitApp(_ sender: NSMenuItem) {
+        guard let manager else { return }
+        SharedMenuActions.perform(.quit, manager: manager)
     }
 }
 

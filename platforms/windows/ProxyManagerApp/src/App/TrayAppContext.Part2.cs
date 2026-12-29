@@ -74,6 +74,7 @@ public partial class TrayAppContext
             AppSettings.AlwaysOnTop = r.AlwaysOnTop;
         if (AppSettings.ShowFloatingForm != r.ShowFloating)
             AppSettings.ShowFloatingForm = r.ShowFloating;
+            AppSettings.FloatingMenuItems = r.FloatingMenuItems ?? "";
 
         if (UpdaterSettings.AutoCheckEnabled != r.AutoCheck)
             UpdaterSettings.AutoCheckEnabled = r.AutoCheck;

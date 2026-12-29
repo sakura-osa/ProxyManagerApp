@@ -53,6 +53,13 @@ public static class AppSettings
         set => Set(A.ShowFloatingForm, value, v => A.ShowFloatingForm = v);
     }
 
+    /// <summary>Comma-separated floating context menu item ids (tray order). Empty = defaults.</summary>
+    public static string FloatingMenuItems
+    {
+        get => A.FloatingMenuItems ?? "";
+        set => Set(A.FloatingMenuItems ?? "", value ?? "", v => A.FloatingMenuItems = v);
+    }
+
     /// <summary>Id of the selected proxy profile.</summary>
     public static string DefaultProfileId
     {

@@ -8,6 +8,12 @@ public sealed class AppSection
     public bool AlwaysOnTop { get; set; } = true;
     public bool ShowFloatingForm { get; set; } = true;
 
+    /// <summary>
+    /// Comma-separated tray menu item ids shown in the floating window context menu.
+    /// Order is fixed (tray order). Empty = defaults.
+    /// </summary>
+    public string FloatingMenuItems { get; set; } = "";
+
     public string DefaultProfileId { get; set; } = "";
 
     /// <summary>Mode chosen for the selected profile: "pac", "manual" or empty (profile decides).</summary>

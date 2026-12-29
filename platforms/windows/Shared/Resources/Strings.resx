@@ -1091,4 +1091,27 @@
   <data name="DnsLeak_RunAgain" xml:space="preserve">
     <value>Run Check</value>
   </data>
+  <data name="Settings_FloatingMenuItems" xml:space="preserve">
+    <value>Floating window menu items</value>
+  </data>
+  <data name="Settings_FloatingMenuRestore" xml:space="preserve">
+    <value>Restore Defaults</value>
+  </data>
+  <data name="Settings_FloatingMenuDefault" xml:space="preserve">
+    <value>Default</value>
+  </data>
+  <data name="Settings_FloatingMenuCustom" xml:space="preserve">
+    <value>Custom</value>
+  </data>
+  <data name="Settings_FloatingMenuAll" xml:space="preserve">
+    <value>All items</value>
+  </data>
+  <data name="Settings_FloatingMenuNone" xml:space="preserve">
+    <value>None selected</value>
+  </data>
 </root>
+
+
+
+
+
