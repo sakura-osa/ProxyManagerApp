@@ -148,7 +148,7 @@ public static class PrivacyNotificationDispatcher
             }
             catch (Exception ex)
             {
-                Logger.Warning($"Privacy remote notification dispatch error: {ex.Message}");
+                Logger.Warn($"Privacy remote notification dispatch error: {ex.Message}");
             }
         });
     }
