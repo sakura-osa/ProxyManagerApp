@@ -283,6 +283,9 @@ public partial class SettingsDialog : Form, ILanguageAware
         var uiGrid = InnerGrid();
         AddCheck(uiGrid, chkShowFloatingForm);
         AddCheck(uiGrid, chkAlwaysOnTop);
+        chkShowMenuShortcuts ??= new CheckBox();
+        chkShowMenuShortcuts.AutoSize = true;
+        AddCheck(uiGrid, chkShowMenuShortcuts);
 
         // Floating menu: same UX as macOS — summary (Default/Custom/All) + dropdown
         // with Default first, item toggles, All items last. No separate Restore button.
@@ -366,6 +369,7 @@ public partial class SettingsDialog : Form, ILanguageAware
         PrepareTab(tabGeneral, host);
     }
 
+    private CheckBox? chkShowMenuShortcuts;
     private Label? labelFloatingMenuItems;
     private Button? btnFloatingMenuPicker;
     private HashSet<string> _floatingMenuSelected = new(StringComparer.OrdinalIgnoreCase);
@@ -1192,6 +1196,8 @@ public partial class SettingsDialog : Form, ILanguageAware
         chkAutoStartup.Text = Strings.Settings_AutoStartup;
         chkShowFloatingForm.Text = Strings.Settings_ShowFloating;
         chkAlwaysOnTop.Text = Strings.Settings_AlwaysOnTop;
+        if (chkShowMenuShortcuts != null)
+            chkShowMenuShortcuts.Text = Localization.Get("Settings_ShowMenuShortcuts");
         chkEnablePac.Text = Strings.Settings_EnablePac;
         chkAutoCheck.Text = Strings.Update_EnableAutoCheck;
         labelAutoUpdateHelp.Text = Localization.Get("Settings_AutomaticallyUpdate_Help");
@@ -1304,6 +1310,8 @@ public partial class SettingsDialog : Form, ILanguageAware
             chkEnablePac!.Checked = AppSettings.EnablePac;
             chkAlwaysOnTop!.Checked = AppSettings.AlwaysOnTop;
             chkShowFloatingForm!.Checked = AppSettings.ShowFloatingForm;
+            if (chkShowMenuShortcuts != null)
+                chkShowMenuShortcuts.Checked = AppSettings.ShowMenuShortcuts;
             PopulateFloatingMenuChecklist();
 
             chkAutoCheck!.Checked = UpdaterSettings.AutoCheckEnabled;
@@ -1529,6 +1537,7 @@ public partial class SettingsDialog : Form, ILanguageAware
             EnablePac = AppSettings.EnablePac,  // toggled via Proxies tab Apply / Disable proxy
             AlwaysOnTop = chkAlwaysOnTop!.Checked,
             ShowFloating = chkShowFloatingForm!.Checked,
+            ShowMenuShortcuts = chkShowMenuShortcuts?.Checked ?? false,
             FloatingMenuItems = CollectFloatingMenuItems(),
             DefaultProfileId = AppSettings.DefaultProfileId, // set via Proxies tab Apply
             AutoCheck = chkAutoCheck!.Checked,

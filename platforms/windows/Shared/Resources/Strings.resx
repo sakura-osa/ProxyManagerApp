@@ -1109,9 +1109,7 @@
   <data name="Settings_FloatingMenuNone" xml:space="preserve">
     <value>None selected</value>
   </data>
+  <data name="Settings_ShowMenuShortcuts" xml:space="preserve">
+    <value>Show keyboard shortcuts in menus</value>
+  </data>
 </root>
-
-
-
-
-

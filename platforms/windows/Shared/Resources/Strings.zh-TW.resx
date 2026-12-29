@@ -1275,4 +1275,7 @@
   <data name="Settings_FloatingMenuNone" xml:space="preserve">
     <value>未選取</value>
   </data>
+  <data name="Settings_ShowMenuShortcuts" xml:space="preserve">
+    <value>在選單中顯示快捷鍵</value>
+  </data>
 </root>

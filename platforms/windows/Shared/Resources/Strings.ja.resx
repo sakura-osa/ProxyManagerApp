@@ -1284,4 +1284,7 @@
   <data name="Settings_FloatingMenuNone" xml:space="preserve">
     <value>未選択</value>
   </data>
+  <data name="Settings_ShowMenuShortcuts" xml:space="preserve">
+    <value>メニューにショートカットを表示</value>
+  </data>
 </root>

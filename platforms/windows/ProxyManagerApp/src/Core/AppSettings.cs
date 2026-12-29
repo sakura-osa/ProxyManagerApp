@@ -60,6 +60,13 @@ public static class AppSettings
         set => Set(A.FloatingMenuItems ?? "", value ?? "", v => A.FloatingMenuItems = v);
     }
 
+    /// <summary>Show keyboard shortcut hints in tray and floating menus. Default false.</summary>
+    public static bool ShowMenuShortcuts
+    {
+        get => A.ShowMenuShortcuts;
+        set => Set(A.ShowMenuShortcuts, value, v => A.ShowMenuShortcuts = v);
+    }
+
     /// <summary>Id of the selected proxy profile.</summary>
     public static string DefaultProfileId
     {

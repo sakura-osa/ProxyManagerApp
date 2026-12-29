@@ -14,6 +14,9 @@ public sealed class AppSection
     /// </summary>
     public string FloatingMenuItems { get; set; } = "";
 
+    /// <summary>When true, tray and floating menus show keyboard shortcut hints. Default false.</summary>
+    public bool ShowMenuShortcuts { get; set; } = false;
+
     public string DefaultProfileId { get; set; } = "";
 
     /// <summary>Mode chosen for the selected profile: "pac", "manual" or empty (profile decides).</summary>

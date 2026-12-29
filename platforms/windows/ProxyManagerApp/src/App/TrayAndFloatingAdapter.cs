@@ -104,6 +104,63 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
         return set;
     }
 
+
+    /// <summary>
+    /// Shows or clears ShortcutKeyDisplayString according to AppSettings.ShowMenuShortcuts.
+    /// ShortcutKeys remain registered so hotkeys still work when hints are hidden.
+    /// </summary>
+    private void ApplyShortcutVisibility(ContextMenuStrip? menu = null)
+    {
+        menu ??= trayIcon.ContextMenuStrip;
+        if (menu == null) return;
+        bool show = AppSettings.ShowMenuShortcuts;
+
+        if (show)
+            RestoreShortcutDisplayStrings();
+
+        void walk(ToolStripItemCollection items)
+        {
+            foreach (ToolStripItem it in items)
+            {
+                if (it is ToolStripMenuItem mi)
+                {
+                    if (!show)
+                        mi.ShortcutKeyDisplayString = "";
+                    if (mi.HasDropDownItems)
+                        walk(mi.DropDownItems);
+                }
+            }
+        }
+        walk(menu.Items);
+
+        // Floating clone may not share offItem references — clear/restore by walking only
+        // is enough when show is false; when show is true, Restore fills the tray items and
+        // clones already copied display strings from the tray before this runs.
+        if (!show)
+        {
+            // ensure known tray items cleared even if walk missed a non-menu-item edge case
+            if (ReferenceEquals(menu, trayIcon.ContextMenuStrip))
+            {
+                if (offItem != null) offItem.ShortcutKeyDisplayString = "";
+                if (showDetailsItem != null) showDetailsItem.ShortcutKeyDisplayString = "";
+                if (dnsLeakItem != null) dnsLeakItem.ShortcutKeyDisplayString = "";
+                if (checkUpdatesItem != null) checkUpdatesItem.ShortcutKeyDisplayString = "";
+            }
+        }
+    }
+
+    private void RestoreShortcutDisplayStrings()
+    {
+        if (offItem != null)
+            offItem.ShortcutKeyDisplayString = Localization.Get("Shortcut_ToggleProxy");
+        if (showDetailsItem != null)
+            showDetailsItem.ShortcutKeyDisplayString = Localization.Get("Shortcut_ProxyDetails");
+        if (dnsLeakItem != null)
+            dnsLeakItem.ShortcutKeyDisplayString = Localization.Get("Shortcut_DnsLeak");
+        if (checkUpdatesItem != null)
+            checkUpdatesItem.ShortcutKeyDisplayString = Localization.Get("Shortcut_CheckUpdates");
+    }
+
     public TrayAndFloatingAdapter()
     {
         trayIcon = new NotifyIcon { Visible = true };
@@ -124,6 +181,7 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
         }
 
         trayIcon.ContextMenuStrip = BuildMenu();
+        ApplyShortcutVisibility();
         LanguageManager.Register(this);
         trayIcon.DoubleClick += (_, _) => ToggleEnablePacRequested?.Invoke();
 
@@ -299,6 +357,22 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
     /// never be filtered in place: NotifyIcon and the floating window share that menu, and a
     /// close/cancel path can otherwise leave the tray permanently reduced to the last subset.
     /// </summary>
+    /// <summary>
+    /// Tray section groups (same boundaries as separators in BuildMenu). Used so the floating
+    /// menu keeps a separator whenever consecutive visible items belong to different groups.
+    /// </summary>
+    private static int FloatingMenuGroup(string? id) => id switch
+    {
+        MenuId_ProxyDetails or MenuId_Privacy => 0,
+        MenuId_ProxyProfiles or MenuId_ToggleProxy => 1,
+        MenuId_DnsLeak or MenuId_WebRTC => 2,
+        MenuId_ShowFloating or MenuId_AlwaysOnTop => 3,
+        MenuId_CheckUpdate or MenuId_AutoUpdate => 4,
+        MenuId_Settings or MenuId_About => 5,
+        MenuId_Exit => 6,
+        _ => -1,
+    };
+
     private ContextMenuStrip BuildFloatingContextMenu()
     {
         var source = trayIcon.ContextMenuStrip;
@@ -311,50 +385,46 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
         if (source == null) return menu;
 
         var visible = GetFloatingMenuIdSet();
-        var selected = new List<ToolStripItem>();
+        int lastGroup = -1;
+        bool anyItem = false;
+
         foreach (ToolStripItem item in source.Items)
         {
             if (item is ToolStripSeparator)
-            {
-                if (item.Visible)
-                    selected.Add(new ToolStripSeparator { Margin = item.Margin });
-                continue;
-            }
+                continue; // separators are re-inserted from group boundaries below
 
             bool show;
+            string? tagId = item.Tag as string;
             if (item == proxyStatusCaptionItem)
-                show = visible.Contains(MenuId_ProxyDetails);
-            else if (item.Tag is string id)
-                // Do not require item.Visible: proxyProfilesItem starts hidden until RebuildProfiles,
-                // and other items may be temporarily hidden for state reasons.
-                show = visible.Contains(id);
-            else
-                // External-proxy detail rows are dynamic children of the profiles group.
-                show = item.Visible && (item == systemProxyItem || item == systemProxyHintItem || item == saveExternalItem);
-
-            if (show)
-                selected.Add(CloneFloatingMenuItem(item));
-        }
-
-        // Keep only separators that divide two visible groups. This preserves the tray's
-        // section boundaries while removing leading, trailing, and duplicate separators.
-        for (int i = 0; i < selected.Count; i++)
-        {
-            if (selected[i] is not ToolStripSeparator)
             {
-                menu.Items.Add(selected[i]);
-                continue;
+                show = visible.Contains(MenuId_ProxyDetails);
+                tagId = MenuId_ProxyDetails;
             }
-
-            bool hasPrevious = menu.Items.Count > 0 && menu.Items[^1] is not ToolStripSeparator;
-            bool hasNext = selected.Skip(i + 1).FirstOrDefault(x => x is not ToolStripSeparator) != null;
-            if (hasPrevious && hasNext)
-                menu.Items.Add(selected[i]);
+            else if (tagId != null)
+                show = visible.Contains(tagId);
             else
-                selected[i].Dispose();
+                // External-proxy detail rows follow the profiles group.
+                show = item.Visible && (item == systemProxyItem || item == systemProxyHintItem || item == saveExternalItem)
+                       && visible.Contains(MenuId_ProxyProfiles);
+
+            if (!show) continue;
+
+            int group = FloatingMenuGroup(tagId);
+            // External rows share profiles group.
+            if (group < 0 && (item == systemProxyItem || item == systemProxyHintItem || item == saveExternalItem))
+                group = FloatingMenuGroup(MenuId_ProxyProfiles);
+
+            if (anyItem && group >= 0 && lastGroup >= 0 && group != lastGroup)
+                menu.Items.Add(new ToolStripSeparator());
+
+            menu.Items.Add(CloneFloatingMenuItem(item));
+            if (group >= 0)
+                lastGroup = group;
+            anyItem = true;
         }
 
         UiFont.ApplyTo(menu, size: 9.5f);
+        ApplyShortcutVisibility(menu);
         return menu;
     }
 
@@ -583,14 +653,14 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
         offItem.Text = canTurnOff
             ? Strings.Menu_ProxyOff
             : Localization.Get("Menu_ProxyOn");
-        offItem.ForeColor = canTurnOff ? Color.Firebrick : SystemColors.ControlText;
+        // No special highlight for on/off — same style as other menu items.
+        offItem.ForeColor = SystemColors.ControlText;
         try
         {
-            offItem.Font = canTurnOff
-                ? new Font(offItem.Font ?? SystemFonts.MenuFont, FontStyle.Bold)
-                : UiFont.Create(9.5f);
+            offItem.Font = new Font(offItem.Font ?? SystemFonts.MenuFont, FontStyle.Regular);
         }
-        catch { /* best effort */ }
+        catch { /* font may be disposed during rebuild */ }
+        ApplyShortcutVisibility();
     }
 
     public void ApplyEnablePac(bool enabled)
