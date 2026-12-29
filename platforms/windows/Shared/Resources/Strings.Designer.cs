@@ -2797,6 +2797,15 @@ namespace Shared.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Show keyboard shortcuts in menus.
+        /// </summary>
+        public static string Settings_ShowMenuShortcuts {
+            get {
+                return ResourceManager.GetString("Settings_ShowMenuShortcuts", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Settings.
         /// </summary>
         public static string Settings_Title {
