@@ -292,90 +292,137 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
     /// any mouse-down outside the menu (and its drop-downs).
     /// </summary>
     private OutsideClickMenuFilter? _floatingMenuFilter;
+    private ContextMenuStrip? _floatingContextMenu;
 
-
-    private readonly Dictionary<ToolStripItem, bool> _floatingFilterRestore = new();
-
-    private void ApplyFloatingMenuFilter(ContextMenuStrip menu)
+    /// <summary>
+    /// Builds an independent floating-window menu from the live tray menu. The tray menu must
+    /// never be filtered in place: NotifyIcon and the floating window share that menu, and a
+    /// close/cancel path can otherwise leave the tray permanently reduced to the last subset.
+    /// </summary>
+    private ContextMenuStrip BuildFloatingContextMenu()
     {
-        _floatingFilterRestore.Clear();
+        var source = trayIcon.ContextMenuStrip;
+        var menu = new ContextMenuStrip
+        {
+            ShowCheckMargin = true,
+            Margin = MENU_ITEM_PADDING,
+            AutoClose = true,
+        };
+        if (source == null) return menu;
+
         var visible = GetFloatingMenuIdSet();
-        foreach (ToolStripItem item in menu.Items)
+        var selected = new List<ToolStripItem>();
+        foreach (ToolStripItem item in source.Items)
         {
-            _floatingFilterRestore[item] = item.Visible;
             if (item is ToolStripSeparator)
             {
-                item.Visible = true; // cleaned up below
+                if (item.Visible)
+                    selected.Add(new ToolStripSeparator { Margin = item.Margin });
                 continue;
             }
+
+            bool show;
             if (item == proxyStatusCaptionItem)
+                show = visible.Contains(MenuId_ProxyDetails) && item.Visible;
+            else if (item.Tag is string id)
+                show = visible.Contains(id) && item.Visible;
+            else
+                // External-proxy detail rows are dynamic children of the profiles group.
+                show = item.Visible && (item == systemProxyItem || item == systemProxyHintItem || item == saveExternalItem);
+
+            if (show)
+                selected.Add(CloneFloatingMenuItem(item));
+        }
+
+        // Keep only separators that divide two visible groups. This preserves the tray's
+        // section boundaries while removing leading, trailing, and duplicate separators.
+        for (int i = 0; i < selected.Count; i++)
+        {
+            if (selected[i] is not ToolStripSeparator)
             {
-                item.Visible = visible.Contains(MenuId_ProxyDetails);
+                menu.Items.Add(selected[i]);
                 continue;
             }
-            if (item.Tag is string id)
-                item.Visible = visible.Contains(id);
-            // Untagged dynamic items (profile rows live under submenu) keep prior visibility
+
+            bool hasPrevious = menu.Items.Count > 0 && menu.Items[^1] is not ToolStripSeparator;
+            bool hasNext = selected.Skip(i + 1).FirstOrDefault(x => x is not ToolStripSeparator) != null;
+            if (hasPrevious && hasNext)
+                menu.Items.Add(selected[i]);
+            else
+                selected[i].Dispose();
         }
-        // Hide consecutive / edge separators
-        bool anySinceSep = false;
-        ToolStripItem? lastSep = null;
-        foreach (ToolStripItem item in menu.Items)
-        {
-            if (item is ToolStripSeparator)
-            {
-                item.Visible = anySinceSep;
-                if (anySinceSep) lastSep = item;
-                anySinceSep = false;
-            }
-            else if (item.Visible)
-            {
-                anySinceSep = true;
-                lastSep = null;
-            }
-        }
-        if (lastSep != null) lastSep.Visible = false;
-        menu.Closed += RestoreFloatingMenuFilterOnce;
+
+        UiFont.ApplyTo(menu, size: 9.5f);
+        return menu;
     }
 
-    private void RestoreFloatingMenuFilterOnce(object? sender, ToolStripDropDownClosedEventArgs e)
+    private static ToolStripItem CloneFloatingMenuItem(ToolStripItem source)
     {
-        if (sender is ContextMenuStrip menu)
+        if (source is ToolStripLabel sourceLabel)
         {
-            menu.Closed -= RestoreFloatingMenuFilterOnce;
-            foreach (var kv in _floatingFilterRestore)
-                kv.Key.Visible = kv.Value;
-            _floatingFilterRestore.Clear();
+            return new ToolStripLabel(sourceLabel.Text)
+            {
+                Enabled = sourceLabel.Enabled,
+                Visible = sourceLabel.Visible,
+                ForeColor = sourceLabel.ForeColor,
+                Font = sourceLabel.Font,
+                Margin = sourceLabel.Margin,
+                ToolTipText = sourceLabel.ToolTipText,
+            };
         }
+
+        if (source is not ToolStripMenuItem sourceMenuItem)
+            return new ToolStripLabel(source.Text) { Enabled = source.Enabled, Margin = source.Margin };
+
+        var clone = new ToolStripMenuItem(sourceMenuItem.Text)
+        {
+            Enabled = sourceMenuItem.Enabled,
+            Checked = sourceMenuItem.Checked,
+            CheckOnClick = sourceMenuItem.CheckOnClick,
+            CheckState = sourceMenuItem.CheckState,
+            ForeColor = sourceMenuItem.ForeColor,
+            Font = sourceMenuItem.Font,
+            Margin = sourceMenuItem.Margin,
+            ToolTipText = sourceMenuItem.ToolTipText,
+            ShortcutKeys = sourceMenuItem.ShortcutKeys,
+            ShortcutKeyDisplayString = sourceMenuItem.ShortcutKeyDisplayString,
+            Tag = sourceMenuItem.Tag,
+        };
+        clone.Click += (_, _) => sourceMenuItem.PerformClick();
+        foreach (ToolStripItem child in sourceMenuItem.DropDownItems)
+        {
+            if (child is ToolStripSeparator)
+                clone.DropDownItems.Add(new ToolStripSeparator { Margin = child.Margin });
+            else
+                clone.DropDownItems.Add(CloneFloatingMenuItem(child));
+        }
+        return clone;
     }
 
     private void ShowFloatingContextMenu(Point screenPoint)
     {
-        var menu = trayIcon.ContextMenuStrip;
-        if (menu == null) return;
-
-        // Toggle: second right-click while open dismisses.
-        if (menu.Visible)
+        // Toggle: second right-click while open dismisses the independent context menu.
+        if (_floatingContextMenu is { Visible: true } openMenu)
         {
-            DismissFloatingMenu(menu);
+            DismissFloatingMenu(openMenu);
             return;
         }
 
-        try
-        {
-            ApplyFloatingMenuFilter(menu);
-            menu.Show(screenPoint);
-        }
-        catch
-        {
-            return;
-        }
-
-        // Remove any prior filter, then install a fresh one for this open session.
         if (_floatingMenuFilter != null)
         {
             Application.RemoveMessageFilter(_floatingMenuFilter);
             _floatingMenuFilter = null;
+        }
+        _floatingContextMenu?.Dispose();
+        var menu = BuildFloatingContextMenu();
+        _floatingContextMenu = menu;
+
+        try { menu.Show(screenPoint); }
+        catch
+        {
+            menu.Dispose();
+            _floatingContextMenu = null;
+            return;
         }
 
         _floatingMenuFilter = new OutsideClickMenuFilter(menu, () =>
@@ -396,6 +443,9 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
                 Application.RemoveMessageFilter(_floatingMenuFilter);
                 _floatingMenuFilter = null;
             }
+            if (ReferenceEquals(_floatingContextMenu, menu))
+                _floatingContextMenu = null;
+            menu.Dispose();
         }
         menu.Closed += onClosed;
     }
@@ -810,6 +860,13 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
 
     public void Dispose()
     {
+        if (_floatingMenuFilter != null)
+        {
+            Application.RemoveMessageFilter(_floatingMenuFilter);
+            _floatingMenuFilter = null;
+        }
+        _floatingContextMenu?.Dispose();
+        _floatingContextMenu = null;
         PrivacyCheckHistory.Changed -= UpdatePrivacyStatus;
         LanguageManager.Unregister(this);
         trayIcon.Visible = false;
