@@ -626,6 +626,8 @@ private struct TrayMenuRowLabel: View {
 
 struct AboutView: View {
     @Environment(\.dismiss) private var dismiss
+    /// Set when presented in a standalone NSWindow (floating context menu); nil for sheets.
+    @Environment(\.standaloneWindowClose) private var standaloneWindowClose
     @ObservedObject private var settings = AppSettings.shared
     @ObservedObject var manager: ProxyManager
     @State private var isOpenErrorPresented = false
@@ -671,7 +673,7 @@ struct AboutView: View {
 
             HStack {
                 Spacer()
-                Button(L10n.t("ok")) { dismiss() }
+                Button(L10n.t("ok")) { closeAbout() }
                     .keyboardShortcut(.defaultAction)
             }
         }
@@ -683,6 +685,11 @@ struct AboutView: View {
         } message: {
             Text(openErrorMessage)
         }
+    }
+
+    private func closeAbout() {
+        dismiss()
+        standaloneWindowClose?()
     }
 
     private func openReleaseNotes() {

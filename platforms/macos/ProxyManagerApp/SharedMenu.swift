@@ -267,6 +267,22 @@ enum SharedMenuActions {
 
 
 
+// MARK: - Close action for standalone NSWindow dialogs
+
+/// Injected when About / DNS Leak dialogs are presented outside SwiftUI sheets
+/// (floating-window context menu path). Sheet presentation leaves this nil so
+/// `@Environment(\.dismiss)` continues to work for the tray / Settings path.
+private struct StandaloneWindowCloseKey: EnvironmentKey {
+    static let defaultValue: (() -> Void)? = nil
+}
+
+extension EnvironmentValues {
+    var standaloneWindowClose: (() -> Void)? {
+        get { self[StandaloneWindowCloseKey.self] }
+        set { self[StandaloneWindowCloseKey.self] = newValue }
+    }
+}
+
 // MARK: - Dedicated windows opened from AppKit context menus
 
 /// The floating-window NSMenu has no SwiftUI Environment, so it cannot use
@@ -318,10 +334,25 @@ private enum SharedMenuWindowPresenter {
         )
         window.identifier = NSUserInterfaceItemIdentifier(id)
         window.title = title
-        window.contentViewController = NSHostingController(rootView: content())
+        // Provide a close action so OK / Cancel work when not presented as a sheet
+        // (`@Environment(\.dismiss)` is a no-op for standalone NSHostingController windows).
+        let root = content()
+            .environment(\.standaloneWindowClose, { [weak window] in
+                window?.close()
+            })
+        window.contentViewController = NSHostingController(rootView: root)
         window.isReleasedWhenClosed = false
         window.center()
         windows[id] = window
+        NotificationCenter.default.addObserver(
+            forName: NSWindow.willCloseNotification,
+            object: window,
+            queue: .main
+        ) { _ in
+            Task { @MainActor in
+                windows.removeValue(forKey: id)
+            }
+        }
         window.makeKeyAndOrderFront(nil)
     }
 }
@@ -591,6 +622,10 @@ final class SharedNSMenuTarget: NSObject {
 // MARK: - Shared profile row (AppKit) — floating NSMenuItem.view
 
 /// Title leading, checkmark on the far trailing edge. Used by floating context submenu.
+///
+/// Custom `NSMenuItem.view` does not reliably receive the menu item's action when the menu is
+/// shown via `NSMenu.popUpContextMenu` from a nonactivating panel. We accept mouse hits and
+/// invoke the item action ourselves on mouse-up (while still drawing the highlight state).
 final class SharedProfileMenuItemView: NSView {
     private let titleLabel = NSTextField(labelWithString: "")
     private let checkView = NSImageView()
@@ -608,6 +643,7 @@ final class SharedProfileMenuItemView: NSView {
         titleLabel.lineBreakMode = .byTruncatingTail
         titleLabel.font = NSFont.menuFont(ofSize: 0)
         titleLabel.textColor = .labelColor
+        titleLabel.isSelectable = false
         addSubview(titleLabel)
 
         let cfg = NSImage.SymbolConfiguration(pointSize: 12, weight: .medium)
@@ -624,6 +660,12 @@ final class SharedProfileMenuItemView: NSView {
 
     override var intrinsicContentSize: NSSize {
         NSSize(width: rowWidth, height: ProxyMenuChrome.rowHeight)
+    }
+
+    override func viewDidMoveToSuperview() {
+        super.viewDidMoveToSuperview()
+        // autoenablesItems is false on these menus; keep the item explicitly enabled.
+        enclosingMenuItem?.isEnabled = true
     }
 
     override func layout() {
@@ -649,7 +691,24 @@ final class SharedProfileMenuItemView: NSView {
         )
     }
 
-    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+    /// Accept hits so we can invoke the menu item action ourselves (see class comment).
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        bounds.contains(point) ? self : nil
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        let local = convert(event.locationInWindow, from: nil)
+        guard bounds.contains(local), let item = enclosingMenuItem, item.isEnabled else {
+            super.mouseUp(with: event)
+            return
+        }
+        // Dismiss the menu first, then send the action (matches AppKit menu item behaviour).
+        item.menu?.cancelTracking()
+        if let action = item.action {
+            let target: Any? = item.target ?? NSApp.target(forAction: action, to: nil, from: item)
+            _ = NSApp.sendAction(action, to: target, from: item)
+        }
+    }
 
     override func draw(_ dirtyRect: NSRect) {
         if enclosingMenuItem?.isHighlighted == true {

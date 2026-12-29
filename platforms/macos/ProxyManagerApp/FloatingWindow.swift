@@ -176,6 +176,9 @@ private final class PillHostingView<Content: View>: NSHostingView<Content> {
             super.rightMouseDown(with: event)
             return
         }
+        // Activate so menu-item actions (and subsequent dialogs) run reliably
+        // when the floating panel is a nonactivating panel.
+        NSApp.activate(ignoringOtherApps: true)
         NSMenu.popUpContextMenu(menu, with: event, for: self)
     }
 }

@@ -548,6 +548,8 @@ private enum DNSLeakCheckWindow {
 
 struct DNSLeakCheckDialogView: View {
     @Environment(\.dismiss) private var dismiss
+    /// Set when presented in a standalone NSWindow (floating context menu); nil for sheets.
+    @Environment(\.standaloneWindowClose) private var standaloneWindowClose
     /// Same path as Settings → DNS Leak: load the selected URL in WKWebView (uses system proxy / PAC)
     /// and scrape the page text. Floating window and tray menu must not use the headless API cascade.
     @ObservedObject private var settings = AppSettings.shared
@@ -635,14 +637,14 @@ struct DNSLeakCheckDialogView: View {
                         stopID = UUID()
                         shouldLoad = false
                         isRunning = false
-                        dismiss()
+                        closeDialog()
                     }
                     .keyboardShortcut(.cancelAction)
                 }
                 Button(L10n.t("ok")) {
                     timeoutTask?.cancel()
                     stopID = UUID()
-                    dismiss()
+                    closeDialog()
                 }
                 .keyboardShortcut(.defaultAction)
                 .disabled(!finished && isRunning)
@@ -656,6 +658,11 @@ struct DNSLeakCheckDialogView: View {
             stopID = UUID()
             shouldLoad = false
         }
+    }
+
+    private func closeDialog() {
+        dismiss()
+        standaloneWindowClose?()
     }
 
     private func startTest() {
