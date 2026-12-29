@@ -1,5 +1,20 @@
 # Changelog
 
+## [v0.0.16] - 2026-12-29
+
+### Added
+- **Build-time localization validation** via `shared/scripts/check_i18n.py` for Windows (.resx) and macOS (Swift L10n). Builds fail on missing keys, empty values, duplicates, and placeholder mismatches.
+- Localization validation and automated `Shared.Tests` execution integrated into macOS (`build_app.sh`) and Windows (`build_app.ps1`) build scripts. Skip tests with `SKIP_TESTS=1` / `-SkipTests`.
+- **Remote privacy notifications** for abnormal DNS Leak and WebRTC results via **Bark** and **Telegram** (macOS + Windows). Independent provider delivery, secure credential storage (Keychain / DPAPI), bounded retry, and test-notification support.
+- **macOS privileged helper identity verification**: helper build identity is embedded and reported over XPC; re-registration is driven by identity mismatch rather than app version; privileged proxy operations resume only after a verified match.
+
+### Changed
+- Privileged helper lifecycle states: unknown / verified / mismatch / registering / approvalRequired / verificationFailed / unavailable.
+- Privacy abnormal-result flow dispatches to remote providers after history recording without blocking checks or UI.
+
+### Fixed
+- Stale privileged helper after UI-only upgrades no longer forced to re-register; helper binary changes still trigger identity-based re-registration.
+
 ## [v0.0.15] - 2026-12-29
 
 ### Added

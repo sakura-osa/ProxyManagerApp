@@ -1,10 +1,12 @@
 param(
-    [switch]$DeployOnly
+    [switch]$DeployOnly,
+    [switch]$SkipTests
 )
 
 $ErrorActionPreference = "Stop"
 
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$projectRoot = (Resolve-Path (Join-Path $ScriptDir "..\..")).Path
 $ChangelogPath = Join-Path $ScriptDir "..\..\CHANGELOG.md"
 $TargetFramework = "net10.0-windows"
 $BaseOutputDir = Join-Path $PSScriptRoot "Release\$TargetFramework"
@@ -32,6 +34,35 @@ if ($RELEASE_VERSION -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') {
     throw "Invalid version in VERSION file: '$RELEASE_VERSION'"
 }
 
+# -------------------------------
+# 1b. Localization validation + tests
+# -------------------------------
+if (-not $DeployOnly) {
+    Write-Host "=== Localization validation ===" -ForegroundColor Cyan
+    $checkI18n = Join-Path $projectRoot "shared\scripts\check_i18n.py"
+    if (-not (Test-Path $checkI18n)) {
+        throw "Localization validator not found: $checkI18n"
+    }
+    python $checkI18n --platform windows
+    if ($LASTEXITCODE -ne 0) {
+        throw "Localization validation failed."
+    }
+
+    if ($SkipTests) {
+        Write-Host "=== Skipping automated tests (-SkipTests) ===" -ForegroundColor Yellow
+    } else {
+        Write-Host "=== Running Shared.Tests ===" -ForegroundColor Cyan
+        $testProject = Join-Path $ScriptDir "Shared.Tests"
+        if (Test-Path $testProject) {
+            dotnet test $testProject --nologo -v q
+            if ($LASTEXITCODE -ne 0) {
+                throw "Shared.Tests failed."
+            }
+        } else {
+            Write-Host "Shared.Tests project not found; skipping." -ForegroundColor Yellow
+        }
+    }
+}
 
 $AppNames = @("ProxyPacUpdater", "ProxyManagerApp")
 if (-not $DeployOnly) {

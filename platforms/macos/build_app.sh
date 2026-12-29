@@ -49,8 +49,36 @@ fi
 
 echo "==> Using toolchain: $(xcode-select -p)"
 echo "==> Swift: $(swift --version 2>/dev/null | head -1)"
-echo "==> Building release binaries for arm64 and x86_64…"
 cd "$ROOT"
+
+# Repo root is two levels above platforms/macos
+PROJECT_ROOT="$(cd "$ROOT/../.." && pwd)"
+
+echo "==> Localization validation…"
+python3 "$PROJECT_ROOT/shared/scripts/check_i18n.py" --platform macos
+echo ""
+
+if [[ "${SKIP_TESTS:-0}" == "1" ]]; then
+    echo "==> Skipping automated tests (SKIP_TESTS=1)"
+else
+    echo "==> Running shared automated tests (when .NET SDK is available)…"
+    if command -v dotnet >/dev/null 2>&1; then
+        SHARED_TESTS="$PROJECT_ROOT/platforms/windows/Shared.Tests"
+        if [[ -d "$SHARED_TESTS" ]]; then
+            (cd "$SHARED_TESTS" && dotnet test --nologo -v q) || {
+                echo "ERROR: Shared.Tests failed." >&2
+                exit 1
+            }
+        else
+            echo "    Shared.Tests project not found; skipping."
+        fi
+    else
+        echo "    .NET SDK not found; skipping shared tests on this host."
+    fi
+fi
+echo ""
+
+echo "==> Building release binaries for arm64 and x86_64…"
 
 build_arch() {
     local product="$1"

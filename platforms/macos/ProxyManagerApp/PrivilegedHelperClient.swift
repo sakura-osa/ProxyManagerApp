@@ -18,9 +18,42 @@ enum PrivilegedHelperStatus: Equatable {
     }
 }
 
+/// Explicit helper lifecycle state driven by running-process identity, not app version.
+enum PrivilegedHelperLifecycleState: Equatable {
+    case unknown
+    case verified
+    case mismatch
+    case registering
+    case approvalRequired
+    case verificationFailed
+    case unavailable
+}
+
 enum PrivilegedHelperClient {
-    private static let versionDefaultsKey = "PrivilegedHelperRegisteredAppVersion"
+    private static let versionDefaultsKey = "PrivilegedHelperRegisteredAppVersion" // retained for migration only
     private static let forceReregisterMarkerName = "helper-reregister-needed"
+    private static let verifiedIdentityDefaultsKey = "PrivilegedHelperVerifiedBuildIdentity"
+
+    private static let stateLock = NSLock()
+    private static var _lifecycleState: PrivilegedHelperLifecycleState = .unknown
+
+    /// Bundled helper identity expected by this app build (from PrivilegedHelperKit).
+    static var expectedBuildIdentity: String { PrivilegedHelperConfiguration.buildIdentity }
+
+    static var lifecycleState: PrivilegedHelperLifecycleState {
+        stateLock.lock(); defer { stateLock.unlock() }
+        return _lifecycleState
+    }
+
+    private static func setLifecycleState(_ state: PrivilegedHelperLifecycleState) {
+        stateLock.lock(); defer { stateLock.unlock() }
+        _lifecycleState = state
+    }
+
+    /// Privileged proxy operations are allowed only after the running helper identity matches.
+    static var isVerifiedForPrivilegedOps: Bool {
+        lifecycleState == .verified
+    }
 
     private static var service: SMAppService {
         SMAppService.daemon(plistName: PrivilegedHelperConfiguration.servicePlistName)
@@ -38,11 +71,10 @@ enum PrivilegedHelperClient {
 
     static func register() throws {
         try service.register()
-        markCurrentVersionRegistered()
+        // Do not clear marker until identity is verified over XPC.
     }
 
     /// Unregister then register so SMAppService accepts the current helper CDHash.
-    /// Required after most app upgrades when the helper binary changes.
     static func reregister() throws {
         let svc = service
         if svc.status == .enabled || svc.status == .requiresApproval {
@@ -55,17 +87,7 @@ enum PrivilegedHelperClient {
             Thread.sleep(forTimeInterval: 1.2)
         }
         try svc.register()
-        markCurrentVersionRegistered()
-        AppLog.info("Privileged helper registered for app \(currentAppVersion).")
-    }
-
-    private static var currentAppVersion: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
-    }
-
-    private static func markCurrentVersionRegistered() {
-        UserDefaults.standard.set(currentAppVersion, forKey: versionDefaultsKey)
-        try? FileManager.default.removeItem(at: forceReregisterMarkerURL)
+        AppLog.info("Privileged helper re-registered; awaiting identity verification.")
     }
 
     private static var forceReregisterMarkerURL: URL {
@@ -76,32 +98,132 @@ enum PrivilegedHelperClient {
         return dir.appendingPathComponent(forceReregisterMarkerName)
     }
 
-    /// Call once at launch after an in-app upgrade (or any version bump).
-    /// Refreshes SMAppService when the app version changed or the installer left a marker.
-    static func ensureRegisteredForCurrentVersion() {
-        let marker = FileManager.default.fileExists(atPath: forceReregisterMarkerURL.path)
-        let last = UserDefaults.standard.string(forKey: versionDefaultsKey)
-        let versionChanged = last != currentAppVersion
-        guard marker || versionChanged else { return }
+    private static func clearRegistrationMarker() {
+        try? FileManager.default.removeItem(at: forceReregisterMarkerURL)
+        UserDefaults.standard.set(expectedBuildIdentity, forKey: verifiedIdentityDefaultsKey)
+        // Keep legacy version key in sync so older code paths do not force re-register.
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+        UserDefaults.standard.set(version, forKey: versionDefaultsKey)
+    }
 
-        AppLog.info(
-            "Privileged helper registration refresh "
-            + "(marker=\(marker), lastVersion=\(last ?? "nil"), current=\(currentAppVersion))."
+    /// Query the *running* helper for its build identity over XPC.
+    static func queryRunningBuildIdentity(timeoutSeconds: TimeInterval = 5) -> String? {
+        let reply = HelperReply()
+        let connection = NSXPCConnection(
+            machServiceName: PrivilegedHelperConfiguration.serviceIdentifier,
+            options: .privileged
         )
-        do {
-            switch status {
-            case .enabled, .approvalRequired:
-                try reregister()
-            case .notRegistered:
+        connection.setCodeSigningRequirement(
+            "identifier \"\(PrivilegedHelperConfiguration.serviceIdentifier)\""
+        )
+        connection.remoteObjectInterface = NSXPCInterface(with: PrivilegedHelperProtocol.self)
+        connection.invalidationHandler = { reply.finish(error: "connection invalidated") }
+        connection.interruptionHandler = { reply.finish(error: "connection interrupted") }
+        connection.resume()
+        defer { connection.invalidate() }
+
+        guard let proxy = connection.remoteObjectProxyWithErrorHandler({ error in
+            reply.finish(error: error.localizedDescription)
+        }) as? PrivilegedHelperProtocol else {
+            return nil
+        }
+
+        var identity: String?
+        let identityLock = NSLock()
+        proxy.getBuildIdentity { value in
+            identityLock.lock(); identity = value; identityLock.unlock()
+            reply.finish(error: nil)
+        }
+        guard reply.wait(timeout: .now() + timeoutSeconds) else { return nil }
+        if reply.error != nil { return nil }
+        identityLock.lock(); defer { identityLock.unlock() }
+        return identity
+    }
+
+    /// Startup verification: compare running helper identity to the bundled identity.
+    /// Re-registers only when identities differ or the helper is unavailable with a force marker.
+    static func ensureRegisteredForCurrentVersion() {
+        ensureHelperIdentity()
+    }
+
+    /// Primary entry point: verify helper identity on every launch; re-register only when required.
+    static func ensureHelperIdentity() {
+        let expected = expectedBuildIdentity
+        AppLog.info("Privileged helper identity check (expected=\(expected)).")
+
+        switch status {
+        case .unavailable:
+            setLifecycleState(.unavailable)
+            AppLog.warning("Privileged helper unavailable.")
+            return
+        case .approvalRequired:
+            setLifecycleState(.approvalRequired)
+            AppLog.info("Privileged helper requires user approval.")
+            return
+        case .notRegistered:
+            setLifecycleState(.registering)
+            do {
                 try register()
-            case .unavailable:
-                AppLog.warning("Privileged helper unavailable; cannot refresh registration.")
+            } catch {
+                AppLog.error("Privileged helper register failed: \(error.localizedDescription)")
+                setLifecycleState(.verificationFailed)
+                if error.localizedDescription.localizedCaseInsensitiveContains("not permitted") {
+                    setLifecycleState(.approvalRequired)
+                    DispatchQueue.main.async { openApprovalSettings() }
+                }
+                return
             }
+            // Fall through to identity verify after registration.
+        case .enabled:
+            break
+        }
+
+        // If already enabled, try identity first.
+        if let running = queryRunningBuildIdentity() {
+            if running == expected {
+                setLifecycleState(.verified)
+                clearRegistrationMarker()
+                AppLog.info("Privileged helper identity verified: \(running)")
+                return
+            }
+            AppLog.warning(
+                "Privileged helper identity mismatch (running=\(running), expected=\(expected)); re-registering."
+            )
+            setLifecycleState(.mismatch)
+        } else {
+            let marker = FileManager.default.fileExists(atPath: forceReregisterMarkerURL.path)
+            AppLog.warning("Privileged helper identity unavailable (marker=\(marker)); attempting recovery.")
+            setLifecycleState(.mismatch)
+        }
+
+        // Re-register on mismatch / unavailable identity
+        setLifecycleState(.registering)
+        do {
+            try reregister()
         } catch {
-            AppLog.error("Privileged helper version refresh failed: \(error.localizedDescription)")
-            // Leave version key unset / marker in place so the next launch retries,
-            // and surface approval UI when the OS requires it.
-            if status == .approvalRequired || error.localizedDescription.localizedCaseInsensitiveContains("not permitted") {
+            AppLog.error("Privileged helper re-registration failed: \(error.localizedDescription)")
+            if status == .approvalRequired
+                || error.localizedDescription.localizedCaseInsensitiveContains("not permitted")
+            {
+                setLifecycleState(.approvalRequired)
+                DispatchQueue.main.async { openApprovalSettings() }
+            } else {
+                setLifecycleState(.verificationFailed)
+            }
+            return
+        }
+
+        // Brief pause for the new daemon to come up, then verify via a fresh XPC connection.
+        Thread.sleep(forTimeInterval: 1.0)
+        if let running = queryRunningBuildIdentity(timeoutSeconds: 8), running == expected {
+            setLifecycleState(.verified)
+            clearRegistrationMarker()
+            AppLog.info("Privileged helper identity verified after re-registration: \(running)")
+        } else {
+            setLifecycleState(.verificationFailed)
+            AppLog.error("Privileged helper identity still mismatched or unavailable after re-registration.")
+            if status == .approvalRequired {
+                setLifecycleState(.approvalRequired)
                 DispatchQueue.main.async { openApprovalSettings() }
             }
         }

@@ -1287,4 +1287,56 @@
   <data name="Settings_ShowMenuShortcuts" xml:space="preserve">
     <value>メニューにショートカットを表示</value>
   </data>
+
+  <data name="Privacy_RemoteNotifications" xml:space="preserve">
+    <value>プライバシー通知</value>
+  </data>
+  <data name="Privacy_RemoteNotificationsEnable" xml:space="preserve">
+    <value>リモート通知を有効にする</value>
+  </data>
+  <data name="Privacy_Bark" xml:space="preserve">
+    <value>Bark</value>
+  </data>
+  <data name="Privacy_BarkEnable" xml:space="preserve">
+    <value>Bark 通知を有効にする</value>
+  </data>
+  <data name="Privacy_BarkServerUrl" xml:space="preserve">
+    <value>サーバー URL</value>
+  </data>
+  <data name="Privacy_BarkDeviceKey" xml:space="preserve">
+    <value>デバイスキー</value>
+  </data>
+  <data name="Privacy_Telegram" xml:space="preserve">
+    <value>Telegram</value>
+  </data>
+  <data name="Privacy_TelegramEnable" xml:space="preserve">
+    <value>Telegram 通知を有効にする</value>
+  </data>
+  <data name="Privacy_TelegramBotToken" xml:space="preserve">
+    <value>Bot トークン</value>
+  </data>
+  <data name="Privacy_TelegramChatId" xml:space="preserve">
+    <value>チャット ID</value>
+  </data>
+  <data name="Privacy_TestNotification" xml:space="preserve">
+    <value>テスト通知</value>
+  </data>
+  <data name="Privacy_RemoteNotifyHint" xml:space="preserve">
+    <value>DNS リークまたは WebRTC チェックが失敗またはエラーで完了したときにリモート通知を送信します。資格情報は安全に保存され、ログには書き込まれません。Bark サーバー URL はベース（例: https://api.day.app または https://bark.example.com）か、完全な /push エンドポイント（例: https://bark.example.com/push）を指定してください。</value>
+  </data>
+  <data name="Privacy_TestNoProviders" xml:space="preserve">
+    <value>リモートプロバイダーが有効になっていません。先に Bark または Telegram を有効にしてください。</value>
+  </data>
+  <data name="Privacy_TestSuccess" xml:space="preserve">
+    <value>配信済み</value>
+  </data>
+  <data name="Privacy_TestFailed" xml:space="preserve">
+    <value>失敗</value>
+  </data>
+  <data name="Privacy_DnsLeakCheck" xml:space="preserve">
+    <value>DNS リークチェック</value>
+  </data>
+  <data name="Privacy_BarkInsecureTLS" xml:space="preserve">
+    <value>安全でない TLS を許可（自己署名証明書）</value>
+  </data>
 </root>

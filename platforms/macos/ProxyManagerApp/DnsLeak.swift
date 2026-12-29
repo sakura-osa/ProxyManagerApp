@@ -13,6 +13,10 @@ struct DNSLeakTab: View {
     @State private var webrtcFeedback: String = ""
     /// Prevent rapid double-clicks from appending many identical records.
     @State private var webrtcRecordBusy = false
+    @State private var remoteTestFeedback: String = ""
+    @State private var remoteTestBusy = false
+    /// Forces SwiftUI to refresh remote-notification toggles backed by UserDefaults.
+    @State private var remoteUITick = 0
 
     private var siteSelection: Binding<String> {
         Binding(
@@ -204,9 +208,133 @@ struct DNSLeakTab: View {
                         .fixedSize(horizontal: true, vertical: true)
                 }
             }
+
+            Section {
+                Toggle(L10n.t("privacy_remote_enable"), isOn: remoteEnabledBinding)
+
+                Group {
+                    Toggle(L10n.t("privacy_bark_enable"), isOn: barkEnabledBinding)
+                        .disabled(!PrivacyRemoteNotificationDispatcher.remoteEnabled)
+                    TextField(L10n.t("privacy_bark_server"), text: barkServerBinding)
+                        .disabled(!PrivacyRemoteNotificationDispatcher.remoteEnabled || !PrivacyRemoteNotificationDispatcher.barkEnabled)
+                    SecureField(L10n.t("privacy_bark_key"), text: barkKeyBinding)
+                        .disabled(!PrivacyRemoteNotificationDispatcher.remoteEnabled || !PrivacyRemoteNotificationDispatcher.barkEnabled)
+                    Toggle(L10n.t("privacy_bark_insecure_tls"), isOn: barkInsecureTLSBinding)
+                        .disabled(!PrivacyRemoteNotificationDispatcher.remoteEnabled || !PrivacyRemoteNotificationDispatcher.barkEnabled)
+                }
+
+                Group {
+                    Toggle(L10n.t("privacy_telegram_enable"), isOn: telegramEnabledBinding)
+                        .disabled(!PrivacyRemoteNotificationDispatcher.remoteEnabled)
+                    SecureField(L10n.t("privacy_telegram_token"), text: telegramTokenBinding)
+                        .disabled(!PrivacyRemoteNotificationDispatcher.remoteEnabled || !PrivacyRemoteNotificationDispatcher.telegramEnabled)
+                    TextField(L10n.t("privacy_telegram_chat"), text: telegramChatBinding)
+                        .disabled(!PrivacyRemoteNotificationDispatcher.remoteEnabled || !PrivacyRemoteNotificationDispatcher.telegramEnabled)
+                }
+
+                HStack {
+                    Spacer(minLength: 0)
+                    Button(L10n.t("privacy_test_notification")) {
+                        testRemoteNotification()
+                    }
+                    .disabled(
+                        !PrivacyRemoteNotificationDispatcher.remoteEnabled
+                        || (!PrivacyRemoteNotificationDispatcher.barkEnabled
+                            && !PrivacyRemoteNotificationDispatcher.telegramEnabled)
+                        || remoteTestBusy
+                    )
+                    if remoteTestBusy {
+                        ProgressView().controlSize(.small)
+                    }
+                }
+                if !remoteTestFeedback.isEmpty {
+                    Text(remoteTestFeedback)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                formHint(L10n.t("privacy_remote_hint"))
+            } header: {
+                Text(L10n.t("privacy_remote_section"))
+            }
+            .textCase(nil)
         }
         .formStyle(.grouped)
         .scrollContentBackground(.automatic)
+    }
+
+    // Bindings bridge UserDefaults-backed dispatcher settings into SwiftUI.
+    private var remoteEnabledBinding: Binding<Bool> {
+        Binding(
+            get: { PrivacyRemoteNotificationDispatcher.remoteEnabled },
+            set: { PrivacyRemoteNotificationDispatcher.remoteEnabled = $0; remoteUITick += 1 }
+        )
+    }
+    private var barkEnabledBinding: Binding<Bool> {
+        Binding(
+            get: { _ = remoteUITick; return PrivacyRemoteNotificationDispatcher.barkEnabled },
+            set: { PrivacyRemoteNotificationDispatcher.barkEnabled = $0; remoteUITick += 1 }
+        )
+    }
+    private var barkServerBinding: Binding<String> {
+        Binding(
+            get: { _ = remoteUITick; return PrivacyRemoteNotificationDispatcher.barkServerUrl },
+            set: { PrivacyRemoteNotificationDispatcher.barkServerUrl = $0 }
+        )
+    }
+    private var barkKeyBinding: Binding<String> {
+        Binding(
+            get: { _ = remoteUITick; return PrivacyRemoteNotificationDispatcher.barkDeviceKey },
+            set: { PrivacyRemoteNotificationDispatcher.barkDeviceKey = $0 }
+        )
+    }
+    private var barkInsecureTLSBinding: Binding<Bool> {
+        Binding(
+            get: { _ = remoteUITick; return PrivacyRemoteNotificationDispatcher.barkAllowInsecureTLS },
+            set: { PrivacyRemoteNotificationDispatcher.barkAllowInsecureTLS = $0; remoteUITick += 1 }
+        )
+    }
+    private var telegramEnabledBinding: Binding<Bool> {
+        Binding(
+            get: { _ = remoteUITick; return PrivacyRemoteNotificationDispatcher.telegramEnabled },
+            set: { PrivacyRemoteNotificationDispatcher.telegramEnabled = $0; remoteUITick += 1 }
+        )
+    }
+    private var telegramTokenBinding: Binding<String> {
+        Binding(
+            get: { _ = remoteUITick; return PrivacyRemoteNotificationDispatcher.telegramBotToken },
+            set: { PrivacyRemoteNotificationDispatcher.telegramBotToken = $0 }
+        )
+    }
+    private var telegramChatBinding: Binding<String> {
+        Binding(
+            get: { _ = remoteUITick; return PrivacyRemoteNotificationDispatcher.telegramChatId },
+            set: { PrivacyRemoteNotificationDispatcher.telegramChatId = $0 }
+        )
+    }
+
+    private func testRemoteNotification() {
+        guard !remoteTestBusy else { return }
+        remoteTestBusy = true
+        remoteTestFeedback = ""
+        Task {
+            let results = await PrivacyRemoteNotificationDispatcher.testAll()
+            await MainActor.run {
+                remoteTestBusy = false
+                if results.isEmpty {
+                    remoteTestFeedback = L10n.t("privacy_test_no_providers")
+                    return
+                }
+                remoteTestFeedback = results.map { name, result in
+                    switch result {
+                    case .success:
+                        return name + ": " + L10n.t("privacy_test_success")
+                    case .failure(let msg, _):
+                        return name + ": " + L10n.t("privacy_test_failed") + " — " + msg
+                    }
+                }.joined(separator: "\n")
+            }
+        }
     }
 
     /// Records (or corrects) a WebRTC result. Rapid re-clicks update the latest recent

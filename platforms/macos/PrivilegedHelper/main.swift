@@ -93,6 +93,10 @@ private final class PrivilegedHelperService: NSObject, NSXPCListenerDelegate, Pr
         return true
     }
 
+    func getBuildIdentity(withReply reply: @escaping (String) -> Void) {
+        reply(PrivilegedHelperConfiguration.buildIdentity)
+    }
+
     func execute(_ request: Data, withReply reply: @escaping (Data) -> Void) {
         let response: PrivilegedHelperResponse
         do {
