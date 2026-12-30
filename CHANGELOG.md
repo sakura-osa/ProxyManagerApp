@@ -1,19 +1,26 @@
 # Changelog
 
-## [v0.0.16] - 2026-12-29
+## [v0.0.16] - 2026-12-30
 
 ### Added
 - **Build-time localization validation** via `shared/scripts/check_i18n.py` for Windows (.resx) and macOS (Swift L10n). Builds fail on missing keys, empty values, duplicates, and placeholder mismatches.
 - Localization validation and automated `Shared.Tests` execution integrated into macOS (`build_app.sh`) and Windows (`build_app.ps1`) build scripts. Skip tests with `SKIP_TESTS=1` / `-SkipTests`.
-- **Remote privacy notifications** for abnormal DNS Leak and WebRTC results via **Bark** and **Telegram** (macOS + Windows). Independent provider delivery, secure credential storage (Keychain / DPAPI), bounded retry, and test-notification support.
+- **Remote privacy notifications** for abnormal DNS Leak and WebRTC results via **Bark** and **Telegram** (macOS + Windows). Independent provider delivery, secure credential storage (Keychain / DPAPI), bounded retry, and test-notification support in Settings.
 - **macOS privileged helper identity verification**: helper build identity is embedded and reported over XPC; re-registration is driven by identity mismatch rather than app version; privileged proxy operations resume only after a verified match.
 
 ### Changed
 - Privileged helper lifecycle states: unknown / verified / mismatch / registering / approvalRequired / verificationFailed / unavailable.
 - Privacy abnormal-result flow dispatches to remote providers after history recording without blocking checks or UI.
+- DNS leak quick checks prefer **proxy-compatible** backends (bash.ws, dnscheck.tools) when a system proxy is active, so lookups follow the live proxy/PAC path instead of system DNS.
+- ipleak.net is limited to the direct (no-proxy) path and is omitted from the fallback order while a system proxy is active, matching macOS behavior and avoiding false leak reports from local resolvers.
+- CI and Release workflows default to **version tags (`v*`)** and **manual `workflow_dispatch`** only; branch and PR triggers are commented out for optional local re-enable.
+- Privacy notification settings strings added across English, Simplified Chinese, Traditional Chinese, and Japanese.
 
 ### Fixed
 - Stale privileged helper after UI-only upgrades no longer forced to re-register; helper binary changes still trigger identity-based re-registration.
+- Concurrent or overlapping DNS leak checks no longer race or report conflicting results (Windows and macOS).
+- Windows tray and floating-window context menus open and dismiss more reliably (NotifyIcon HWND foreground ownership and internal ShowInTaskbar positioning).
+- `Shared.Tests` compiles `Shared.Notifications` so `AppSettings` remote-notification call sites type-check in the cross-platform test harness.
 
 ## [v0.0.15] - 2026-12-29
 
