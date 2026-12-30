@@ -13,7 +13,9 @@ using static Shared.Logging.Logger;
 /// <summary>
 /// DNS leak check. A DNS leak test makes this machine resolve unique host names; the test site's authoritative
 /// DNS server records which resolver asked, and that resolver is then compared with the country blacklist.
-/// The lookups use the system resolver on purpose (that is what is being tested), never the proxy.
+/// When a system proxy is active, bash.ws and dnscheck.tools trigger lookups the way a browser does
+/// (short HTTP requests through the live system proxy/PAC) so the proxy performs DNS. When no proxy is
+/// active, the system resolver is used. ipleak.net always uses a direct (proxy-free) path, matching macOS.
 /// The site comes from the "Test URL" setting; sites without an API fall back to bash.ws for this quick check.
 /// </summary>
 public static class DnsLeakChecker
@@ -46,7 +48,9 @@ public static class DnsLeakChecker
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        var sites = DnsLeakSites.QuickCheckOrder();
+        // Omit ipleak while a system proxy is active (direct path = system DNS = false leak risk).
+        bool preferProxyCompatible = GetLookupPath() != LookupPath.SystemDns;
+        var sites = DnsLeakSites.QuickCheckOrder(preferProxyCompatible);
         if (sites.Count == 0)
         {
             string url = AppSettings.DnsLeakTestUrl;
@@ -74,6 +78,12 @@ public static class DnsLeakChecker
                 {
                     using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
                     cts.CancelAfter(TimeSpan.FromSeconds(15));
+
+                    // Classification guard: a direct ipleak result is not valid evidence while a
+                    // system proxy is active — it observes system DNS, not proxy-path traffic.
+                    if (preferProxyCompatible && site.Engine == DnsLeakEngine.IpLeak)
+                        throw new InvalidOperationException(
+                            "ipleak.net direct path skipped while system proxy is active (not proxy-path evidence)");
 
                     List<Resolver> resolvers = site.Engine switch
                     {
@@ -139,7 +149,12 @@ public static class DnsLeakChecker
         return Regex.IsMatch(haystack, $@"(?<![\p{{L}}\p{{N}}]){Regex.Escape(term)}(?![\p{{L}}\p{{N}}])", RegexOptions.IgnoreCase);
     }
 
-    /// <summary>Scrape analysis used by the WebView2 path (parity with macOS DnsLeakAnalyzer.match).</summary>
+    /// <summary>
+    /// Scrape analysis for the WebView2 path (parity with macOS DnsLeakAnalyzer.match).
+    /// Blacklist terms are matched only against DNS-relevant slices (lines with IPs / DNS headers
+    /// and nearby context), not the full page — full-page matching false-positives on UI copy
+    /// that mentions "China"/"Japan" while resolvers are clean.
+    /// </summary>
     public static (bool Leak, IReadOnlyList<string> Matched) MatchPageText(string pageText, string? blacklist)
     {
         string bl = string.IsNullOrWhiteSpace(blacklist) ? DefaultBlacklist : blacklist;
@@ -148,8 +163,42 @@ public static class DnsLeakChecker
             .Where(t => t.Length > 0)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
-        var matched = terms.Where(t => TermMatches(pageText, t)).ToList();
+        if (terms.Count == 0) return (false, Array.Empty<string>());
+
+        string relevant = DnsRelevantText(pageText);
+        if (string.IsNullOrWhiteSpace(relevant))
+            return (false, Array.Empty<string>()); // no resolver structure — do not use page chrome
+
+        var matched = terms.Where(t => TermMatches(relevant, t)).ToList();
         return (matched.Count > 0, matched);
+    }
+
+    private static readonly Regex IPv4Regex = new(
+        @"\b(?:(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\.){3}(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\b",
+        RegexOptions.Compiled);
+    private static readonly Regex IPv6Regex = new(
+        @"\b(?:[0-9a-fA-F]{1,4}:){2,7}[0-9a-fA-F]{1,4}\b",
+        RegexOptions.Compiled);
+    private static readonly Regex DnsHeaderRegex = new(
+        @"dns\s*(servers?|leaks?|resolvers?|queries)|detected\s+dns|nameservers?",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    /// <summary>Lines with IPs or DNS section headers, plus nearby context.</summary>
+    private static string DnsRelevantText(string pageText)
+    {
+        var lines = pageText.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
+        var keep = new SortedSet<int>();
+        for (int i = 0; i < lines.Length; i++)
+        {
+            string line = lines[i];
+            bool hasIp = IPv4Regex.IsMatch(line) || IPv6Regex.IsMatch(line);
+            bool header = DnsHeaderRegex.IsMatch(line);
+            if (!hasIp && !header) continue;
+            for (int j = Math.Max(0, i - 1); j <= Math.Min(lines.Length - 1, i + 2); j++)
+                keep.Add(j);
+        }
+        if (keep.Count == 0) return "";
+        return string.Join("\n", keep.Select(i => lines[i]));
     }
 
     private static string FormatDetail(DnsLeakSite site, List<Resolver> resolvers, List<string> skipped)
@@ -177,7 +226,8 @@ public static class DnsLeakChecker
         if (id.Length == 0 || id.Length > 32 || !id.All(char.IsAsciiLetterOrDigit))
             throw new InvalidOperationException("bash.ws returned an invalid test id.");
 
-        await ResolveAsync(Enumerable.Range(1, 10).Select(i => $"{i}.{id}.bash.ws"), ct);
+        // Browser-equivalent path when a system proxy is active (parity with macOS resolveViaProxy).
+        await ResolveViaProxyOrSystemAsync(Enumerable.Range(1, 10).Select(i => $"{i}.{id}.bash.ws"), ct);
 
         for (int attempt = 0; attempt < 3; attempt++)
         {
@@ -251,7 +301,8 @@ public static class DnsLeakChecker
 
         try
         {
-            await ResolveAsync(new[] { "a", "b", "c", "d" }.Select(p => $"{p}.{id}-nxdomain.test.dnscheck.tools"), ct);
+            // Browser-equivalent path when a system proxy is active (parity with macOS resolveViaProxy).
+            await ResolveViaProxyOrSystemAsync(new[] { "a", "b", "c", "d" }.Select(p => $"{p}.{id}-nxdomain.test.dnscheck.tools"), ct);
             await Task.Delay(2000, ct); // let the last notifications arrive
         }
         finally
@@ -268,11 +319,21 @@ public static class DnsLeakChecker
 
     /// <summary>
     /// ipleak.net: GET https://{session}-{label}.ipleak.net/dnsdetection/
-    /// JSON {"session":"...","ip":{"x.x.x.x":count}}. Uses system proxy.
+    /// JSON {"session":"...","ip":{"x.x.x.x":count}}.
+    /// Unique test-hostname requests use a direct (proxy-free) connection — matches macOS;
+    /// a proxied request would make the proxy appear as the resolver. Geo lookups (ipinfo.io)
+    /// continue through the normal system proxy.
     /// </summary>
     private static async Task<List<Resolver>> DetectIpLeakAsync(CancellationToken ct)
     {
-        using var httpClient = NewHttp();
+        // Explicit direct path for the ipleak probes only.
+        var directHandler = new HttpClientHandler
+        {
+            UseProxy = false,
+            Proxy = null,
+        };
+
+        using var httpClient = NewHttp(directHandler);
         string session = MakeSession();
         var probes = Enumerable.Range(1, 3).Select(async label =>
         {
@@ -286,6 +347,7 @@ public static class DnsLeakChecker
             .Distinct()
             .ToList();
 
+        // Geo may use the system proxy; it does not affect which resolver ipleak observed.
         using var http = NewHttp();
         return (await Task.WhenAll(ips.Select(ip => GeoAsync(http, ip, ct)))).ToList();
     }
@@ -321,7 +383,7 @@ public static class DnsLeakChecker
     }
 
 
-        private static string MakeSession()
+    private static string MakeSession()
     {
         const string alphabet = "abcdefghijklmnopqrstuvwxyz0123456789";
         var sb = new StringBuilder(40);
@@ -331,6 +393,100 @@ public static class DnsLeakChecker
     }
 
 // ------------------------------------------------------------------ helpers
+
+    /// <summary>
+    /// Lookup path for automated test hostnames.
+    /// Proxy = manual / PAC / WPAD active → browser-equivalent (proxy performs DNS).
+    /// SystemDns = proxy disabled.
+    /// Unknown = registry read failed; treat as inconclusive rather than assuming either path.
+    /// </summary>
+    private enum LookupPath { Proxy, SystemDns, Unknown }
+
+    /// <summary>
+    /// Decide the lookup path from <see cref="ProxyInfo.Read"/>.
+    /// Recognises manual, PAC, and WPAD (AutoDetect). <see cref="PacState.Unknown"/> is not
+    /// treated as “no proxy”.
+    /// </summary>
+    private static LookupPath GetLookupPath()
+    {
+        try
+        {
+            var snapshot = ProxyInfo.Read();
+            // Enabled = PAC and/or WPAD; Manual = ProxyEnable; Mixed = both.
+            if (snapshot.State is PacState.Enabled or PacState.Manual or PacState.Mixed)
+            {
+                Debug($"DnsLeakChecker: proxy state={snapshot.State} " +
+                      $"(ProxyEnable={snapshot.ProxyEnableRaw}, PAC={snapshot.PacUrl ?? "-"}, AutoDetect={snapshot.AutoDetectRaw}) → proxy path");
+                return LookupPath.Proxy;
+            }
+            if (snapshot.State == PacState.Unknown)
+            {
+                Debug("DnsLeakChecker: proxy state=Unknown — cannot choose lookup path");
+                return LookupPath.Unknown;
+            }
+            Debug($"DnsLeakChecker: proxy state={snapshot.State} → system DNS path");
+            return LookupPath.SystemDns;
+        }
+        catch (Exception ex)
+        {
+            Debug($"GetLookupPath failed: {ex.Message}");
+            return LookupPath.Unknown;
+        }
+    }
+
+    /// <summary>
+    /// Trigger name lookups the way a browser does under a system proxy/PAC: issue short HTTP
+    /// requests so the proxy performs the DNS. When no proxy is active, uses the system resolver.
+    /// When proxy state cannot be determined, does nothing (caller sees empty resolvers → inconclusive).
+    /// NXDOMAIN / connection failures are expected and ignored — we only need the resolver query
+    /// to be observed by the test site. Does not silently fall back to system DNS when the proxy
+    /// path fails mid-flight.
+    /// </summary>
+    private static async Task ResolveViaProxyOrSystemAsync(IEnumerable<string> hosts, CancellationToken ct)
+    {
+        switch (GetLookupPath())
+        {
+            case LookupPath.SystemDns:
+                Debug("DnsLeakChecker: using system DNS for test lookups");
+                await ResolveAsync(hosts, ct);
+                return;
+
+            case LookupPath.Unknown:
+                // Do not guess. Leave resolvers empty so the engine reports inconclusive.
+                Debug("DnsLeakChecker: proxy state unknown — skipping lookups (inconclusive)");
+                return;
+
+            case LookupPath.Proxy:
+            default:
+                break;
+        }
+
+        Debug("DnsLeakChecker: triggering test lookups via system proxy/PAC (browser path)");
+        // Bind to the live system proxy so a just-applied profile is honoured.
+        // HttpClient.DefaultProxy tracks current WinINET / PAC / WPAD settings.
+        // Note: PAC rules that return DIRECT for a hostname will still use system DNS for that
+        // name — the same behaviour a browser exhibits for those hostnames.
+        var handler = new HttpClientHandler
+        {
+            UseProxy = true,
+            Proxy = HttpClient.DefaultProxy,
+            AllowAutoRedirect = false,
+        };
+        using var http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(8) };
+        http.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("ProxyManagerApp", "1.0"));
+
+        await Task.WhenAll(hosts.Select(async host =>
+        {
+            try
+            {
+                // Plain HTTP is enough — we only need the proxy to see the hostname.
+                using var req = new HttpRequestMessage(HttpMethod.Get, $"http://{host}/");
+                using var _ = await http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+            catch { /* NXDOMAIN / connection failure expected */ }
+        }));
+    }
 
     /// <summary>Resolves each name with the system resolver. NXDOMAIN and similar failures are expected and ignored.</summary>
     private static async Task ResolveAsync(IEnumerable<string> hosts, CancellationToken ct)

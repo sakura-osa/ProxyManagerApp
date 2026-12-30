@@ -53,18 +53,26 @@ public static class DnsLeakSites
     /// the selected Test URL when it has an API engine, then the other API-backed sites.
     /// BrowserLeaks / DNSLeakTest.com / etc. have <see cref="DnsLeakEngine.None"/> and are
     /// only usable via the interactive browser dialog — they never appear here alone.
-    /// ipleak.net is last because it needs a direct (proxy-free) connection.
+    /// When <paramref name="preferProxyCompatible"/> is true (system proxy active), ipleak is
+    /// omitted entirely: its direct path observes the system resolver and disagrees with
+    /// browser/proxy traffic (false leak when system DNS is a local forwarder).
     /// Matches macOS DnsLeakSites.quickCheckOrder.
     /// </summary>
-    public static IReadOnlyList<DnsLeakSite> QuickCheckOrder()
+    public static IReadOnlyList<DnsLeakSite> QuickCheckOrder(bool preferProxyCompatible = true)
     {
         var order = new List<DnsLeakSite>();
         var selected = FindByUrl(AppSettings.DnsLeakTestUrl);
         if (selected is { Engine: not DnsLeakEngine.None })
-            order.Add(selected);
+        {
+            if (!(preferProxyCompatible && selected.Engine == DnsLeakEngine.IpLeak))
+                order.Add(selected);
+        }
 
-        // Prefer stable API backends; skip engines already covered by the selection.
-        foreach (var engine in new[] { DnsLeakEngine.BashWs, DnsLeakEngine.DnsCheckTools, DnsLeakEngine.IpLeak })
+        // Proxy-compatible engines only when a system proxy is active; never fall back to ipleak.
+        var engines = preferProxyCompatible
+            ? new[] { DnsLeakEngine.BashWs, DnsLeakEngine.DnsCheckTools }
+            : new[] { DnsLeakEngine.BashWs, DnsLeakEngine.DnsCheckTools, DnsLeakEngine.IpLeak };
+        foreach (var engine in engines)
         {
             if (order.Any(s => s.Engine == engine))
                 continue;

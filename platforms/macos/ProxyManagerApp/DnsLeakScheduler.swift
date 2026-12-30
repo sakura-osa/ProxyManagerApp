@@ -142,7 +142,8 @@ final class DnsLeakScheduler {
             if reason == .proxySwitch {
                 result = await Self.runAfterProxySwitch()
             } else {
-                result = await DnsLeakChecker.run(preferProxyCompatible: false)
+                result = await DnsLeakChecker.run(preferProxyCompatible: true)
+                // preferProxyCompatible: omit ipleak (direct/system-DNS path) to match browser/proxy traffic
             }
             await MainActor.run {
                 guard let self else { return }
