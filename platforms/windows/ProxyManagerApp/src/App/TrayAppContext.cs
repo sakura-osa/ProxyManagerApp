@@ -489,6 +489,8 @@ public partial class TrayAppContext : ApplicationContext
             if (ReferenceEquals(_openDetailsDialog, dlg))
                 _openDetailsDialog = null;
         };
+        // Floating bar is TopMost; without this the modal details form opens underneath it.
+        dlg.TopMost = true;
         dlg.ShowDialog();
         _openDetailsDialog = null;
     }

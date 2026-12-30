@@ -1,5 +1,5 @@
 using System.Linq;
-﻿using Shared.Lang;
+using Shared.Lang;
 using System.Diagnostics;
 using Shared.Settings;
 using Shared.Update;
@@ -755,6 +755,167 @@ public partial class SettingsDialog : Form, ILanguageAware
         AddLabeled(historyGrid, retentionLabel, retentionPanel);
         historyBox.Controls.Add(historyGrid);
 
+        // --- Remote notifications (Bark / Telegram) ---
+        var remoteBox = _remoteNotifySection = Section(Localization.Get("Privacy_RemoteNotifications"));
+        remoteBox.Dock = DockStyle.Top;
+        var remoteGrid = InnerGrid();
+
+        chkRemoteNotifications = new CheckBox
+        {
+            Text = Localization.Get("Privacy_RemoteNotificationsEnable"),
+            AutoSize = true,
+        };
+        AddCheck(remoteGrid, chkRemoteNotifications);
+
+        // Bark
+        var lblBark = new Label
+        {
+            Text = Localization.Get("Privacy_Bark"),
+            AutoSize = true,
+            Font = new Font(Font, FontStyle.Bold),
+            Margin = new Padding(0, Dp(8), 0, Dp(4)),
+        };
+        remoteGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        int rr = remoteGrid.RowCount++;
+        remoteGrid.Controls.Add(lblBark, 0, rr);
+        remoteGrid.SetColumnSpan(lblBark, 2);
+        _barkHeader = lblBark;
+
+        chkBarkEnabled = new CheckBox
+        {
+            Text = Localization.Get("Privacy_BarkEnable"),
+            AutoSize = true,
+        };
+        AddCheck(remoteGrid, chkBarkEnabled);
+
+        labelBarkServer = new Label { Text = Localization.Get("Privacy_BarkServerUrl"), AutoSize = true };
+        txtBarkServerUrl = new TextBox { Width = Dp(360) };
+        AddLabeled(remoteGrid, labelBarkServer, txtBarkServerUrl);
+
+        labelBarkKey = new Label { Text = Localization.Get("Privacy_BarkDeviceKey"), AutoSize = true };
+        txtBarkDeviceKey = new TextBox { Width = Dp(360), UseSystemPasswordChar = true };
+        AddLabeled(remoteGrid, labelBarkKey, txtBarkDeviceKey);
+
+        chkBarkInsecureTLS = new CheckBox
+        {
+            Text = Localization.Get("Privacy_BarkInsecureTLS"),
+            AutoSize = true,
+        };
+        AddCheck(remoteGrid, chkBarkInsecureTLS);
+
+        // Telegram
+        var lblTg = new Label
+        {
+            Text = Localization.Get("Privacy_Telegram"),
+            AutoSize = true,
+            Font = new Font(Font, FontStyle.Bold),
+            Margin = new Padding(0, Dp(8), 0, Dp(4)),
+        };
+        remoteGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        rr = remoteGrid.RowCount++;
+        remoteGrid.Controls.Add(lblTg, 0, rr);
+        remoteGrid.SetColumnSpan(lblTg, 2);
+        _telegramHeader = lblTg;
+
+        chkTelegramEnabled = new CheckBox
+        {
+            Text = Localization.Get("Privacy_TelegramEnable"),
+            AutoSize = true,
+        };
+        AddCheck(remoteGrid, chkTelegramEnabled);
+
+        labelTelegramToken = new Label { Text = Localization.Get("Privacy_TelegramBotToken"), AutoSize = true };
+        txtTelegramBotToken = new TextBox { Width = Dp(360), UseSystemPasswordChar = true };
+        AddLabeled(remoteGrid, labelTelegramToken, txtTelegramBotToken);
+
+        labelTelegramChatId = new Label { Text = Localization.Get("Privacy_TelegramChatId"), AutoSize = true };
+        txtTelegramChatId = new TextBox { Width = Dp(360) };
+        AddLabeled(remoteGrid, labelTelegramChatId, txtTelegramChatId);
+
+        btnTestRemoteNotify = new Button
+        {
+            AutoSize = true,
+            Text = Localization.Get("Privacy_TestNotification"),
+            Margin = new Padding(0, Dp(8), 0, Dp(2)),
+        };
+        remoteGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        rr = remoteGrid.RowCount++;
+        remoteGrid.Controls.Add(btnTestRemoteNotify, 0, rr);
+        remoteGrid.SetColumnSpan(btnTestRemoteNotify, 2);
+
+        labelRemoteNotifyHint = new Label
+        {
+            AutoSize = true,
+            MaximumSize = new Size(Dp(560), 0),
+            ForeColor = SystemColors.GrayText,
+            Margin = new Padding(0, Dp(4), 0, Dp(2)),
+            Text = Localization.Get("Privacy_RemoteNotifyHint"),
+        };
+        remoteGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        rr = remoteGrid.RowCount++;
+        remoteGrid.Controls.Add(labelRemoteNotifyHint, 0, rr);
+        remoteGrid.SetColumnSpan(labelRemoteNotifyHint, 2);
+
+        remoteBox.Controls.Add(remoteGrid);
+
+        void UpdateRemoteEnabledState()
+        {
+            bool master = chkRemoteNotifications.Checked;
+            chkBarkEnabled.Enabled = master;
+            txtBarkServerUrl.Enabled = master && chkBarkEnabled.Checked;
+            txtBarkDeviceKey.Enabled = master && chkBarkEnabled.Checked;
+            if (chkBarkInsecureTLS != null)
+                chkBarkInsecureTLS.Enabled = master && chkBarkEnabled.Checked;
+            chkTelegramEnabled.Enabled = master;
+            txtTelegramBotToken.Enabled = master && chkTelegramEnabled.Checked;
+            txtTelegramChatId.Enabled = master && chkTelegramEnabled.Checked;
+            btnTestRemoteNotify.Enabled = master && (chkBarkEnabled.Checked || chkTelegramEnabled.Checked);
+        }
+        chkRemoteNotifications.CheckedChanged += (_, _) => UpdateRemoteEnabledState();
+        chkBarkEnabled.CheckedChanged += (_, _) => UpdateRemoteEnabledState();
+        chkTelegramEnabled.CheckedChanged += (_, _) => UpdateRemoteEnabledState();
+        btnTestRemoteNotify.Click += async (_, _) =>
+        {
+            // Persist current form values before testing (without closing the dialog).
+            AppSettings.RemoteNotificationsEnabled = chkRemoteNotifications.Checked;
+            AppSettings.BarkEnabled = chkBarkEnabled.Checked;
+            AppSettings.BarkServerUrl = txtBarkServerUrl.Text.Trim();
+            AppSettings.BarkDeviceKey = txtBarkDeviceKey.Text;
+            AppSettings.BarkAllowInsecureTLS = chkBarkInsecureTLS?.Checked ?? false;
+            AppSettings.TelegramEnabled = chkTelegramEnabled.Checked;
+            AppSettings.TelegramBotToken = txtTelegramBotToken.Text;
+            AppSettings.TelegramChatId = txtTelegramChatId.Text.Trim();
+
+            btnTestRemoteNotify.Enabled = false;
+            try
+            {
+                var results = await Shared.Notifications.PrivacyNotificationDispatcher.TestAsync(
+                    Shared.Settings.ConfigManager.Current.App,
+                    Shared.Settings.ConfigManager.Protector);
+                if (results.Count == 0)
+                {
+                    MessageBox.Show(this, Localization.Get("Privacy_TestNoProviders"),
+                        Localization.Get("Privacy_TestNotification"), MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+                var lines = results.Select(r =>
+                    r.Provider + ": " + (r.Result.Success
+                        ? Localization.Get("Privacy_TestSuccess")
+                        : (Localization.Get("Privacy_TestFailed") + " — " + (r.Result.Error ?? "")))).ToArray();
+                MessageBox.Show(this, string.Join("\n", lines),
+                    Localization.Get("Privacy_TestNotification"), MessageBoxButtons.OK,
+                    results.All(r => r.Result.Success) ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, ex.Message, Strings.Title_Error, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            finally
+            {
+                UpdateRemoteEnabledState();
+            }
+        };
+
         // Same host pattern as Updates/General: no extra panel padding (that left a
         // light fringe around the GroupBoxes and made the panel look darker).
         var host = new TableLayoutPanel
@@ -769,9 +930,11 @@ public partial class SettingsDialog : Form, ILanguageAware
         host.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         host.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         host.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        host.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         host.Controls.Add(dnsOuter, 0, 0);
         host.Controls.Add(webrtcBox, 0, 1);
         host.Controls.Add(historyBox, 0, 2);
+        host.Controls.Add(remoteBox, 0, 3);
 
         PrepareTab(_tabNetwork, host);
 
@@ -825,6 +988,23 @@ public partial class SettingsDialog : Form, ILanguageAware
     private Label? _privacyRetentionDaysLabel;
     private Label? _dnsAutomaticHeader;
     private Label? _dnsManualHeader;
+    private GroupBox? _remoteNotifySection;
+    private CheckBox? chkRemoteNotifications;
+    private CheckBox? chkBarkEnabled;
+    private CheckBox? chkTelegramEnabled;
+    private Label? labelBarkServer;
+    private TextBox? txtBarkServerUrl;
+    private Label? labelBarkKey;
+    private TextBox? txtBarkDeviceKey;
+    private CheckBox? chkBarkInsecureTLS;
+    private Label? labelTelegramToken;
+    private TextBox? txtTelegramBotToken;
+    private Label? labelTelegramChatId;
+    private TextBox? txtTelegramChatId;
+    private Button? btnTestRemoteNotify;
+    private Label? labelRemoteNotifyHint;
+    private Label? _barkHeader;
+    private Label? _telegramHeader;
 
     private PrivacyCheckHistoryDialog? _openPrivacyHistoryDialog;
 
@@ -1144,6 +1324,32 @@ public partial class SettingsDialog : Form, ILanguageAware
             _webrtcSection.Text = Localization.Get("WebRTC_Section");
         if (_privacyHistorySection != null)
             _privacyHistorySection.Text = Localization.Get("Privacy_HistorySection");
+        if (_remoteNotifySection != null)
+            _remoteNotifySection.Text = Localization.Get("Privacy_RemoteNotifications");
+        if (chkRemoteNotifications != null)
+            chkRemoteNotifications.Text = Localization.Get("Privacy_RemoteNotificationsEnable");
+        if (_barkHeader != null)
+            _barkHeader.Text = Localization.Get("Privacy_Bark");
+        if (chkBarkEnabled != null)
+            chkBarkEnabled.Text = Localization.Get("Privacy_BarkEnable");
+        if (labelBarkServer != null)
+            labelBarkServer.Text = Localization.Get("Privacy_BarkServerUrl");
+        if (labelBarkKey != null)
+            labelBarkKey.Text = Localization.Get("Privacy_BarkDeviceKey");
+        if (chkBarkInsecureTLS != null)
+            chkBarkInsecureTLS.Text = Localization.Get("Privacy_BarkInsecureTLS");
+        if (_telegramHeader != null)
+            _telegramHeader.Text = Localization.Get("Privacy_Telegram");
+        if (chkTelegramEnabled != null)
+            chkTelegramEnabled.Text = Localization.Get("Privacy_TelegramEnable");
+        if (labelTelegramToken != null)
+            labelTelegramToken.Text = Localization.Get("Privacy_TelegramBotToken");
+        if (labelTelegramChatId != null)
+            labelTelegramChatId.Text = Localization.Get("Privacy_TelegramChatId");
+        if (btnTestRemoteNotify != null)
+            btnTestRemoteNotify.Text = Localization.Get("Privacy_TestNotification");
+        if (labelRemoteNotifyHint != null)
+            labelRemoteNotifyHint.Text = Localization.Get("Privacy_RemoteNotifyHint");
         if (_privacyRetentionLabel != null)
             _privacyRetentionLabel.Text = Localization.Get("Privacy_Retention");
         if (_privacyRetentionDaysLabel != null)
@@ -1357,6 +1563,25 @@ public partial class SettingsDialog : Form, ILanguageAware
             txtDnsBlacklist.Text = AppSettings.DnsLeakBlacklist;
             if (txtWebRTCUrl != null)
                 txtWebRTCUrl.Text = AppSettings.WebRTCTestUrl;
+            if (chkRemoteNotifications != null)
+            {
+                chkRemoteNotifications.Checked = AppSettings.RemoteNotificationsEnabled;
+                chkBarkEnabled!.Checked = AppSettings.BarkEnabled;
+                txtBarkServerUrl!.Text = AppSettings.BarkServerUrl;
+                txtBarkDeviceKey!.Text = AppSettings.BarkDeviceKey;
+                chkBarkInsecureTLS!.Checked = AppSettings.BarkAllowInsecureTLS;
+                chkTelegramEnabled!.Checked = AppSettings.TelegramEnabled;
+                txtTelegramBotToken!.Text = AppSettings.TelegramBotToken;
+                txtTelegramChatId!.Text = AppSettings.TelegramChatId;
+                bool master = chkRemoteNotifications.Checked;
+                chkBarkEnabled.Enabled = master;
+                txtBarkServerUrl.Enabled = master && chkBarkEnabled.Checked;
+                txtBarkDeviceKey.Enabled = master && chkBarkEnabled.Checked;
+                chkTelegramEnabled.Enabled = master;
+                txtTelegramBotToken.Enabled = master && chkTelegramEnabled.Checked;
+                txtTelegramChatId.Enabled = master && chkTelegramEnabled.Checked;
+                btnTestRemoteNotify!.Enabled = master && (chkBarkEnabled.Checked || chkTelegramEnabled.Checked);
+            }
             RefreshPrivacyStatusLabels();
             // Drop-down is list-only: map stored URL to a catalog site, else default to first entry.
             {
@@ -1523,6 +1748,19 @@ public partial class SettingsDialog : Form, ILanguageAware
             return;
         }
         AppSettings.PrivacyHistoryRetentionDays = retentionDays;
+
+        // Remote privacy notifications (persisted immediately like retention).
+        if (chkRemoteNotifications != null)
+        {
+            AppSettings.RemoteNotificationsEnabled = chkRemoteNotifications.Checked;
+            AppSettings.BarkEnabled = chkBarkEnabled?.Checked ?? false;
+            AppSettings.BarkServerUrl = txtBarkServerUrl?.Text.Trim() ?? AppSettings.BarkServerUrl;
+            AppSettings.BarkDeviceKey = txtBarkDeviceKey?.Text ?? "";
+            AppSettings.BarkAllowInsecureTLS = chkBarkInsecureTLS?.Checked ?? false;
+            AppSettings.TelegramEnabled = chkTelegramEnabled?.Checked ?? false;
+            AppSettings.TelegramBotToken = txtTelegramBotToken?.Text ?? "";
+            AppSettings.TelegramChatId = txtTelegramChatId?.Text.Trim() ?? "";
+        }
 
         // Log level is applied immediately (hot) via AppSettings setter.
         var selectedLog = (cmbLogLevel?.SelectedItem as ComboboxItem)?.Value;

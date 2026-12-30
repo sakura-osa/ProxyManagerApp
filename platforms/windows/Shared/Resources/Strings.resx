@@ -1112,4 +1112,56 @@
   <data name="Settings_ShowMenuShortcuts" xml:space="preserve">
     <value>Show keyboard shortcuts in menus</value>
   </data>
+
+  <data name="Privacy_RemoteNotifications" xml:space="preserve">
+    <value>Privacy Notifications</value>
+  </data>
+  <data name="Privacy_RemoteNotificationsEnable" xml:space="preserve">
+    <value>Enable remote notifications</value>
+  </data>
+  <data name="Privacy_Bark" xml:space="preserve">
+    <value>Bark</value>
+  </data>
+  <data name="Privacy_BarkEnable" xml:space="preserve">
+    <value>Enable Bark notifications</value>
+  </data>
+  <data name="Privacy_BarkServerUrl" xml:space="preserve">
+    <value>Server URL</value>
+  </data>
+  <data name="Privacy_BarkDeviceKey" xml:space="preserve">
+    <value>Device Key</value>
+  </data>
+  <data name="Privacy_Telegram" xml:space="preserve">
+    <value>Telegram</value>
+  </data>
+  <data name="Privacy_TelegramEnable" xml:space="preserve">
+    <value>Enable Telegram notifications</value>
+  </data>
+  <data name="Privacy_TelegramBotToken" xml:space="preserve">
+    <value>Bot Token</value>
+  </data>
+  <data name="Privacy_TelegramChatId" xml:space="preserve">
+    <value>Chat ID</value>
+  </data>
+  <data name="Privacy_TestNotification" xml:space="preserve">
+    <value>Test Notification</value>
+  </data>
+  <data name="Privacy_RemoteNotifyHint" xml:space="preserve">
+    <value>Remote alerts are sent when a DNS Leak or WebRTC check finishes with Failed or Error. Credentials are stored securely and never written to logs. Bark Server URL should be the server base (e.g. https://api.day.app or https://bark.example.com) or the full /push endpoint (e.g. https://bark.example.com/push).</value>
+  </data>
+  <data name="Privacy_TestNoProviders" xml:space="preserve">
+    <value>No remote providers are enabled. Enable Bark and/or Telegram first.</value>
+  </data>
+  <data name="Privacy_TestSuccess" xml:space="preserve">
+    <value>Delivered</value>
+  </data>
+  <data name="Privacy_TestFailed" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="Privacy_DnsLeakCheck" xml:space="preserve">
+    <value>DNS Leak Check</value>
+  </data>
+  <data name="Privacy_BarkInsecureTLS" xml:space="preserve">
+    <value>Allow insecure TLS (self-signed certificates)</value>
+  </data>
 </root>

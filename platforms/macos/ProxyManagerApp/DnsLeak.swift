@@ -13,6 +13,10 @@ struct DNSLeakTab: View {
     @State private var webrtcFeedback: String = ""
     /// Prevent rapid double-clicks from appending many identical records.
     @State private var webrtcRecordBusy = false
+    @State private var remoteTestFeedback: String = ""
+    @State private var remoteTestBusy = false
+    /// Forces SwiftUI to refresh remote-notification toggles backed by UserDefaults.
+    @State private var remoteUITick = 0
 
     private var siteSelection: Binding<String> {
         Binding(
@@ -204,9 +208,133 @@ struct DNSLeakTab: View {
                         .fixedSize(horizontal: true, vertical: true)
                 }
             }
+
+            Section {
+                Toggle(L10n.t("privacy_remote_enable"), isOn: remoteEnabledBinding)
+
+                Group {
+                    Toggle(L10n.t("privacy_bark_enable"), isOn: barkEnabledBinding)
+                        .disabled(!PrivacyRemoteNotificationDispatcher.remoteEnabled)
+                    TextField(L10n.t("privacy_bark_server"), text: barkServerBinding)
+                        .disabled(!PrivacyRemoteNotificationDispatcher.remoteEnabled || !PrivacyRemoteNotificationDispatcher.barkEnabled)
+                    SecureField(L10n.t("privacy_bark_key"), text: barkKeyBinding)
+                        .disabled(!PrivacyRemoteNotificationDispatcher.remoteEnabled || !PrivacyRemoteNotificationDispatcher.barkEnabled)
+                    Toggle(L10n.t("privacy_bark_insecure_tls"), isOn: barkInsecureTLSBinding)
+                        .disabled(!PrivacyRemoteNotificationDispatcher.remoteEnabled || !PrivacyRemoteNotificationDispatcher.barkEnabled)
+                }
+
+                Group {
+                    Toggle(L10n.t("privacy_telegram_enable"), isOn: telegramEnabledBinding)
+                        .disabled(!PrivacyRemoteNotificationDispatcher.remoteEnabled)
+                    SecureField(L10n.t("privacy_telegram_token"), text: telegramTokenBinding)
+                        .disabled(!PrivacyRemoteNotificationDispatcher.remoteEnabled || !PrivacyRemoteNotificationDispatcher.telegramEnabled)
+                    TextField(L10n.t("privacy_telegram_chat"), text: telegramChatBinding)
+                        .disabled(!PrivacyRemoteNotificationDispatcher.remoteEnabled || !PrivacyRemoteNotificationDispatcher.telegramEnabled)
+                }
+
+                HStack {
+                    Spacer(minLength: 0)
+                    Button(L10n.t("privacy_test_notification")) {
+                        testRemoteNotification()
+                    }
+                    .disabled(
+                        !PrivacyRemoteNotificationDispatcher.remoteEnabled
+                        || (!PrivacyRemoteNotificationDispatcher.barkEnabled
+                            && !PrivacyRemoteNotificationDispatcher.telegramEnabled)
+                        || remoteTestBusy
+                    )
+                    if remoteTestBusy {
+                        ProgressView().controlSize(.small)
+                    }
+                }
+                if !remoteTestFeedback.isEmpty {
+                    Text(remoteTestFeedback)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                formHint(L10n.t("privacy_remote_hint"))
+            } header: {
+                Text(L10n.t("privacy_remote_section"))
+            }
+            .textCase(nil)
         }
         .formStyle(.grouped)
         .scrollContentBackground(.automatic)
+    }
+
+    // Bindings bridge UserDefaults-backed dispatcher settings into SwiftUI.
+    private var remoteEnabledBinding: Binding<Bool> {
+        Binding(
+            get: { PrivacyRemoteNotificationDispatcher.remoteEnabled },
+            set: { PrivacyRemoteNotificationDispatcher.remoteEnabled = $0; remoteUITick += 1 }
+        )
+    }
+    private var barkEnabledBinding: Binding<Bool> {
+        Binding(
+            get: { _ = remoteUITick; return PrivacyRemoteNotificationDispatcher.barkEnabled },
+            set: { PrivacyRemoteNotificationDispatcher.barkEnabled = $0; remoteUITick += 1 }
+        )
+    }
+    private var barkServerBinding: Binding<String> {
+        Binding(
+            get: { _ = remoteUITick; return PrivacyRemoteNotificationDispatcher.barkServerUrl },
+            set: { PrivacyRemoteNotificationDispatcher.barkServerUrl = $0 }
+        )
+    }
+    private var barkKeyBinding: Binding<String> {
+        Binding(
+            get: { _ = remoteUITick; return PrivacyRemoteNotificationDispatcher.barkDeviceKey },
+            set: { PrivacyRemoteNotificationDispatcher.barkDeviceKey = $0 }
+        )
+    }
+    private var barkInsecureTLSBinding: Binding<Bool> {
+        Binding(
+            get: { _ = remoteUITick; return PrivacyRemoteNotificationDispatcher.barkAllowInsecureTLS },
+            set: { PrivacyRemoteNotificationDispatcher.barkAllowInsecureTLS = $0; remoteUITick += 1 }
+        )
+    }
+    private var telegramEnabledBinding: Binding<Bool> {
+        Binding(
+            get: { _ = remoteUITick; return PrivacyRemoteNotificationDispatcher.telegramEnabled },
+            set: { PrivacyRemoteNotificationDispatcher.telegramEnabled = $0; remoteUITick += 1 }
+        )
+    }
+    private var telegramTokenBinding: Binding<String> {
+        Binding(
+            get: { _ = remoteUITick; return PrivacyRemoteNotificationDispatcher.telegramBotToken },
+            set: { PrivacyRemoteNotificationDispatcher.telegramBotToken = $0 }
+        )
+    }
+    private var telegramChatBinding: Binding<String> {
+        Binding(
+            get: { _ = remoteUITick; return PrivacyRemoteNotificationDispatcher.telegramChatId },
+            set: { PrivacyRemoteNotificationDispatcher.telegramChatId = $0 }
+        )
+    }
+
+    private func testRemoteNotification() {
+        guard !remoteTestBusy else { return }
+        remoteTestBusy = true
+        remoteTestFeedback = ""
+        Task {
+            let results = await PrivacyRemoteNotificationDispatcher.testAll()
+            await MainActor.run {
+                remoteTestBusy = false
+                if results.isEmpty {
+                    remoteTestFeedback = L10n.t("privacy_test_no_providers")
+                    return
+                }
+                remoteTestFeedback = results.map { name, result in
+                    switch result {
+                    case .success:
+                        return name + ": " + L10n.t("privacy_test_success")
+                    case .failure(let msg, _):
+                        return name + ": " + L10n.t("privacy_test_failed") + " — " + msg
+                    }
+                }.joined(separator: "\n")
+            }
+        }
     }
 
     /// Records (or corrects) a WebRTC result. Rapid re-clicks update the latest recent
@@ -349,12 +477,44 @@ enum DnsLeakAnalyzer {
         return lower.range(of: pattern, options: .regularExpression) != nil
     }
 
+    private static let ipv4Pattern = #"\b(?:(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\.){3}(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\b"#
+    private static let ipv6Pattern = #"\b(?:[0-9a-fA-F]{1,4}:){2,7}[0-9a-fA-F]{1,4}\b"#
+    private static let dnsHeaderPattern = #"(?i)dns\s*(servers?|leaks?|resolvers?|queries)|detected\s+dns|nameservers?"#
+
+    /// Restrict analysis to lines that look like DNS resolver results (IPs + nearby context),
+    /// not the full page (footers/UI often contain "China"/"Japan" and cause false leaks).
+    static func dnsRelevantText(from pageText: String) -> String {
+        let lines = pageText.components(separatedBy: .newlines)
+        var keep = Set<Int>()
+        for (i, line) in lines.enumerated() {
+            let hasIP = line.range(of: ipv4Pattern, options: .regularExpression) != nil
+                || line.range(of: ipv6Pattern, options: .regularExpression) != nil
+            let isHeader = line.range(of: dnsHeaderPattern, options: .regularExpression) != nil
+            if hasIP || isHeader {
+                for j in max(0, i - 1)...min(lines.count - 1, i + 2) {
+                    keep.insert(j)
+                }
+            }
+        }
+        if keep.isEmpty { return "" }
+        return keep.sorted().map { lines[$0] }.joined(separator: "\n")
+    }
+
+    /// Match blacklist only against DNS-relevant slices of the page (resolver rows / nearby labels).
+    /// When no resolver-like structure is present, do not treat generic page copy as a leak.
     static func match(pageText: String, blacklist: String) -> (Bool, [String]) {
         let terms = parseBlacklist(blacklist)
-        let matched = terms.filter { matches(pageText, term: $0) }
-        return (!matched.isEmpty, matched)
+        guard !terms.isEmpty else { return (false, []) }
+
+        let relevant = dnsRelevantText(from: pageText)
+        if !relevant.isEmpty {
+            let matched = terms.filter { matches(relevant, term: $0) }
+            return (!matched.isEmpty, matched)
+        }
+        return (false, [])
     }
 }
+
 
 enum DnsLeakChecker {
     struct Result {
@@ -369,12 +529,15 @@ enum DnsLeakChecker {
     /// Each site is limited to 15 s and retried once on transient errors (timeouts,
     /// empty resolver lists, brief network blips) so occasional failures do not
     /// surface as a hard Error. Cancelling the calling task stops it early.
-    static func run(preferProxyCompatible: Bool = false) async -> Result {
+    static func run(preferProxyCompatible: Bool = true) async -> Result {
         let (blacklist, testURL) = await MainActor.run {
             (AppSettings.shared.dnsLeakBlacklist, AppSettings.shared.dnsLeakTestURL)
         }
         let terms = DnsLeakAnalyzer.parseBlacklist(blacklist)
 
+        // Default preferProxyCompatible=true: omit ipleak while a system proxy is typical.
+        // ipleak uses a direct connection and reports the system resolver, which conflicts with
+        // browser/proxy traffic when system DNS is a local forwarder (false leak).
         var failures: [String] = []
         // Per-site attempts: first try + one retry after a short backoff.
         let attemptsPerSite = 2
@@ -384,6 +547,14 @@ enum DnsLeakChecker {
             for attempt in 1...attemptsPerSite {
                 if Task.isCancelled { break }
                 do {
+                    // Classification guard: a direct ipleak result is not valid evidence while
+                    // preferProxyCompatible is set — it observes system DNS, not proxy-path traffic.
+                    if preferProxyCompatible && site.engine == .ipLeak {
+                        throw DnsLeakError.message(
+                            "ipleak.net direct path skipped while system proxy is active (not proxy-path evidence)"
+                        )
+                    }
+
                     let resolvers = try await DnsLeakEngines.detect(site: site)
                     guard !resolvers.isEmpty else {
                         throw DnsLeakError.message(L10n.f("dns_no_resolvers", site.name))
@@ -550,8 +721,8 @@ struct DNSLeakCheckDialogView: View {
     @Environment(\.dismiss) private var dismiss
     /// Set when presented in a standalone NSWindow (floating context menu); nil for sheets.
     @Environment(\.standaloneWindowClose) private var standaloneWindowClose
-    /// Same path as Settings → DNS Leak: load the selected URL in WKWebView (uses system proxy / PAC)
-    /// and scrape the page text. Floating window and tray menu must not use the headless API cascade.
+    /// Run check prefers API engines (same path as automated checks) when the selected site has one;
+    /// otherwise WKWebView + DNS-relevant text scrape (not full-page keywords).
     @ObservedObject private var settings = AppSettings.shared
     @State private var isRunning = true
     @State private var resultMessage = ""
@@ -672,10 +843,50 @@ struct DNSLeakCheckDialogView: View {
         resultMessage = ""
         isLeak = nil
         matchedTerms = []
+        stopID = UUID()
+
+        // Prefer the same API engines as automated checks when available — same proxy-path
+        // policy and no full-page keyword false positives.
+        let site = DnsLeakSites.find(url: settings.dnsLeakTestURL)
+        if let site, site.engine != .none {
+            shouldLoad = false
+            timeoutTask = Task {
+                let result = await DnsLeakChecker.run(preferProxyCompatible: true)
+                guard !Task.isCancelled else { return }
+                await MainActor.run {
+                    isRunning = false
+                    finished = true
+                    if result.completed {
+                        isLeak = result.possibleLeak
+                        matchedTerms = []
+                        resultMessage = result.summary + (result.detail.isEmpty ? "" : "\n" + result.detail)
+                        let rec = result.possibleLeak ? "leak" : "clear"
+                        AppSettings.shared.recordDnsLeakCheck(
+                            result: rec, source: "manual",
+                            summary: result.summary, details: result.detail)
+                        if result.possibleLeak {
+                            let content = UNMutableNotificationContent()
+                            content.title = L10n.t("dns_possible_leak")
+                            content.body = result.summary
+                            content.sound = .default
+                            UNUserNotificationCenter.current().add(UNNotificationRequest(
+                                identifier: "privacy-manual-\(UUID().uuidString)", content: content, trigger: nil
+                            ))
+                        }
+                    } else {
+                        isLeak = nil
+                        resultMessage = result.summary.isEmpty ? L10n.t("dns_result_unknown_title") : result.summary
+                        AppSettings.shared.recordDnsLeakCheck(
+                            result: "failed", source: "manual", summary: resultMessage, details: result.detail)
+                    }
+                }
+            }
+            return
+        }
+
+        // No API: load page in WKWebView and scrape DNS-relevant text only.
         shouldLoad = true
         reloadID = UUID()
-
-        timeoutTask?.cancel()
         timeoutTask = Task {
             try? await Task.sleep(nanoseconds: 45_000_000_000)
             guard !Task.isCancelled else { return }
@@ -701,7 +912,8 @@ struct DNSLeakCheckDialogView: View {
         }
     }
 
-    @ViewBuilder
+    
+@ViewBuilder
     private var resultBanner: some View {
         let resultColor: Color = isLeak == nil
             ? .orange

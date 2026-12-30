@@ -1,13 +1,26 @@
 name: CI
 
+# -----------------------------------------------------------------------------
+# Trigger control — edit this block only to decide when CI runs.
+#
+# Defaults: version tags (v*) and manual "Run workflow".
+# Uncomment branches / pull_request to also run on check-in or PR to main/master.
+# -----------------------------------------------------------------------------
 on:
+  workflow_dispatch:
   push:
-    branches: [main, master]
-  pull_request:
-    branches: [main, master]
+    tags:
+      - 'v*'
+    # branches: [main, master]
+  # pull_request:
+  #   branches: [main, master]
 
 permissions:
   contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   contract:

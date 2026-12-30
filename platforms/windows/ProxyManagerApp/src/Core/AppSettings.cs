@@ -1,5 +1,6 @@
 using Shared.Lang;
 using Shared.Logging;
+using Shared.Notifications;
 using Shared.Settings;
 
 /// <summary>
@@ -203,6 +204,78 @@ public static class AppSettings
         }
     }
 
+    // --- Remote privacy notifications (Bark / Telegram) ---
+
+    public static bool RemoteNotificationsEnabled
+    {
+        get => A.RemoteNotificationsEnabled;
+        set => Set(A.RemoteNotificationsEnabled, value, v => A.RemoteNotificationsEnabled = v);
+    }
+
+    public static bool BarkEnabled
+    {
+        get => A.BarkEnabled;
+        set => Set(A.BarkEnabled, value, v => A.BarkEnabled = v);
+    }
+
+    public static string BarkServerUrl
+    {
+        get => string.IsNullOrWhiteSpace(A.BarkServerUrl) ? "https://api.day.app" : A.BarkServerUrl;
+        set => Set(A.BarkServerUrl, string.IsNullOrWhiteSpace(value) ? "https://api.day.app" : value.Trim(), v => A.BarkServerUrl = v);
+    }
+
+    public static bool BarkAllowInsecureTLS
+    {
+        get => A.BarkAllowInsecureTLS;
+        set => Set(A.BarkAllowInsecureTLS, value, v => A.BarkAllowInsecureTLS = v);
+    }
+
+    /// <summary>Plaintext device key; stored DPAPI-protected in config.</summary>
+    public static string BarkDeviceKey
+    {
+        get
+        {
+            string stored = A.BarkDeviceKeyProtected ?? "";
+            if (string.IsNullOrEmpty(stored)) return "";
+            return ConfigManager.Protector.Unprotect(stored) ?? stored;
+        }
+        set
+        {
+            string plain = value?.Trim() ?? "";
+            string protectedValue = string.IsNullOrEmpty(plain) ? "" : ConfigManager.Protector.Protect(plain);
+            Set(A.BarkDeviceKeyProtected, protectedValue, v => A.BarkDeviceKeyProtected = v);
+        }
+    }
+
+    public static bool TelegramEnabled
+    {
+        get => A.TelegramEnabled;
+        set => Set(A.TelegramEnabled, value, v => A.TelegramEnabled = v);
+    }
+
+    /// <summary>Plaintext bot token; stored DPAPI-protected in config.</summary>
+    public static string TelegramBotToken
+    {
+        get
+        {
+            string stored = A.TelegramBotTokenProtected ?? "";
+            if (string.IsNullOrEmpty(stored)) return "";
+            return ConfigManager.Protector.Unprotect(stored) ?? stored;
+        }
+        set
+        {
+            string plain = value?.Trim() ?? "";
+            string protectedValue = string.IsNullOrEmpty(plain) ? "" : ConfigManager.Protector.Protect(plain);
+            Set(A.TelegramBotTokenProtected, protectedValue, v => A.TelegramBotTokenProtected = v);
+        }
+    }
+
+    public static string TelegramChatId
+    {
+        get => A.TelegramChatId ?? "";
+        set => Set(A.TelegramChatId, value?.Trim() ?? "", v => A.TelegramChatId = v);
+    }
+
     public static void RecordDnsLeakCheck(string result, string source, string summary = "", string details = "")
     {
         string normalized = result switch
@@ -223,6 +296,12 @@ public static class AppSettings
         DnsLeakLastResult = result;
         DnsLeakLastSource = source;
         PrivacyCheckHistory.Record("dns_leak", trigger, normalized, summary, details);
+        if (normalized is "failed" or "error")
+        {
+            PrivacyAbnormalNotified?.Invoke(Localization.Get("Privacy_DnsLeakCheck"), summary);
+            PrivacyNotificationDispatcher.NotifyAbnormal(
+                A, ConfigManager.Protector, "dns_leak", normalized, summary);
+        }
     }
 
     /// <summary>
@@ -242,7 +321,11 @@ public static class AppSettings
         WebRTCLastTestedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
         bool corrected = PrivacyCheckHistory.RecordOrCorrect("webrtc", source, normalized, summary, details, withinSeconds: 300);
         if (normalized is "failed" or "error")
+        {
             PrivacyAbnormalNotified?.Invoke(Localization.Get("Privacy_WebRTCCheck"), summary);
+            PrivacyNotificationDispatcher.NotifyAbnormal(
+                A, ConfigManager.Protector, "webrtc", normalized, summary);
+        }
         return corrected;
     }
 

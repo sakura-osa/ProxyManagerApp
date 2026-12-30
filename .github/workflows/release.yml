@@ -1,12 +1,18 @@
 name: Release
 
-# Tag push (vX.Y.Z or vX.Y.Z-pre) builds every platform and publishes one GitHub Release.
-# Manual run (workflow_dispatch) builds the same artifacts from the current ref but never publishes.
+# -----------------------------------------------------------------------------
+# Trigger control — edit this block only to decide when Release runs.
+#
+# Defaults: version tags (v*) publish; workflow_dispatch builds artifacts only
+# (publish job still requires github.ref_type == 'tag').
+# Do not add branch pushes here unless you intentionally want a full release build
+# on every check-in (expensive; prefer CI for that).
+# -----------------------------------------------------------------------------
 on:
+  workflow_dispatch:
   push:
     tags:
       - 'v*'
-  workflow_dispatch:
 
 permissions:
   contents: read

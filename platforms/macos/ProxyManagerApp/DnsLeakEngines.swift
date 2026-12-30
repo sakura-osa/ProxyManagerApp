@@ -48,9 +48,9 @@ enum DnsLeakSites {
     }
 
     /// Sites the quick check tries, in order: the selected one when it has an API, then the other API-backed sites.
-    /// ipleak.net goes last because it needs a direct (proxy-free) connection.
-    /// When `preferProxyCompatible` is true (post-proxy-switch auto check), ipleak is never first —
-    /// a live system proxy usually blocks its direct path and would only burn the 15s timeout.
+    /// When `preferProxyCompatible` is true (system proxy active), **ipleak is omitted entirely**:
+    /// its direct path observes the system resolver, which disagrees with browser/proxy traffic and
+    /// produces false "leak" results (e.g. system DNS = local forwarder, proxy resolves cleanly).
     /// The selected page is still what the web view loads and what "open in browser" opens.
     static func quickCheckOrder(forURL url: String, preferProxyCompatible: Bool = false) -> [DnsLeakSite] {
         var order: [DnsLeakSite] = []
@@ -59,8 +59,9 @@ enum DnsLeakSites {
                 order.append(site)
             }
         }
+        // Proxy-compatible engines only when a system proxy is active; never fall back to ipleak.
         let engines: [DnsLeakEngine] = preferProxyCompatible
-            ? [.bashWs, .dnsCheckTools, .ipLeak]
+            ? [.bashWs, .dnsCheckTools]
             : [.bashWs, .dnsCheckTools, .ipLeak]
         for engine in engines where !order.contains(where: { $0.engine == engine }) {
             if let site = all.first(where: { $0.engine == engine }) { order.append(site) }
@@ -87,7 +88,9 @@ enum DnsLeakError: LocalizedError {
 }
 
 /// A DNS leak test makes this machine resolve unique host names; the site's authoritative DNS server records
-/// which resolver asked. The lookups use the system resolver on purpose (that is what is being tested), never the proxy.
+/// which resolver asked. For bash.ws / dnscheck.tools, lookups go through the live system proxy/PAC when one
+/// is active (browser-equivalent path via `resolveViaProxy`). ipleak.net always uses a direct path and must
+/// not be used for an automated verdict while a system proxy is active.
 enum DnsLeakEngines {
     /// Fresh session that follows the *current* system proxy (unlike a long-lived shared
     /// session which can keep stale connections after a proxy switch).

@@ -5,6 +5,17 @@ public enum PrivilegedHelperConfiguration {
     public static let serviceIdentifier = "com.sakura-osa.ProxyManagerApp.PrivilegedHelper"
     public static let servicePlistName = "com.sakura-osa.ProxyManagerApp.PrivilegedHelper.plist"
     public static let clientIdentifier = "com.sakura-osa.ProxyManagerApp"
+
+    /// Build identity embedded in both the helper binary and the app at compile/link time.
+    /// Must change whenever the privileged helper executable changes.
+    /// Override at build time with -DHELPER_BUILD_ID=... or by editing this constant before a helper change.
+    public static let buildIdentity: String = {
+        if let env = ProcessInfo.processInfo.environment["HELPER_BUILD_ID"], !env.isEmpty {
+            return env
+        }
+        // Default identity tied to the helper protocol revision; bump when helper code changes.
+        return "helper-build-20261229-001"
+    }()
 }
 
 public struct PrivilegedHelperCommand: Codable, Sendable {
@@ -27,6 +38,8 @@ public struct PrivilegedHelperResponse: Codable, Sendable {
 
 @objc public protocol PrivilegedHelperProtocol {
     func execute(_ request: Data, withReply reply: @escaping (Data) -> Void)
+    /// Reports the build identity of the *running* helper process (not the on-disk binary).
+    func getBuildIdentity(withReply reply: @escaping (String) -> Void)
 }
 
 public enum PrivilegedCommandValidator {

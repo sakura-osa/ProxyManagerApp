@@ -46,7 +46,8 @@ enum L10n {
         "app_name": [
             .english: AppBrand.name,
             .simplifiedChinese: AppBrand.name,
-            .traditionalChinese: AppBrand.name
+            .traditionalChinese: AppBrand.name,
+            .japanese: AppBrand.name
         ],
         "menu_proxy_details": [
             .english: "Proxy Details…",
@@ -1318,6 +1319,90 @@ enum L10n {
             .traditionalChinese: "歷史記錄保留期限",
             .japanese: "履歴の保存期間"
         ],
+        "privacy_remote_section": [
+            .english: "Privacy Notifications",
+            .simplifiedChinese: "隐私通知",
+            .traditionalChinese: "隱私通知",
+            .japanese: "プライバシー通知"
+        ],
+        "privacy_remote_enable": [
+            .english: "Enable remote notifications",
+            .simplifiedChinese: "启用远程通知",
+            .traditionalChinese: "啟用遠端通知",
+            .japanese: "リモート通知を有効にする"
+        ],
+        "privacy_bark_enable": [
+            .english: "Enable Bark notifications",
+            .simplifiedChinese: "启用 Bark 通知",
+            .traditionalChinese: "啟用 Bark 通知",
+            .japanese: "Bark 通知を有効にする"
+        ],
+        "privacy_bark_server": [
+            .english: "Bark Server URL",
+            .simplifiedChinese: "Bark 服务器 URL",
+            .traditionalChinese: "Bark 伺服器 URL",
+            .japanese: "Bark サーバー URL"
+        ],
+        "privacy_bark_key": [
+            .english: "Bark Device Key",
+            .simplifiedChinese: "Bark 设备密钥",
+            .traditionalChinese: "Bark 裝置金鑰",
+            .japanese: "Bark デバイスキー"
+        ],
+        "privacy_bark_insecure_tls": [
+            .english: "Allow insecure TLS (self-signed certificates)",
+            .simplifiedChinese: "允许不安全 TLS（自签名证书）",
+            .traditionalChinese: "允許不安全 TLS（自簽名憑證）",
+            .japanese: "安全でない TLS を許可（自己署名証明書）"
+        ],
+        "privacy_telegram_enable": [
+            .english: "Enable Telegram notifications",
+            .simplifiedChinese: "启用 Telegram 通知",
+            .traditionalChinese: "啟用 Telegram 通知",
+            .japanese: "Telegram 通知を有効にする"
+        ],
+        "privacy_telegram_token": [
+            .english: "Telegram Bot Token",
+            .simplifiedChinese: "Telegram Bot Token",
+            .traditionalChinese: "Telegram Bot Token",
+            .japanese: "Telegram Bot トークン"
+        ],
+        "privacy_telegram_chat": [
+            .english: "Telegram Chat ID",
+            .simplifiedChinese: "Telegram Chat ID",
+            .traditionalChinese: "Telegram Chat ID",
+            .japanese: "Telegram チャット ID"
+        ],
+        "privacy_test_notification": [
+            .english: "Test Notification",
+            .simplifiedChinese: "测试通知",
+            .traditionalChinese: "測試通知",
+            .japanese: "テスト通知"
+        ],
+        "privacy_remote_hint": [
+            .english: "Remote alerts are sent when a DNS Leak or WebRTC check finishes with Failed or Error. Credentials are stored in the Keychain and never written to logs. Bark Server URL: use the server base (https://api.day.app or https://bark.example.com) or the full /push endpoint (https://bark.example.com/push).",
+            .simplifiedChinese: "当 DNS 泄漏或 WebRTC 检查结果为失败或错误时发送远程通知。凭据保存在钥匙串中，不会写入日志。Bark 服务器 URL：填写服务器根地址（https://api.day.app 或 https://bark.example.com），或完整 /push 地址（https://bark.example.com/push）。",
+            .traditionalChinese: "當 DNS 洩漏或 WebRTC 檢查結果為失敗或錯誤時傳送遠端通知。憑證保存在鑰匙圈中，不會寫入日誌。Bark 伺服器 URL：填寫伺服器根位址（https://api.day.app 或 https://bark.example.com），或完整 /push 位址（https://bark.example.com/push）。",
+            .japanese: "DNS リークまたは WebRTC チェックが失敗またはエラーで完了したときにリモート通知を送信します。資格情報はキーチェーンに保存され、ログには書き込まれません。Bark サーバー URL はベース（https://api.day.app または https://bark.example.com）か、完全な /push（https://bark.example.com/push）を指定してください。"
+        ],
+        "privacy_test_no_providers": [
+            .english: "No remote providers are enabled. Enable Bark and/or Telegram first.",
+            .simplifiedChinese: "未启用任何远程提供方。请先启用 Bark 和/或 Telegram。",
+            .traditionalChinese: "尚未啟用任何遠端提供方。請先啟用 Bark 和/或 Telegram。",
+            .japanese: "リモートプロバイダーが有効になっていません。先に Bark または Telegram を有効にしてください。"
+        ],
+        "privacy_test_success": [
+            .english: "Delivered",
+            .simplifiedChinese: "已送达",
+            .traditionalChinese: "已送達",
+            .japanese: "配信済み"
+        ],
+        "privacy_test_failed": [
+            .english: "Failed",
+            .simplifiedChinese: "失败",
+            .traditionalChinese: "失敗",
+            .japanese: "失敗"
+        ],
         "privacy_days": [
             .english: "days",
             .simplifiedChinese: "天",
@@ -2328,6 +2413,11 @@ final class AppSettings: ObservableObject {
             type: "dns_leak", source: trigger, result: normalizedResult,
             summary: summary, details: details
         )
+        if normalizedResult == "failed" || normalizedResult == "error" {
+            PrivacyRemoteNotificationDispatcher.notifyAbnormal(
+                checkType: "dns_leak", result: normalizedResult, summary: summary
+            )
+        }
     }
 
     func recordWebRTCCheck(result: String, source: String = "manual", summary: String = "", details: String = "") {
@@ -2354,6 +2444,9 @@ final class AppSettings: ObservableObject {
             UNUserNotificationCenter.current().add(UNNotificationRequest(
                 identifier: "webrtc-privacy-\(UUID().uuidString)", content: content, trigger: nil
             ))
+            PrivacyRemoteNotificationDispatcher.notifyAbnormal(
+                checkType: "webrtc", result: result, summary: summary
+            )
         }
         return corrected
     }

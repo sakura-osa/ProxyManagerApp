@@ -1184,4 +1184,56 @@
   <data name="Settings_ShowMenuShortcuts" xml:space="preserve">
     <value>在菜单中显示快捷键</value>
   </data>
+
+  <data name="Privacy_RemoteNotifications" xml:space="preserve">
+    <value>隐私通知</value>
+  </data>
+  <data name="Privacy_RemoteNotificationsEnable" xml:space="preserve">
+    <value>启用远程通知</value>
+  </data>
+  <data name="Privacy_Bark" xml:space="preserve">
+    <value>Bark</value>
+  </data>
+  <data name="Privacy_BarkEnable" xml:space="preserve">
+    <value>启用 Bark 通知</value>
+  </data>
+  <data name="Privacy_BarkServerUrl" xml:space="preserve">
+    <value>服务器 URL</value>
+  </data>
+  <data name="Privacy_BarkDeviceKey" xml:space="preserve">
+    <value>设备密钥</value>
+  </data>
+  <data name="Privacy_Telegram" xml:space="preserve">
+    <value>Telegram</value>
+  </data>
+  <data name="Privacy_TelegramEnable" xml:space="preserve">
+    <value>启用 Telegram 通知</value>
+  </data>
+  <data name="Privacy_TelegramBotToken" xml:space="preserve">
+    <value>Bot Token</value>
+  </data>
+  <data name="Privacy_TelegramChatId" xml:space="preserve">
+    <value>Chat ID</value>
+  </data>
+  <data name="Privacy_TestNotification" xml:space="preserve">
+    <value>测试通知</value>
+  </data>
+  <data name="Privacy_RemoteNotifyHint" xml:space="preserve">
+    <value>当 DNS 泄漏或 WebRTC 检查结果为失败或错误时发送远程通知。凭据安全存储，不会写入日志。Bark 服务器 URL 请填写服务器根地址（如 https://api.day.app 或 https://bark.example.com），或完整的 /push 地址（如 https://bark.example.com/push）。</value>
+  </data>
+  <data name="Privacy_TestNoProviders" xml:space="preserve">
+    <value>未启用任何远程提供方。请先启用 Bark 和/或 Telegram。</value>
+  </data>
+  <data name="Privacy_TestSuccess" xml:space="preserve">
+    <value>已送达</value>
+  </data>
+  <data name="Privacy_TestFailed" xml:space="preserve">
+    <value>失败</value>
+  </data>
+  <data name="Privacy_DnsLeakCheck" xml:space="preserve">
+    <value>DNS 泄漏检查</value>
+  </data>
+  <data name="Privacy_BarkInsecureTLS" xml:space="preserve">
+    <value>允许不安全 TLS（自签名证书）</value>
+  </data>
 </root>

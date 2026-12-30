@@ -70,6 +70,24 @@ public sealed class AppSection
     /// <summary>Retention period for privacy check history, in whole days.</summary>
     public int PrivacyHistoryRetentionDays { get; set; } = 90;
 
+    // --- Remote privacy notifications (Bark / Telegram) ---
+
+    /// <summary>Master switch for remote privacy notifications.</summary>
+    public bool RemoteNotificationsEnabled { get; set; } = false;
+
+    public bool BarkEnabled { get; set; } = false;
+    /// <summary>Bark server base URL (default public server or self-hosted).</summary>
+    public string BarkServerUrl { get; set; } = "https://api.day.app";
+    /// <summary>Accept self-signed / private-CA TLS certificates for the Bark server.</summary>
+    public bool BarkAllowInsecureTLS { get; set; } = false;
+    /// <summary>DPAPI-protected Bark device key. Never log or export in plaintext.</summary>
+    public string BarkDeviceKeyProtected { get; set; } = "";
+
+    public bool TelegramEnabled { get; set; } = false;
+    /// <summary>DPAPI-protected Telegram bot token.</summary>
+    public string TelegramBotTokenProtected { get; set; } = "";
+    /// <summary>Telegram chat / channel id (not a secret by itself, but kept local).</summary>
+    public string TelegramChatId { get; set; } = "";
 
     /// <summary>UI language (BCP-47 name, e.g. "en-US", "zh-CN").</summary>
     public string Lang { get; set; } = "en-US";
