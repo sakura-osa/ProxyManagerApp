@@ -477,12 +477,44 @@ enum DnsLeakAnalyzer {
         return lower.range(of: pattern, options: .regularExpression) != nil
     }
 
+    private static let ipv4Pattern = #"\b(?:(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\.){3}(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\b"#
+    private static let ipv6Pattern = #"\b(?:[0-9a-fA-F]{1,4}:){2,7}[0-9a-fA-F]{1,4}\b"#
+    private static let dnsHeaderPattern = #"(?i)dns\s*(servers?|leaks?|resolvers?|queries)|detected\s+dns|nameservers?"#
+
+    /// Restrict analysis to lines that look like DNS resolver results (IPs + nearby context),
+    /// not the full page (footers/UI often contain "China"/"Japan" and cause false leaks).
+    static func dnsRelevantText(from pageText: String) -> String {
+        let lines = pageText.components(separatedBy: .newlines)
+        var keep = Set<Int>()
+        for (i, line) in lines.enumerated() {
+            let hasIP = line.range(of: ipv4Pattern, options: .regularExpression) != nil
+                || line.range(of: ipv6Pattern, options: .regularExpression) != nil
+            let isHeader = line.range(of: dnsHeaderPattern, options: .regularExpression) != nil
+            if hasIP || isHeader {
+                for j in max(0, i - 1)...min(lines.count - 1, i + 2) {
+                    keep.insert(j)
+                }
+            }
+        }
+        if keep.isEmpty { return "" }
+        return keep.sorted().map { lines[$0] }.joined(separator: "\n")
+    }
+
+    /// Match blacklist only against DNS-relevant slices of the page (resolver rows / nearby labels).
+    /// When no resolver-like structure is present, do not treat generic page copy as a leak.
     static func match(pageText: String, blacklist: String) -> (Bool, [String]) {
         let terms = parseBlacklist(blacklist)
-        let matched = terms.filter { matches(pageText, term: $0) }
-        return (!matched.isEmpty, matched)
+        guard !terms.isEmpty else { return (false, []) }
+
+        let relevant = dnsRelevantText(from: pageText)
+        if !relevant.isEmpty {
+            let matched = terms.filter { matches(relevant, term: $0) }
+            return (!matched.isEmpty, matched)
+        }
+        return (false, [])
     }
 }
+
 
 enum DnsLeakChecker {
     struct Result {
@@ -497,12 +529,15 @@ enum DnsLeakChecker {
     /// Each site is limited to 15 s and retried once on transient errors (timeouts,
     /// empty resolver lists, brief network blips) so occasional failures do not
     /// surface as a hard Error. Cancelling the calling task stops it early.
-    static func run(preferProxyCompatible: Bool = false) async -> Result {
+    static func run(preferProxyCompatible: Bool = true) async -> Result {
         let (blacklist, testURL) = await MainActor.run {
             (AppSettings.shared.dnsLeakBlacklist, AppSettings.shared.dnsLeakTestURL)
         }
         let terms = DnsLeakAnalyzer.parseBlacklist(blacklist)
 
+        // Default preferProxyCompatible=true: omit ipleak while a system proxy is typical.
+        // ipleak uses a direct connection and reports the system resolver, which conflicts with
+        // browser/proxy traffic when system DNS is a local forwarder (false leak).
         var failures: [String] = []
         // Per-site attempts: first try + one retry after a short backoff.
         let attemptsPerSite = 2
@@ -512,6 +547,14 @@ enum DnsLeakChecker {
             for attempt in 1...attemptsPerSite {
                 if Task.isCancelled { break }
                 do {
+                    // Classification guard: a direct ipleak result is not valid evidence while
+                    // preferProxyCompatible is set — it observes system DNS, not proxy-path traffic.
+                    if preferProxyCompatible && site.engine == .ipLeak {
+                        throw DnsLeakError.message(
+                            "ipleak.net direct path skipped while system proxy is active (not proxy-path evidence)"
+                        )
+                    }
+
                     let resolvers = try await DnsLeakEngines.detect(site: site)
                     guard !resolvers.isEmpty else {
                         throw DnsLeakError.message(L10n.f("dns_no_resolvers", site.name))
@@ -678,8 +721,8 @@ struct DNSLeakCheckDialogView: View {
     @Environment(\.dismiss) private var dismiss
     /// Set when presented in a standalone NSWindow (floating context menu); nil for sheets.
     @Environment(\.standaloneWindowClose) private var standaloneWindowClose
-    /// Same path as Settings → DNS Leak: load the selected URL in WKWebView (uses system proxy / PAC)
-    /// and scrape the page text. Floating window and tray menu must not use the headless API cascade.
+    /// Run check prefers API engines (same path as automated checks) when the selected site has one;
+    /// otherwise WKWebView + DNS-relevant text scrape (not full-page keywords).
     @ObservedObject private var settings = AppSettings.shared
     @State private var isRunning = true
     @State private var resultMessage = ""
@@ -800,10 +843,50 @@ struct DNSLeakCheckDialogView: View {
         resultMessage = ""
         isLeak = nil
         matchedTerms = []
+        stopID = UUID()
+
+        // Prefer the same API engines as automated checks when available — same proxy-path
+        // policy and no full-page keyword false positives.
+        let site = DnsLeakSites.find(url: settings.dnsLeakTestURL)
+        if let site, site.engine != .none {
+            shouldLoad = false
+            timeoutTask = Task {
+                let result = await DnsLeakChecker.run(preferProxyCompatible: true)
+                guard !Task.isCancelled else { return }
+                await MainActor.run {
+                    isRunning = false
+                    finished = true
+                    if result.completed {
+                        isLeak = result.possibleLeak
+                        matchedTerms = []
+                        resultMessage = result.summary + (result.detail.isEmpty ? "" : "\n" + result.detail)
+                        let rec = result.possibleLeak ? "leak" : "clear"
+                        AppSettings.shared.recordDnsLeakCheck(
+                            result: rec, source: "manual",
+                            summary: result.summary, details: result.detail)
+                        if result.possibleLeak {
+                            let content = UNMutableNotificationContent()
+                            content.title = L10n.t("dns_possible_leak")
+                            content.body = result.summary
+                            content.sound = .default
+                            UNUserNotificationCenter.current().add(UNNotificationRequest(
+                                identifier: "privacy-manual-\(UUID().uuidString)", content: content, trigger: nil
+                            ))
+                        }
+                    } else {
+                        isLeak = nil
+                        resultMessage = result.summary.isEmpty ? L10n.t("dns_result_unknown_title") : result.summary
+                        AppSettings.shared.recordDnsLeakCheck(
+                            result: "failed", source: "manual", summary: resultMessage, details: result.detail)
+                    }
+                }
+            }
+            return
+        }
+
+        // No API: load page in WKWebView and scrape DNS-relevant text only.
         shouldLoad = true
         reloadID = UUID()
-
-        timeoutTask?.cancel()
         timeoutTask = Task {
             try? await Task.sleep(nanoseconds: 45_000_000_000)
             guard !Task.isCancelled else { return }
@@ -829,7 +912,8 @@ struct DNSLeakCheckDialogView: View {
         }
     }
 
-    @ViewBuilder
+    
+@ViewBuilder
     private var resultBanner: some View {
         let resultColor: Color = isLeak == nil
             ? .orange

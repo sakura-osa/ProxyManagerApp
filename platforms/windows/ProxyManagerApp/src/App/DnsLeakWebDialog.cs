@@ -211,6 +211,34 @@ internal sealed class DnsLeakWebDialog : Form
             return;
         }
 
+        // Prefer the same API engines as automated checks when available.
+        var site = DnsLeakSites.FindByUrl(url);
+        if (site is { Engine: not DnsLeakEngine.None })
+        {
+            try
+            {
+                var api = await DnsLeakChecker.RunAsync();
+                if (api.Ran)
+                {
+                    Finish(failed: false, leak: api.PossibleLeak, summary: api.Summary, detail: api.Detail,
+                        matched: api.MatchedTerms);
+                    return;
+                }
+                // Incomplete API result → fall through to WebView scrape for non-API confirmation path
+                // only when the selected site had an API; still report inconclusive rather than scrape
+                // a different site's page shape incorrectly.
+                Finish(failed: true, summary: api.Summary, detail: api.Detail);
+                return;
+            }
+            catch (Exception ex)
+            {
+                Finish(failed: true,
+                    summary: string.Format(Localization.Get("DnsLeak_Summary_Failed_Format"), ex.Message),
+                    detail: url);
+                return;
+            }
+        }
+
         try
         {
             string userData = Path.Combine(
@@ -350,11 +378,10 @@ internal sealed class DnsLeakWebDialog : Form
 
     private async Task RerunAsync()
     {
-        if (_web.CoreWebView2 == null || !_finished) return;
+        if (!_finished) return;
         _timeoutCts?.Cancel();
         _scrapeGeneration++;
         _finished = false;
-        _navigating = true;
         Result = null;
         _resultBanner.Visible = false;
         _runningPanel.Visible = true;
@@ -363,6 +390,30 @@ internal sealed class DnsLeakWebDialog : Form
         _cancel.Enabled = true;
         _close.Enabled = false;
         _urlLabel.Text = AppSettings.DnsLeakTestUrl;
+
+        var site = DnsLeakSites.FindByUrl(AppSettings.DnsLeakTestUrl);
+        if (site is { Engine: not DnsLeakEngine.None })
+        {
+            try
+            {
+                var api = await DnsLeakChecker.RunAsync();
+                if (api.Ran)
+                    Finish(failed: false, leak: api.PossibleLeak, summary: api.Summary, detail: api.Detail,
+                        matched: api.MatchedTerms);
+                else
+                    Finish(failed: true, summary: api.Summary, detail: api.Detail);
+            }
+            catch (Exception ex)
+            {
+                Finish(failed: true,
+                    summary: string.Format(Localization.Get("DnsLeak_Summary_Failed_Format"), ex.Message),
+                    detail: AppSettings.DnsLeakTestUrl);
+            }
+            return;
+        }
+
+        if (_web.CoreWebView2 == null) return;
+        _navigating = true;
         var timeoutCts = new CancellationTokenSource();
         _timeoutCts = timeoutCts;
         _ = Task.Run(async () =>
@@ -382,26 +433,6 @@ internal sealed class DnsLeakWebDialog : Form
     }
 
     private static (bool Leak, IReadOnlyList<string> Matched) MatchPageText(string pageText, string? blacklist)
-    {
-        string bl = string.IsNullOrWhiteSpace(blacklist) ? DnsLeakChecker.DefaultBlacklist : blacklist!;
-        var terms = bl
-            .Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .Where(t => t.Length > 0)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
-        var matched = new List<string>();
-        foreach (var term in terms)
-        {
-            bool hit;
-            if (term.Length > 3)
-                hit = pageText.Contains(term, StringComparison.OrdinalIgnoreCase);
-            else
-                hit = System.Text.RegularExpressions.Regex.IsMatch(
-                    pageText,
-                    $@"(?<![\p{{L}}\p{{N}}]){System.Text.RegularExpressions.Regex.Escape(term)}(?![\p{{L}}\p{{N}}])",
-                    System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-            if (hit) matched.Add(term);
-        }
-        return (matched.Count > 0, matched);
-    }
+        => DnsLeakChecker.MatchPageText(pageText, blacklist);
+
 }
