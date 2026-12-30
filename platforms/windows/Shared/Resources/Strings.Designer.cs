@@ -1699,6 +1699,51 @@ namespace Shared.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Bark.
+        /// </summary>
+        public static string Privacy_Bark {
+            get {
+                return ResourceManager.GetString("Privacy_Bark", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Device Key.
+        /// </summary>
+        public static string Privacy_BarkDeviceKey {
+            get {
+                return ResourceManager.GetString("Privacy_BarkDeviceKey", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enable Bark notifications.
+        /// </summary>
+        public static string Privacy_BarkEnable {
+            get {
+                return ResourceManager.GetString("Privacy_BarkEnable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Allow insecure TLS (self-signed certificates).
+        /// </summary>
+        public static string Privacy_BarkInsecureTLS {
+            get {
+                return ResourceManager.GetString("Privacy_BarkInsecureTLS", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Server URL.
+        /// </summary>
+        public static string Privacy_BarkServerUrl {
+            get {
+                return ResourceManager.GetString("Privacy_BarkServerUrl", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Check Type.
         /// </summary>
         public static string Privacy_CheckType {
@@ -1785,6 +1830,15 @@ namespace Shared.Resources {
         public static string Privacy_DnsLeak {
             get {
                 return ResourceManager.GetString("Privacy_DnsLeak", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to DNS Leak Check.
+        /// </summary>
+        public static string Privacy_DnsLeakCheck {
+            get {
+                return ResourceManager.GetString("Privacy_DnsLeakCheck", resourceCulture);
             }
         }
         
@@ -1987,6 +2041,33 @@ namespace Shared.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Privacy Notifications.
+        /// </summary>
+        public static string Privacy_RemoteNotifications {
+            get {
+                return ResourceManager.GetString("Privacy_RemoteNotifications", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enable remote notifications.
+        /// </summary>
+        public static string Privacy_RemoteNotificationsEnable {
+            get {
+                return ResourceManager.GetString("Privacy_RemoteNotificationsEnable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Remote alerts are sent when a DNS Leak or WebRTC check finishes with Failed or Error. Credentials are stored securely and never written to logs. Bark Server URL should be the server base (e.g. https://api.day.app or https://bark.example.com) or the full /push endpoint (e.g. https://bark.example.com/push)..
+        /// </summary>
+        public static string Privacy_RemoteNotifyHint {
+            get {
+                return ResourceManager.GetString("Privacy_RemoteNotifyHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Result.
         /// </summary>
         public static string Privacy_Result {
@@ -2046,6 +2127,78 @@ namespace Shared.Resources {
         public static string Privacy_StatusLabel {
             get {
                 return ResourceManager.GetString("Privacy_StatusLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Telegram.
+        /// </summary>
+        public static string Privacy_Telegram {
+            get {
+                return ResourceManager.GetString("Privacy_Telegram", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Bot Token.
+        /// </summary>
+        public static string Privacy_TelegramBotToken {
+            get {
+                return ResourceManager.GetString("Privacy_TelegramBotToken", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Chat ID.
+        /// </summary>
+        public static string Privacy_TelegramChatId {
+            get {
+                return ResourceManager.GetString("Privacy_TelegramChatId", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enable Telegram notifications.
+        /// </summary>
+        public static string Privacy_TelegramEnable {
+            get {
+                return ResourceManager.GetString("Privacy_TelegramEnable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed.
+        /// </summary>
+        public static string Privacy_TestFailed {
+            get {
+                return ResourceManager.GetString("Privacy_TestFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No remote providers are enabled. Enable Bark and/or Telegram first..
+        /// </summary>
+        public static string Privacy_TestNoProviders {
+            get {
+                return ResourceManager.GetString("Privacy_TestNoProviders", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Test Notification.
+        /// </summary>
+        public static string Privacy_TestNotification {
+            get {
+                return ResourceManager.GetString("Privacy_TestNotification", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delivered.
+        /// </summary>
+        public static string Privacy_TestSuccess {
+            get {
+                return ResourceManager.GetString("Privacy_TestSuccess", resourceCulture);
             }
         }
         

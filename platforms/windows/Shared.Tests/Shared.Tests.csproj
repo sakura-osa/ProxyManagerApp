@@ -12,6 +12,7 @@
   <ItemGroup>
     <Compile Include="..\Shared\src\Settings\*.cs" Exclude="..\Shared\src\Settings\DpapiSecretProtector.cs" />
     <Compile Include="..\Shared\src\Logging\*.cs" />
+    <Compile Include="..\Shared\src\Notifications\*.cs" />
     <Compile Include="..\Shared\src\Lang\Localization.cs" />
     <Compile Include="..\Shared\src\Lang\Strings.cs" />
     <Compile Include="..\Shared\Resources\Strings.Designer.cs" />
