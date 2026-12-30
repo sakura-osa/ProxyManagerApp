@@ -452,7 +452,6 @@ public static class DnsLeakChecker
                 return;
 
             case LookupPath.Unknown:
-                // Do not guess. Leave resolvers empty so the engine reports inconclusive.
                 Debug("DnsLeakChecker: proxy state unknown — skipping lookups (inconclusive)");
                 return;
 
@@ -461,31 +460,186 @@ public static class DnsLeakChecker
                 break;
         }
 
-        Debug("DnsLeakChecker: triggering test lookups via system proxy/PAC (browser path)");
-        // Bind to the live system proxy so a just-applied profile is honoured.
-        // HttpClient.DefaultProxy tracks current WinINET / PAC / WPAD settings.
-        // Note: PAC rules that return DIRECT for a hostname will still use system DNS for that
-        // name — the same behaviour a browser exhibits for those hostnames.
-        var handler = new HttpClientHandler
+        var hostList = hosts.ToList();
+
+        // Manual WinINET proxy: absolute-form HTTP over TCP to the proxy endpoint.
+        // The proxy resolves test hostnames; the app never calls system DNS for those names.
+        if (TryGetManualProxyEndpoint(out string proxyHost, out int proxyPort))
         {
-            UseProxy = true,
-            Proxy = HttpClient.DefaultProxy,
-            AllowAutoRedirect = false,
-        };
-        using var http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(8) };
-        http.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("ProxyManagerApp", "1.0"));
+            Debug($"DnsLeakChecker: manual proxy {proxyHost}:{proxyPort} — raw absolute-form HTTP (no local DNS for test names)");
+            await Task.WhenAll(hostList.Select(h => SendHttpGetViaHttpProxyAsync(proxyHost, proxyPort, h, ct)));
+            return;
+        }
+
+        // PAC / WPAD: honor the system proxy *decision* per hostname (proxy vs DIRECT).
+        // Do not assume every request is proxied; do not fall back to system DNS when the
+        // proxy path was selected but fails.
+        await ResolveViaSystemProxyDecisionAsync(hostList, ct);
+    }
+
+    /// <summary>
+    /// For each test hostname, ask the system <see cref="IWebProxy"/> whether the request is
+    /// proxied or DIRECT, then use the matching lookup path explicitly.
+    /// </summary>
+    private static async Task ResolveViaSystemProxyDecisionAsync(List<string> hosts, CancellationToken ct)
+    {
+        IWebProxy systemProxy;
+        try
+        {
+            systemProxy = HttpClient.DefaultProxy;
+        }
+        catch (Exception ex)
+        {
+            Debug($"DnsLeakChecker: DefaultProxy unavailable ({ex.Message}) — inconclusive");
+            return;
+        }
 
         await Task.WhenAll(hosts.Select(async host =>
         {
             try
             {
-                // Plain HTTP is enough — we only need the proxy to see the hostname.
-                using var req = new HttpRequestMessage(HttpMethod.Get, $"http://{host}/");
-                using var _ = await http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
+                var target = new Uri($"http://{host}/");
+                if (systemProxy.IsBypassed(target))
+                {
+                    Debug($"DnsLeakChecker: PAC/bypass DIRECT for {host} — system DNS");
+                    try { await Dns.GetHostAddressesAsync(host, ct); }
+                    catch (SocketException) { }
+                    return;
+                }
+
+                Uri? via = null;
+                try { via = systemProxy.GetProxy(target); }
+                catch (Exception ex)
+                {
+                    Debug($"DnsLeakChecker: GetProxy failed for {host}: {ex.Message} — inconclusive for this name");
+                    return;
+                }
+
+                // null or same as target ⇒ treat as DIRECT (system DNS)
+                if (via == null || via == target || string.Equals(via.Host, host, StringComparison.OrdinalIgnoreCase))
+                {
+                    Debug($"DnsLeakChecker: proxy decision DIRECT for {host} — system DNS");
+                    try { await Dns.GetHostAddressesAsync(host, ct); }
+                    catch (SocketException) { }
+                    return;
+                }
+
+                int port = via.IsDefaultPort
+                    ? (string.Equals(via.Scheme, "https", StringComparison.OrdinalIgnoreCase) ? 443 : 80)
+                    : via.Port;
+                if (port <= 0) port = 80;
+
+                Debug($"DnsLeakChecker: PAC selected proxy {via.Host}:{port} for {host} — raw absolute-form HTTP");
+                await SendHttpGetViaHttpProxyAsync(via.Host, port, host, ct, systemProxy.Credentials);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-            catch { /* NXDOMAIN / connection failure expected */ }
+            catch (Exception ex)
+            {
+                Debug($"DnsLeakChecker: PAC path error for {host}: {ex.Message}");
+                // inconclusive for this name — do not force system DNS after a proxy failure
+            }
         }));
+    }
+
+    /// <summary>
+    /// Parse WinINET ProxyServer (e.g. "host:port", "http=host:port;https=host:port") into one HTTP endpoint.
+    /// </summary>
+    private static bool TryGetManualProxyEndpoint(out string host, out int port)
+    {
+        host = "";
+        port = 0;
+        try
+        {
+            var snapshot = ProxyInfo.Read();
+            if (!snapshot.ProxyEnableRaw || string.IsNullOrWhiteSpace(snapshot.ProxyServer))
+                return false;
+
+            string raw = snapshot.ProxyServer.Trim();
+            string? chosen = null;
+            foreach (var part in raw.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                string p = part;
+                int eq = p.IndexOf('=');
+                string scheme = eq >= 0 ? p[..eq].Trim().ToLowerInvariant() : "";
+                string ep = eq >= 0 ? p[(eq + 1)..].Trim() : p;
+                if (scheme is "socks" or "socks5")
+                    continue; // SOCKS needs a different client; test URLs use HTTP absolute-form
+                if (scheme is "http" or "https")
+                {
+                    chosen = ep;
+                    if (scheme == "http") break;
+                }
+                else if (chosen == null && ep.Contains(':'))
+                    chosen = ep;
+            }
+            if (string.IsNullOrWhiteSpace(chosen))
+                return false;
+
+            chosen = chosen.Trim().TrimStart('[').TrimEnd(']');
+            int colon = chosen.LastIndexOf(':');
+            if (colon <= 0 || colon == chosen.Length - 1)
+                return false;
+            host = chosen[..colon].Trim();
+            if (!int.TryParse(chosen[(colon + 1)..].Trim(), out port) || port <= 0 || port > 65535)
+                return false;
+            return host.Length > 0;
+        }
+        catch (Exception ex)
+        {
+            Debug($"TryGetManualProxyEndpoint failed: {ex.Message}");
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Open TCP to an HTTP proxy and send absolute-form GET so the proxy resolves
+    /// <paramref name="testHost"/>. Never resolves <paramref name="testHost"/> locally.
+    /// </summary>
+    private static async Task SendHttpGetViaHttpProxyAsync(
+        string proxyHost, int proxyPort, string testHost, CancellationToken ct,
+        ICredentials? credentials = null)
+    {
+        try
+        {
+            using var client = new TcpClient();
+            using var reg = ct.Register(() => { try { client.Close(); } catch { } });
+            await client.ConnectAsync(proxyHost, proxyPort, ct);
+            await using var stream = client.GetStream();
+
+            var sb = new StringBuilder();
+            sb.Append($"GET http://{testHost}/ HTTP/1.1\r\n");
+            sb.Append($"Host: {testHost}\r\n");
+            sb.Append("Connection: close\r\n");
+            sb.Append("User-Agent: ProxyManagerApp/1.0\r\n");
+            if (credentials != null)
+            {
+                try
+                {
+                    var cred = credentials.GetCredential(new Uri($"http://{proxyHost}:{proxyPort}/"), "Basic");
+                    if (cred != null && !string.IsNullOrEmpty(cred.UserName))
+                    {
+                        string token = Convert.ToBase64String(
+                            Encoding.ASCII.GetBytes($"{cred.UserName}:{cred.Password}"));
+                        sb.Append($"Proxy-Authorization: Basic {token}\r\n");
+                    }
+                }
+                catch { /* optional */ }
+            }
+            sb.Append("\r\n");
+
+            byte[] bytes = Encoding.ASCII.GetBytes(sb.ToString());
+            await stream.WriteAsync(bytes, ct);
+            var buf = new byte[256];
+            using var readCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            readCts.CancelAfter(TimeSpan.FromSeconds(5));
+            try { _ = await stream.ReadAsync(buf, readCts.Token); }
+            catch { /* timeout / close expected */ }
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch
+        {
+            /* connection failure → caller treats empty resolvers as inconclusive, not a leak */
+        }
     }
 
     /// <summary>Resolves each name with the system resolver. NXDOMAIN and similar failures are expected and ignored.</summary>
