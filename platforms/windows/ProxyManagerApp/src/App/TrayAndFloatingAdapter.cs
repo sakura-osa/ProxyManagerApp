@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Shared.Lang;
 using Shared.Settings;
 using Shared.Utils;
@@ -356,6 +357,7 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
     /// </summary>
     private OutsideClickMenuFilter? _floatingMenuFilter;
     private ContextMenuStrip? _floatingContextMenu;
+    private OutsideClickMenuMonitor? _floatingMenuMonitor;
 
     /// <summary>
     /// Builds an independent floating-window menu from the live tray menu. The tray menu must
@@ -507,34 +509,26 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
     }
 
     // FIX-v0.0.15-floating-filtered-menu: independent filtered menu + Show(screenPoint)
+    // Outside-click: GetAsyncKeyState timer only (no IMessageFilter — it caused tray double-click).
     private void ShowFloatingContextMenu(Point screenPoint)
     {
-        // Toggle: second right-click while open dismisses the independent context menu.
-        if (_floatingContextMenu is { Visible: true } openMenu)
+        if (_floatingContextMenu is { IsDisposed: false, Visible: true } openMenu)
         {
             DismissFloatingMenu(openMenu);
             return;
         }
 
-        if (_floatingMenuFilter != null)
-        {
-            Application.RemoveMessageFilter(_floatingMenuFilter);
-            _floatingMenuFilter = null;
-        }
+        TeardownFloatingMenuExtras();
         if (_floatingContextMenu != null)
         {
             try { _floatingContextMenu.Dispose(); } catch { }
             _floatingContextMenu = null;
         }
 
-        // Profiles submenu is filled on tray Opening — refresh before cloning.
         try { RebuildProfiles(ProxyProfileManager.Profiles); } catch { }
 
         ContextMenuStrip menu;
-        try
-        {
-            menu = BuildFloatingContextMenu();
-        }
+        try { menu = BuildFloatingContextMenu(); }
         catch (Exception ex)
         {
             Exception("BuildFloatingContextMenu", ex);
@@ -554,7 +548,6 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
 
         try
         {
-            // Screen coordinates work with WS_EX_NOACTIVATE; Show(floatingForm, ...) does not.
             menu.Show(screenPoint);
         }
         catch (Exception ex)
@@ -565,27 +558,26 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
             return;
         }
 
-        _floatingMenuFilter = new OutsideClickMenuFilter(menu, () =>
-        {
-            if (_floatingMenuFilter != null)
-            {
-                Application.RemoveMessageFilter(_floatingMenuFilter);
-                _floatingMenuFilter = null;
-            }
-        });
-        Application.AddMessageFilter(_floatingMenuFilter);
+        _floatingMenuMonitor = new OutsideClickMenuMonitor(menu);
 
         void onClosed(object? s, ToolStripDropDownClosedEventArgs e)
         {
             menu.Closed -= onClosed;
-            if (_floatingMenuFilter != null)
-            {
-                Application.RemoveMessageFilter(_floatingMenuFilter);
-                _floatingMenuFilter = null;
-            }
+            TeardownFloatingMenuExtras();
             if (ReferenceEquals(_floatingContextMenu, menu))
                 _floatingContextMenu = null;
-            // Defer dispose so Click handlers finish.
+            // Reset NotifyIcon menu binding so the tray does not need a second right-click
+            // after a programmatic Show of a sibling ContextMenuStrip.
+            try
+            {
+                var strip = trayIcon.ContextMenuStrip;
+                if (strip != null)
+                {
+                    trayIcon.ContextMenuStrip = null;
+                    trayIcon.ContextMenuStrip = strip;
+                }
+            }
+            catch { }
             try
             {
                 if (!menu.IsDisposed)
@@ -602,6 +594,20 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
         menu.Closed += onClosed;
     }
 
+    private void TeardownFloatingMenuExtras()
+    {
+        if (_floatingMenuFilter != null)
+        {
+            try { Application.RemoveMessageFilter(_floatingMenuFilter); } catch { }
+            _floatingMenuFilter = null;
+        }
+        if (_floatingMenuMonitor != null)
+        {
+            try { _floatingMenuMonitor.Dispose(); } catch { }
+            _floatingMenuMonitor = null;
+        }
+    }
+
     private static void DismissFloatingMenu(ContextMenuStrip menu)
     {
         if (menu.IsDisposed || !menu.Visible) return;
@@ -609,55 +615,112 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
     }
 
     /// <summary>
-    /// Closes <paramref name="menu"/> when the user presses a mouse button outside its bounds
-    /// (including submenu drop-downs). Works even when the owner is WS_EX_NOACTIVATE.
+    /// Global mouse-button edge detect. Arms only after all buttons are released.
+    /// No IMessageFilter (avoids tray needing two right-clicks after floating menu).
     /// </summary>
-    private sealed class OutsideClickMenuFilter : IMessageFilter
+    private sealed class OutsideClickMenuMonitor : IDisposable
     {
-        private const int WM_LBUTTONDOWN = 0x0201;
-        private const int WM_RBUTTONDOWN = 0x0204;
-        private const int WM_MBUTTONDOWN = 0x0207;
-        private const int WM_NCLBUTTONDOWN = 0x00A1;
-        private const int WM_NCRBUTTONDOWN = 0x00A4;
+        private const int VK_LBUTTON = 0x01;
+        private const int VK_RBUTTON = 0x02;
+        private const int VK_MBUTTON = 0x04;
+
+        [DllImport("user32.dll")]
+        private static extern short GetAsyncKeyState(int vKey);
 
         private readonly ContextMenuStrip _menu;
-        private readonly Action _onRemoved;
+        private readonly System.Windows.Forms.Timer _timer;
+        private bool _armed;
+        private bool _leftDown;
+        private bool _rightDown;
+        private bool _middleDown;
+        private bool _disposed;
 
-        public OutsideClickMenuFilter(ContextMenuStrip menu, Action onRemoved)
+        public OutsideClickMenuMonitor(ContextMenuStrip menu)
         {
             _menu = menu;
-            _onRemoved = onRemoved;
+            _timer = new System.Windows.Forms.Timer { Interval = 25 };
+            _timer.Tick += CheckMouseButtons;
+            _timer.Start();
         }
 
-        public bool PreFilterMessage(ref Message m)
+        private void CheckMouseButtons(object? sender, EventArgs e)
         {
-            if (_menu.IsDisposed || !_menu.Visible) return false;
+            if (_disposed || _menu.IsDisposed || !_menu.Visible)
+                return;
 
-            if (m.Msg is not (WM_LBUTTONDOWN or WM_RBUTTONDOWN or WM_MBUTTONDOWN
-                or WM_NCLBUTTONDOWN or WM_NCRBUTTONDOWN))
-                return false;
+            bool leftDown = IsDown(VK_LBUTTON);
+            bool rightDown = IsDown(VK_RBUTTON);
+            bool middleDown = IsDown(VK_MBUTTON);
 
-            var pt = Control.MousePosition;
-            if (IsPointOnMenuTree(_menu, pt))
-                return false;
+            if (!_armed)
+            {
+                if (!leftDown && !rightDown && !middleDown)
+                {
+                    _armed = true;
+                    _leftDown = _rightDown = _middleDown = false;
+                }
+                return;
+            }
 
-            try { _menu.Close(ToolStripDropDownCloseReason.AppClicked); } catch { }
-            _onRemoved();
-            return false; // do not swallow the click
+            bool pressed = (leftDown && !_leftDown)
+                || (rightDown && !_rightDown)
+                || (middleDown && !_middleDown);
+
+            _leftDown = leftDown;
+            _rightDown = rightDown;
+            _middleDown = middleDown;
+
+            if (!pressed || IsPointOnMenuTree(_menu, Control.MousePosition))
+                return;
+
+            _disposed = true;
+            try { _timer.Stop(); } catch { }
+            try { _menu.Close(ToolStripDropDownCloseReason.AppClicked); }
+            catch { }
         }
+
+        private static bool IsDown(int vKey) => (GetAsyncKeyState(vKey) & 0x8000) != 0;
 
         private static bool IsPointOnMenuTree(ToolStripDropDown root, Point screenPt)
         {
-            if (root.Bounds.Contains(screenPt)) return true;
-            foreach (ToolStripItem item in root.Items)
+            try
             {
-                if (item is ToolStripMenuItem mi && mi.DropDown is { Visible: true } sub)
+                if (root.IsHandleCreated && root.Visible
+                    && root.RectangleToScreen(root.ClientRectangle).Contains(screenPt))
+                    return true;
+                foreach (ToolStripItem item in root.Items)
                 {
-                    if (IsPointOnMenuTree(sub, screenPt)) return true;
+                    if (item is ToolStripMenuItem mi && mi.DropDown is { Visible: true } sub
+                        && IsPointOnMenuTree(sub, screenPt))
+                        return true;
                 }
             }
+            catch { }
             return false;
         }
+
+        public void Dispose()
+        {
+            if (_disposed)
+            {
+                try { _timer.Dispose(); } catch { }
+                return;
+            }
+            _disposed = true;
+            try
+            {
+                _timer.Stop();
+                _timer.Tick -= CheckMouseButtons;
+                _timer.Dispose();
+            }
+            catch { }
+        }
+    }
+
+    /// <summary>Unused stub — IMessageFilter removed due to tray regression.</summary>
+    private sealed class OutsideClickMenuFilter : IMessageFilter
+    {
+        public bool PreFilterMessage(ref Message m) => false;
     }
 
     private ToolStripMenuItem CreateMenuItem(string text, Action? onClick = null)
@@ -1012,11 +1075,7 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
 
     public void Dispose()
     {
-        if (_floatingMenuFilter != null)
-        {
-            Application.RemoveMessageFilter(_floatingMenuFilter);
-            _floatingMenuFilter = null;
-        }
+        TeardownFloatingMenuExtras();
         _floatingContextMenu?.Dispose();
         _floatingContextMenu = null;
         PrivacyCheckHistory.Changed -= UpdatePrivacyStatus;
