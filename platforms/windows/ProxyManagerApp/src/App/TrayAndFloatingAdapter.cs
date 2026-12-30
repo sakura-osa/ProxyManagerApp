@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Reflection;
 using Shared.Lang;
 using Shared.Settings;
 using Shared.Utils;
@@ -6,6 +7,39 @@ using static Shared.Logging.Logger;
 
 public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
 {
+    private const uint WM_NULL = 0;
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool SetForegroundWindow(IntPtr hWnd);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool PostMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
+
+    /// <summary>
+    /// WinForms NotifyIcon owns a private NativeWindow. Its HWND is the correct
+    /// foreground owner for notification-area popup menus.
+    /// </summary>
+    private static IntPtr GetNotifyIconWindowHandle(NotifyIcon icon)
+    {
+        // This application targets net10.0-windows. In that WinForms version the
+        // NotifyIcon implementation stores its callback NativeWindow in _window.
+        var field = typeof(NotifyIcon).GetField("_window", BindingFlags.Instance | BindingFlags.NonPublic);
+        var nativeWindow = field?.GetValue(icon);
+        return nativeWindow is NativeWindow window ? window.Handle : IntPtr.Zero;
+    }
+
+    /// <summary>
+    /// Use the same internal positioning path as NotifyIcon.ShowContextMenu.
+    /// ShowInTaskbar also handles positioning at the screen edge and topmost style.
+    /// </summary>
+    private static void ShowAsTrayPopup(ContextMenuStrip menu, Point screenPoint)
+    {
+        var showInTaskbar = typeof(ContextMenuStrip).GetMethod(
+            "ShowInTaskbar", BindingFlags.Instance | BindingFlags.NonPublic);
+        if (showInTaskbar == null)
+            throw new MissingMethodException(typeof(ContextMenuStrip).FullName, "ShowInTaskbar");
+        showInTaskbar.Invoke(menu, new object[] { screenPoint.X, screenPoint.Y });
+    }
     private Padding MENU_ITEM_PADDING = new(0, 5, 5, 5);
     private const int MaxTrayTextLength = 127;
     private string? lastPacUrl;
@@ -546,9 +580,16 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
         if (screenPoint.IsEmpty)
             screenPoint = Control.MousePosition;
 
+        IntPtr notifyIconHwnd = IntPtr.Zero;
         try
         {
-            menu.Show(screenPoint);
+            notifyIconHwnd = GetNotifyIconWindowHandle(trayIcon);
+            if (notifyIconHwnd != IntPtr.Zero)
+                SetForegroundWindow(notifyIconHwnd);
+
+            // Match NotifyIcon.ShowContextMenu: use its callback HWND as foreground
+            // owner and ContextMenuStrip.ShowInTaskbar for the native tray-popup path.
+            ShowAsTrayPopup(menu, screenPoint);
         }
         catch (Exception ex)
         {
@@ -566,18 +607,16 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
             TeardownFloatingMenuExtras();
             if (ReferenceEquals(_floatingContextMenu, menu))
                 _floatingContextMenu = null;
-            // Reset NotifyIcon menu binding so the tray does not need a second right-click
-            // after a programmatic Show of a sibling ContextMenuStrip.
-            try
+            // Shell/WinForms popup lifecycle: post WM_NULL to the NotifyIcon callback
+            // window after the popup has closed so the next tray click is not consumed
+            // as the task-switch/dismissal message for this popup.
+            if (notifyIconHwnd != IntPtr.Zero)
             {
-                var strip = trayIcon.ContextMenuStrip;
-                if (strip != null)
-                {
-                    trayIcon.ContextMenuStrip = null;
-                    trayIcon.ContextMenuStrip = strip;
-                }
+                try { PostMessage(notifyIconHwnd, WM_NULL, IntPtr.Zero, IntPtr.Zero); } catch { }
             }
-            catch { }
+            // Do not detach/reattach the NotifyIcon menu while the floating popup's
+            // dismissal is still unwinding. Rebinding here can race the shell's
+            // notification-area mouse-up processing and consume the next tray click.
             try
             {
                 if (!menu.IsDisposed)
@@ -633,6 +672,8 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
         private bool _leftDown;
         private bool _rightDown;
         private bool _middleDown;
+        private bool _pendingOutsideDismissal;
+        private bool _closePosted;
         private bool _disposed;
 
         public OutsideClickMenuMonitor(ContextMenuStrip menu)
@@ -670,13 +711,35 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
             _rightDown = rightDown;
             _middleDown = middleDown;
 
-            if (!pressed || IsPointOnMenuTree(_menu, Control.MousePosition))
+            // Record an outside press, but let the complete mouse click (including
+            // mouse-up and shell notification-area processing) finish before closing
+            // the popup. Closing from the polling tick while the button is still down
+            // can race the tray icon and leave its next click acting as a dismiss click.
+            if (pressed && !IsPointOnMenuTree(_menu, Control.MousePosition))
+                _pendingOutsideDismissal = true;
+
+            if (!_pendingOutsideDismissal || leftDown || rightDown || middleDown || _closePosted)
                 return;
 
-            _disposed = true;
-            try { _timer.Stop(); } catch { }
-            try { _menu.Close(ToolStripDropDownCloseReason.AppClicked); }
-            catch { }
+            _closePosted = true;
+            try
+            {
+                _menu.BeginInvoke(new Action(() =>
+                {
+                    if (_menu.IsDisposed || !_menu.Visible) return;
+                    _disposed = true;
+                    try { _timer.Stop(); } catch { }
+                    try { _menu.Close(ToolStripDropDownCloseReason.AppClicked); }
+                    catch { }
+                }));
+            }
+            catch
+            {
+                _disposed = true;
+                try { _timer.Stop(); } catch { }
+                try { _menu.Close(ToolStripDropDownCloseReason.AppClicked); }
+                catch { }
+            }
         }
 
         private static bool IsDown(int vKey) => (GetAsyncKeyState(vKey) & 0x8000) != 0;
