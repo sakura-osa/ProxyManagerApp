@@ -431,37 +431,43 @@ private struct ProxyProfileEditor: View {
                     prompt: Text(profile.kind == .manual ? "host:port" : "https://server/proxy.pac")
                 )
                 .font(.system(.body, design: .monospaced))
-                VStack(alignment: .leading, spacing: 4) {
-                    TextField(L10n.t("profile_dns_optional"), text: $profile.dnsServer)
-                        .font(.system(.body, design: .monospaced))
-                    Text(L10n.t("profile_dns_optional_hint"))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                if profile.kind == .manual {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Toggle(L10n.t("profile_use_proxy_host_as_dns"), isOn: Binding(
-                            get: { profile.useProxyHostAsDNS },
-                            set: { newValue in
-                                profile.useProxyHostAsDNS = newValue
-                                if newValue {
-                                    if let host = Self.proxyHost(from: profile.endpoint) {
-                                        profile.dnsServer = host
-                                        automaticDnsDefault = host
-                                    }
-                                } else {
-                                    // Uncheck clears DNS so system DNS is left alone on apply.
-                                    profile.dnsServer = ""
-                                    automaticDnsDefault = nil
-                                }
-                            }
-                        ))
-                        Text(L10n.t("profile_use_proxy_host_as_dns_help"))
+                // Form leading label "DNS server"; all secondary controls sit in the trailing
+                // column under the text field (hint, Use proxy host as DNS, its help).
+                LabeledContent {
+                    VStack(alignment: .leading, spacing: 6) {
+                        TextField("", text: $profile.dnsServer)
+                            .font(.system(.body, design: .monospaced))
+                            .labelsHidden()
+                        Text(L10n.t("profile_dns_optional_hint"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
+                        if profile.kind == .manual {
+                            Toggle(L10n.t("profile_use_proxy_host_as_dns"), isOn: Binding(
+                                get: { profile.useProxyHostAsDNS },
+                                set: { newValue in
+                                    profile.useProxyHostAsDNS = newValue
+                                    if newValue {
+                                        if let host = Self.proxyHost(from: profile.endpoint) {
+                                            profile.dnsServer = host
+                                            automaticDnsDefault = host
+                                        }
+                                    } else {
+                                        // Uncheck clears DNS so system DNS is left alone on apply.
+                                        profile.dnsServer = ""
+                                        automaticDnsDefault = nil
+                                    }
+                                }
+                            ))
+                            Text(L10n.t("profile_use_proxy_host_as_dns_help"))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                } label: {
+                    Text(L10n.t("profile_dns_optional"))
                 }
             }
             if profile.kind == .pac {
