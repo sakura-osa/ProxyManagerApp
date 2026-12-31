@@ -12,10 +12,23 @@ struct ContentView: View {
     @EnvironmentObject var manager: ProxyManager
     @Environment(\.openWindow) private var openWindow
     @ObservedObject private var settings = AppSettings.shared
-    @State private var selectedTab: String = "proxies"
+    /// Resolve the initial tab synchronously so the first frame is already the target
+    /// (proxy details → status, privacy → dnsleak) with no intermediate default-tab flash.
+    @State private var selectedTab: String = ContentView.resolveInitialTab()
     @State private var activeChildSheet: SettingsChildSheet?
 
     private static let tabOrder = ["proxies", "bypass", "status", "dnsleak", "general"]
+
+    /// Prefer a pending deep-link tab, otherwise the user default; never leave "proxies" as a visible intermediate.
+    private static func resolveInitialTab() -> String {
+        if let requested = MainWindowBridge.pendingTab, tabOrder.contains(requested) {
+            MainWindowBridge.pendingTab = nil
+            return requested
+        }
+        let pref = AppSettings.shared.defaultTab
+        if tabOrder.contains(pref) { return pref }
+        return "proxies"
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -48,12 +61,10 @@ struct ContentView: View {
         .environmentObject(manager)
         .onAppear {
             NSApp.activate(ignoringOtherApps: true)
+            // pendingTab may still be set if the window was already alive and a new open raced us.
             if let requested = MainWindowBridge.pendingTab, Self.tabOrder.contains(requested) {
                 selectedTab = requested
                 MainWindowBridge.pendingTab = nil
-            } else {
-                let pref = settings.defaultTab
-                if Self.tabOrder.contains(pref) { selectedTab = pref }
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .openSettingsTab)) { note in

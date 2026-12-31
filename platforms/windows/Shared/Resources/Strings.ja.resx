@@ -544,7 +544,7 @@
   </data>
 
   <data name="Profile_Field_PacUrlFull" xml:space="preserve">
-    <value>PAC URL（自動プロキシ）</value>
+    <value>PAC URL</value>
   </data>
 
   <data name="Profile_Field_WinHttp" xml:space="preserve">
@@ -1267,7 +1267,7 @@
     <value>チェック実行</value>
   </data>
   <data name="Settings_FloatingMenuItems" xml:space="preserve">
-    <value>フローティングウィンドウのメニュー項目</value>
+    <value>フローティングウィンドウのメニュー</value>
   </data>
   <data name="Settings_FloatingMenuRestore" xml:space="preserve">
     <value>デフォルトに戻す</value>
@@ -1341,5 +1341,8 @@
   </data>
   <data name="Profile_ShowInMenus" xml:space="preserve">
     <value>トレイメニューとフローティングメニューにこのプロキシを表示</value>
+  </data>
+  <data name="Profile_ShowInMenus_Short" xml:space="preserve">
+    <value>メニューに表示</value>
   </data>
 </root>

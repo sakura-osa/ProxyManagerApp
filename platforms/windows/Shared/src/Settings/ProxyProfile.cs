@@ -22,8 +22,23 @@ public sealed class ProxyProfile
 
     public string Name { get; set; } = "";
 
-    /// <summary>When false, profile is hidden from the tray menu (still editable in Settings).</summary>
+    /// <summary>
+    /// Master switch: when false, neither PAC nor Manual of this profile appears in tray / floating menus
+    /// (profile remains editable in Settings). Interacts with <see cref="PacEnabled"/> / <see cref="ManualEnabled"/>.
+    /// </summary>
     public bool Enabled { get; set; } = true;
+
+    /// <summary>
+    /// When true (and <see cref="Enabled"/> is true), the PAC endpoint of this profile is listed
+    /// in tray and floating menus. Independent of <see cref="ManualEnabled"/>.
+    /// </summary>
+    public bool PacEnabled { get; set; } = true;
+
+    /// <summary>
+    /// When true (and <see cref="Enabled"/> is true), the manual endpoint of this profile is listed
+    /// in tray and floating menus. Independent of <see cref="PacEnabled"/>.
+    /// </summary>
+    public bool ManualEnabled { get; set; } = true;
 
     /// <summary>
     /// Derived for apply/compat: <c>pac</c> when PacUrl is non-empty, else <c>manual</c>.

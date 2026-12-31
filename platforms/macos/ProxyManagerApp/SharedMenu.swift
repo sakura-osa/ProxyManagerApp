@@ -346,6 +346,7 @@ enum MainWindowBridge {
     static var pendingTab: String?
 
     static func open(tab: String) {
+        // Always stamp pendingTab first so a newly created ContentView opens on the target tab.
         pendingTab = tab
         NSApp.activate(ignoringOtherApps: true)
         if let opener {

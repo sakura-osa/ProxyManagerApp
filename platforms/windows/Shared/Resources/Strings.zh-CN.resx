@@ -514,7 +514,7 @@
     <value>确认 GitHub 仓库</value>
   </data>
   <data name="Profile_Field_PacUrlFull" xml:space="preserve">
-    <value>PAC 地址（自动代理）</value>
+    <value>PAC 地址</value>
   </data>
   <data name="Profile_Field_ManualProxy" xml:space="preserve">
     <value>手动代理</value>
@@ -1164,7 +1164,7 @@
     <value>运行检查</value>
   </data>
   <data name="Settings_FloatingMenuItems" xml:space="preserve">
-    <value>浮动窗口菜单项</value>
+    <value>浮动窗口菜单</value>
   </data>
   <data name="Settings_FloatingMenuRestore" xml:space="preserve">
     <value>恢复默认</value>
@@ -1238,5 +1238,8 @@
   </data>
   <data name="Profile_ShowInMenus" xml:space="preserve">
     <value>在托盘菜单和悬浮菜单中显示此代理</value>
+  </data>
+  <data name="Profile_ShowInMenus_Short" xml:space="preserve">
+    <value>在菜单中显示</value>
   </data>
 </root>

@@ -16,6 +16,8 @@ internal sealed class ProfileEditDialog : Form
     private readonly TextBox txtWinHttpProxy = new();
     private readonly TextBox txtDns = new();
     private readonly CheckBox chkEnabled = new() { AutoSize = true };
+    private readonly CheckBox chkPacEnabled = new() { AutoSize = true };
+    private readonly CheckBox chkManualEnabled = new() { AutoSize = true };
     private readonly Button btnTest = new() { AutoSize = true };
     private readonly TextBox txtEvalUrl = new();
     private readonly Button btnEval = new() { AutoSize = true };
@@ -57,6 +59,19 @@ internal sealed class ProfileEditDialog : Form
         txtDns.Text = profile.Dns ?? "";
         chkEnabled.Checked = profile.Enabled;
         chkEnabled.Text = Localization.Get("Profile_ShowInMenus");
+        chkPacEnabled.Checked = profile.PacEnabled;
+        chkPacEnabled.Text = Localization.Get("Profile_ShowInMenus_Short");
+        chkManualEnabled.Checked = profile.ManualEnabled;
+        chkManualEnabled.Text = Localization.Get("Profile_ShowInMenus_Short");
+        // Master enable gates the per-mode checkboxes; they stay checked so re-enabling restores them.
+        void SyncModeEnableState()
+        {
+            bool master = chkEnabled.Checked;
+            chkPacEnabled.Enabled = master;
+            chkManualEnabled.Enabled = master;
+        }
+        chkEnabled.CheckedChanged += (_, _) => SyncModeEnableState();
+        SyncModeEnableState();
 
         // Match Settings dialog InnerGrid: label column + expanding field column.
         fields.Dock = DockStyle.Top;
@@ -70,8 +85,8 @@ internal sealed class ProfileEditDialog : Form
 
         AddField(Strings.Profile_Field_Id, txtId);
         AddField(Strings.Profile_Field_Name, txtName);
-        AddField(Localization.Get("Profile_Field_PacUrlFull"), txtPacUrl);
-        AddField(Localization.Get("Profile_Field_ManualProxy"), txtManualProxy);
+        AddFieldWithTrailingCheck(Localization.Get("Profile_Field_PacUrlFull"), txtPacUrl, chkPacEnabled);
+        AddFieldWithTrailingCheck(Localization.Get("Profile_Field_ManualProxy"), txtManualProxy, chkManualEnabled);
         AddControlRow(chkEnabled);
         AddField(Strings.Profile_Field_WinHttp, txtWinHttpProxy);
         AddField(Strings.Profile_Field_Dns, txtDns);
@@ -200,6 +215,43 @@ internal sealed class ProfileEditDialog : Form
         fields.Controls.Add(input, 1, row);
     }
 
+    /// <summary>
+    /// Label | [text box expanding] [Enable checkbox] — for PAC URL and Manual proxy rows.
+    /// </summary>
+    private void AddFieldWithTrailingCheck(string labelText, TextBox input, CheckBox trailing)
+    {
+        var label = new Label
+        {
+            Text = labelText,
+            AutoSize = false,
+            UseMnemonic = false,
+            TextAlign = ContentAlignment.MiddleLeft,
+            Dock = DockStyle.Fill,
+            Margin = new Padding(0, Dp(4), Dp(8), Dp(4)),
+            Height = Dp(24),
+        };
+        var rowHost = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            ColumnCount = 2,
+            Margin = new Padding(0, Dp(4), 0, Dp(4)),
+            Padding = Padding.Empty,
+        };
+        rowHost.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        rowHost.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        input.Dock = DockStyle.Fill;
+        input.Margin = new Padding(0, 0, Dp(8), 0);
+        trailing.Margin = new Padding(0, Dp(2), 0, 0);
+        trailing.Anchor = AnchorStyles.Left;
+        rowHost.Controls.Add(input, 0, 0);
+        rowHost.Controls.Add(trailing, 1, 0);
+        int row = AddRow();
+        fields.Controls.Add(label, 0, row);
+        fields.Controls.Add(rowHost, 1, row);
+    }
+
     private void AddControlRow(Control control)
     {
         int row = AddRow();
@@ -231,6 +283,8 @@ internal sealed class ProfileEditDialog : Form
         updated.WinHttpProxy = NullIfEmpty(txtWinHttpProxy.Text);
         updated.Dns = NullIfEmpty(txtDns.Text);
         updated.Enabled = chkEnabled.Checked;
+        updated.PacEnabled = chkPacEnabled.Checked;
+        updated.ManualEnabled = chkManualEnabled.Checked;
         updated.Normalize();
 
         if (ProfileValidator.Validate(updated) is { } profileError)

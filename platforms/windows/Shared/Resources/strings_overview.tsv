@@ -130,7 +130,7 @@ Profile_Field_Id	Id	标识	标识	Id
 Profile_Field_ManualProxy	Manual proxy	手动代理	手動代理	手動プロキシ
 Profile_Field_Name	Name	名称	名称	名前
 Profile_Field_PacUrl	PAC URL	PAC 地址	PAC 位址	PAC URL
-Profile_Field_PacUrlFull	PAC URL (auto proxy)	PAC 地址（自动代理）	PAC 位址（自動代理）	PAC URL（自動プロキシ）
+Profile_Field_PacUrlFull	PAC URL	PAC 地址	PAC 位址	PAC URL
 Profile_Field_WinHttp	WinHTTP proxy	WinHTTP 代理	WinHTTP 代理	WinHTTP プロキシ
 Profile_Hint_Dns	Optional IP address. Empty = DNS is not changed.	可选 IP 地址。留空 = 不修改 DNS。	可选 IP 位址。留空 = 不修改 DNS。	任意の IP アドレス。空の場合は DNS を変更しません。
 Profile_Hint_Id	Fixed after saving.	保存后不可更改。	儲存后不可更改。	保存後は固定されます。

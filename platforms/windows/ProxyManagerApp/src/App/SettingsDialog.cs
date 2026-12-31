@@ -99,7 +99,7 @@ public partial class SettingsDialog : Form, ILanguageAware
     private GroupBox? versionSection;
     private GroupBox? githubSection;
 
-    private const int LabelColW = 180; // room for CJK + 'Floating window menu items'
+    private const int LabelColW = 180; // room for CJK + Floating window menu
 
     public SettingsDialog(Action<SettingsResult>? onSaved, bool openPrivacy = false)
     {
@@ -287,7 +287,7 @@ public partial class SettingsDialog : Form, ILanguageAware
         chkShowMenuShortcuts.AutoSize = true;
         AddCheck(uiGrid, chkShowMenuShortcuts);
 
-        // Floating menu: same UX as macOS — summary (Default/Custom/All) + dropdown
+        // Floating menu: same UX as macOS — summary (Default/Custom/All) + standard dropdown
         // with Default first, item toggles, All items last. No separate Restore button.
         labelFloatingMenuItems = new Label
         {
@@ -295,23 +295,39 @@ public partial class SettingsDialog : Form, ILanguageAware
             AutoSize = true,
             Text = Localization.Get("Settings_FloatingMenuItems"),
         };
-        btnFloatingMenuPicker = new Button
+        // ComboBox DropDownList gives the OS-standard dropdown chrome (V arrow, border).
+        // Items are not used for selection — Click opens the custom checklist menu.
+        cmbFloatingMenuPicker = new ComboBox
         {
-            AutoSize = false,
+            DropDownStyle = ComboBoxStyle.DropDownList,
             MinimumSize = new Size(Dp(160), Dp(28)),
+            Width = Dp(200),
             Height = Dp(28),
-            TextAlign = ContentAlignment.MiddleLeft,
-            FlatStyle = FlatStyle.System,
-            // Padding so localized summary text is readable.
-            Padding = new Padding(Dp(6), 0, Dp(6), 0),
+            Margin = new Padding(0, Dp(2), 0, Dp(2)),
         };
-        btnFloatingMenuPicker.Click += (_, _) => ShowFloatingMenuPickerDropdown();
+        cmbFloatingMenuPicker.DropDown += (_, e) =>
+        {
+            // Prevent the empty list from flashing; open our checklist instead.
+            ((ComboBox)cmbFloatingMenuPicker!).DroppedDown = false;
+            ShowFloatingMenuPickerDropdown();
+        };
+        // Also open on click (keyboard/focus edge cases).
+        cmbFloatingMenuPicker.Click += (_, _) => ShowFloatingMenuPickerDropdown();
+        cmbFloatingMenuPicker.KeyDown += (_, e) =>
+        {
+            if (e.KeyCode is Keys.Down or Keys.Enter or Keys.Space)
+            {
+                e.Handled = true;
+                e.SuppressKeyPress = true;
+                ShowFloatingMenuPickerDropdown();
+            }
+        };
         _floatingMenuSelected = new HashSet<string>(
             TrayAndFloatingAdapter.GetFloatingMenuIdSet(), StringComparer.OrdinalIgnoreCase);
         UpdateFloatingMenuPickerSummary();
         // Use AddLabeled so column/row placement matches the rest of the grid (raw Add
         // was packing both controls into the wrong cells and squeezing the label).
-        AddLabeled(uiGrid, labelFloatingMenuItems, btnFloatingMenuPicker);
+        AddLabeled(uiGrid, labelFloatingMenuItems, cmbFloatingMenuPicker);
         // After AddLabeled, allow the label to grow vertically if text wraps.
         labelFloatingMenuItems.AutoSize = false;
         labelFloatingMenuItems.Dock = DockStyle.Fill;
@@ -371,7 +387,7 @@ public partial class SettingsDialog : Form, ILanguageAware
 
     private CheckBox? chkShowMenuShortcuts;
     private Label? labelFloatingMenuItems;
-    private Button? btnFloatingMenuPicker;
+    private ComboBox? cmbFloatingMenuPicker;
     private HashSet<string> _floatingMenuSelected = new(StringComparer.OrdinalIgnoreCase);
 
     private static readonly (string Id, string LabelKey)[] FloatingMenuChoices =
@@ -400,7 +416,7 @@ public partial class SettingsDialog : Form, ILanguageAware
 
     private void UpdateFloatingMenuPickerSummary()
     {
-        if (btnFloatingMenuPicker == null) return;
+        if (cmbFloatingMenuPicker == null) return;
         var defaults = new HashSet<string>(TrayAndFloatingAdapter.FloatingMenuDefaults, StringComparer.OrdinalIgnoreCase);
         string summary;
         if (_floatingMenuSelected.SetEquals(defaults))
@@ -411,12 +427,15 @@ public partial class SettingsDialog : Form, ILanguageAware
             summary = Localization.Get("Settings_FloatingMenuNone");
         else
             summary = Localization.Get("Settings_FloatingMenuCustom");
-        btnFloatingMenuPicker.Text = summary + "  ▾";
+        // ComboBox needs an item selected to show text; keep a single display item.
+        cmbFloatingMenuPicker.Items.Clear();
+        cmbFloatingMenuPicker.Items.Add(summary);
+        cmbFloatingMenuPicker.SelectedIndex = 0;
     }
 
     private void ShowFloatingMenuPickerDropdown()
     {
-        if (btnFloatingMenuPicker == null) return;
+        if (cmbFloatingMenuPicker == null) return;
         var menu = new ContextMenuStrip();
         menu.ShowImageMargin = true;
         // Keep the checklist open while the user toggles items, but allow it to
@@ -478,7 +497,7 @@ public partial class SettingsDialog : Form, ILanguageAware
         };
         menu.Items.Add(allItem);
 
-        var screen = btnFloatingMenuPicker.PointToScreen(new Point(0, btnFloatingMenuPicker.Height));
+        var screen = cmbFloatingMenuPicker.PointToScreen(new Point(0, cmbFloatingMenuPicker.Height));
         menu.Show(screen);
     }
 

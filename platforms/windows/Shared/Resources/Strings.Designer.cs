@@ -2347,7 +2347,7 @@ namespace Shared.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to PAC URL (auto proxy).
+        ///   Looks up a localized string similar to PAC URL.
         /// </summary>
         public static string Profile_Field_PacUrlFull {
             get {
@@ -2797,7 +2797,7 @@ namespace Shared.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Floating window menu items.
+        ///   Looks up a localized string similar to Floating window menu.
         /// </summary>
         public static string Settings_FloatingMenuItems {
             get {

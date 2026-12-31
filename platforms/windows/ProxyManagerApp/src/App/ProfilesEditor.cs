@@ -175,6 +175,8 @@ internal sealed class ProfilesEditor : UserControl
         {
             Name = profile.Name,
             Enabled = profile.Enabled,
+            PacEnabled = profile.PacEnabled,
+            ManualEnabled = profile.ManualEnabled,
             Kind = profile.Kind,
             PacUrl = profile.PacUrl,
             ManualProxy = profile.ManualProxy,

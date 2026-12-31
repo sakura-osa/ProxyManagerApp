@@ -536,7 +536,7 @@
   </data>
 
   <data name="Profile_Field_PacUrlFull" xml:space="preserve">
-    <value>PAC 位址（自動代理）</value>
+    <value>PAC 位址</value>
   </data>
 
   <data name="Profile_Field_WinHttp" xml:space="preserve">
@@ -1258,7 +1258,7 @@
     <value>執行檢查</value>
   </data>
   <data name="Settings_FloatingMenuItems" xml:space="preserve">
-    <value>浮動視窗選單項目</value>
+    <value>浮動視窗選單</value>
   </data>
   <data name="Settings_FloatingMenuRestore" xml:space="preserve">
     <value>還原預設</value>
@@ -1332,5 +1332,8 @@
   </data>
   <data name="Profile_ShowInMenus" xml:space="preserve">
     <value>在系統列選單和浮動選單中顯示此代理</value>
+  </data>
+  <data name="Profile_ShowInMenus_Short" xml:space="preserve">
+    <value>在選單中顯示</value>
   </data>
 </root>

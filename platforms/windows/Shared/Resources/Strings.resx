@@ -442,7 +442,7 @@
     <value>Confirm GitHub repository</value>
   </data>
   <data name="Profile_Field_PacUrlFull" xml:space="preserve">
-    <value>PAC URL (auto proxy)</value>
+    <value>PAC URL</value>
   </data>
   <data name="Profile_Field_ManualProxy" xml:space="preserve">
     <value>Manual proxy</value>
@@ -1092,7 +1092,7 @@
     <value>Run Check</value>
   </data>
   <data name="Settings_FloatingMenuItems" xml:space="preserve">
-    <value>Floating window menu items</value>
+    <value>Floating window menu</value>
   </data>
   <data name="Settings_FloatingMenuRestore" xml:space="preserve">
     <value>Restore Defaults</value>
@@ -1166,5 +1166,8 @@
   </data>
   <data name="Profile_ShowInMenus" xml:space="preserve">
     <value>Show this proxy in tray and floating menus</value>
+  </data>
+  <data name="Profile_ShowInMenus_Short" xml:space="preserve">
+    <value>Show in menus</value>
   </data>
 </root>

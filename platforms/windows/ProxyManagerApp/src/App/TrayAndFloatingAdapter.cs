@@ -1066,8 +1066,9 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
 
         // PAC entries first, then manual ones, like the macOS menu. A profile that has both a PAC URL and a
         // manual proxy is listed in both sections. Captions only when both kinds exist.
-        var pacProfiles = profiles.Where(kv => kv.Value.Enabled && kv.Value.HasPac).ToList();
-        var manualProfiles = profiles.Where(kv => kv.Value.Enabled && kv.Value.HasManual).ToList();
+        // Master Enabled plus per-mode PacEnabled / ManualEnabled control menu visibility.
+        var pacProfiles = profiles.Where(kv => kv.Value.Enabled && kv.Value.PacEnabled && kv.Value.HasPac).ToList();
+        var manualProfiles = profiles.Where(kv => kv.Value.Enabled && kv.Value.ManualEnabled && kv.Value.HasManual).ToList();
         bool showCaptions = pacProfiles.Count > 0 && manualProfiles.Count > 0;
 
         int insertAt = 0;
