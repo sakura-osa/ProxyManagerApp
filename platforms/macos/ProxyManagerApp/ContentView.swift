@@ -431,8 +431,14 @@ private struct ProxyProfileEditor: View {
                     prompt: Text(profile.kind == .manual ? "host:port" : "https://server/proxy.pac")
                 )
                 .font(.system(.body, design: .monospaced))
-                TextField(L10n.t("profile_dns_optional"), text: $profile.dnsServer)
-                    .font(.system(.body, design: .monospaced))
+                VStack(alignment: .leading, spacing: 4) {
+                    TextField(L10n.t("profile_dns_optional"), text: $profile.dnsServer)
+                        .font(.system(.body, design: .monospaced))
+                    Text(L10n.t("profile_dns_optional_hint"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 if profile.kind == .manual {
                     VStack(alignment: .leading, spacing: 4) {
                         Toggle(L10n.t("profile_use_proxy_host_as_dns"), isOn: Binding(
