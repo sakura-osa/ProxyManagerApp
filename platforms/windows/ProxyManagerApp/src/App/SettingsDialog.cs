@@ -295,8 +295,9 @@ public partial class SettingsDialog : Form, ILanguageAware
             AutoSize = true,
             Text = Localization.Get("Settings_FloatingMenuItems"),
         };
-        // ComboBox DropDownList gives the OS-standard dropdown chrome (V arrow, border).
-        // Items are not used for selection — Click opens the custom checklist menu.
+        // ComboBox gives the OS-standard dropdown chrome (border + V arrow). The native list
+        // is never shown: we swallow DropDown and open a ToolStrip checklist instead.
+        // Avoid Items.Clear() on every refresh (that caused a Default↔Custom flash).
         cmbFloatingMenuPicker = new ComboBox
         {
             DropDownStyle = ComboBoxStyle.DropDownList,
@@ -304,15 +305,19 @@ public partial class SettingsDialog : Form, ILanguageAware
             Width = Dp(200),
             Height = Dp(28),
             Margin = new Padding(0, Dp(2), 0, Dp(2)),
+            // Keep the native list height at 1 so any accidental open is invisible.
+            DropDownHeight = 1,
+            IntegralHeight = false,
         };
-        cmbFloatingMenuPicker.DropDown += (_, e) =>
+        cmbFloatingMenuPicker.DropDown += (_, _) =>
         {
-            // Prevent the empty list from flashing; open our checklist instead.
-            ((ComboBox)cmbFloatingMenuPicker!).DroppedDown = false;
-            ShowFloatingMenuPickerDropdown();
+            // Close native list immediately (no visible flash) then show our checklist.
+            var box = cmbFloatingMenuPicker!;
+            if (box.DroppedDown)
+                box.DroppedDown = false;
+            // Defer so the ComboBox finishes cancelling its list before we show the menu.
+            BeginInvoke(new Action(ShowFloatingMenuPickerDropdown));
         };
-        // Also open on click (keyboard/focus edge cases).
-        cmbFloatingMenuPicker.Click += (_, _) => ShowFloatingMenuPickerDropdown();
         cmbFloatingMenuPicker.KeyDown += (_, e) =>
         {
             if (e.KeyCode is Keys.Down or Keys.Enter or Keys.Space)
@@ -389,6 +394,8 @@ public partial class SettingsDialog : Form, ILanguageAware
     private Label? labelFloatingMenuItems;
     private ComboBox? cmbFloatingMenuPicker;
     private HashSet<string> _floatingMenuSelected = new(StringComparer.OrdinalIgnoreCase);
+    private ContextMenuStrip? _floatingMenuDropDown;
+    private bool _floatingMenuOpening;
 
     private static readonly (string Id, string LabelKey)[] FloatingMenuChoices =
     {
@@ -427,16 +434,26 @@ public partial class SettingsDialog : Form, ILanguageAware
             summary = Localization.Get("Settings_FloatingMenuNone");
         else
             summary = Localization.Get("Settings_FloatingMenuCustom");
-        // ComboBox needs an item selected to show text; keep a single display item.
-        cmbFloatingMenuPicker.Items.Clear();
-        cmbFloatingMenuPicker.Items.Add(summary);
-        cmbFloatingMenuPicker.SelectedIndex = 0;
+        // Mutate the single display item in place — never Clear() (avoids Default↔Custom flash).
+        if (cmbFloatingMenuPicker.Items.Count == 0)
+            cmbFloatingMenuPicker.Items.Add(summary);
+        else if (!Equals(cmbFloatingMenuPicker.Items[0], summary))
+            cmbFloatingMenuPicker.Items[0] = summary;
+        if (cmbFloatingMenuPicker.SelectedIndex != 0)
+            cmbFloatingMenuPicker.SelectedIndex = 0;
     }
 
     private void ShowFloatingMenuPickerDropdown()
     {
         if (cmbFloatingMenuPicker == null) return;
+        // Ignore re-entrant opens (DropDown + deferred BeginInvoke, or KeyDown while open).
+        if (_floatingMenuOpening) return;
+        if (_floatingMenuDropDown is { Visible: true }) return;
+        _floatingMenuOpening = true;
+        try
+        {
         var menu = new ContextMenuStrip();
+        _floatingMenuDropDown = menu;
         menu.ShowImageMargin = true;
         // Keep the checklist open while the user toggles items, but allow it to
         // close normally when the user clicks outside the dropdown.
@@ -444,6 +461,12 @@ public partial class SettingsDialog : Form, ILanguageAware
         {
             if (e.CloseReason == ToolStripDropDownCloseReason.ItemClicked)
                 e.Cancel = true;
+        };
+        menu.Closed += (_, _) =>
+        {
+            if (ReferenceEquals(_floatingMenuDropDown, menu))
+                _floatingMenuDropDown = null;
+            menu.Dispose();
         };
 
         // First: Default
@@ -499,6 +522,11 @@ public partial class SettingsDialog : Form, ILanguageAware
 
         var screen = cmbFloatingMenuPicker.PointToScreen(new Point(0, cmbFloatingMenuPicker.Height));
         menu.Show(screen);
+        }
+        finally
+        {
+            _floatingMenuOpening = false;
+        }
     }
 
     private string CollectFloatingMenuItems()

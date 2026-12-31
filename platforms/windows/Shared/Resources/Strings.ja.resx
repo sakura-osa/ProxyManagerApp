@@ -1345,4 +1345,7 @@
   <data name="Profile_ShowInMenus_Short" xml:space="preserve">
     <value>メニューに表示</value>
   </data>
+  <data name="Profile_Mode_Enabled" xml:space="preserve">
+    <value>有効</value>
+  </data>
 </root>

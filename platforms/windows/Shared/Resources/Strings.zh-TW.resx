@@ -1336,4 +1336,7 @@
   <data name="Profile_ShowInMenus_Short" xml:space="preserve">
     <value>在選單中顯示</value>
   </data>
+  <data name="Profile_Mode_Enabled" xml:space="preserve">
+    <value>啟用</value>
+  </data>
 </root>

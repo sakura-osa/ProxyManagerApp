@@ -15,7 +15,6 @@ internal sealed class ProfileEditDialog : Form
     private readonly TextBox txtManualProxy = new();
     private readonly TextBox txtWinHttpProxy = new();
     private readonly TextBox txtDns = new();
-    private readonly CheckBox chkEnabled = new() { AutoSize = true };
     private readonly CheckBox chkPacEnabled = new() { AutoSize = true };
     private readonly CheckBox chkManualEnabled = new() { AutoSize = true };
     private readonly Button btnTest = new() { AutoSize = true };
@@ -57,21 +56,25 @@ internal sealed class ProfileEditDialog : Form
         txtManualProxy.Text = profile.ManualProxy ?? "";
         txtWinHttpProxy.Text = profile.WinHttpProxy ?? "";
         txtDns.Text = profile.Dns ?? "";
-        chkEnabled.Checked = profile.Enabled;
-        chkEnabled.Text = Localization.Get("Profile_ShowInMenus");
-        chkPacEnabled.Checked = profile.PacEnabled;
-        chkPacEnabled.Text = Localization.Get("Profile_ShowInMenus_Short");
-        chkManualEnabled.Checked = profile.ManualEnabled;
-        chkManualEnabled.Text = Localization.Get("Profile_ShowInMenus_Short");
-        // Master enable gates the per-mode checkboxes; they stay checked so re-enabling restores them.
-        void SyncModeEnableState()
+        // Per-mode Enabled checkboxes. Overall Profile.Enabled is the table column:
+        // when false, both modes are forced off and the checkboxes are disabled.
+        bool masterOn = profile.Enabled;
+        chkPacEnabled.Text = Localization.Get("Profile_Mode_Enabled");
+        chkManualEnabled.Text = Localization.Get("Profile_Mode_Enabled");
+        if (masterOn)
         {
-            bool master = chkEnabled.Checked;
-            chkPacEnabled.Enabled = master;
-            chkManualEnabled.Enabled = master;
+            chkPacEnabled.Checked = profile.PacEnabled;
+            chkManualEnabled.Checked = profile.ManualEnabled;
+            chkPacEnabled.Enabled = true;
+            chkManualEnabled.Enabled = true;
         }
-        chkEnabled.CheckedChanged += (_, _) => SyncModeEnableState();
-        SyncModeEnableState();
+        else
+        {
+            chkPacEnabled.Checked = false;
+            chkManualEnabled.Checked = false;
+            chkPacEnabled.Enabled = false;
+            chkManualEnabled.Enabled = false;
+        }
 
         // Match Settings dialog InnerGrid: label column + expanding field column.
         fields.Dock = DockStyle.Top;
@@ -87,7 +90,6 @@ internal sealed class ProfileEditDialog : Form
         AddField(Strings.Profile_Field_Name, txtName);
         AddFieldWithTrailingCheck(Localization.Get("Profile_Field_PacUrlFull"), txtPacUrl, chkPacEnabled);
         AddFieldWithTrailingCheck(Localization.Get("Profile_Field_ManualProxy"), txtManualProxy, chkManualEnabled);
-        AddControlRow(chkEnabled);
         AddField(Strings.Profile_Field_WinHttp, txtWinHttpProxy);
         AddField(Strings.Profile_Field_Dns, txtDns);
         AddField(Localization.Get("Pac_Eval_Section"), txtEvalUrl);
@@ -282,9 +284,10 @@ internal sealed class ProfileEditDialog : Form
         updated.ManualProxy = txtManualProxy.Text.Trim();
         updated.WinHttpProxy = NullIfEmpty(txtWinHttpProxy.Text);
         updated.Dns = NullIfEmpty(txtDns.Text);
-        updated.Enabled = chkEnabled.Checked;
         updated.PacEnabled = chkPacEnabled.Checked;
         updated.ManualEnabled = chkManualEnabled.Checked;
+        // Overall Enabled follows the modes: any mode on → on; both off → off.
+        updated.Enabled = updated.PacEnabled || updated.ManualEnabled;
         updated.Normalize();
 
         if (ProfileValidator.Validate(updated) is { } profileError)

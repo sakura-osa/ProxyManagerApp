@@ -1242,4 +1242,7 @@
   <data name="Profile_ShowInMenus_Short" xml:space="preserve">
     <value>在菜单中显示</value>
   </data>
+  <data name="Profile_Mode_Enabled" xml:space="preserve">
+    <value>启用</value>
+  </data>
 </root>

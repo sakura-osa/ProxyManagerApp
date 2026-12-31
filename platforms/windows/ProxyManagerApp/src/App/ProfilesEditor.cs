@@ -128,7 +128,28 @@ internal sealed class ProfilesEditor : UserControl
                 return;
             if (table.Rows[e.RowIndex].Tag is not Item item)
                 return;
-            item.Profile.Enabled = table.Rows[e.RowIndex].Cells[enabledColumn.Index].Value is true;
+            bool on = table.Rows[e.RowIndex].Cells[enabledColumn.Index].Value is true;
+            item.Profile.Enabled = on;
+            // Overall column is the master switch for both modes.
+            // Off → both modes off. On → enable any mode the profile actually has
+            // (preserve existing mode flags when already on; otherwise turn on configured modes).
+            if (!on)
+            {
+                item.Profile.PacEnabled = false;
+                item.Profile.ManualEnabled = false;
+            }
+            else if (!item.Profile.PacEnabled && !item.Profile.ManualEnabled)
+            {
+                // Re-enabling from the table: turn on every mode that has a value.
+                item.Profile.PacEnabled = item.Profile.HasPac;
+                item.Profile.ManualEnabled = item.Profile.HasManual;
+                // Empty profile: still mark overall enabled so the row is not stuck off.
+                if (!item.Profile.PacEnabled && !item.Profile.ManualEnabled)
+                {
+                    item.Profile.PacEnabled = true;
+                    item.Profile.ManualEnabled = true;
+                }
+            }
             IsDirty = true;
             ProfilesChanged?.Invoke();
         };

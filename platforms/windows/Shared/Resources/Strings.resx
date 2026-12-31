@@ -1170,4 +1170,7 @@
   <data name="Profile_ShowInMenus_Short" xml:space="preserve">
     <value>Show in menus</value>
   </data>
+  <data name="Profile_Mode_Enabled" xml:space="preserve">
+    <value>Enabled</value>
+  </data>
 </root>
