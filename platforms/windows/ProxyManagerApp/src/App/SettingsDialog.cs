@@ -445,83 +445,85 @@ public partial class SettingsDialog : Form, ILanguageAware
 
     private void ShowFloatingMenuPickerDropdown()
     {
-        if (cmbFloatingMenuPicker == null) return;
+        if (cmbFloatingMenuPicker == null || cmbFloatingMenuPicker.IsDisposed) return;
         // Ignore re-entrant opens (DropDown + deferred BeginInvoke, or KeyDown while open).
         if (_floatingMenuOpening) return;
-        if (_floatingMenuDropDown is { Visible: true }) return;
+        if (_floatingMenuDropDown is { IsDisposed: false, Visible: true }) return;
         _floatingMenuOpening = true;
         try
         {
-        var menu = new ContextMenuStrip();
-        _floatingMenuDropDown = menu;
-        menu.ShowImageMargin = true;
-        // Keep the checklist open while the user toggles items, but allow it to
-        // close normally when the user clicks outside the dropdown.
-        menu.Closing += (_, e) =>
-        {
-            if (e.CloseReason == ToolStripDropDownCloseReason.ItemClicked)
-                e.Cancel = true;
-        };
-        menu.Closed += (_, _) =>
-        {
-            if (ReferenceEquals(_floatingMenuDropDown, menu))
-                _floatingMenuDropDown = null;
-            menu.Dispose();
-        };
-
-        // First: Default
-        var defaults = new HashSet<string>(TrayAndFloatingAdapter.FloatingMenuDefaults, StringComparer.OrdinalIgnoreCase);
-        var defaultItem = new ToolStripMenuItem(Localization.Get("Settings_FloatingMenuDefault"))
-        {
-            Checked = _floatingMenuSelected.SetEquals(defaults),
-        };
-        defaultItem.Click += (_, _) =>
-        {
-            _floatingMenuSelected = new HashSet<string>(defaults, StringComparer.OrdinalIgnoreCase);
-            UpdateFloatingMenuPickerSummary();
-        };
-        menu.Items.Add(defaultItem);
-        menu.Items.Add(new ToolStripSeparator());
-
-        foreach (var (id, key) in FloatingMenuChoices)
-        {
-            var label = Localization.Get(key);
-            if (string.IsNullOrEmpty(label) || label == key)
+            // Reuse one strip for the lifetime of the dialog. Disposing on Closed races
+            // WinForms internal cleanup and throws "Cannot access a disposed object".
+            var menu = _floatingMenuDropDown;
+            if (menu == null || menu.IsDisposed)
             {
-                try { label = Strings.ResourceManager.GetString(key) ?? id; }
-                catch { label = id; }
+                menu = new ContextMenuStrip { ShowImageMargin = true };
+                _floatingMenuDropDown = menu;
+                // Keep the checklist open while the user toggles items; close on outside click.
+                menu.Closing += (_, e) =>
+                {
+                    if (e.CloseReason == ToolStripDropDownCloseReason.ItemClicked)
+                        e.Cancel = true;
+                };
             }
-            var itemId = id;
-            var item = new ToolStripMenuItem(label)
+            else
             {
-                Checked = _floatingMenuSelected.Contains(id),
-                CheckOnClick = true,
+                menu.Items.Clear();
+            }
+
+            // First: Default
+            var defaults = new HashSet<string>(TrayAndFloatingAdapter.FloatingMenuDefaults, StringComparer.OrdinalIgnoreCase);
+            var defaultItem = new ToolStripMenuItem(Localization.Get("Settings_FloatingMenuDefault"))
+            {
+                Checked = _floatingMenuSelected.SetEquals(defaults),
             };
-            item.CheckedChanged += (_, _) =>
+            defaultItem.Click += (_, _) =>
             {
-                if (item.Checked) _floatingMenuSelected.Add(itemId);
-                else _floatingMenuSelected.Remove(itemId);
+                _floatingMenuSelected = new HashSet<string>(defaults, StringComparer.OrdinalIgnoreCase);
                 UpdateFloatingMenuPickerSummary();
             };
-            menu.Items.Add(item);
-        }
+            menu.Items.Add(defaultItem);
+            menu.Items.Add(new ToolStripSeparator());
 
-        menu.Items.Add(new ToolStripSeparator());
-        // Last: All items
-        var allItem = new ToolStripMenuItem(Localization.Get("Settings_FloatingMenuAll"))
-        {
-            Checked = _floatingMenuSelected.Count >= FloatingMenuChoices.Length,
-        };
-        allItem.Click += (_, _) =>
-        {
-            _floatingMenuSelected = new HashSet<string>(
-                TrayAndFloatingAdapter.FloatingMenuCatalogOrder, StringComparer.OrdinalIgnoreCase);
-            UpdateFloatingMenuPickerSummary();
-        };
-        menu.Items.Add(allItem);
+            foreach (var (id, key) in FloatingMenuChoices)
+            {
+                var label = Localization.Get(key);
+                if (string.IsNullOrEmpty(label) || label == key)
+                {
+                    try { label = Strings.ResourceManager.GetString(key) ?? id; }
+                    catch { label = id; }
+                }
+                var itemId = id;
+                var item = new ToolStripMenuItem(label)
+                {
+                    Checked = _floatingMenuSelected.Contains(id),
+                    CheckOnClick = true,
+                };
+                item.CheckedChanged += (_, _) =>
+                {
+                    if (item.Checked) _floatingMenuSelected.Add(itemId);
+                    else _floatingMenuSelected.Remove(itemId);
+                    UpdateFloatingMenuPickerSummary();
+                };
+                menu.Items.Add(item);
+            }
 
-        var screen = cmbFloatingMenuPicker.PointToScreen(new Point(0, cmbFloatingMenuPicker.Height));
-        menu.Show(screen);
+            menu.Items.Add(new ToolStripSeparator());
+            // Last: All items
+            var allItem = new ToolStripMenuItem(Localization.Get("Settings_FloatingMenuAll"))
+            {
+                Checked = _floatingMenuSelected.Count >= FloatingMenuChoices.Length,
+            };
+            allItem.Click += (_, _) =>
+            {
+                _floatingMenuSelected = new HashSet<string>(
+                    TrayAndFloatingAdapter.FloatingMenuCatalogOrder, StringComparer.OrdinalIgnoreCase);
+                UpdateFloatingMenuPickerSummary();
+            };
+            menu.Items.Add(allItem);
+
+            var screen = cmbFloatingMenuPicker.PointToScreen(new Point(0, cmbFloatingMenuPicker.Height));
+            menu.Show(screen);
         }
         finally
         {
@@ -1884,6 +1886,12 @@ public partial class SettingsDialog : Form, ILanguageAware
     protected override void OnClosed(EventArgs e)
     {
         LanguageManager.Unregister(this);
+        if (_floatingMenuDropDown is { IsDisposed: false } menu)
+        {
+            _floatingMenuDropDown = null;
+            menu.Close();
+            menu.Dispose();
+        }
         base.OnClosed(e);
     }
 
