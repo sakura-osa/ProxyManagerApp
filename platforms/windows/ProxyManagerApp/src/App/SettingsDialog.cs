@@ -417,11 +417,15 @@ public partial class SettingsDialog : Form, ILanguageAware
     private void ShowFloatingMenuPickerDropdown()
     {
         if (btnFloatingMenuPicker == null) return;
-        var menu = new ContextMenuStrip { AutoClose = false };
+        var menu = new ContextMenuStrip();
         menu.ShowImageMargin = true;
-        // Keep the checklist open while the user toggles multiple items; clicking
-        // elsewhere deactivates and dismisses it.
-        menu.Deactivate += (_, _) => menu.Close();
+        // Keep the checklist open while the user toggles items, but allow it to
+        // close normally when the user clicks outside the dropdown.
+        menu.Closing += (_, e) =>
+        {
+            if (e.CloseReason == ToolStripDropDownCloseReason.ItemClicked)
+                e.Cancel = true;
+        };
 
         // First: Default
         var defaults = new HashSet<string>(TrayAndFloatingAdapter.FloatingMenuDefaults, StringComparer.OrdinalIgnoreCase);
