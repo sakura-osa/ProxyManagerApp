@@ -48,14 +48,18 @@ struct ContentView: View {
         .environmentObject(manager)
         .onAppear {
             NSApp.activate(ignoringOtherApps: true)
-            let pref = settings.defaultTab
-            if Self.tabOrder.contains(pref) {
-                selectedTab = pref
+            if let requested = MainWindowBridge.pendingTab, Self.tabOrder.contains(requested) {
+                selectedTab = requested
+                MainWindowBridge.pendingTab = nil
+            } else {
+                let pref = settings.defaultTab
+                if Self.tabOrder.contains(pref) { selectedTab = pref }
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .openSettingsTab)) { note in
             if let tab = note.userInfo?["tab"] as? String, Self.tabOrder.contains(tab) {
                 selectedTab = tab
+                MainWindowBridge.pendingTab = nil
             }
         }
         .onChange(of: settings.language) { _ in
@@ -527,10 +531,13 @@ private struct ProxyProfileEditor: View {
             updateDnsDefault()
         }
         .onChange(of: profile.dnsServer) { value in
-            if let automaticDnsDefault,
-               value.trimmingCharacters(in: .whitespacesAndNewlines) != automaticDnsDefault {
-                self.automaticDnsDefault = nil
-            }
+            let dns = value.trimmingCharacters(in: .whitespacesAndNewlines)
+            let host = Self.proxyHost(from: profile.endpoint)
+            // The checkbox represents an exact relationship, not whether the DNS
+            // field was originally populated automatically. Keep it synchronized
+            // when the user edits either field.
+            profile.useProxyHostAsDNS = profile.kind == .manual && host != nil && dns == host
+            automaticDnsDefault = profile.useProxyHostAsDNS ? host : nil
         }
         .onAppear {
             updateDnsDefault()
@@ -565,10 +572,23 @@ private struct ProxyProfileEditor: View {
             automaticDnsDefault = nil
             return
         }
-        // Default: use proxy host as DNS is on → keep DNS field filled with host.
-        if profile.useProxyHostAsDNS, let host = Self.proxyHost(from: profile.endpoint) {
-            profile.dnsServer = host
-            automaticDnsDefault = host
+        guard let host = Self.proxyHost(from: profile.endpoint) else {
+            profile.useProxyHostAsDNS = false
+            automaticDnsDefault = nil
+            return
+        }
+        let currentDNS = profile.dnsServer.trimmingCharacters(in: .whitespacesAndNewlines)
+        if profile.useProxyHostAsDNS {
+            if currentDNS.isEmpty || currentDNS == host {
+                profile.dnsServer = host
+                automaticDnsDefault = host
+            } else {
+                // A custom DNS address means the proxy-host DNS option is off.
+                profile.useProxyHostAsDNS = false
+                automaticDnsDefault = nil
+            }
+        } else {
+            automaticDnsDefault = nil
         }
     }
 
@@ -769,6 +789,7 @@ struct GeneralTab: View {
     @State private var isOpenErrorPresented = false
     @State private var openErrorTitle = ""
     @State private var openErrorMessage = ""
+    @State private var showFloatingMenuPicker = false
 
     private var floatingMenuSummary: String {
         let set = settings.floatingMenuItemIdSet
@@ -800,51 +821,38 @@ struct GeneralTab: View {
 
                 // Floating context menu = configurable subset of tray items (tray order fixed).
                 LabeledContent(L10n.t("floating_menu_items")) {
-                    Menu {
-                        // First: restore defaults
-                        Button {
-                            settings.restoreFloatingMenuItemDefaults()
-                        } label: {
-                            HStack {
-                                Text(L10n.t("floating_menu_default"))
-                                Spacer(minLength: 12)
-                                if settings.floatingMenuItemIdSet == Set(SharedMenuItemId.floatingDefaults) {
-                                    Image(systemName: "checkmark")
-                                }
-                            }
-                        }
-                        Divider()
-                        ForEach(SharedMenuItemId.allCases) { item in
-                            Button {
-                                settings.toggleFloatingMenuItem(item)
-                            } label: {
-                                HStack {
-                                    Text(item.settingsLabel)
-                                    Spacer(minLength: 12)
-                                    if settings.floatingMenuItemIdSet.contains(item) {
-                                        Image(systemName: "checkmark")
-                                    }
-                                }
-                            }
-                        }
-                        Divider()
-                        // Last: select all tray items
-                        Button {
-                            settings.floatingMenuItemIds = SharedMenuItemId.allCases.map(\.rawValue)
-                        } label: {
-                            HStack {
-                                Text(L10n.t("floating_menu_all"))
-                                Spacer(minLength: 12)
-                                if settings.floatingMenuItemIdSet.count == SharedMenuItemId.allCases.count {
-                                    Image(systemName: "checkmark")
-                                }
-                            }
-                        }
+                    Button {
+                        showFloatingMenuPicker = true
                     } label: {
-                        Text(floatingMenuSummary)
-                            .lineLimit(1)
+                        HStack {
+                            Text(floatingMenuSummary).lineLimit(1)
+                            Spacer(minLength: 8)
+                            Image(systemName: "chevron.down").font(.caption)
+                        }
+                        .contentShape(Rectangle())
                     }
-                    .frame(maxWidth: 220, alignment: .leading)
+                    .buttonStyle(.bordered)
+                    .frame(maxWidth: 220, alignment: .trailing)
+                    .popover(isPresented: $showFloatingMenuPicker, arrowEdge: .bottom) {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Button(L10n.t("floating_menu_default")) {
+                                settings.restoreFloatingMenuItemDefaults()
+                            }
+                            Divider()
+                            ForEach(SharedMenuItemId.allCases) { item in
+                                Toggle(item.settingsLabel, isOn: Binding(
+                                    get: { settings.floatingMenuItemIdSet.contains(item) },
+                                    set: { _ in settings.toggleFloatingMenuItem(item) }
+                                ))
+                            }
+                            Divider()
+                            Button(L10n.t("floating_menu_all")) {
+                                settings.floatingMenuItemIds = SharedMenuItemId.allCases.map(\.rawValue)
+                            }
+                        }
+                        .padding(12)
+                        .frame(minWidth: 240)
+                    }
                 }
                 .help(L10n.t("floating_menu_items_help"))
             }

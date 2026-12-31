@@ -985,7 +985,7 @@
     <value>切换代理时</value>
   </data>
   <data name="WebRTC_Section" xml:space="preserve">
-    <value>WebRTC</value>
+    <value>WebRTC 泄漏测试</value>
   </data>
   <data name="WebRTC_TestUrl" xml:space="preserve">
     <value>测试地址</value>
@@ -1003,7 +1003,7 @@
     <value>WebRTC 泄漏测试…</value>
   </data>
   <data name="DnsLeak_SectionDns" xml:space="preserve">
-    <value>DNS 泄漏</value>
+    <value>DNS 泄漏检查</value>
   </data>
 
   <data name="Privacy_HistoryButton" xml:space="preserve">
@@ -1139,10 +1139,10 @@
     <value>自动</value>
   </data>
   <data name="Privacy_DnsLeak" xml:space="preserve">
-    <value>DNS 泄漏</value>
+    <value>DNS Leak Check</value>
   </data>
   <data name="Privacy_WebRTC" xml:space="preserve">
-    <value>WebRTC</value>
+    <value>WebRTC leak Test</value>
   </data>
 
   <data name="Privacy_LastCheck" xml:space="preserve">
@@ -1235,5 +1235,8 @@
   </data>
   <data name="Privacy_BarkInsecureTLS" xml:space="preserve">
     <value>允许不安全 TLS（自签名证书）</value>
+  </data>
+  <data name="Profile_ShowInMenus" xml:space="preserve">
+    <value>在托盘菜单和悬浮菜单中显示此代理</value>
   </data>
 </root>

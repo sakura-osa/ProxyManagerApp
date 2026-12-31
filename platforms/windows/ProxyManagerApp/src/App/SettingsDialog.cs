@@ -313,9 +313,9 @@ public partial class SettingsDialog : Form, ILanguageAware
         // was packing both controls into the wrong cells and squeezing the label).
         AddLabeled(uiGrid, labelFloatingMenuItems, btnFloatingMenuPicker);
         // After AddLabeled, allow the label to grow vertically if text wraps.
-        labelFloatingMenuItems.AutoSize = true;
-        labelFloatingMenuItems.Dock = DockStyle.None;
-        labelFloatingMenuItems.Anchor = AnchorStyles.Left | AnchorStyles.Top;
+        labelFloatingMenuItems.AutoSize = false;
+        labelFloatingMenuItems.Dock = DockStyle.Fill;
+        labelFloatingMenuItems.TextAlign = ContentAlignment.MiddleLeft;
         uiBox.Controls.Add(uiGrid);
 
         var systemBox = systemSection = Section(Localization.Get("Settings_Section_System"));
@@ -402,21 +402,26 @@ public partial class SettingsDialog : Form, ILanguageAware
     {
         if (btnFloatingMenuPicker == null) return;
         var defaults = new HashSet<string>(TrayAndFloatingAdapter.FloatingMenuDefaults, StringComparer.OrdinalIgnoreCase);
+        string summary;
         if (_floatingMenuSelected.SetEquals(defaults))
-            btnFloatingMenuPicker.Text = Localization.Get("Settings_FloatingMenuDefault");
+            summary = Localization.Get("Settings_FloatingMenuDefault");
         else if (_floatingMenuSelected.Count >= FloatingMenuChoices.Length)
-            btnFloatingMenuPicker.Text = Localization.Get("Settings_FloatingMenuAll");
+            summary = Localization.Get("Settings_FloatingMenuAll");
         else if (_floatingMenuSelected.Count == 0)
-            btnFloatingMenuPicker.Text = Localization.Get("Settings_FloatingMenuNone");
+            summary = Localization.Get("Settings_FloatingMenuNone");
         else
-            btnFloatingMenuPicker.Text = Localization.Get("Settings_FloatingMenuCustom");
+            summary = Localization.Get("Settings_FloatingMenuCustom");
+        btnFloatingMenuPicker.Text = summary + "  ▾";
     }
 
     private void ShowFloatingMenuPickerDropdown()
     {
         if (btnFloatingMenuPicker == null) return;
-        var menu = new ContextMenuStrip();
+        var menu = new ContextMenuStrip { AutoClose = false };
         menu.ShowImageMargin = true;
+        // Keep the checklist open while the user toggles multiple items; clicking
+        // elsewhere deactivates and dismisses it.
+        menu.Deactivate += (_, _) => menu.Close();
 
         // First: Default
         var defaults = new HashSet<string>(TrayAndFloatingAdapter.FloatingMenuDefaults, StringComparer.OrdinalIgnoreCase);
@@ -1082,9 +1087,9 @@ public partial class SettingsDialog : Form, ILanguageAware
                 _ => AppSettings.DnsLeakLastSource,
             };
             string line = Localization.Get("DnsLeak_LastCheck") + ": " + when;
-            if (!string.IsNullOrEmpty(result)) line += "    " + result;
+            if (!string.IsNullOrEmpty(result)) line += "  " + result;
             if (!string.IsNullOrEmpty(source) && when != Localization.Get("DnsLeak_LastNever"))
-                line += "    · " + source;
+                line += "  ·  " + source;
             _dnsLastCheckLabel.Text = line;
         }
         if (_webrtcLastLabel != null)

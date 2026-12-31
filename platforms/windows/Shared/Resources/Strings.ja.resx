@@ -1088,7 +1088,7 @@
     <value>切替時</value>
   </data>
   <data name="WebRTC_Section" xml:space="preserve">
-    <value>WebRTC</value>
+    <value>WebRTC リークテスト</value>
   </data>
   <data name="WebRTC_TestUrl" xml:space="preserve">
     <value>テスト URL</value>
@@ -1106,7 +1106,7 @@
     <value>WebRTC リークテスト…</value>
   </data>
   <data name="DnsLeak_SectionDns" xml:space="preserve">
-    <value>DNSリーク</value>
+    <value>DNS リークチェック</value>
   </data>
 
   <data name="Privacy_HistoryButton" xml:space="preserve">
@@ -1242,10 +1242,10 @@
     <value>自動</value>
   </data>
   <data name="Privacy_DnsLeak" xml:space="preserve">
-    <value>DNSリーク</value>
+    <value>DNS Leak Check</value>
   </data>
   <data name="Privacy_WebRTC" xml:space="preserve">
-    <value>WebRTC</value>
+    <value>WebRTC leak Test</value>
   </data>
 
   <data name="Privacy_LastCheck" xml:space="preserve">
@@ -1338,5 +1338,8 @@
   </data>
   <data name="Privacy_BarkInsecureTLS" xml:space="preserve">
     <value>安全でない TLS を許可（自己署名証明書）</value>
+  </data>
+  <data name="Profile_ShowInMenus" xml:space="preserve">
+    <value>トレイメニューとフローティングメニューにこのプロキシを表示</value>
   </data>
 </root>

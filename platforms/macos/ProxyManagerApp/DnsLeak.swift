@@ -55,8 +55,8 @@ struct DNSLeakTab: View {
         case "automatic": source = L10n.t("privacy_automatic")
         default: source = settings.dnsLeakLastSource
         }
-        var line = "\(L10n.t("dns_last_check")): \(when)    \(result)"
-        if !source.isEmpty { line += "    · \(source)" }
+        var line = "\(L10n.t("dns_last_check")): \(when)  \(result)"
+        if !source.isEmpty { line += "  ·  \(source)" }
         return line
     }
 

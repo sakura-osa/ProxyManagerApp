@@ -913,7 +913,7 @@
     <value>On switch</value>
   </data>
   <data name="WebRTC_Section" xml:space="preserve">
-    <value>WebRTC</value>
+    <value>WebRTC leak Test</value>
   </data>
   <data name="WebRTC_TestUrl" xml:space="preserve">
     <value>Test URL</value>
@@ -931,7 +931,7 @@
     <value>WebRTC leak test…</value>
   </data>
   <data name="DnsLeak_SectionDns" xml:space="preserve">
-    <value>DNS Leak</value>
+    <value>DNS Leak Check</value>
   </data>
 
   <data name="Privacy_HistoryButton" xml:space="preserve">
@@ -1067,10 +1067,10 @@
     <value>Automatic</value>
   </data>
   <data name="Privacy_DnsLeak" xml:space="preserve">
-    <value>DNS Leak</value>
+    <value>DNS Leak Check</value>
   </data>
   <data name="Privacy_WebRTC" xml:space="preserve">
-    <value>WebRTC</value>
+    <value>WebRTC leak Test</value>
   </data>
 
   <data name="Privacy_LastCheck" xml:space="preserve">
@@ -1163,5 +1163,8 @@
   </data>
   <data name="Privacy_BarkInsecureTLS" xml:space="preserve">
     <value>Allow insecure TLS (self-signed certificates)</value>
+  </data>
+  <data name="Profile_ShowInMenus" xml:space="preserve">
+    <value>Show this proxy in tray and floating menus</value>
   </data>
 </root>
