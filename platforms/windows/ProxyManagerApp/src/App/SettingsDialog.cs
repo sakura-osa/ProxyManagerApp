@@ -443,6 +443,43 @@ public partial class SettingsDialog : Form, ILanguageAware
             cmbFloatingMenuPicker.SelectedIndex = 0;
     }
 
+    private const string FloatingMenuTagDefault = "__default__";
+    private const string FloatingMenuTagAll = "__all__";
+    private bool _floatingMenuSyncingChecks;
+
+    /// <summary>
+    /// Push current <see cref="_floatingMenuSelected"/> onto every checklist row
+    /// (Default / choices / All) while the menu stays open.
+    /// </summary>
+    private void SyncFloatingMenuCheckmarks(ContextMenuStrip menu)
+    {
+        if (menu.IsDisposed) return;
+        var defaults = new HashSet<string>(TrayAndFloatingAdapter.FloatingMenuDefaults, StringComparer.OrdinalIgnoreCase);
+        bool isDefault = _floatingMenuSelected.SetEquals(defaults);
+        bool isAll = _floatingMenuSelected.Count >= FloatingMenuChoices.Length
+                     && FloatingMenuChoices.All(c => _floatingMenuSelected.Contains(c.Id));
+
+        _floatingMenuSyncingChecks = true;
+        try
+        {
+            foreach (ToolStripItem raw in menu.Items)
+            {
+                if (raw is not ToolStripMenuItem item || item.Tag is not string tag)
+                    continue;
+                if (tag == FloatingMenuTagDefault)
+                    item.Checked = isDefault;
+                else if (tag == FloatingMenuTagAll)
+                    item.Checked = isAll;
+                else
+                    item.Checked = _floatingMenuSelected.Contains(tag);
+            }
+        }
+        finally
+        {
+            _floatingMenuSyncingChecks = false;
+        }
+    }
+
     private void ShowFloatingMenuPickerDropdown()
     {
         if (cmbFloatingMenuPicker == null || cmbFloatingMenuPicker.IsDisposed) return;
@@ -471,15 +508,17 @@ public partial class SettingsDialog : Form, ILanguageAware
                 menu.Items.Clear();
             }
 
-            // First: Default
+            // First: Default — applying it must tick the matching choice rows immediately.
             var defaults = new HashSet<string>(TrayAndFloatingAdapter.FloatingMenuDefaults, StringComparer.OrdinalIgnoreCase);
             var defaultItem = new ToolStripMenuItem(Localization.Get("Settings_FloatingMenuDefault"))
             {
+                Tag = FloatingMenuTagDefault,
                 Checked = _floatingMenuSelected.SetEquals(defaults),
             };
             defaultItem.Click += (_, _) =>
             {
                 _floatingMenuSelected = new HashSet<string>(defaults, StringComparer.OrdinalIgnoreCase);
+                SyncFloatingMenuCheckmarks(menu);
                 UpdateFloatingMenuPickerSummary();
             };
             menu.Items.Add(defaultItem);
@@ -496,28 +535,35 @@ public partial class SettingsDialog : Form, ILanguageAware
                 var itemId = id;
                 var item = new ToolStripMenuItem(label)
                 {
+                    Tag = itemId,
                     Checked = _floatingMenuSelected.Contains(id),
                     CheckOnClick = true,
                 };
                 item.CheckedChanged += (_, _) =>
                 {
+                    if (_floatingMenuSyncingChecks) return;
                     if (item.Checked) _floatingMenuSelected.Add(itemId);
                     else _floatingMenuSelected.Remove(itemId);
+                    // Refresh Default / All markers without closing the list.
+                    SyncFloatingMenuCheckmarks(menu);
                     UpdateFloatingMenuPickerSummary();
                 };
                 menu.Items.Add(item);
             }
 
             menu.Items.Add(new ToolStripSeparator());
-            // Last: All items
+            // Last: All items — same live refresh as Default.
             var allItem = new ToolStripMenuItem(Localization.Get("Settings_FloatingMenuAll"))
             {
-                Checked = _floatingMenuSelected.Count >= FloatingMenuChoices.Length,
+                Tag = FloatingMenuTagAll,
+                Checked = _floatingMenuSelected.Count >= FloatingMenuChoices.Length
+                          && FloatingMenuChoices.All(c => _floatingMenuSelected.Contains(c.Id)),
             };
             allItem.Click += (_, _) =>
             {
                 _floatingMenuSelected = new HashSet<string>(
                     TrayAndFloatingAdapter.FloatingMenuCatalogOrder, StringComparer.OrdinalIgnoreCase);
+                SyncFloatingMenuCheckmarks(menu);
                 UpdateFloatingMenuPickerSummary();
             };
             menu.Items.Add(allItem);

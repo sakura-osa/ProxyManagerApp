@@ -547,7 +547,7 @@ namespace Shared.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to DNS Leak Check.
+        ///   Looks up a localized string similar to DNS Leak.
         /// </summary>
         public static string DnsLeak_SectionDns {
             get {
@@ -1825,7 +1825,7 @@ namespace Shared.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to DNS Leak Check.
+        ///   Looks up a localized string similar to DNS Leak.
         /// </summary>
         public static string Privacy_DnsLeak {
             get {
@@ -2221,7 +2221,7 @@ namespace Shared.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to WebRTC leak Test.
+        ///   Looks up a localized string similar to WebRTC.
         /// </summary>
         public static string Privacy_WebRTC {
             get {
@@ -2410,38 +2410,11 @@ namespace Shared.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Enabled.
-        /// </summary>
-        public static string Profile_Mode_Enabled {
-            get {
-                return ResourceManager.GetString("Profile_Mode_Enabled", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to New profile.
         /// </summary>
         public static string Profile_NewName {
             get {
                 return ResourceManager.GetString("Profile_NewName", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Show this proxy in tray and floating menus.
-        /// </summary>
-        public static string Profile_ShowInMenus {
-            get {
-                return ResourceManager.GetString("Profile_ShowInMenus", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Show in menus.
-        /// </summary>
-        public static string Profile_ShowInMenus_Short {
-            get {
-                return ResourceManager.GetString("Profile_ShowInMenus_Short", resourceCulture);
             }
         }
         
@@ -3418,7 +3391,7 @@ namespace Shared.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to WebRTC leak Test.
+        ///   Looks up a localized string similar to WebRTC.
         /// </summary>
         public static string WebRTC_Section {
             get {
