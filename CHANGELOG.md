@@ -1,5 +1,20 @@
 # Changelog
 
+## [v0.0.17] - 2027-01-01
+
+### Added
+- Windows proxy profiles can enable PAC and Manual modes independently; the profile-level switch controls whether either mode appears in tray and floating menus.
+
+### Changed
+- Refined floating-menu item customization on macOS and Windows with clearer selection summaries and live checklist state.
+- Improved the macOS proxy-profile DNS editor layout and kept “Use proxy host as DNS” synchronized with edits to the DNS address.
+- Open macOS Settings directly on the requested tab, including on first window presentation, and improve visibility of Privacy help text.
+- Clarified DNS Leak and WebRTC test labels and optional DNS guidance across supported localizations.
+
+### Fixed
+- Prevent Windows floating-menu checklist state from flickering or becoming stale while selections are changed; avoid dropdown re-entrancy and disposal errors.
+- Keep macOS profile DNS-option state consistent when the proxy endpoint or DNS address changes.
+
 ## [v0.0.16] - 2026-12-30
 
 ### Added
