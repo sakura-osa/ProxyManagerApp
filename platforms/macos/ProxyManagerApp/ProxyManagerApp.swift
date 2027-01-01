@@ -159,15 +159,16 @@ private struct TrayLabelView: View {
 
     private func registerOpener() {
         MainWindowBridge.opener = { tab in
+            // Set pendingTab *before* openWindow so ContentView's first frame uses the target tab.
+            MainWindowBridge.pendingTab = tab
             NSApp.activate(ignoringOtherApps: true)
             openWindow(id: "main")
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-                NotificationCenter.default.post(
-                    name: .openSettingsTab,
-                    object: nil,
-                    userInfo: ["tab": tab]
-                )
-            }
+            // Also post immediately for an already-open window (onReceive handles the switch).
+            NotificationCenter.default.post(
+                name: .openSettingsTab,
+                object: nil,
+                userInfo: ["tab": tab]
+            )
         }
     }
 }
@@ -456,16 +457,18 @@ struct MenuBarView: View {
         // Floating AppKit context menu cannot use openWindow; it posts openSettingsTab with open=true.
         .onReceive(NotificationCenter.default.publisher(for: .openSettingsTab)) { note in
             guard note.userInfo?["open"] as? Bool == true else { return }
+            if let tab = note.userInfo?["tab"] as? String {
+                MainWindowBridge.pendingTab = tab
+            }
             NSApp.activate(ignoringOtherApps: true)
             openWindow(id: "main")
             if let tab = note.userInfo?["tab"] as? String {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-                    NotificationCenter.default.post(
-                        name: .openSettingsTab,
-                        object: nil,
-                        userInfo: ["tab": tab]
-                    )
-                }
+                // Immediate post for already-mounted ContentView; pendingTab covers first create.
+                NotificationCenter.default.post(
+                    name: .openSettingsTab,
+                    object: nil,
+                    userInfo: ["tab": tab]
+                )
             }
         }
     }
@@ -473,16 +476,17 @@ struct MenuBarView: View {
     private func openMain(tab: String?) {
         dismiss()
         DispatchQueue.main.async {
+            if let tab {
+                MainWindowBridge.pendingTab = tab
+            }
             NSApp.activate(ignoringOtherApps: true)
             openWindow(id: "main")
             if let tab {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
-                    NotificationCenter.default.post(
-                        name: .openSettingsTab,
-                        object: nil,
-                        userInfo: ["tab": tab]
-                    )
-                }
+                NotificationCenter.default.post(
+                    name: .openSettingsTab,
+                    object: nil,
+                    userInfo: ["tab": tab]
+                )
             }
         }
     }

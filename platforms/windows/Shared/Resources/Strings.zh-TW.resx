@@ -536,7 +536,7 @@
   </data>
 
   <data name="Profile_Field_PacUrlFull" xml:space="preserve">
-    <value>PAC 位址（自動代理）</value>
+    <value>PAC 位址</value>
   </data>
 
   <data name="Profile_Field_WinHttp" xml:space="preserve">
@@ -1079,7 +1079,7 @@
     <value>切換代理時</value>
   </data>
   <data name="WebRTC_Section" xml:space="preserve">
-    <value>WebRTC</value>
+    <value>WebRTC 洩漏測試</value>
   </data>
   <data name="WebRTC_TestUrl" xml:space="preserve">
     <value>測試網址</value>
@@ -1097,7 +1097,7 @@
     <value>WebRTC 洩漏測試…</value>
   </data>
   <data name="DnsLeak_SectionDns" xml:space="preserve">
-    <value>DNS 洩漏</value>
+    <value>DNS 洩漏檢查</value>
   </data>
 
   <data name="Privacy_HistoryButton" xml:space="preserve">
@@ -1233,10 +1233,10 @@
     <value>自動</value>
   </data>
   <data name="Privacy_DnsLeak" xml:space="preserve">
-    <value>DNS 洩漏</value>
+    <value>DNS Leak Check</value>
   </data>
   <data name="Privacy_WebRTC" xml:space="preserve">
-    <value>WebRTC</value>
+    <value>WebRTC leak Test</value>
   </data>
 
   <data name="Privacy_LastCheck" xml:space="preserve">
@@ -1258,7 +1258,7 @@
     <value>執行檢查</value>
   </data>
   <data name="Settings_FloatingMenuItems" xml:space="preserve">
-    <value>浮動視窗選單項目</value>
+    <value>浮動視窗選單</value>
   </data>
   <data name="Settings_FloatingMenuRestore" xml:space="preserve">
     <value>還原預設</value>
@@ -1329,5 +1329,14 @@
   </data>
   <data name="Privacy_BarkInsecureTLS" xml:space="preserve">
     <value>允許不安全 TLS（自簽名憑證）</value>
+  </data>
+  <data name="Profile_ShowInMenus" xml:space="preserve">
+    <value>在系統列選單和浮動選單中顯示此代理</value>
+  </data>
+  <data name="Profile_ShowInMenus_Short" xml:space="preserve">
+    <value>在選單中顯示</value>
+  </data>
+  <data name="Profile_Mode_Enabled" xml:space="preserve">
+    <value>啟用</value>
   </data>
 </root>

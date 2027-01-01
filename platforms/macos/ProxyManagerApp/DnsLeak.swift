@@ -55,8 +55,8 @@ struct DNSLeakTab: View {
         case "automatic": source = L10n.t("privacy_automatic")
         default: source = settings.dnsLeakLastSource
         }
-        var line = "\(L10n.t("dns_last_check")): \(when)    \(result)"
-        if !source.isEmpty { line += "    · \(source)" }
+        var line = "\(L10n.t("dns_last_check")): \(when)  \(result)"
+        if !source.isEmpty { line += "  ·  \(source)" }
         return line
     }
 
@@ -253,14 +253,25 @@ struct DNSLeakTab: View {
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                formHint(L10n.t("privacy_remote_hint"))
             } header: {
                 Text(L10n.t("privacy_remote_section"))
+            } footer: {
+                // Section footer is measured into Form scroll height; an in-row hint was clipped.
+                Text(L10n.t("privacy_remote_hint"))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .textCase(nil)
         }
         .formStyle(.grouped)
         .scrollContentBackground(.automatic)
+        // Extra bottom inset so the last footer is not flush against the window edge.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            Color.clear.frame(height: 12)
+        }
     }
 
     // Bindings bridge UserDefaults-backed dispatcher settings into SwiftUI.
@@ -369,6 +380,7 @@ struct DNSLeakTab: View {
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
             .multilineTextAlignment(.leading)
+            .lineLimit(nil)
             .fixedSize(horizontal: false, vertical: true)
     }
 }

@@ -417,10 +417,10 @@ enum L10n {
             .japanese: "失敗"
         ],
         "webrtc_section": [
-            .english: "WebRTC",
-            .simplifiedChinese: "WebRTC",
-            .traditionalChinese: "WebRTC",
-            .japanese: "WebRTC"
+            .english: "WebRTC leak Test",
+            .simplifiedChinese: "WebRTC 泄漏测试",
+            .traditionalChinese: "WebRTC 洩漏測試",
+            .japanese: "WebRTC リークテスト"
         ],
         "webrtc_test_url": [
             .english: "Test URL",
@@ -453,10 +453,10 @@ enum L10n {
             .japanese: "WebRTC リークテスト…"
         ],
         "dns_settings_section": [
-            .english: "DNS Leak",
-            .simplifiedChinese: "DNS 泄漏",
-            .traditionalChinese: "DNS 洩漏",
-            .japanese: "DNS リーク"
+            .english: "DNS Leak Check",
+            .simplifiedChinese: "DNS 泄漏检查",
+            .traditionalChinese: "DNS 洩漏檢查",
+            .japanese: "DNS リークチェック"
         ],
         "dns_page_section": [
             .english: "Test page",
@@ -1065,11 +1065,18 @@ enum L10n {
             .traditionalChinese: "名稱",
             .japanese: "名前"
         ],
+        // Label only — optional is indicated by caption under the field (HIG), not "(optional)" in the title.
         "profile_dns_optional": [
-            .english: "DNS server (optional)",
-            .simplifiedChinese: "DNS 服务器（可选）",
-            .traditionalChinese: "DNS 伺服器（選填）",
-            .japanese: "DNSサーバー（任意）"
+            .english: "DNS server",
+            .simplifiedChinese: "DNS 服务器",
+            .traditionalChinese: "DNS 伺服器",
+            .japanese: "DNSサーバー"
+        ],
+        "profile_dns_optional_hint": [
+            .english: "Optional. Leave empty to leave system DNS unchanged.",
+            .simplifiedChinese: "可选。留空则不修改系统 DNS。",
+            .traditionalChinese: "選填。留空則不變更系統 DNS。",
+            .japanese: "任意。空欄の場合、システム DNS は変更しません。"
         ],
         "profile_use_proxy_host_as_dns": [
             .english: "Use proxy host as DNS",
@@ -1656,10 +1663,10 @@ enum L10n {
             .japanese: "DNSリーク"
         ],
         "privacy_webrtc": [
-            .english: "WebRTC",
-            .simplifiedChinese: "WebRTC",
-            .traditionalChinese: "WebRTC",
-            .japanese: "WebRTC"
+            .english: "WebRTC leak Test",
+            .simplifiedChinese: "WebRTC 泄漏测试",
+            .traditionalChinese: "WebRTC 洩漏測試",
+            .japanese: "WebRTC リークテスト"
         ],
         "privacy_never": [
             .english: "Never",

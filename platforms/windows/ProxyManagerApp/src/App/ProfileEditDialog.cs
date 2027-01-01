@@ -15,6 +15,8 @@ internal sealed class ProfileEditDialog : Form
     private readonly TextBox txtManualProxy = new();
     private readonly TextBox txtWinHttpProxy = new();
     private readonly TextBox txtDns = new();
+    private readonly CheckBox chkPacEnabled = new() { AutoSize = true };
+    private readonly CheckBox chkManualEnabled = new() { AutoSize = true };
     private readonly Button btnTest = new() { AutoSize = true };
     private readonly TextBox txtEvalUrl = new();
     private readonly Button btnEval = new() { AutoSize = true };
@@ -54,6 +56,25 @@ internal sealed class ProfileEditDialog : Form
         txtManualProxy.Text = profile.ManualProxy ?? "";
         txtWinHttpProxy.Text = profile.WinHttpProxy ?? "";
         txtDns.Text = profile.Dns ?? "";
+        // Per-mode Enabled checkboxes. Overall Profile.Enabled is the table column:
+        // when false, both modes are forced off and the checkboxes are disabled.
+        bool masterOn = profile.Enabled;
+        chkPacEnabled.Text = Localization.Get("Profile_Mode_Enabled");
+        chkManualEnabled.Text = Localization.Get("Profile_Mode_Enabled");
+        if (masterOn)
+        {
+            chkPacEnabled.Checked = profile.PacEnabled;
+            chkManualEnabled.Checked = profile.ManualEnabled;
+            chkPacEnabled.Enabled = true;
+            chkManualEnabled.Enabled = true;
+        }
+        else
+        {
+            chkPacEnabled.Checked = false;
+            chkManualEnabled.Checked = false;
+            chkPacEnabled.Enabled = false;
+            chkManualEnabled.Enabled = false;
+        }
 
         // Match Settings dialog InnerGrid: label column + expanding field column.
         fields.Dock = DockStyle.Top;
@@ -67,8 +88,8 @@ internal sealed class ProfileEditDialog : Form
 
         AddField(Strings.Profile_Field_Id, txtId);
         AddField(Strings.Profile_Field_Name, txtName);
-        AddField(Localization.Get("Profile_Field_PacUrlFull"), txtPacUrl);
-        AddField(Localization.Get("Profile_Field_ManualProxy"), txtManualProxy);
+        AddFieldWithTrailingCheck(Localization.Get("Profile_Field_PacUrlFull"), txtPacUrl, chkPacEnabled);
+        AddFieldWithTrailingCheck(Localization.Get("Profile_Field_ManualProxy"), txtManualProxy, chkManualEnabled);
         AddField(Strings.Profile_Field_WinHttp, txtWinHttpProxy);
         AddField(Strings.Profile_Field_Dns, txtDns);
         AddField(Localization.Get("Pac_Eval_Section"), txtEvalUrl);
@@ -196,6 +217,43 @@ internal sealed class ProfileEditDialog : Form
         fields.Controls.Add(input, 1, row);
     }
 
+    /// <summary>
+    /// Label | [text box expanding] [Enable checkbox] — for PAC URL and Manual proxy rows.
+    /// </summary>
+    private void AddFieldWithTrailingCheck(string labelText, TextBox input, CheckBox trailing)
+    {
+        var label = new Label
+        {
+            Text = labelText,
+            AutoSize = false,
+            UseMnemonic = false,
+            TextAlign = ContentAlignment.MiddleLeft,
+            Dock = DockStyle.Fill,
+            Margin = new Padding(0, Dp(4), Dp(8), Dp(4)),
+            Height = Dp(24),
+        };
+        var rowHost = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            ColumnCount = 2,
+            Margin = new Padding(0, Dp(4), 0, Dp(4)),
+            Padding = Padding.Empty,
+        };
+        rowHost.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        rowHost.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        input.Dock = DockStyle.Fill;
+        input.Margin = new Padding(0, 0, Dp(8), 0);
+        trailing.Margin = new Padding(0, Dp(2), 0, 0);
+        trailing.Anchor = AnchorStyles.Left;
+        rowHost.Controls.Add(input, 0, 0);
+        rowHost.Controls.Add(trailing, 1, 0);
+        int row = AddRow();
+        fields.Controls.Add(label, 0, row);
+        fields.Controls.Add(rowHost, 1, row);
+    }
+
     private void AddControlRow(Control control)
     {
         int row = AddRow();
@@ -226,6 +284,10 @@ internal sealed class ProfileEditDialog : Form
         updated.ManualProxy = txtManualProxy.Text.Trim();
         updated.WinHttpProxy = NullIfEmpty(txtWinHttpProxy.Text);
         updated.Dns = NullIfEmpty(txtDns.Text);
+        updated.PacEnabled = chkPacEnabled.Checked;
+        updated.ManualEnabled = chkManualEnabled.Checked;
+        // Overall Enabled follows the modes: any mode on → on; both off → off.
+        updated.Enabled = updated.PacEnabled || updated.ManualEnabled;
         updated.Normalize();
 
         if (ProfileValidator.Validate(updated) is { } profileError)

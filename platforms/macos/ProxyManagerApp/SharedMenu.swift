@@ -343,8 +343,11 @@ private enum SharedMenuWindowPresenter {
 enum MainWindowBridge {
     /// Set by MenuBarExtra label / MenuBarView: opens Window(id: "main") and selects tab.
     static var opener: ((String) -> Void)?
+    static var pendingTab: String?
 
     static func open(tab: String) {
+        // Always stamp pendingTab first so a newly created ContentView opens on the target tab.
+        pendingTab = tab
         NSApp.activate(ignoringOtherApps: true)
         if let opener {
             opener(tab)

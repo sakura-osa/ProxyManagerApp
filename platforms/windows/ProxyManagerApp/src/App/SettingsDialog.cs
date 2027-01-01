@@ -99,7 +99,7 @@ public partial class SettingsDialog : Form, ILanguageAware
     private GroupBox? versionSection;
     private GroupBox? githubSection;
 
-    private const int LabelColW = 180; // room for CJK + 'Floating window menu items'
+    private const int LabelColW = 180; // room for CJK + Floating window menu
 
     public SettingsDialog(Action<SettingsResult>? onSaved, bool openPrivacy = false)
     {
@@ -287,7 +287,7 @@ public partial class SettingsDialog : Form, ILanguageAware
         chkShowMenuShortcuts.AutoSize = true;
         AddCheck(uiGrid, chkShowMenuShortcuts);
 
-        // Floating menu: same UX as macOS — summary (Default/Custom/All) + dropdown
+        // Floating menu: same UX as macOS — summary (Default/Custom/All) + standard dropdown
         // with Default first, item toggles, All items last. No separate Restore button.
         labelFloatingMenuItems = new Label
         {
@@ -295,27 +295,48 @@ public partial class SettingsDialog : Form, ILanguageAware
             AutoSize = true,
             Text = Localization.Get("Settings_FloatingMenuItems"),
         };
-        btnFloatingMenuPicker = new Button
+        // ComboBox gives the OS-standard dropdown chrome (border + V arrow). The native list
+        // is never shown: we swallow DropDown and open a ToolStrip checklist instead.
+        // Avoid Items.Clear() on every refresh (that caused a Default↔Custom flash).
+        cmbFloatingMenuPicker = new ComboBox
         {
-            AutoSize = false,
+            DropDownStyle = ComboBoxStyle.DropDownList,
             MinimumSize = new Size(Dp(160), Dp(28)),
+            Width = Dp(200),
             Height = Dp(28),
-            TextAlign = ContentAlignment.MiddleLeft,
-            FlatStyle = FlatStyle.System,
-            // Padding so localized summary text is readable.
-            Padding = new Padding(Dp(6), 0, Dp(6), 0),
+            Margin = new Padding(0, Dp(2), 0, Dp(2)),
+            // Keep the native list height at 1 so any accidental open is invisible.
+            DropDownHeight = 1,
+            IntegralHeight = false,
         };
-        btnFloatingMenuPicker.Click += (_, _) => ShowFloatingMenuPickerDropdown();
+        cmbFloatingMenuPicker.DropDown += (_, _) =>
+        {
+            // Close native list immediately (no visible flash) then show our checklist.
+            var box = cmbFloatingMenuPicker!;
+            if (box.DroppedDown)
+                box.DroppedDown = false;
+            // Defer so the ComboBox finishes cancelling its list before we show the menu.
+            BeginInvoke(new Action(ShowFloatingMenuPickerDropdown));
+        };
+        cmbFloatingMenuPicker.KeyDown += (_, e) =>
+        {
+            if (e.KeyCode is Keys.Down or Keys.Enter or Keys.Space)
+            {
+                e.Handled = true;
+                e.SuppressKeyPress = true;
+                ShowFloatingMenuPickerDropdown();
+            }
+        };
         _floatingMenuSelected = new HashSet<string>(
             TrayAndFloatingAdapter.GetFloatingMenuIdSet(), StringComparer.OrdinalIgnoreCase);
         UpdateFloatingMenuPickerSummary();
         // Use AddLabeled so column/row placement matches the rest of the grid (raw Add
         // was packing both controls into the wrong cells and squeezing the label).
-        AddLabeled(uiGrid, labelFloatingMenuItems, btnFloatingMenuPicker);
+        AddLabeled(uiGrid, labelFloatingMenuItems, cmbFloatingMenuPicker);
         // After AddLabeled, allow the label to grow vertically if text wraps.
-        labelFloatingMenuItems.AutoSize = true;
-        labelFloatingMenuItems.Dock = DockStyle.None;
-        labelFloatingMenuItems.Anchor = AnchorStyles.Left | AnchorStyles.Top;
+        labelFloatingMenuItems.AutoSize = false;
+        labelFloatingMenuItems.Dock = DockStyle.Fill;
+        labelFloatingMenuItems.TextAlign = ContentAlignment.MiddleLeft;
         uiBox.Controls.Add(uiGrid);
 
         var systemBox = systemSection = Section(Localization.Get("Settings_Section_System"));
@@ -371,8 +392,10 @@ public partial class SettingsDialog : Form, ILanguageAware
 
     private CheckBox? chkShowMenuShortcuts;
     private Label? labelFloatingMenuItems;
-    private Button? btnFloatingMenuPicker;
+    private ComboBox? cmbFloatingMenuPicker;
     private HashSet<string> _floatingMenuSelected = new(StringComparer.OrdinalIgnoreCase);
+    private ContextMenuStrip? _floatingMenuDropDown;
+    private bool _floatingMenuOpening;
 
     private static readonly (string Id, string LabelKey)[] FloatingMenuChoices =
     {
@@ -400,77 +423,158 @@ public partial class SettingsDialog : Form, ILanguageAware
 
     private void UpdateFloatingMenuPickerSummary()
     {
-        if (btnFloatingMenuPicker == null) return;
+        if (cmbFloatingMenuPicker == null) return;
         var defaults = new HashSet<string>(TrayAndFloatingAdapter.FloatingMenuDefaults, StringComparer.OrdinalIgnoreCase);
+        string summary;
         if (_floatingMenuSelected.SetEquals(defaults))
-            btnFloatingMenuPicker.Text = Localization.Get("Settings_FloatingMenuDefault");
+            summary = Localization.Get("Settings_FloatingMenuDefault");
         else if (_floatingMenuSelected.Count >= FloatingMenuChoices.Length)
-            btnFloatingMenuPicker.Text = Localization.Get("Settings_FloatingMenuAll");
+            summary = Localization.Get("Settings_FloatingMenuAll");
         else if (_floatingMenuSelected.Count == 0)
-            btnFloatingMenuPicker.Text = Localization.Get("Settings_FloatingMenuNone");
+            summary = Localization.Get("Settings_FloatingMenuNone");
         else
-            btnFloatingMenuPicker.Text = Localization.Get("Settings_FloatingMenuCustom");
+            summary = Localization.Get("Settings_FloatingMenuCustom");
+        // Mutate the single display item in place — never Clear() (avoids Default↔Custom flash).
+        if (cmbFloatingMenuPicker.Items.Count == 0)
+            cmbFloatingMenuPicker.Items.Add(summary);
+        else if (!Equals(cmbFloatingMenuPicker.Items[0], summary))
+            cmbFloatingMenuPicker.Items[0] = summary;
+        if (cmbFloatingMenuPicker.SelectedIndex != 0)
+            cmbFloatingMenuPicker.SelectedIndex = 0;
+    }
+
+    private const string FloatingMenuTagDefault = "__default__";
+    private const string FloatingMenuTagAll = "__all__";
+    private bool _floatingMenuSyncingChecks;
+
+    /// <summary>
+    /// Push current <see cref="_floatingMenuSelected"/> onto every checklist row
+    /// (Default / choices / All) while the menu stays open.
+    /// </summary>
+    private void SyncFloatingMenuCheckmarks(ContextMenuStrip menu)
+    {
+        if (menu.IsDisposed) return;
+        var defaults = new HashSet<string>(TrayAndFloatingAdapter.FloatingMenuDefaults, StringComparer.OrdinalIgnoreCase);
+        bool isDefault = _floatingMenuSelected.SetEquals(defaults);
+        bool isAll = _floatingMenuSelected.Count >= FloatingMenuChoices.Length
+                     && FloatingMenuChoices.All(c => _floatingMenuSelected.Contains(c.Id));
+
+        _floatingMenuSyncingChecks = true;
+        try
+        {
+            foreach (ToolStripItem raw in menu.Items)
+            {
+                if (raw is not ToolStripMenuItem item || item.Tag is not string tag)
+                    continue;
+                if (tag == FloatingMenuTagDefault)
+                    item.Checked = isDefault;
+                else if (tag == FloatingMenuTagAll)
+                    item.Checked = isAll;
+                else
+                    item.Checked = _floatingMenuSelected.Contains(tag);
+            }
+        }
+        finally
+        {
+            _floatingMenuSyncingChecks = false;
+        }
     }
 
     private void ShowFloatingMenuPickerDropdown()
     {
-        if (btnFloatingMenuPicker == null) return;
-        var menu = new ContextMenuStrip();
-        menu.ShowImageMargin = true;
-
-        // First: Default
-        var defaults = new HashSet<string>(TrayAndFloatingAdapter.FloatingMenuDefaults, StringComparer.OrdinalIgnoreCase);
-        var defaultItem = new ToolStripMenuItem(Localization.Get("Settings_FloatingMenuDefault"))
+        if (cmbFloatingMenuPicker == null || cmbFloatingMenuPicker.IsDisposed) return;
+        // Ignore re-entrant opens (DropDown + deferred BeginInvoke, or KeyDown while open).
+        if (_floatingMenuOpening) return;
+        if (_floatingMenuDropDown is { IsDisposed: false, Visible: true }) return;
+        _floatingMenuOpening = true;
+        try
         {
-            Checked = _floatingMenuSelected.SetEquals(defaults),
-        };
-        defaultItem.Click += (_, _) =>
-        {
-            _floatingMenuSelected = new HashSet<string>(defaults, StringComparer.OrdinalIgnoreCase);
-            UpdateFloatingMenuPickerSummary();
-        };
-        menu.Items.Add(defaultItem);
-        menu.Items.Add(new ToolStripSeparator());
-
-        foreach (var (id, key) in FloatingMenuChoices)
-        {
-            var label = Localization.Get(key);
-            if (string.IsNullOrEmpty(label) || label == key)
+            // Reuse one strip for the lifetime of the dialog. Disposing on Closed races
+            // WinForms internal cleanup and throws "Cannot access a disposed object".
+            var menu = _floatingMenuDropDown;
+            if (menu == null || menu.IsDisposed)
             {
-                try { label = Strings.ResourceManager.GetString(key) ?? id; }
-                catch { label = id; }
+                menu = new ContextMenuStrip { ShowImageMargin = true };
+                _floatingMenuDropDown = menu;
+                // Keep the checklist open while the user toggles items; close on outside click.
+                menu.Closing += (_, e) =>
+                {
+                    if (e.CloseReason == ToolStripDropDownCloseReason.ItemClicked)
+                        e.Cancel = true;
+                };
             }
-            var itemId = id;
-            var item = new ToolStripMenuItem(label)
+            else
             {
-                Checked = _floatingMenuSelected.Contains(id),
-                CheckOnClick = true,
+                menu.Items.Clear();
+            }
+
+            // First: Default — applying it must tick the matching choice rows immediately.
+            var defaults = new HashSet<string>(TrayAndFloatingAdapter.FloatingMenuDefaults, StringComparer.OrdinalIgnoreCase);
+            var defaultItem = new ToolStripMenuItem(Localization.Get("Settings_FloatingMenuDefault"))
+            {
+                Tag = FloatingMenuTagDefault,
+                Checked = _floatingMenuSelected.SetEquals(defaults),
             };
-            item.CheckedChanged += (_, _) =>
+            defaultItem.Click += (_, _) =>
             {
-                if (item.Checked) _floatingMenuSelected.Add(itemId);
-                else _floatingMenuSelected.Remove(itemId);
+                _floatingMenuSelected = new HashSet<string>(defaults, StringComparer.OrdinalIgnoreCase);
+                SyncFloatingMenuCheckmarks(menu);
                 UpdateFloatingMenuPickerSummary();
             };
-            menu.Items.Add(item);
+            menu.Items.Add(defaultItem);
+            menu.Items.Add(new ToolStripSeparator());
+
+            foreach (var (id, key) in FloatingMenuChoices)
+            {
+                var label = Localization.Get(key);
+                if (string.IsNullOrEmpty(label) || label == key)
+                {
+                    try { label = Strings.ResourceManager.GetString(key) ?? id; }
+                    catch { label = id; }
+                }
+                var itemId = id;
+                var item = new ToolStripMenuItem(label)
+                {
+                    Tag = itemId,
+                    Checked = _floatingMenuSelected.Contains(id),
+                    CheckOnClick = true,
+                };
+                item.CheckedChanged += (_, _) =>
+                {
+                    if (_floatingMenuSyncingChecks) return;
+                    if (item.Checked) _floatingMenuSelected.Add(itemId);
+                    else _floatingMenuSelected.Remove(itemId);
+                    // Refresh Default / All markers without closing the list.
+                    SyncFloatingMenuCheckmarks(menu);
+                    UpdateFloatingMenuPickerSummary();
+                };
+                menu.Items.Add(item);
+            }
+
+            menu.Items.Add(new ToolStripSeparator());
+            // Last: All items — same live refresh as Default.
+            var allItem = new ToolStripMenuItem(Localization.Get("Settings_FloatingMenuAll"))
+            {
+                Tag = FloatingMenuTagAll,
+                Checked = _floatingMenuSelected.Count >= FloatingMenuChoices.Length
+                          && FloatingMenuChoices.All(c => _floatingMenuSelected.Contains(c.Id)),
+            };
+            allItem.Click += (_, _) =>
+            {
+                _floatingMenuSelected = new HashSet<string>(
+                    TrayAndFloatingAdapter.FloatingMenuCatalogOrder, StringComparer.OrdinalIgnoreCase);
+                SyncFloatingMenuCheckmarks(menu);
+                UpdateFloatingMenuPickerSummary();
+            };
+            menu.Items.Add(allItem);
+
+            var screen = cmbFloatingMenuPicker.PointToScreen(new Point(0, cmbFloatingMenuPicker.Height));
+            menu.Show(screen);
         }
-
-        menu.Items.Add(new ToolStripSeparator());
-        // Last: All items
-        var allItem = new ToolStripMenuItem(Localization.Get("Settings_FloatingMenuAll"))
+        finally
         {
-            Checked = _floatingMenuSelected.Count >= FloatingMenuChoices.Length,
-        };
-        allItem.Click += (_, _) =>
-        {
-            _floatingMenuSelected = new HashSet<string>(
-                TrayAndFloatingAdapter.FloatingMenuCatalogOrder, StringComparer.OrdinalIgnoreCase);
-            UpdateFloatingMenuPickerSummary();
-        };
-        menu.Items.Add(allItem);
-
-        var screen = btnFloatingMenuPicker.PointToScreen(new Point(0, btnFloatingMenuPicker.Height));
-        menu.Show(screen);
+            _floatingMenuOpening = false;
+        }
     }
 
     private string CollectFloatingMenuItems()
@@ -1082,9 +1186,9 @@ public partial class SettingsDialog : Form, ILanguageAware
                 _ => AppSettings.DnsLeakLastSource,
             };
             string line = Localization.Get("DnsLeak_LastCheck") + ": " + when;
-            if (!string.IsNullOrEmpty(result)) line += "    " + result;
+            if (!string.IsNullOrEmpty(result)) line += "  " + result;
             if (!string.IsNullOrEmpty(source) && when != Localization.Get("DnsLeak_LastNever"))
-                line += "    · " + source;
+                line += "  ·  " + source;
             _dnsLastCheckLabel.Text = line;
         }
         if (_webrtcLastLabel != null)
@@ -1828,6 +1932,12 @@ public partial class SettingsDialog : Form, ILanguageAware
     protected override void OnClosed(EventArgs e)
     {
         LanguageManager.Unregister(this);
+        if (_floatingMenuDropDown is { IsDisposed: false } menu)
+        {
+            _floatingMenuDropDown = null;
+            menu.Close();
+            menu.Dispose();
+        }
         base.OnClosed(e);
     }
 

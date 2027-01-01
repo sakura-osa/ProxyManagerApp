@@ -12,10 +12,23 @@ struct ContentView: View {
     @EnvironmentObject var manager: ProxyManager
     @Environment(\.openWindow) private var openWindow
     @ObservedObject private var settings = AppSettings.shared
-    @State private var selectedTab: String = "proxies"
+    /// Resolve the initial tab synchronously so the first frame is already the target
+    /// (proxy details → status, privacy → dnsleak) with no intermediate default-tab flash.
+    @State private var selectedTab: String = ContentView.resolveInitialTab()
     @State private var activeChildSheet: SettingsChildSheet?
 
     private static let tabOrder = ["proxies", "bypass", "status", "dnsleak", "general"]
+
+    /// Prefer a pending deep-link tab, otherwise the user default; never leave "proxies" as a visible intermediate.
+    private static func resolveInitialTab() -> String {
+        if let requested = MainWindowBridge.pendingTab, tabOrder.contains(requested) {
+            MainWindowBridge.pendingTab = nil
+            return requested
+        }
+        let pref = AppSettings.shared.defaultTab
+        if tabOrder.contains(pref) { return pref }
+        return "proxies"
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -48,14 +61,16 @@ struct ContentView: View {
         .environmentObject(manager)
         .onAppear {
             NSApp.activate(ignoringOtherApps: true)
-            let pref = settings.defaultTab
-            if Self.tabOrder.contains(pref) {
-                selectedTab = pref
+            // pendingTab may still be set if the window was already alive and a new open raced us.
+            if let requested = MainWindowBridge.pendingTab, Self.tabOrder.contains(requested) {
+                selectedTab = requested
+                MainWindowBridge.pendingTab = nil
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .openSettingsTab)) { note in
             if let tab = note.userInfo?["tab"] as? String, Self.tabOrder.contains(tab) {
                 selectedTab = tab
+                MainWindowBridge.pendingTab = nil
             }
         }
         .onChange(of: settings.language) { _ in
@@ -416,31 +431,43 @@ private struct ProxyProfileEditor: View {
                     prompt: Text(profile.kind == .manual ? "host:port" : "https://server/proxy.pac")
                 )
                 .font(.system(.body, design: .monospaced))
-                TextField(L10n.t("profile_dns_optional"), text: $profile.dnsServer)
-                    .font(.system(.body, design: .monospaced))
-                if profile.kind == .manual {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Toggle(L10n.t("profile_use_proxy_host_as_dns"), isOn: Binding(
-                            get: { profile.useProxyHostAsDNS },
-                            set: { newValue in
-                                profile.useProxyHostAsDNS = newValue
-                                if newValue {
-                                    if let host = Self.proxyHost(from: profile.endpoint) {
-                                        profile.dnsServer = host
-                                        automaticDnsDefault = host
-                                    }
-                                } else {
-                                    // Uncheck clears DNS so system DNS is left alone on apply.
-                                    profile.dnsServer = ""
-                                    automaticDnsDefault = nil
-                                }
-                            }
-                        ))
-                        Text(L10n.t("profile_use_proxy_host_as_dns_help"))
+                // Form leading label "DNS server"; all secondary controls sit in the trailing
+                // column under the text field (hint, Use proxy host as DNS, its help).
+                LabeledContent {
+                    VStack(alignment: .leading, spacing: 6) {
+                        TextField("", text: $profile.dnsServer)
+                            .font(.system(.body, design: .monospaced))
+                            .labelsHidden()
+                        Text(L10n.t("profile_dns_optional_hint"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
+                        if profile.kind == .manual {
+                            Toggle(L10n.t("profile_use_proxy_host_as_dns"), isOn: Binding(
+                                get: { profile.useProxyHostAsDNS },
+                                set: { newValue in
+                                    profile.useProxyHostAsDNS = newValue
+                                    if newValue {
+                                        if let host = Self.proxyHost(from: profile.endpoint) {
+                                            profile.dnsServer = host
+                                            automaticDnsDefault = host
+                                        }
+                                    } else {
+                                        // Uncheck clears DNS so system DNS is left alone on apply.
+                                        profile.dnsServer = ""
+                                        automaticDnsDefault = nil
+                                    }
+                                }
+                            ))
+                            Text(L10n.t("profile_use_proxy_host_as_dns_help"))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                } label: {
+                    Text(L10n.t("profile_dns_optional"))
                 }
             }
             if profile.kind == .pac {
@@ -527,10 +554,13 @@ private struct ProxyProfileEditor: View {
             updateDnsDefault()
         }
         .onChange(of: profile.dnsServer) { value in
-            if let automaticDnsDefault,
-               value.trimmingCharacters(in: .whitespacesAndNewlines) != automaticDnsDefault {
-                self.automaticDnsDefault = nil
-            }
+            let dns = value.trimmingCharacters(in: .whitespacesAndNewlines)
+            let host = Self.proxyHost(from: profile.endpoint)
+            // The checkbox represents an exact relationship, not whether the DNS
+            // field was originally populated automatically. Keep it synchronized
+            // when the user edits either field.
+            profile.useProxyHostAsDNS = profile.kind == .manual && host != nil && dns == host
+            automaticDnsDefault = profile.useProxyHostAsDNS ? host : nil
         }
         .onAppear {
             updateDnsDefault()
@@ -565,10 +595,23 @@ private struct ProxyProfileEditor: View {
             automaticDnsDefault = nil
             return
         }
-        // Default: use proxy host as DNS is on → keep DNS field filled with host.
-        if profile.useProxyHostAsDNS, let host = Self.proxyHost(from: profile.endpoint) {
-            profile.dnsServer = host
-            automaticDnsDefault = host
+        guard let host = Self.proxyHost(from: profile.endpoint) else {
+            profile.useProxyHostAsDNS = false
+            automaticDnsDefault = nil
+            return
+        }
+        let currentDNS = profile.dnsServer.trimmingCharacters(in: .whitespacesAndNewlines)
+        if profile.useProxyHostAsDNS {
+            if currentDNS.isEmpty || currentDNS == host {
+                profile.dnsServer = host
+                automaticDnsDefault = host
+            } else {
+                // A custom DNS address means the proxy-host DNS option is off.
+                profile.useProxyHostAsDNS = false
+                automaticDnsDefault = nil
+            }
+        } else {
+            automaticDnsDefault = nil
         }
     }
 
@@ -769,6 +812,7 @@ struct GeneralTab: View {
     @State private var isOpenErrorPresented = false
     @State private var openErrorTitle = ""
     @State private var openErrorMessage = ""
+    @State private var showFloatingMenuPicker = false
 
     private var floatingMenuSummary: String {
         let set = settings.floatingMenuItemIdSet
@@ -800,51 +844,38 @@ struct GeneralTab: View {
 
                 // Floating context menu = configurable subset of tray items (tray order fixed).
                 LabeledContent(L10n.t("floating_menu_items")) {
-                    Menu {
-                        // First: restore defaults
-                        Button {
-                            settings.restoreFloatingMenuItemDefaults()
-                        } label: {
-                            HStack {
-                                Text(L10n.t("floating_menu_default"))
-                                Spacer(minLength: 12)
-                                if settings.floatingMenuItemIdSet == Set(SharedMenuItemId.floatingDefaults) {
-                                    Image(systemName: "checkmark")
-                                }
-                            }
-                        }
-                        Divider()
-                        ForEach(SharedMenuItemId.allCases) { item in
-                            Button {
-                                settings.toggleFloatingMenuItem(item)
-                            } label: {
-                                HStack {
-                                    Text(item.settingsLabel)
-                                    Spacer(minLength: 12)
-                                    if settings.floatingMenuItemIdSet.contains(item) {
-                                        Image(systemName: "checkmark")
-                                    }
-                                }
-                            }
-                        }
-                        Divider()
-                        // Last: select all tray items
-                        Button {
-                            settings.floatingMenuItemIds = SharedMenuItemId.allCases.map(\.rawValue)
-                        } label: {
-                            HStack {
-                                Text(L10n.t("floating_menu_all"))
-                                Spacer(minLength: 12)
-                                if settings.floatingMenuItemIdSet.count == SharedMenuItemId.allCases.count {
-                                    Image(systemName: "checkmark")
-                                }
-                            }
-                        }
+                    Button {
+                        showFloatingMenuPicker = true
                     } label: {
-                        Text(floatingMenuSummary)
-                            .lineLimit(1)
+                        HStack {
+                            Text(floatingMenuSummary).lineLimit(1)
+                            Spacer(minLength: 8)
+                            Image(systemName: "chevron.down").font(.caption)
+                        }
+                        .contentShape(Rectangle())
                     }
-                    .frame(maxWidth: 220, alignment: .leading)
+                    .buttonStyle(.bordered)
+                    .frame(maxWidth: 220, alignment: .trailing)
+                    .popover(isPresented: $showFloatingMenuPicker, arrowEdge: .bottom) {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Button(L10n.t("floating_menu_default")) {
+                                settings.restoreFloatingMenuItemDefaults()
+                            }
+                            Divider()
+                            ForEach(SharedMenuItemId.allCases) { item in
+                                Toggle(item.settingsLabel, isOn: Binding(
+                                    get: { settings.floatingMenuItemIdSet.contains(item) },
+                                    set: { _ in settings.toggleFloatingMenuItem(item) }
+                                ))
+                            }
+                            Divider()
+                            Button(L10n.t("floating_menu_all")) {
+                                settings.floatingMenuItemIds = SharedMenuItemId.allCases.map(\.rawValue)
+                            }
+                        }
+                        .padding(12)
+                        .frame(minWidth: 240)
+                    }
                 }
                 .help(L10n.t("floating_menu_items_help"))
             }
