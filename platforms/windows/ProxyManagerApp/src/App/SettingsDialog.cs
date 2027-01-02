@@ -71,6 +71,7 @@ public partial class SettingsDialog : Form, ILanguageAware
     private Label? _dnsPageTitleLabel;
     private bool _dnsPageExpanded;
     private bool _dnsTestRunning;
+    private DnsLeakWebDialog? _openDnsLeakWebDialog;
     private bool _dnsWebReady;
     private int _dnsScrapeGeneration;
     private CancellationTokenSource? _dnsTimeoutCts;
@@ -1057,9 +1058,7 @@ public partial class SettingsDialog : Form, ILanguageAware
             string url = DnsLeakSites.UrlForText(cmbDnsTestUrl.Text).Trim();
             if (url.Length > 0) AppSettings.DnsLeakTestUrl = url;
             AppSettings.DnsLeakBlacklist = txtDnsBlacklist.Text.Trim();
-            using var web = new DnsLeakWebDialog();
-            web.ShowDialog(this);
-            RefreshPrivacyStatusLabels();
+            OpenDnsLeakWebDialog();
         };
         _dnsOpenBrowserButton.Click += (_, _) =>
         {
@@ -1140,8 +1139,29 @@ public partial class SettingsDialog : Form, ILanguageAware
             if (ReferenceEquals(_openPrivacyHistoryDialog, dlg))
                 _openPrivacyHistoryDialog = null;
         };
-        dlg.ShowDialog(this);
-        _openPrivacyHistoryDialog = null;
+        dlg.Show(this);
+    }
+
+    private void OpenDnsLeakWebDialog()
+    {
+        if (_openDnsLeakWebDialog != null && !_openDnsLeakWebDialog.IsDisposed)
+        {
+            if (_openDnsLeakWebDialog.WindowState == FormWindowState.Minimized)
+                _openDnsLeakWebDialog.WindowState = FormWindowState.Normal;
+            _openDnsLeakWebDialog.Activate();
+            _openDnsLeakWebDialog.BringToFront();
+            return;
+        }
+
+        var web = new DnsLeakWebDialog();
+        _openDnsLeakWebDialog = web;
+        web.FormClosed += (_, _) =>
+        {
+            if (ReferenceEquals(_openDnsLeakWebDialog, web))
+                _openDnsLeakWebDialog = null;
+            RefreshPrivacyStatusLabels();
+        };
+        web.Show(this);
     }
 
     private DateTime _webrtcLastRecordClick = DateTime.MinValue;

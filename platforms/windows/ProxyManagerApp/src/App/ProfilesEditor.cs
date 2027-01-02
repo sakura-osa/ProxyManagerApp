@@ -294,15 +294,15 @@ internal sealed class ProfilesEditor : UserControl
             PacUrl = "",
         };
 
-        using var dialog = new ProfileEditDialog(id, profile, isNew: true, id => ValidateId(id, null));
-        if (dialog.ShowDialog(FindForm()) != DialogResult.OK)
-            return;
-
-        var item = FromProfile(dialog.ProfileId, dialog.Profile);
-        items.Add(item);
-        IsDirty = true;
-        RefreshTable(item.Id);
-        ProfilesChanged?.Invoke();
+        var dialog = new ProfileEditDialog(id, profile, isNew: true, id => ValidateId(id, null));
+        ShowProfileEditor(dialog, () =>
+        {
+            var item = FromProfile(dialog.ProfileId, dialog.Profile);
+            items.Add(item);
+            IsDirty = true;
+            RefreshTable(item.Id);
+            ProfilesChanged?.Invoke();
+        });
     }
 
     private void EditProfile()
@@ -310,19 +310,49 @@ internal sealed class ProfilesEditor : UserControl
         if (Selected is not { } item)
             return;
 
-        using var dialog = new ProfileEditDialog(
+        var dialog = new ProfileEditDialog(
             item.Id,
             item.Profile,
             isNew: false,
             id => ValidateId(id, item));
-        if (dialog.ShowDialog(FindForm()) != DialogResult.OK)
-            return;
+        ShowProfileEditor(dialog, () =>
+        {
+            item.Id = dialog.ProfileId;
+            item.Profile = Clone(dialog.Profile);
+            IsDirty = true;
+            RefreshTable(item.Id);
+            ProfilesChanged?.Invoke();
+        });
+    }
 
-        item.Id = dialog.ProfileId;
-        item.Profile = Clone(dialog.Profile);
-        IsDirty = true;
-        RefreshTable(item.Id);
-        ProfilesChanged?.Invoke();
+    private void ShowProfileEditor(ProfileEditDialog dialog, Action onSaved)
+    {
+        Form? owner = FindForm();
+        if (owner != null)
+            owner.Enabled = false;
+
+        dialog.FormClosed += (_, _) =>
+        {
+            if (owner != null && !owner.IsDisposed)
+                owner.Enabled = true;
+            if (dialog.DialogResult == DialogResult.OK)
+                onSaved();
+        };
+
+        try
+        {
+            if (owner != null)
+                dialog.Show(owner);
+            else
+                dialog.Show();
+        }
+        catch
+        {
+            if (owner != null && !owner.IsDisposed)
+                owner.Enabled = true;
+            dialog.Dispose();
+            throw;
+        }
     }
 
     private void DuplicateProfile()

@@ -145,6 +145,7 @@ internal sealed class ProfileEditDialog : Form
         btnSave.Size = new Size(Dp(96), Dp(UiFont.StandardButtonHeight));
         btnCancel.Size = new Size(Dp(96), Dp(UiFont.StandardButtonHeight));
         btnSave.Click += (_, _) => SaveProfile();
+        btnCancel.Click += (_, _) => Close();
         btnTest.Click += async (_, _) => await TestPacAsync();
         btnEval.Click += async (_, _) => await EvaluateUrlAsync();
         txtPacUrl.TextChanged += (_, _) =>

@@ -25,7 +25,7 @@ public partial class TrayAppContext
     {
         var info = VersionHelper.GetAssemblyInfo(typeof(Program).Assembly);
         Icon appIcon = IconHelper.LoadEmbeddedIcon("app.ico");
-        AboutDialog.Show(info, appIcon);
+        AboutDialog.Show(info, appIcon, view.ShowWindow, () => view.BringOpenDialogToFront());
     }
 
     private SettingsDialog? _openSettingsDialog;
@@ -43,6 +43,7 @@ public partial class TrayAppContext
                 _openSettingsDialog.WindowState = FormWindowState.Normal;
             _openSettingsDialog.Activate();
             _openSettingsDialog.BringToFront();
+            view.BringOpenDialogToFront();
             return;
         }
 
@@ -61,9 +62,7 @@ public partial class TrayAppContext
                 _openSettingsDialog = null;
         };
         dlg.StartPosition = FormStartPosition.CenterScreen;
-        // Modal keeps focus semantics; single-instance guard above prevents duplicates.
-        dlg.ShowDialog();
-        _openSettingsDialog = null;
+        view.ShowWindow(dlg);
     }
 
     private void ApplySettings(SettingsResult r, AppSettingsSnapshot old)
@@ -185,6 +184,7 @@ public partial class TrayAppContext
             {
                 Warn($"Manual update check aborted: updater not found at {updaterPath}.");
                 MessageBox.Show(
+                    view.DialogOwner,
                     Strings.Msg_Updater_NotFound,
                     Strings.Title_Error,
                     MessageBoxButtons.OK,
@@ -201,6 +201,7 @@ public partial class TrayAppContext
             if (result == null || !result.HasUpdate)
             {
                 MessageBox.Show(
+                    view.DialogOwner,
                     UpdateMessageFormatter.AlreadyUpToDate(
                         result?.CurrentVersion ?? VersionHelper.GetCurrentVersion()),
                     Strings.Title_Update,
@@ -216,6 +217,7 @@ public partial class TrayAppContext
         {
             Exception("Manual update check failed", ex);
             MessageBox.Show(
+                view.DialogOwner,
                 string.Format(Strings.Msg_UpdateCheckFailed_Format, ex.Message),
                 Strings.Title_Update,
                 MessageBoxButtons.OK,

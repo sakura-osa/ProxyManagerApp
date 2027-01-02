@@ -8,9 +8,25 @@ using static Shared.Logging.Logger;
 public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
 {
     private const uint WM_NULL = 0;
+    private const int SW_RESTORE = 9;
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool SetForegroundWindow(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetLastActivePopup(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern bool IsWindowVisible(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern bool IsIconic(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+
+    [DllImport("user32.dll")]
+    private static extern bool BringWindowToTop(IntPtr hWnd);
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool PostMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
@@ -47,6 +63,19 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
 
     private readonly NotifyIcon trayIcon;
     private readonly FloatingForm floatingForm;
+    private readonly List<Form> openDialogs = new();
+    private readonly System.Windows.Forms.Timer traySingleClickTimer = new()
+    {
+        Interval = SystemInformation.DoubleClickTime + 50,
+    };
+    private readonly Form dialogOwner = new()
+    {
+        FormBorderStyle = FormBorderStyle.None,
+        ShowInTaskbar = false,
+        ShowIcon = false,
+        StartPosition = FormStartPosition.Manual,
+        Size = new Size(1, 1),
+    };
     private readonly Font privacyMenuFont = UiFont.Create(8.5f);
 
     private ToolStripMenuItem offItem = null!;
@@ -219,13 +248,33 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
         trayIcon.ContextMenuStrip = BuildMenu();
         ApplyShortcutVisibility();
         LanguageManager.Register(this);
-        trayIcon.DoubleClick += (_, _) => ToggleEnablePacRequested?.Invoke();
+        traySingleClickTimer.Tick += (_, _) =>
+        {
+            traySingleClickTimer.Stop();
+            BringOpenDialogToFront();
+        };
+        trayIcon.MouseClick += (_, e) =>
+        {
+            if (e.Button != MouseButtons.Left)
+                return;
+            traySingleClickTimer.Stop();
+            traySingleClickTimer.Start();
+        };
+        trayIcon.DoubleClick += (_, _) =>
+        {
+            traySingleClickTimer.Stop();
+            ToggleEnablePacRequested?.Invoke();
+        };
 
         floatingForm = new FloatingForm();
         floatingForm.PrivacySettingsRequested += () => PrivacySettingsRequested?.Invoke();
+        floatingForm.BringOpenDialogToFrontRequested += BringOpenDialogToFront;
         PrivacyCheckHistory.Changed += UpdatePrivacyStatus;
         floatingForm.MenuRequested += ShowFloatingContextMenu;
         floatingForm.ShowDetailsRequested += () => ShowDetailsRequested?.Invoke();
+        var ownerArea = (Screen.PrimaryScreen ?? Screen.FromPoint(Cursor.Position)).WorkingArea;
+        dialogOwner.Location = new Point(ownerArea.Left + ownerArea.Width / 2, ownerArea.Top + ownerArea.Height / 2);
+        _ = dialogOwner.Handle;
         floatingForm.Show();
     }
 
@@ -836,6 +885,63 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
         floatingForm.SetAlwaysOnTop(onTop);
     }
 
+    public IWin32Window DialogOwner => dialogOwner;
+
+    public void ShowWindow(Form dialog)
+    {
+        ArgumentNullException.ThrowIfNull(dialog);
+        openDialogs.Add(dialog);
+        FormClosedEventHandler onFormClosed = (_, _) =>
+        {
+            openDialogs.Remove(dialog);
+        };
+        dialog.FormClosed += onFormClosed;
+        try
+        {
+            dialog.Show(dialogOwner);
+            BringOpenDialogToFront();
+        }
+        catch
+        {
+            openDialogs.Remove(dialog);
+            dialog.FormClosed -= onFormClosed;
+            throw;
+        }
+    }
+
+    public bool BringOpenDialogToFront()
+    {
+        Form? rootDialog = openDialogs.LastOrDefault(form => !form.IsDisposed && form.Visible);
+        IntPtr owner = rootDialog?.Handle ?? dialogOwner.Handle;
+        IntPtr popup = owner;
+        for (int i = 0; i < 16; i++)
+        {
+            IntPtr lastActive = GetLastActivePopup(popup);
+            if (lastActive == IntPtr.Zero || lastActive == popup)
+                break;
+            popup = lastActive;
+        }
+
+        if (popup == dialogOwner.Handle || !IsWindowVisible(popup))
+        {
+            if (rootDialog == null || !IsWindowVisible(rootDialog.Handle))
+                return false;
+            popup = rootDialog.Handle;
+        }
+
+        if (popup == IntPtr.Zero)
+            return false;
+
+        if (IsIconic(popup))
+            ShowWindow(popup, SW_RESTORE);
+
+        bool activated = SetForegroundWindow(popup);
+        bool raised = BringWindowToTop(popup);
+        if (!activated && !raised)
+            Warn($"Could not bring open dialog window {popup} to the foreground.");
+        return true;
+    }
+
     public void ApplyFloatingVisible(bool visible)
     {
         floatingItem.Checked = visible;
@@ -1145,8 +1251,11 @@ public sealed class TrayAndFloatingAdapter : IAppViewAdapter, ILanguageAware
         PrivacyCheckHistory.Changed -= UpdatePrivacyStatus;
         LanguageManager.Unregister(this);
         trayIcon.Visible = false;
+        traySingleClickTimer.Stop();
+        traySingleClickTimer.Dispose();
         trayIcon.Dispose();
         floatingForm.Visible = false;
         floatingForm.Dispose();
+        dialogOwner.Dispose();
     }
 }

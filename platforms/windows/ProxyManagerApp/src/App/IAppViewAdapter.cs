@@ -7,6 +7,9 @@ public interface IAppViewAdapter : IDisposable
     void ApplyFloatingVisible(bool visible);
     void ApplyDefaultProfile(string profileId, ProxyMode mode);
     void ApplyAutoCheck(bool enabled);
+    IWin32Window DialogOwner { get; }
+    void ShowWindow(Form dialog);
+    bool BringOpenDialogToFront();
     void UpdateProxyStatus(ProxyStatus status);
     void ShowPacChanged(string? oldUrl, string? newUrl);
     void RebuildProfiles(IReadOnlyDictionary<string, ProxyProfile> profiles);

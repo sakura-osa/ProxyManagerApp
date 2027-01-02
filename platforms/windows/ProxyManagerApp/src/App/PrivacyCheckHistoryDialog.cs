@@ -123,6 +123,7 @@ internal sealed class PrivacyCheckHistoryDialog : Form
             MinimumSize = new Size(LogicalToDeviceUnits(88), LogicalToDeviceUnits(28)),
             Margin = new Padding(LogicalToDeviceUnits(8), 0, 0, 0),
         };
+        close.Click += (_, _) => Close();
         var actions = new FlowLayoutPanel
         {
             AutoSize = true,

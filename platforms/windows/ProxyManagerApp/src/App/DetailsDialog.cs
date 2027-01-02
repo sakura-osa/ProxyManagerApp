@@ -13,6 +13,7 @@ partial class DetailsDialog : Form, ILanguageAware
     public DetailsDialog()
     {
         InitializeComponent();
+        okButton.Click += (_, _) => Close();
         UiFont.ApplyTo(this);
         FillDetails();
         LanguageManager.Register(this);
