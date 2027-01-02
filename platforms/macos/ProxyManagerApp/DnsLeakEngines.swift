@@ -87,6 +87,13 @@ enum DnsLeakError: LocalizedError {
     }
 }
 
+private struct ProxyLookupOutcome: Sendable {
+    let host: String
+    let statusCode: Int?
+    let error: String?
+    let elapsed: TimeInterval
+}
+
 /// A DNS leak test makes this machine resolve unique host names; the site's authoritative DNS server records
 /// which resolver asked. For bash.ws / dnscheck.tools, lookups go through the live system proxy/PAC when one
 /// is active (browser-equivalent path via `resolveViaProxy`). ipleak.net always uses a direct path and must
@@ -199,6 +206,7 @@ enum DnsLeakEngines {
         guard !id.isEmpty, id.count <= 32, id.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber) }) else {
             throw DnsLeakError.message("bash.ws returned an invalid test id.")
         }
+        AppLog.debug("DNS engine bash.ws test id acquired length=\(id.count)")
 
         // Match the browser/WKWebView path: load resources through the system proxy so the
         // proxy performs DNS. Bare getaddrinfo uses system DNS only and often yields empty
@@ -206,19 +214,33 @@ enum DnsLeakEngines {
         // checks still pass because WebKit goes through the proxy.
         await resolveViaProxy((1...10).map { "\($0).\(id).bash.ws" }, session: session)
 
-        for _ in 0..<3 {
+        for poll in 1...3 {
             let data = try await fetchData("https://bash.ws/dnsleak/test/\(id)?json", session: session)
             let found = parseBashWs(data)
+            AppLog.debug(
+                "DNS engine bash.ws result poll=\(poll)/3 responseBytes=\(data.count) "
+                + "dnsResolvers=\(found.count)"
+            )
             if !found.isEmpty { return found }
-            try await Task.sleep(nanoseconds: 1_000_000_000) // the server may still be collecting the queries
+            if poll < 3 {
+                try await Task.sleep(nanoseconds: 1_000_000_000) // the server may still be collecting the queries
+            }
         }
+        AppLog.debug("DNS engine bash.ws exhausted result polls with no DNS resolver entries")
         return []
     }
 
     private static func parseBashWs(_ data: Data) -> [DnsResolver] {
-        guard let items = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else { return [] }
-        return items.compactMap { item in
-            guard string(item["type"]) == "dns" else { return nil }
+        guard let json = try? JSONSerialization.jsonObject(with: data) else {
+            AppLog.debug("DNS engine bash.ws result was not valid JSON")
+            return []
+        }
+        guard let items = json as? [[String: Any]] else {
+            AppLog.debug("DNS engine bash.ws result JSON was not an array")
+            return []
+        }
+        let dnsItems = items.filter { string($0["type"]) == "dns" }
+        let resolvers = dnsItems.compactMap { item -> DnsResolver? in
             let ip = string(item["ip"])
             guard !ip.isEmpty else { return nil }
             let name = string(item["country_name"])
@@ -226,6 +248,11 @@ enum DnsLeakEngines {
             let country = (!name.isEmpty && !code.isEmpty && code.count <= 3) ? "\(name) (\(code))" : name
             return DnsResolver(ip: ip, country: country, org: string(item["asn"]))
         }
+        AppLog.debug(
+            "DNS engine bash.ws parsed records=\(items.count) dnsRecords=\(dnsItems.count) "
+            + "resolverRecords=\(resolvers.count)"
+        )
+        return resolvers
     }
 
     // MARK: dnscheck.tools
@@ -238,6 +265,7 @@ enum DnsLeakEngines {
             throw DnsLeakError.message("Invalid dnscheck.tools address.")
         }
 
+        AppLog.debug("DNS engine dnscheck.tools WebSocket connecting id=\(id)")
         let session = makeSystemProxySession()
         let socket = session.webSocketTask(with: url)
         track(socket: socket)
@@ -265,31 +293,54 @@ enum DnsLeakEngines {
             try await group.next()!
         }
         try Task.checkCancellation()
+        AppLog.debug("DNS engine dnscheck.tools WebSocket ready id=\(id) ping=ok")
 
         let collector = AddressCollector()
         let reader = Task {
             while !Task.isCancelled {
-                guard let message = try? await socket.receive() else { return }
+                let message: URLSessionWebSocketTask.Message
+                do {
+                    message = try await socket.receive()
+                } catch {
+                    if !Task.isCancelled {
+                        AppLog.debug(
+                            "DNS engine dnscheck.tools WebSocket receive failed id=\(id) "
+                            + "error=\(AppLog.describeError(error))"
+                        )
+                    }
+                    return
+                }
+
                 var data: Data?
                 switch message {
                 case .string(let text): data = text.data(using: .utf8)
                 case .data(let d): data = d
                 @unknown default: break
                 }
-                if let data,
-                   let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
-                    let ip = string(object["remoteIp"])
-                    if !ip.isEmpty { await collector.add(ip) }
+                guard let data,
+                      let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+                    await collector.recordMalformedMessage()
+                    continue
                 }
+                let ip = string(object["remoteIp"])
+                await collector.recordMessage(ip)
             }
         }
         defer { reader.cancel() }
 
         // Same as bash.ws: trigger name lookups via the system proxy (browser-equivalent path).
-        await resolveViaProxy(["a", "b", "c", "d"].map { "\($0).\(id)-nxdomain.test.dnscheck.tools" }, session: session)
+        let hosts = ["a", "b", "c", "d"].map { "\($0).\(id)-nxdomain.test.dnscheck.tools" }
+        AppLog.debug("DNS engine dnscheck.tools triggering test lookups id=\(id) count=\(hosts.count)")
+        await resolveViaProxy(hosts, session: session)
         try await Task.sleep(nanoseconds: 2_000_000_000) // let the last notifications arrive
 
-        return await geo(await collector.all())
+        let snapshot = await collector.snapshot()
+        AppLog.debug(
+            "DNS engine dnscheck.tools events id=\(id) validJsonMessages=\(snapshot.messageCount) "
+            + "resolverEvents=\(snapshot.resolverEventCount) uniqueResolverIPs=\(snapshot.ips.count) "
+            + "malformedMessages=\(snapshot.malformedMessageCount)"
+        )
+        return await geo(snapshot.ips)
     }
 
     // MARK: ipleak.net
@@ -348,19 +399,67 @@ enum DnsLeakEngines {
     /// failures are expected and ignored — we only need the resolver query to be observed by the
     /// test site. This matches the manual WKWebView path; pure getaddrinfo does not.
     private static func resolveViaProxy(_ hosts: [String], session: URLSession) async {
-        await withTaskGroup(of: Void.self) { group in
+        AppLog.debug("DNS engine test lookup requests START count=\(hosts.count) route=system-proxy-or-direct")
+        let outcomes = await withTaskGroup(of: ProxyLookupOutcome.self) { group in
             for host in hosts {
                 group.addTask {
+                    let startedAt = Date()
                     // Prefer a plain HTTP URL (as image/script loads on the test pages do).
-                    guard let url = URL(string: "http://\(host)/") else { return }
+                    guard let url = URL(string: "http://\(host)/") else {
+                        return ProxyLookupOutcome(
+                            host: host,
+                            statusCode: nil,
+                            error: "invalid generated URL",
+                            elapsed: Date().timeIntervalSince(startedAt)
+                        )
+                    }
                     var request = URLRequest(url: url)
                     request.httpMethod = "GET"
                     request.timeoutInterval = 8
                     request.cachePolicy = .reloadIgnoringLocalAndRemoteCacheData
-                    _ = try? await session.data(for: request)
+                    do {
+                        let (_, response) = try await session.data(for: request)
+                        return ProxyLookupOutcome(
+                            host: host,
+                            statusCode: (response as? HTTPURLResponse)?.statusCode,
+                            error: nil,
+                            elapsed: Date().timeIntervalSince(startedAt)
+                        )
+                    } catch {
+                        return ProxyLookupOutcome(
+                            host: host,
+                            statusCode: nil,
+                            error: AppLog.describeError(error),
+                            elapsed: Date().timeIntervalSince(startedAt)
+                        )
+                    }
                 }
             }
+
+            var outcomes: [ProxyLookupOutcome] = []
+            for await outcome in group { outcomes.append(outcome) }
+            return outcomes
         }
+
+        for outcome in outcomes.sorted(by: { $0.host < $1.host }) {
+            let result: String
+            if let statusCode = outcome.statusCode {
+                result = "http=\(statusCode)"
+            } else if let error = outcome.error {
+                result = "error=\(error)"
+            } else {
+                result = "unexpected-response"
+            }
+            AppLog.debug(
+                "DNS engine test lookup host=\(outcome.host) \(result) "
+                + "elapsed=\(String(format: "%.2f", outcome.elapsed))s"
+            )
+        }
+        let failed = outcomes.filter { $0.statusCode == nil }.count
+        AppLog.debug(
+            "DNS engine test lookup requests END total=\(outcomes.count) "
+            + "httpResponses=\(outcomes.count - failed) requestErrors=\(failed)"
+        )
     }
 
     /// Resolves each name with the system resolver (no proxy). Kept for direct-path engines.
@@ -493,8 +592,24 @@ enum DnsLeakEngines {
 
 private actor AddressCollector {
     private var ips: [String] = []
-    func add(_ ip: String) { if !ips.contains(ip) { ips.append(ip) } }
-    func all() -> [String] { ips }
+    private var messageCount = 0
+    private var resolverEventCount = 0
+    private var malformedMessageCount = 0
+
+    func recordMessage(_ ip: String) {
+        messageCount += 1
+        guard !ip.isEmpty else { return }
+        resolverEventCount += 1
+        if !ips.contains(ip) { ips.append(ip) }
+    }
+
+    func recordMalformedMessage() {
+        malformedMessageCount += 1
+    }
+
+    func snapshot() -> (ips: [String], messageCount: Int, resolverEventCount: Int, malformedMessageCount: Int) {
+        (ips, messageCount, resolverEventCount, malformedMessageCount)
+    }
 }
 
 /// Resumes a continuation exactly once, from whichever of "work finished" or "cancelled" happens first.
