@@ -350,13 +350,23 @@ enum DnsLeakEngines {
 
     private static func withTimeout<T>(_ seconds: Double, _ operation: @escaping () async throws -> T) async throws -> T {
         try await withThrowingTaskGroup(of: T.self) { group in
-            group.addTask { try await operation() }
+            group.addTask {
+                try Task.checkCancellation()
+                return try await operation()
+            }
             group.addTask {
                 try await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
                 throw DnsLeakError.message("Timed out after \(Int(seconds)) s")
             }
+            // Parent cancel (dialog Cancel / overall timeout) must tear down both the
+            // site operation and the timer instead of waiting out the full per-site budget.
             defer { group.cancelAll() }
-            return try await group.next()!
+            do {
+                return try await group.next()!
+            } catch is CancellationError {
+                group.cancelAll()
+                throw CancellationError()
+            }
         }
     }
 }

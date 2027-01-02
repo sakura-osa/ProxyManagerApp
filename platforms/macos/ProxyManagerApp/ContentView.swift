@@ -16,6 +16,8 @@ struct ContentView: View {
     /// (proxy details → status, privacy → dnsleak) with no intermediate default-tab flash.
     @State private var selectedTab: String = ContentView.resolveInitialTab()
     @State private var activeChildSheet: SettingsChildSheet?
+    /// Drives keyboard focus into the newly selected tab content after a tab change.
+    @FocusState private var tabContentFocused: Bool
 
     private static let tabOrder = ["proxies", "bypass", "status", "dnsleak", "general"]
 
@@ -59,7 +61,13 @@ struct ContentView: View {
                 default: ProxiesTab()
                 }
             }
+            // Identity keyed by tab so SwiftUI rebuilds content focus chain on switch.
+            .id(selectedTab)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // Allow the content region itself to accept focus so Tab can enter the page
+            // after a tab change instead of remaining on the tab bar buttons.
+            .focusable()
+            .focused($tabContentFocused)
         }
         .id(settings.language)
         .frame(minWidth: 540, idealWidth: 620, minHeight: 520, idealHeight: 680)
@@ -71,11 +79,23 @@ struct ContentView: View {
                 selectedTab = requested
                 MainWindowBridge.pendingTab = nil
             }
+            // Initial focus into content once the window is ready.
+            DispatchQueue.main.async {
+                tabContentFocused = true
+            }
         }
         .onReceive(NotificationCenter.default.publisher(for: .openSettingsTab)) { note in
             if let tab = note.userInfo?["tab"] as? String, Self.tabOrder.contains(tab) {
                 selectedTab = tab
                 MainWindowBridge.pendingTab = nil
+            }
+        }
+        .onChange(of: selectedTab) { _ in
+            // Defer until the new tab's views are in the hierarchy, then move focus
+            // into the content so subsequent Tab key presses cycle its controls.
+            tabContentFocused = false
+            DispatchQueue.main.async {
+                tabContentFocused = true
             }
         }
         .onChange(of: settings.language) { _ in
