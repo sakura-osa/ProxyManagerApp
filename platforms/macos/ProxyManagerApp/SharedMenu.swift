@@ -806,6 +806,7 @@ struct SharedProfileMenuRow: View {
         }
         .buttonStyle(.plain)
         .focused($focusedProfileID, equals: profileID)
+        .focusable()
         .onHover { hovering = $0 }
     }
 }

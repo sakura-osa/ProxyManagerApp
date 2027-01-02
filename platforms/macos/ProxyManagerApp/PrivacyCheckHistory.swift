@@ -201,7 +201,9 @@ struct PrivacyCheckHistoryView: View {
             if dateFilter == L10n.t("privacy_custom_range") {
                 HStack {
                     DatePicker(L10n.t("privacy_from"), selection: $startDate, displayedComponents: .date)
+                        .focusable()
                     DatePicker(L10n.t("privacy_to"), selection: $endDate, displayedComponents: .date)
+                        .focusable()
                 }
                 .font(.caption)
             }
@@ -221,6 +223,7 @@ struct PrivacyCheckHistoryView: View {
                         resultFilter = L10n.t("privacy_all_results")
                         dateFilter = L10n.t("privacy_all_time")
                     }
+                    .focusable()
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
@@ -232,8 +235,10 @@ struct PrivacyCheckHistoryView: View {
                     TableColumn(L10n.t("privacy_details")) { record in
                         Button(L10n.t("privacy_details") + "…") { selectedRecord = record }
                             .buttonStyle(.link)
+                            .focusable()
                     }.width(min: 65, ideal: 80)
                 }
+                .focusable()
                 .background(HistoryTableDoubleClickInstaller { table in
                     let row = table.clickedRow
                     guard filtered.indices.contains(row) else { return }
@@ -247,8 +252,10 @@ struct PrivacyCheckHistoryView: View {
                 Spacer()
                 Button(L10n.t("refresh")) { history.reload() }
                     .keyboardShortcut("r", modifiers: .command)
+                    .focusable()
                 Button(L10n.t("privacy_close")) { dismiss() }
                     .keyboardShortcut(.cancelAction)
+                    .focusable()
             }
         }
         .padding(16)
@@ -268,11 +275,17 @@ struct PrivacyCheckHistoryView: View {
                 LabeledContent(L10n.t("privacy_completed"), value: record.completedAt.formatted(date: .numeric, time: .standard))
                 if let duration = record.durationMs { LabeledContent(L10n.t("privacy_duration"), value: "\(duration) ms") }
                 Text(record.summary)
-                if !record.details.isEmpty { Text(record.details).textSelection(.enabled).font(.caption) }
+                if !record.details.isEmpty {
+                    Text(record.details)
+                        .textSelection(.enabled)
+                        .font(.caption)
+                        .focusable()
+                }
                 HStack {
                     Spacer()
                     Button(L10n.t("privacy_close")) { selectedRecord = nil }
                         .keyboardShortcut(.cancelAction)
+                        .focusable()
                 }
             }
             .padding(20)
@@ -288,6 +301,7 @@ struct PrivacyCheckHistoryView: View {
             }
             .labelsHidden()
             .frame(minWidth: 105)
+            .focusable()
         }
     }
 }
