@@ -230,7 +230,7 @@ final class DnsLeakScheduler {
     private func notifyError(result: DnsLeakChecker.Result) {
         let content = UNMutableNotificationContent()
         content.title = "DNS Leak Check Error"
-        content.body = result.summary
+        content.body = DnsLeakNotificationContext.body(with: result.summary)
         content.sound = .default
         let request = UNNotificationRequest(identifier: "privacy-error-\(UUID().uuidString)", content: content, trigger: nil)
         UNUserNotificationCenter.current().add(request)
@@ -246,7 +246,7 @@ final class DnsLeakScheduler {
         case .proxySwitch:
             prefix = L10n.t("dns_switch_leak_prefix")
         }
-        content.body = prefix + "\n" + result.summary
+        content.body = DnsLeakNotificationContext.body(with: prefix + "\n" + result.summary)
         content.sound = .default
         let req = UNNotificationRequest(
             identifier: "dns-leak-\(UUID().uuidString)",

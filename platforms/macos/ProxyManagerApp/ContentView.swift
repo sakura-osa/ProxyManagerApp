@@ -91,11 +91,12 @@ struct ContentView: View {
             }
         }
         .onChange(of: selectedTab) { _ in
-            // Defer until the new tab's views are in the hierarchy, then move focus
-            // into the content so subsequent Tab key presses cycle its controls.
+            // Defer until the new tab's views are in the hierarchy, then rebuild the
+            // AppKit key-view loop so Tab cycles content controls (not only tab buttons).
             tabContentFocused = false
             DispatchQueue.main.async {
                 tabContentFocused = true
+                NotificationCenter.default.post(name: .settingsTabDidChange, object: selectedTab)
             }
         }
         .onChange(of: settings.language) { _ in

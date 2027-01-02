@@ -206,6 +206,7 @@ enum SharedMenuActions {
             let proxyActive = manager.activePreset != "none" || manager.externalProxy != nil
             if proxyActive {
                 SharedMenuWindowPresenter.showDNSLeakCheck()
+                DnsLeakInteractiveSession.shared.onDialogAppear()
             } else {
                 DnsLeakChecker.runFromTray(proxyActive: false)
             }
@@ -298,8 +299,17 @@ private enum SharedMenuWindowPresenter {
     ) {
         NSApp.activate(ignoringOtherApps: true)
 
-        if let existing = NSApp.windows.first(where: { $0.identifier?.rawValue == id }) {
+        // Always rebuild the hosted root so dialogs (especially DNS Leak Check) re-run
+        // onAppear and attach to DnsLeakInteractiveSession correctly. Reusing a stale
+        // hosting controller left cancelled checks looking "still running" on reopen.
+        if let existing = windows[id] ?? NSApp.windows.first(where: { $0.identifier?.rawValue == id }) {
+            let root = content()
+                .environment(\.standaloneWindowClose, { [weak existing] in
+                    existing?.close()
+                })
+            existing.contentViewController = NSHostingController(rootView: root)
             existing.makeKeyAndOrderFront(nil)
+            windows[id] = existing
             return
         }
 
@@ -328,6 +338,10 @@ private enum SharedMenuWindowPresenter {
         ) { _ in
             Task { @MainActor in
                 windows.removeValue(forKey: id)
+                if id == "dnsleakcheck" {
+                    // Title-bar close must kill the check the same way Cancel does.
+                    DnsLeakInteractiveSession.shared.onDialogDisappear()
+                }
             }
         }
         window.makeKeyAndOrderFront(nil)

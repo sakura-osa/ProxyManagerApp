@@ -3104,6 +3104,28 @@ enum KeyboardTabNavigation {
 
     static func install() {
         guard eventMonitor == nil else { return }
+        // Ensure every key window keeps an up-to-date key-view loop so Tab reaches
+        // controls inside swapped SwiftUI tab content (not only the tab bar buttons).
+        NotificationCenter.default.addObserver(
+            forName: NSWindow.didBecomeKeyNotification,
+            object: nil,
+            queue: .main
+        ) { note in
+            (note.object as? NSWindow)?.recalculateKeyViewLoop()
+        }
+        NotificationCenter.default.addObserver(
+            forName: .settingsTabDidChange,
+            object: nil,
+            queue: .main
+        ) { _ in
+            guard let window = NSApp.keyWindow else { return }
+            window.autorecalculatesKeyViewLoop = true
+            window.recalculateKeyViewLoop()
+            // Prefer moving focus into the content region rather than leaving it on a tab button.
+            DispatchQueue.main.async {
+                window.selectNextKeyView(nil)
+            }
+        }
         eventMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
             guard !NSApp.isFullKeyboardAccessEnabled,
                   event.keyCode == 48,
@@ -3113,6 +3135,8 @@ enum KeyboardTabNavigation {
                 return event
             }
 
+            // Refresh the loop before each Tab press so newly mounted controls participate.
+            window.recalculateKeyViewLoop()
             if event.modifierFlags.contains(.shift) {
                 window.selectPreviousKeyView(nil)
             } else {

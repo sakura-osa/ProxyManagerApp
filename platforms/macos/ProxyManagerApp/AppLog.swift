@@ -100,8 +100,50 @@ enum AppLog {
     }
 
     static func error(_ message: String, error: Error? = nil) {
-        let text = error.map { "\(message): \($0.localizedDescription)" } ?? message
+        let text = error.map { "\(message): \(describeError($0))" } ?? message
         write(.error, text)
+    }
+
+    /// Multi-line-friendly dump of an Error for diagnostics (domain, code, underlying, userInfo keys).
+    static func describeError(_ error: Error) -> String {
+        var parts: [String] = []
+        parts.append(error.localizedDescription)
+        let ns = error as NSError
+        parts.append("type=\(String(reflecting: type(of: error)))")
+        parts.append("domain=\(ns.domain) code=\(ns.code)")
+        if let reason = ns.localizedFailureReason, !reason.isEmpty {
+            parts.append("reason=\(reason)")
+        }
+        if let recovery = ns.localizedRecoverySuggestion, !recovery.isEmpty {
+            parts.append("recovery=\(recovery)")
+        }
+        // Common URL / network keys
+        let interestingKeys: [String] = [
+            NSURLErrorFailingURLErrorKey,
+            NSURLErrorFailingURLStringErrorKey,
+            NSDebugDescriptionErrorKey,
+            "NSDescription",
+            NSLocalizedDescriptionKey,
+        ]
+        for key in interestingKeys {
+            if let value = ns.userInfo[key] {
+                parts.append("\(key)=\(value)")
+            }
+        }
+        // Remaining userInfo (truncated) excluding already printed keys
+        let skip = Set(interestingKeys + [NSUnderlyingErrorKey, NSLocalizedDescriptionKey, NSLocalizedFailureReasonErrorKey, NSLocalizedRecoverySuggestionErrorKey])
+        let extra = ns.userInfo
+            .filter { !skip.contains($0.key) }
+            .map { "\($0.key)=\($0.value)" }
+            .sorted()
+        if !extra.isEmpty {
+            let joined = extra.joined(separator: "; ")
+            parts.append("userInfo=\(joined.prefix(500))")
+        }
+        if let underlying = ns.userInfo[NSUnderlyingErrorKey] as? Error {
+            parts.append("underlying={\(describeError(underlying))}")
+        }
+        return parts.joined(separator: " | ")
     }
 
     // MARK: - Core

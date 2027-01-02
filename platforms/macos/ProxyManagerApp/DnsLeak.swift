@@ -463,12 +463,20 @@ struct DNSLeakWebView: NSViewRepresentable {
         }
 
         func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
-            guard !isCancellation(error) else { return }
+            if isCancellation(error) {
+                AppLog.debug("DNS webview didFail cancelled generation=\(generation)")
+                return
+            }
+            AppLog.error("DNS webview didFail generation=\(generation) url=\(parent.urlString)", error: error)
             parent.onFinished(nil, [], L10n.t("dns_load_failed") + error.localizedDescription)
         }
 
         func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
-            guard !isCancellation(error) else { return }
+            if isCancellation(error) {
+                AppLog.debug("DNS webview provisionalFail cancelled generation=\(generation)")
+                return
+            }
+            AppLog.error("DNS webview provisionalFail generation=\(generation) url=\(parent.urlString)", error: error)
             parent.onFinished(nil, [], L10n.t("dns_load_failed") + error.localizedDescription)
         }
 
@@ -481,6 +489,7 @@ struct DNSLeakWebView: NSViewRepresentable {
                     guard scheduledGeneration == self.generation else { return }
                     let text = (result as? String) ?? ""
                     if let error {
+                        AppLog.error("DNS webview scrape failed generation=\(scheduledGeneration)", error: error)
                         self.parent.onFinished(nil, [], L10n.t("dns_scrape_failed") + error.localizedDescription)
                         return
                     }
@@ -569,10 +578,18 @@ enum DnsLeakChecker {
     /// empty resolver lists, brief network blips) so occasional failures do not
     /// surface as a hard Error. Cancelling the calling task stops it early.
     static func run(preferProxyCompatible: Bool = true) async -> Result {
+        let startedAt = Date()
         let (blacklist, testURL) = await MainActor.run {
             (AppSettings.shared.dnsLeakBlacklist, AppSettings.shared.dnsLeakTestURL)
         }
         let terms = DnsLeakAnalyzer.parseBlacklist(blacklist)
+        let order = DnsLeakSites.quickCheckOrder(forURL: testURL, preferProxyCompatible: preferProxyCompatible)
+
+        AppLog.info(
+            "DNS leak check BEGIN preferProxyCompatible=\(preferProxyCompatible) testURL=\(testURL) "
+            + "sites=\(order.map { "\($0.name)[\($0.engine)]" }.joined(separator: ",")) "
+            + "blacklistTerms=\(terms.count) cancelled=\(Task.isCancelled)"
+        )
 
         // Default preferProxyCompatible=true: omit ipleak while a system proxy is typical.
         // ipleak uses a direct connection and reports the system resolver, which conflicts with
@@ -580,11 +597,22 @@ enum DnsLeakChecker {
         var failures: [String] = []
         // Per-site attempts: first try + one retry after a short backoff.
         let attemptsPerSite = 2
-        for site in DnsLeakSites.quickCheckOrder(forURL: testURL, preferProxyCompatible: preferProxyCompatible) {
-            if Task.isCancelled { break }
+        for site in order {
+            if Task.isCancelled {
+                AppLog.warning("DNS leak check cancelled before site \(site.name) (elapsed \(String(format: "%.1f", Date().timeIntervalSince(startedAt)))s)")
+                break
+            }
             var siteError: Error?
             for attempt in 1...attemptsPerSite {
-                if Task.isCancelled { break }
+                if Task.isCancelled {
+                    AppLog.warning("DNS leak check cancelled during \(site.name) attempt \(attempt)")
+                    break
+                }
+                let attemptStarted = Date()
+                AppLog.info(
+                    "DNS leak check TRY site=\(site.name) engine=\(site.engine) url=\(site.url) "
+                    + "attempt=\(attempt)/\(attemptsPerSite)"
+                )
                 do {
                     // Classification guard: a direct ipleak result is not valid evidence while
                     // preferProxyCompatible is set — it observes system DNS, not proxy-path traffic.
@@ -616,6 +644,21 @@ enum DnsLeakChecker {
                         lines.append(info.isEmpty ? r.ip : "\(r.ip)  [\(info)]")
                     }
 
+                    let elapsed = Date().timeIntervalSince(startedAt)
+                    let attemptElapsed = Date().timeIntervalSince(attemptStarted)
+                    AppLog.info(
+                        "DNS leak check SUCCESS site=\(site.name) attempt=\(attempt) "
+                        + "resolvers=\(resolvers.count) leak=\(leak) matched=\(matched) "
+                        + "attemptElapsed=\(String(format: "%.2f", attemptElapsed))s "
+                        + "totalElapsed=\(String(format: "%.2f", elapsed))s"
+                    )
+                    if leak {
+                        AppLog.warning(
+                            "DNS leak check LEAK site=\(site.name) matched=\(matched.joined(separator: ",")) "
+                            + "resolvers=\(resolvers.map { "\($0.ip)/\($0.country)/\($0.org)" }.joined(separator: "; "))"
+                        )
+                    }
+
                     return Result(
                         completed: true,
                         possibleLeak: leak,
@@ -624,34 +667,66 @@ enum DnsLeakChecker {
                         blacklistUsed: blacklist
                     )
                 } catch is CancellationError {
+                    AppLog.warning(
+                        "DNS leak check CancellationError site=\(site.name) attempt=\(attempt) "
+                        + "elapsed=\(String(format: "%.2f", Date().timeIntervalSince(attemptStarted)))s"
+                    )
                     break
                 } catch {
-                    if Task.isCancelled { break }
+                    if Task.isCancelled {
+                        AppLog.warning("DNS leak check cancelled after error site=\(site.name) attempt=\(attempt)")
+                        break
+                    }
                     siteError = error
+                    let attemptElapsed = Date().timeIntervalSince(attemptStarted)
+                    AppLog.error(
+                        "DNS leak check FAIL site=\(site.name) engine=\(site.engine) url=\(site.url) "
+                        + "attempt=\(attempt)/\(attemptsPerSite) "
+                        + "elapsed=\(String(format: "%.2f", attemptElapsed))s "
+                        + "Task.isCancelled=\(Task.isCancelled)",
+                        error: error
+                    )
                     // Retry only transient failures (timeout / empty / network), not cancellation.
                     if attempt < attemptsPerSite {
                         if Task.isCancelled { break }
                         AppLog.warning(
-                            "DNS leak check \(site.name) attempt \(attempt)/\(attemptsPerSite) failed: \(error.localizedDescription). Retrying…"
+                            "DNS leak check \(site.name) attempt \(attempt)/\(attemptsPerSite) failed: "
+                            + "\(AppLog.describeError(error)). Retrying in 0.8s…"
                         )
                         // Cooperative sleep: cancels immediately when the parent task is cancelled.
                         do {
                             try await Task.sleep(nanoseconds: 800_000_000) // 0.8 s
                         } catch {
+                            AppLog.warning("DNS leak check retry sleep interrupted site=\(site.name): \(AppLog.describeError(error))")
                             break
                         }
                     }
                 }
             }
             if let siteError {
-                failures.append("\(site.name): \(siteError.localizedDescription)")
+                let line = "\(site.name): \(siteError.localizedDescription)"
+                failures.append(line)
+                AppLog.warning(
+                    "DNS leak check site exhausted site=\(site.name) engine=\(site.engine) "
+                    + "detail=\(AppLog.describeError(siteError))"
+                )
             }
         }
+
+        let elapsed = Date().timeIntervalSince(startedAt)
+        let cancelled = Task.isCancelled
+        let summary = cancelled ? L10n.t("dns_test_cancelled") : (failures.last ?? "")
+        AppLog.error(
+            "DNS leak check END incomplete cancelled=\(cancelled) "
+            + "elapsed=\(String(format: "%.2f", elapsed))s "
+            + "failures=\(failures.count) summary=\(summary) "
+            + "detail=\(failures.joined(separator: " || "))"
+        )
 
         return Result(
             completed: false,
             possibleLeak: false,
-            summary: Task.isCancelled ? L10n.t("dns_test_cancelled") : (failures.last ?? ""),
+            summary: summary,
             detail: failures.joined(separator: "\n"),
             blacklistUsed: blacklist
         )
@@ -764,30 +839,299 @@ private enum DNSLeakCheckWindow {
     }
 }
 
+
+// MARK: - Notification context (hostname / IP)
+
+enum DnsLeakNotificationContext {
+    /// Short line appended to local notification bodies so alerts identify the machine.
+    static func hostLine() -> String {
+        let host = Host.current().localizedName
+            ?? Host.current().name
+            ?? ProcessInfo.processInfo.hostName
+        let ipv4 = Host.current().addresses.filter { addr in
+            addr.contains(".") && !addr.hasPrefix("127.") && !addr.hasPrefix("169.254.")
+        }
+        let ipv6 = Host.current().addresses.filter { addr in
+            addr.contains(":") && !addr.lowercased().hasPrefix("fe80") && addr != "::1"
+        }
+        let ip = ipv4.first ?? ipv6.first ?? ""
+        if ip.isEmpty {
+            return "Host: \(host)"
+        }
+        return "Host: \(host) · IP: \(ip)"
+    }
+
+    static func body(with message: String) -> String {
+        let trimmed = message.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty {
+            return hostLine()
+        }
+        return trimmed + "\n" + hostLine()
+    }
+}
+
+// MARK: - Shared interactive DNS leak session
+//
+// One in-flight manual check for the whole app. Cancel / close always cancels this task.
+// Reopening the dialog while a check is still running attaches to the same session
+// (progress UI). Reopening after finish/cancel/timeout shows a fresh run, not the old result.
+
+@MainActor
+final class DnsLeakInteractiveSession: ObservableObject {
+    static let shared = DnsLeakInteractiveSession()
+
+    enum Phase: Equatable {
+        case idle
+        case running
+        case finished(leak: Bool?, message: String, matched: [String])
+    }
+
+    @Published private(set) var phase: Phase = .idle
+    @Published private(set) var testURL: String = ""
+    /// Webview drive signals — only used when the selected site has no API engine.
+    @Published private(set) var shouldLoad = false
+    @Published private(set) var reloadID = UUID()
+    @Published private(set) var stopID = UUID()
+
+    private var checkTask: Task<Void, Never>?
+    private var timeoutTask: Task<Void, Never>?
+    private var generation = UUID()
+
+    private static let overallTimeoutNanoseconds: UInt64 = 45_000_000_000
+
+    var isRunning: Bool {
+        if case .running = phase { return true }
+        return false
+    }
+
+    /// Called when the dialog appears.
+    /// - If a check is still running, keep it and show progress.
+    /// - Otherwise clear any prior result and start a new check.
+    func onDialogAppear() {
+        if isRunning {
+            return
+        }
+        startNewCheck()
+    }
+
+    /// Cancel the in-flight check and return to idle. Safe to call when already idle.
+    func cancel(userInitiated: Bool) {
+        let wasRunning = isRunning
+        AppLog.warning(
+            "DNS interactive cancel userInitiated=\(userInitiated) wasRunning=\(wasRunning) "
+            + "phase=\(String(describing: phase)) testURL=\(testURL)"
+        )
+        invalidateWork()
+        phase = .idle
+        shouldLoad = false
+        stopID = UUID()
+        if userInitiated && wasRunning {
+            AppSettings.shared.recordDnsLeakCheck(
+                result: "failed",
+                source: "manual",
+                summary: L10n.t("dns_test_cancelled")
+            )
+        }
+    }
+
+    /// Dialog closed: always stop work so a closed window cannot leave a zombie check.
+    /// Finished results are dropped so the next open starts clean (not the previous result page).
+    func onDialogDisappear() {
+        AppLog.info(
+            "DNS interactive dialog disappear phase=\(String(describing: phase)) isRunning=\(isRunning) testURL=\(testURL)"
+        )
+        if isRunning {
+            cancel(userInitiated: false)
+        } else if case .finished = phase {
+            phase = .idle
+        }
+        shouldLoad = false
+        stopID = UUID()
+    }
+
+    /// WebView scrape callback.
+    func webViewFinished(leak: Bool?, matched: [String], message: String) {
+        guard isRunning else {
+            AppLog.warning(
+                "DNS interactive webViewFinished ignored (not running) leak=\(String(describing: leak)) "
+                + "message=\(message)"
+            )
+            return
+        }
+        AppLog.info(
+            "DNS interactive webViewFinished leak=\(String(describing: leak)) matched=\(matched) "
+            + "message=\(message)"
+        )
+        complete(
+            leak: leak,
+            matched: matched,
+            message: message,
+            recordResult: {
+                if let leak { return leak ? "leak" : "clear" }
+                return "failed"
+            }(),
+            notify: leak == true || leak == nil
+        )
+    }
+
+    private func startNewCheck() {
+        invalidateWork()
+        let gen = UUID()
+        generation = gen
+        let url = AppSettings.shared.dnsLeakTestURL
+        testURL = url
+        phase = .running
+        shouldLoad = false
+        stopID = UUID()
+        matchedReset()
+
+        let site = DnsLeakSites.find(url: url)
+        AppLog.info(
+            "DNS interactive START generation=\(gen) url=\(url) "
+            + "site=\(site?.name ?? "custom") engine=\(String(describing: site?.engine)) "
+            + "host=\(DnsLeakNotificationContext.hostLine())"
+        )
+        if let site, site.engine != .none {
+            checkTask = Task { [weak self] in
+                let result = await DnsLeakChecker.run(preferProxyCompatible: true)
+                await MainActor.run {
+                    guard let self else { return }
+                    if self.generation != gen || !self.isRunning {
+                        AppLog.warning(
+                            "DNS interactive result dropped (stale generation or not running) "
+                            + "completed=\(result.completed) summary=\(result.summary)"
+                        )
+                        return
+                    }
+                    if Task.isCancelled {
+                        AppLog.warning("DNS interactive Task.isCancelled after run; dropping result summary=\(result.summary)")
+                        return
+                    }
+                    if result.completed {
+                        self.complete(
+                            leak: result.possibleLeak,
+                            matched: [],
+                            message: result.summary + (result.detail.isEmpty ? "" : "\n" + result.detail),
+                            recordResult: result.possibleLeak ? "leak" : "clear",
+                            notify: result.possibleLeak
+                        )
+                    } else {
+                        let cancelled = result.summary == L10n.t("dns_test_cancelled") || Task.isCancelled
+                        AppLog.error(
+                            "DNS interactive incomplete result cancelled=\(cancelled) "
+                            + "summary=\(result.summary) detail=\(result.detail)"
+                        )
+                        self.complete(
+                            leak: nil,
+                            matched: [],
+                            message: result.summary.isEmpty ? L10n.t("dns_result_unknown_title") : result.summary,
+                            recordResult: "failed",
+                            notify: !cancelled
+                        )
+                    }
+                }
+            }
+            armTimeout(generation: gen)
+            return
+        }
+
+        // WebView path
+        AppLog.info("DNS interactive using WKWebView path (no API engine) url=\(url)")
+        shouldLoad = true
+        reloadID = UUID()
+        armTimeout(generation: gen)
+    }
+
+    private func matchedReset() {}
+
+    private func armTimeout(generation gen: UUID) {
+        timeoutTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: Self.overallTimeoutNanoseconds)
+            guard !Task.isCancelled else { return }
+            await MainActor.run {
+                guard let self, self.generation == gen, self.isRunning else { return }
+                self.invalidateWork()
+                self.shouldLoad = false
+                self.stopID = UUID()
+                let message = L10n.t("dns_test_timeout")
+                AppLog.error(
+                    "DNS interactive OVERALL TIMEOUT (45s) generation=\(gen) testURL=\(self.testURL) "
+                    + "host=\(DnsLeakNotificationContext.hostLine())"
+                )
+                self.phase = .finished(leak: nil, message: message, matched: [])
+                AppSettings.shared.recordDnsLeakCheck(result: "failed", source: "manual", summary: message)
+                self.postNotification(title: "DNS Leak Check Error", body: message)
+            }
+        }
+    }
+
+    private func complete(leak: Bool?, matched: [String], message: String, recordResult: String, notify: Bool) {
+        AppLog.info(
+            "DNS interactive COMPLETE leak=\(String(describing: leak)) record=\(recordResult) "
+            + "notify=\(notify) matched=\(matched) message=\(message.prefix(300))"
+        )
+        invalidateWork()
+        shouldLoad = false
+        stopID = UUID()
+        phase = .finished(leak: leak, message: message, matched: matched)
+        AppSettings.shared.recordDnsLeakCheck(
+            result: recordResult,
+            source: "manual",
+            summary: message,
+            details: matched.joined(separator: ", ")
+        )
+        if notify {
+            let title = leak == true ? L10n.t("dns_possible_leak") : "DNS Leak Check Error"
+            postNotification(title: title, body: message)
+        }
+    }
+
+    private func invalidateWork() {
+        generation = UUID()
+        checkTask?.cancel()
+        checkTask = nil
+        timeoutTask?.cancel()
+        timeoutTask = nil
+    }
+
+    private func postNotification(title: String, body: String) {
+        let content = UNMutableNotificationContent()
+        content.title = title
+        content.body = DnsLeakNotificationContext.body(with: body)
+        content.sound = .default
+        UNUserNotificationCenter.current().add(UNNotificationRequest(
+            identifier: "privacy-manual-\(UUID().uuidString)", content: content, trigger: nil
+        ))
+    }
+}
+
 struct DNSLeakCheckDialogView: View {
     @Environment(\.dismiss) private var dismiss
-    /// Set when presented in a standalone NSWindow (floating context menu); nil for sheets.
     @Environment(\.standaloneWindowClose) private var standaloneWindowClose
-    /// Run check prefers API engines (same path as automated checks) when the selected site has one;
-    /// otherwise WKWebView + DNS-relevant text scrape (not full-page keywords).
     @ObservedObject private var settings = AppSettings.shared
-    @State private var isRunning = true
-    @State private var resultMessage = ""
-    @State private var isLeak: Bool? = nil
-    @State private var matchedTerms: [String] = []
-    @State private var reloadID = UUID()
-    @State private var shouldLoad = false
-    @State private var stopID = UUID()
-    /// Overall wall-clock watchdog (API and webview paths).
-    @State private var timeoutTask: Task<Void, Never>?
-    /// The active check work (API `DnsLeakChecker.run` or webview-driven completion wait).
-    @State private var checkTask: Task<Void, Never>?
-    /// Bumped on every start/cancel so late completions from a previous run are ignored.
-    @State private var runGeneration = 0
-    @State private var finished = false
+    @ObservedObject private var session = DnsLeakInteractiveSession.shared
 
-    /// Hard upper bound for a single interactive check (API multi-site retries or webview scrape).
-    private static let overallTimeoutNanoseconds: UInt64 = 45_000_000_000
+    private var finished: Bool {
+        if case .finished = session.phase { return true }
+        return false
+    }
+
+    private var isRunning: Bool { session.isRunning }
+
+    private var resultLeak: Bool? {
+        if case .finished(let leak, _, _) = session.phase { return leak }
+        return nil
+    }
+
+    private var resultMessage: String {
+        if case .finished(_, let message, _) = session.phase { return message }
+        return ""
+    }
+
+    private var matchedTerms: [String] {
+        if case .finished(_, _, let matched) = session.phase { return matched }
+        return []
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -796,7 +1140,7 @@ struct DNSLeakCheckDialogView: View {
             } else {
                 ProgressView(L10n.t("dns_test_running"))
                     .frame(maxWidth: .infinity, alignment: .leading)
-                Text(settings.dnsLeakTestURL)
+                Text(session.testURL.isEmpty ? settings.dnsLeakTestURL : session.testURL)
                     .font(.caption.monospaced())
                     .foregroundStyle(.secondary)
                     .textSelection(.enabled)
@@ -807,26 +1151,13 @@ struct DNSLeakCheckDialogView: View {
             }
 
             DNSLeakWebView(
-                urlString: settings.dnsLeakTestURL,
-                reloadID: reloadID,
-                shouldLoad: shouldLoad,
-                stopID: stopID,
+                urlString: session.testURL.isEmpty ? settings.dnsLeakTestURL : session.testURL,
+                reloadID: session.reloadID,
+                shouldLoad: session.shouldLoad,
+                stopID: session.stopID,
                 blacklist: settings.dnsLeakBlacklist,
                 onFinished: { leak, matched, message in
-                    // Ignore webview callbacks from a cancelled or superseded run.
-                    guard isRunning, !finished else { return }
-                    finishCheck(
-                        leak: leak,
-                        matched: matched,
-                        message: message,
-                        recordResult: {
-                            if let leak {
-                                return leak ? "leak" : "clear"
-                            }
-                            return "failed"
-                        }(),
-                        notifyOnLeakOrError: true
-                    )
+                    session.webViewFinished(leak: leak, matched: matched, message: message)
                 }
             )
             .frame(maxWidth: .infinity, minHeight: finished ? 0 : 220)
@@ -844,7 +1175,7 @@ struct DNSLeakCheckDialogView: View {
                 Spacer()
                 if finished {
                     Button(L10n.t("run_check")) {
-                        startTest()
+                        session.onDialogAppear() // starts new when not running
                     }
                     .keyboardShortcut("r", modifiers: .command)
                     .focusable()
@@ -855,13 +1186,17 @@ struct DNSLeakCheckDialogView: View {
                 .focusable()
                 if !finished {
                     Button(L10n.t("cancel")) {
-                        cancelRunningCheck(userInitiated: true, close: true)
+                        session.cancel(userInitiated: true)
+                        closeDialog()
                     }
                     .keyboardShortcut(.cancelAction)
                     .focusable()
                 }
                 Button(L10n.t("ok")) {
-                    cancelRunningCheck(userInitiated: false, close: true)
+                    if isRunning {
+                        session.cancel(userInitiated: false)
+                    }
+                    closeDialog()
                 }
                 .keyboardShortcut(.defaultAction)
                 .disabled(!finished && isRunning)
@@ -870,11 +1205,8 @@ struct DNSLeakCheckDialogView: View {
         }
         .padding(20)
         .frame(minWidth: 500, minHeight: 420)
-        .onAppear { startTest() }
-        .onDisappear {
-            // Closing the window (title-bar, Esc via other paths, sheet dismiss) must stop work.
-            cancelRunningCheck(userInitiated: false, close: false)
-        }
+        .onAppear { session.onDialogAppear() }
+        .onDisappear { session.onDialogDisappear() }
     }
 
     private func closeDialog() {
@@ -882,159 +1214,9 @@ struct DNSLeakCheckDialogView: View {
         standaloneWindowClose?()
     }
 
-    /// Stops network/webview work and invalidates in-flight completions.
-    /// - Parameters:
-    ///   - userInitiated: when true, records a cancelled result if the check had not finished.
-    ///   - close: when true, dismisses the dialog/window after stopping.
-    private func cancelRunningCheck(userInitiated: Bool, close: Bool) {
-        let wasRunning = isRunning && !finished
-        runGeneration += 1
-        checkTask?.cancel()
-        checkTask = nil
-        timeoutTask?.cancel()
-        timeoutTask = nil
-        stopID = UUID()
-        shouldLoad = false
-        isRunning = false
-
-        if userInitiated && wasRunning {
-            // Persist cancel so history matches user action; no notification spam.
-            AppSettings.shared.recordDnsLeakCheck(
-                result: "failed",
-                source: "manual",
-                summary: L10n.t("dns_test_cancelled")
-            )
-        }
-
-        if close {
-            closeDialog()
-        }
-    }
-
-    private func finishCheck(
-        leak: Bool?,
-        matched: [String],
-        message: String,
-        recordResult: String,
-        notifyOnLeakOrError: Bool
-    ) {
-        timeoutTask?.cancel()
-        timeoutTask = nil
-        checkTask?.cancel()
-        checkTask = nil
-        stopID = UUID()
-        shouldLoad = false
-        isRunning = false
-        finished = true
-        isLeak = leak
-        matchedTerms = matched
-        resultMessage = message
-
-        AppSettings.shared.recordDnsLeakCheck(
-            result: recordResult,
-            source: "manual",
-            summary: message,
-            details: matched.joined(separator: ", ")
-        )
-
-        if notifyOnLeakOrError, leak == true || leak == nil {
-            let content = UNMutableNotificationContent()
-            content.title = leak == true ? L10n.t("dns_possible_leak") : "DNS Leak Check Error"
-            content.body = message
-            content.sound = .default
-            UNUserNotificationCenter.current().add(UNNotificationRequest(
-                identifier: "privacy-manual-\(UUID().uuidString)", content: content, trigger: nil
-            ))
-        }
-    }
-
-    private func startTest() {
-        // Abort any previous run before starting a new one.
-        checkTask?.cancel()
-        timeoutTask?.cancel()
-        runGeneration += 1
-        let generation = runGeneration
-
-        finished = false
-        isRunning = true
-        resultMessage = ""
-        isLeak = nil
-        matchedTerms = []
-        stopID = UUID()
-        shouldLoad = false
-
-        // Prefer the same API engines as automated checks when available — same proxy-path
-        // policy and no full-page keyword false positives.
-        let site = DnsLeakSites.find(url: settings.dnsLeakTestURL)
-        if let site, site.engine != .none {
-            checkTask = Task {
-                let result = await DnsLeakChecker.run(preferProxyCompatible: true)
-                guard !Task.isCancelled else { return }
-                await MainActor.run {
-                    guard generation == runGeneration, isRunning, !finished else { return }
-                    if result.completed {
-                        finishCheck(
-                            leak: result.possibleLeak,
-                            matched: [],
-                            message: result.summary + (result.detail.isEmpty ? "" : "\n" + result.detail),
-                            recordResult: result.possibleLeak ? "leak" : "clear",
-                            notifyOnLeakOrError: result.possibleLeak
-                        )
-                    } else {
-                        // Cancelled cooperative exit surfaces as cancelled summary from the checker.
-                        let cancelled = result.summary == L10n.t("dns_test_cancelled")
-                        finishCheck(
-                            leak: nil,
-                            matched: [],
-                            message: result.summary.isEmpty ? L10n.t("dns_result_unknown_title") : result.summary,
-                            recordResult: cancelled ? "failed" : "failed",
-                            notifyOnLeakOrError: !cancelled
-                        )
-                    }
-                }
-            }
-            armOverallTimeout(generation: generation)
-            return
-        }
-
-        // No API: load page in WKWebView and scrape DNS-relevant text only.
-        shouldLoad = true
-        reloadID = UUID()
-        armOverallTimeout(generation: generation)
-    }
-
-    private func armOverallTimeout(generation: Int) {
-        timeoutTask?.cancel()
-        timeoutTask = Task {
-            try? await Task.sleep(nanoseconds: Self.overallTimeoutNanoseconds)
-            guard !Task.isCancelled else { return }
-            await MainActor.run {
-                guard generation == runGeneration, isRunning, !finished else { return }
-                // Force-stop engines / webview; generation bump drops late completions.
-                runGeneration += 1
-                checkTask?.cancel()
-                checkTask = nil
-                stopID = UUID()
-                shouldLoad = false
-                isRunning = false
-                finished = true
-                isLeak = nil
-                matchedTerms = []
-                resultMessage = L10n.t("dns_test_timeout")
-                AppSettings.shared.recordDnsLeakCheck(result: "failed", source: "manual", summary: resultMessage)
-                let content = UNMutableNotificationContent()
-                content.title = "DNS Leak Check Error"
-                content.body = resultMessage
-                content.sound = .default
-                UNUserNotificationCenter.current().add(UNNotificationRequest(
-                    identifier: "privacy-manual-\(UUID().uuidString)", content: content, trigger: nil
-                ))
-            }
-        }
-    }
-
     @ViewBuilder
     private var resultBanner: some View {
+        let isLeak = resultLeak
         let resultColor: Color = isLeak == nil
             ? .orange
             : (isLeak == true ? .red : .green)

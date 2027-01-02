@@ -7,6 +7,9 @@ extension Notification.Name {
     static let showAboutSheet = Notification.Name("ProxyManagerApp.showAboutSheet")
     static let showPrivacyHistorySheet = Notification.Name("ProxyManagerApp.showPrivacyHistorySheet")
     static let showDNSLeakCheckSheet = Notification.Name("ProxyManagerApp.showDNSLeakCheckSheet")
+    /// Posted when the Settings tab strip selects a different page so Tab key focus can
+    /// re-enter the new content's key-view loop.
+    static let settingsTabDidChange = Notification.Name("ProxyManagerApp.settingsTabDidChange")
 }
 
 /// System Settings scene and the main window share the same UI.
@@ -388,6 +391,8 @@ struct MenuBarView: View {
                         openWindow(id: "dnsleakcheck")
                         DispatchQueue.main.async {
                             WindowFocus.raiseWindow(identifier: "dnsleakcheck", title: "DNS Leak Check")
+                            // Window reuse may skip onAppear; attach/start via shared session.
+                            DnsLeakInteractiveSession.shared.onDialogAppear()
                         }
                     } else {
                         DnsLeakChecker.runFromTray(proxyActive: false)

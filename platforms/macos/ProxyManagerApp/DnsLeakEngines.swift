@@ -103,12 +103,31 @@ enum DnsLeakEngines {
     }
 
     static func detect(site: DnsLeakSite) async throws -> [DnsResolver] {
-        try await withTimeout(15) { () async throws -> [DnsResolver] in
-            switch site.engine {
-            case .dnsCheckTools: return try await dnsCheckTools()
-            case .ipLeak: return try await ipLeak()
-            case .bashWs, .none: return try await bashWs()
+        let t0 = Date()
+        AppLog.debug("DNS engine detect START site=\(site.name) engine=\(site.engine) url=\(site.url)")
+        do {
+            let resolvers = try await withTimeout(15) { () async throws -> [DnsResolver] in
+                switch site.engine {
+                case .dnsCheckTools: return try await dnsCheckTools()
+                case .ipLeak: return try await ipLeak()
+                case .bashWs, .none: return try await bashWs()
+                }
             }
+            AppLog.info(
+                "DNS engine detect OK site=\(site.name) engine=\(site.engine) "
+                + "resolvers=\(resolvers.count) "
+                + "ips=\(resolvers.map(\.ip).joined(separator: ",")) "
+                + "elapsed=\(String(format: "%.2f", Date().timeIntervalSince(t0)))s"
+            )
+            return resolvers
+        } catch {
+            AppLog.error(
+                "DNS engine detect ERROR site=\(site.name) engine=\(site.engine) url=\(site.url) "
+                + "elapsed=\(String(format: "%.2f", Date().timeIntervalSince(t0)))s "
+                + "Task.isCancelled=\(Task.isCancelled)",
+                error: error
+            )
+            throw error
         }
     }
 
@@ -333,15 +352,38 @@ enum DnsLeakEngines {
     }
 
     private static func fetchData(_ urlString: String, session: URLSession) async throws -> Data {
-        guard let url = URL(string: urlString) else { throw DnsLeakError.message("Invalid URL: \(urlString)") }
+        guard let url = URL(string: urlString) else {
+            let err = DnsLeakError.message("Invalid URL: \(urlString)")
+            AppLog.error("DNS engine fetch invalid URL", error: err)
+            throw err
+        }
         var request = URLRequest(url: url)
         request.setValue(AppBrand.name, forHTTPHeaderField: "User-Agent")
         request.timeoutInterval = 20
-        let (data, response) = try await session.data(for: request)
-        if let status = (response as? HTTPURLResponse)?.statusCode, status != 200 {
-            throw DnsLeakError.message(L10n.t("dns_http_error") + "\(status)")
+        let t0 = Date()
+        AppLog.debug("DNS engine HTTP GET \(urlString)")
+        do {
+            let (data, response) = try await session.data(for: request)
+            let status = (response as? HTTPURLResponse)?.statusCode ?? -1
+            let elapsed = String(format: "%.2f", Date().timeIntervalSince(t0))
+            if status != 200 {
+                let err = DnsLeakError.message(L10n.t("dns_http_error") + "\(status)")
+                AppLog.error(
+                    "DNS engine HTTP non-200 url=\(urlString) status=\(status) bytes=\(data.count) elapsed=\(elapsed)s",
+                    error: err
+                )
+                throw err
+            }
+            AppLog.debug("DNS engine HTTP OK url=\(urlString) status=\(status) bytes=\(data.count) elapsed=\(elapsed)s")
+            return data
+        } catch {
+            AppLog.error(
+                "DNS engine HTTP FAIL url=\(urlString) elapsed=\(String(format: "%.2f", Date().timeIntervalSince(t0)))s "
+                + "Task.isCancelled=\(Task.isCancelled)",
+                error: error
+            )
+            throw error
         }
-        return data
     }
 
     private static func fetchText(_ urlString: String, session: URLSession) async throws -> String {
@@ -356,7 +398,9 @@ enum DnsLeakEngines {
             }
             group.addTask {
                 try await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
-                throw DnsLeakError.message("Timed out after \(Int(seconds)) s")
+                let err = DnsLeakError.message("Timed out after \(Int(seconds)) s")
+                AppLog.warning("DNS engine withTimeout fired after \(Int(seconds))s (operation still running; cancelling)")
+                throw err
             }
             // Parent cancel (dialog Cancel / overall timeout) must tear down both the
             // site operation and the timer instead of waiting out the full per-site budget.
