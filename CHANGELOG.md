@@ -1,5 +1,11 @@
 # Changelog
 
+## [v0.0.19] - 2027-01-02
+
+### Added
+- quickfix: remove focusable processing code
+
+
 ## [v0.0.18] - 2027-01-02
 
 ### Added
