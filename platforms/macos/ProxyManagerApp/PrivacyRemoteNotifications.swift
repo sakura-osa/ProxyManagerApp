@@ -1,4 +1,5 @@
 import Foundation
+import Darwin
 
 /// Remote privacy-alert providers (Bark / Telegram) for macOS.
 /// Delivery is asynchronous and never blocks privacy-check execution or the UI.
@@ -10,28 +11,30 @@ struct PrivacyRemoteNotification {
     let completedAt: Date
     let summary: String
     let stableId: String
+    let hostName: String
+    let ipAddress: String
 
     var checkLabel: String {
-        checkType == "dns_leak" ? "DNS Leak" : (checkType == "webrtc" ? "WebRTC" : checkType)
+        switch checkType {
+        case "dns_leak": return L10n.t("privacy_dns_leak")
+        case "webrtc": return L10n.t("privacy_webrtc")
+        default: return checkType
+        }
     }
 
     func formatMessage() -> String {
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
         let time = formatter.string(from: completedAt)
-        let description = result == "error"
-            ? "The \(checkLabel) privacy check encountered an error."
-            : "A \(checkLabel) check has detected an abnormal result."
-        return """
-        ProxyManagerApp Privacy Alert
-
-        Check: \(checkLabel)
-        Result: \(result.uppercased())
-        Time: \(time)
-
-        \(description)
-        Please review Privacy History in ProxyManagerApp.
-        """
+        let resultLabel = result == "error" ? L10n.t("privacy_error") : L10n.t("privacy_failed")
+        return L10n.f(
+            result == "error" ? "privacy_notification_error_format" : "privacy_notification_abnormal_format",
+            checkLabel,
+            resultLabel,
+            time,
+            hostName,
+            ipAddress
+        )
     }
 }
 
@@ -144,7 +147,9 @@ enum PrivacyRemoteNotificationDispatcher {
             result: result,
             completedAt: Date(),
             summary: summary,
-            stableId: stableId ?? "\(checkType)|\(result)|\(Int(Date().timeIntervalSince1970))"
+            stableId: stableId ?? "\(checkType)|\(result)|\(Int(Date().timeIntervalSince1970))",
+            hostName: ProcessInfo.processInfo.hostName,
+            ipAddress: currentIPAddresses()
         )
         Task.detached(priority: .utility) {
             await dispatch(notification, recordDelivery: true)
@@ -158,9 +163,57 @@ enum PrivacyRemoteNotificationDispatcher {
             result: "failed",
             completedAt: Date(),
             summary: "Test notification",
-            stableId: "test|\(UUID().uuidString)"
+            stableId: "test|\(UUID().uuidString)",
+            hostName: ProcessInfo.processInfo.hostName,
+            ipAddress: currentIPAddresses()
         )
         return await dispatch(notification, recordDelivery: false)
+    }
+
+    private static func currentIPAddresses() -> String {
+        var interfaceList: UnsafeMutablePointer<ifaddrs>?
+        guard getifaddrs(&interfaceList) == 0, let firstInterface = interfaceList else {
+            return L10n.t("privacy_notification_unknown")
+        }
+        defer { freeifaddrs(firstInterface) }
+
+        var addresses = Set<String>()
+        var currentInterface: UnsafeMutablePointer<ifaddrs>? = firstInterface
+        while let interface = currentInterface?.pointee {
+            currentInterface = interface.ifa_next
+            let flags = Int32(interface.ifa_flags)
+            guard flags & IFF_UP != 0,
+                  flags & IFF_LOOPBACK == 0,
+                  let socketAddress = interface.ifa_addr
+            else { continue }
+
+            var buffer = [CChar](repeating: 0, count: Int(INET6_ADDRSTRLEN))
+            let converted: UnsafePointer<CChar>?
+            switch Int32(socketAddress.pointee.sa_family) {
+            case AF_INET:
+                var address = socketAddress.withMemoryRebound(to: sockaddr_in.self, capacity: 1) { $0.pointee }
+                converted = inet_ntop(AF_INET, &address.sin_addr, &buffer, socklen_t(buffer.count))
+            case AF_INET6:
+                var address = socketAddress.withMemoryRebound(to: sockaddr_in6.self, capacity: 1) { $0.pointee }
+                converted = inet_ntop(AF_INET6, &address.sin6_addr, &buffer, socklen_t(buffer.count))
+            default:
+                continue
+            }
+
+            guard converted != nil else { continue }
+            let ipAddress = String(cString: buffer)
+            if ipAddress.hasPrefix("127.") ||
+                ipAddress.lowercased().hasPrefix("fe80:") ||
+                ipAddress == "::1"
+            {
+                continue
+            }
+            addresses.insert(ipAddress)
+        }
+
+        return addresses.isEmpty
+            ? L10n.t("privacy_notification_unknown")
+            : addresses.sorted().joined(separator: ", ")
     }
 
     @discardableResult

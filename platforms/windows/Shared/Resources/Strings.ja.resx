@@ -1336,6 +1336,15 @@
   <data name="Privacy_DnsLeakCheck" xml:space="preserve">
     <value>DNS リークチェック</value>
   </data>
+  <data name="Privacy_Notification_AbnormalFormat" xml:space="preserve">
+    <value>ProxyManagerApp プライバシー警告&#xA;&#xA;チェック：{0}&#xA;結果：{1}&#xA;時刻：{2}&#xA;ホスト名：{3}&#xA;IP：{4}&#xA;&#xA;異常な結果が検出されました。&#xA;ProxyManagerApp のプライバシー履歴を確認してください。</value>
+  </data>
+  <data name="Privacy_Notification_ErrorFormat" xml:space="preserve">
+    <value>ProxyManagerApp プライバシー警告&#xA;&#xA;チェック：{0}&#xA;結果：{1}&#xA;時刻：{2}&#xA;ホスト名：{3}&#xA;IP：{4}&#xA;&#xA;チェック中にエラーが発生しました。&#xA;ProxyManagerApp のプライバシー履歴を確認してください。</value>
+  </data>
+  <data name="Privacy_Notification_Unknown" xml:space="preserve">
+    <value>取得できません</value>
+  </data>
   <data name="Privacy_BarkInsecureTLS" xml:space="preserve">
     <value>安全でない TLS を許可（自己署名証明書）</value>
   </data>

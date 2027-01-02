@@ -31,4 +31,40 @@ final class LocalProxyHostTests: XCTestCase {
         XCTAssertFalse(NetworkSetup.isLocalProxyHost("127.invalid", localAddresses: []))
         XCTAssertFalse(NetworkSetup.isLocalProxyHost("proxy.example.com", localAddresses: []))
     }
+
+    func testPrivacyNotificationMessageIncludesHostAndIsLocalized() {
+        let defaults = UserDefaults.standard
+        let previousLanguage = defaults.string(forKey: "language")
+        defer {
+            if let previousLanguage {
+                defaults.set(previousLanguage, forKey: "language")
+            } else {
+                defaults.removeObject(forKey: "language")
+            }
+        }
+
+        let notification = PrivacyRemoteNotification(
+            checkType: "dns_leak",
+            result: "failed",
+            completedAt: Date(timeIntervalSince1970: 0),
+            summary: "",
+            stableId: "test",
+            hostName: "mac-mini",
+            ipAddress: "192.0.2.10"
+        )
+
+        defaults.set("en", forKey: "language")
+        let englishMessage = notification.formatMessage()
+        XCTAssertTrue(englishMessage.contains("Check: DNS Leak"))
+        XCTAssertTrue(englishMessage.contains("Result: Failed"))
+        XCTAssertTrue(englishMessage.contains("Hostname: mac-mini"))
+        XCTAssertTrue(englishMessage.contains("IP: 192.0.2.10"))
+
+        defaults.set("zh-Hans", forKey: "language")
+        let chineseMessage = notification.formatMessage()
+        XCTAssertTrue(chineseMessage.contains("检查：DNS 泄漏"))
+        XCTAssertTrue(chineseMessage.contains("结果：失败"))
+        XCTAssertTrue(chineseMessage.contains("主机名：mac-mini"))
+        XCTAssertTrue(chineseMessage.contains("IP：192.0.2.10"))
+    }
 }

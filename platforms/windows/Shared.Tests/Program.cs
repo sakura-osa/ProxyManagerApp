@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Shared.Logging;
+using Shared.Notifications;
 using Shared.Settings;
 using Shared.Update;
 using Shared.Utils;
@@ -36,6 +37,7 @@ internal static class Program
         Test("profile with PAC + manual can be applied in either mode", ProfileModes);
         Test("update checksum parse/verify", Checksum);
         Test("dns original-state parsing (dhcp vs static)", DnsParsing);
+        Test("privacy notification message includes host details", PrivacyNotificationMessage);
         Test("token can be set, changed and cleared", TokenRoundTrip);
         Test("semver comparison matches shared fixture", SemVerFixture);
         Test("release asset names follow the contract", AssetNames);
@@ -95,6 +97,33 @@ internal static class Program
     {
         if (!EqualityComparer<T>.Default.Equals(expected, actual))
             throw new Exception($"{what}: expected '{expected}', got '{actual}'");
+    }
+
+    private static void PrivacyNotificationMessage()
+    {
+        var notification = new PrivacyNotification
+        {
+            CheckType = "dns_leak",
+            Result = "failed",
+            CompletedAtLocal = new DateTime(2027, 1, 2, 20, 0, 0),
+            HostName = "test-host",
+            IpAddress = "192.0.2.10",
+        };
+        string message = notification.FormatMessage();
+        Check(message.Contains("Check: DNS Leak Check", StringComparison.Ordinal), "localized check label");
+        Check(message.Contains("Result: Failed", StringComparison.Ordinal), "localized result label");
+        Check(message.Contains("Hostname: test-host", StringComparison.Ordinal), "hostname included");
+        Check(message.Contains("IP: 192.0.2.10", StringComparison.Ordinal), "IP included");
+
+        notification = new PrivacyNotification
+        {
+            CheckType = "dns_leak",
+            Result = "error",
+            CompletedAtLocal = new DateTime(2027, 1, 2, 20, 0, 0),
+            HostName = "test-host",
+            IpAddress = "192.0.2.10",
+        };
+        Check(notification.FormatMessage().Contains("The check encountered an error.", StringComparison.Ordinal), "error body template");
     }
 
     private static void Install(Env e, string fixture) => File.Copy(Path.Combine(_fix, fixture), e.ConfigFile, true);

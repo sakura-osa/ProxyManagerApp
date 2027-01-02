@@ -1386,6 +1386,24 @@ enum L10n {
             .traditionalChinese: "測試通知",
             .japanese: "テスト通知"
         ],
+        "privacy_notification_abnormal_format": [
+            .english: "ProxyManagerApp Privacy Alert\n\nCheck: %@\nResult: %@\nTime: %@\nHostname: %@\nIP: %@\n\nAn abnormal result was detected.\nPlease review Privacy History in ProxyManagerApp.",
+            .simplifiedChinese: "ProxyManagerApp 隐私警报\n\n检查：%@\n结果：%@\n时间：%@\n主机名：%@\nIP：%@\n\n检测到异常结果。\n请查看 ProxyManagerApp 中的隐私历史记录。",
+            .traditionalChinese: "ProxyManagerApp 隱私警示\n\n檢查：%@\n結果：%@\n時間：%@\n主機名稱：%@\nIP：%@\n\n偵測到異常結果。\n請查看 ProxyManagerApp 中的隱私記錄。",
+            .japanese: "ProxyManagerApp プライバシー警告\n\nチェック：%@\n結果：%@\n時刻：%@\nホスト名：%@\nIP：%@\n\n異常な結果が検出されました。\nProxyManagerApp のプライバシー履歴を確認してください。"
+        ],
+        "privacy_notification_error_format": [
+            .english: "ProxyManagerApp Privacy Alert\n\nCheck: %@\nResult: %@\nTime: %@\nHostname: %@\nIP: %@\n\nThe check encountered an error.\nPlease review Privacy History in ProxyManagerApp.",
+            .simplifiedChinese: "ProxyManagerApp 隐私警报\n\n检查：%@\n结果：%@\n时间：%@\n主机名：%@\nIP：%@\n\n检查过程中发生错误。\n请查看 ProxyManagerApp 中的隐私历史记录。",
+            .traditionalChinese: "ProxyManagerApp 隱私警示\n\n檢查：%@\n結果：%@\n時間：%@\n主機名稱：%@\nIP：%@\n\n檢查時發生錯誤。\n請查看 ProxyManagerApp 中的隱私記錄。",
+            .japanese: "ProxyManagerApp プライバシー警告\n\nチェック：%@\n結果：%@\n時刻：%@\nホスト名：%@\nIP：%@\n\nチェック中にエラーが発生しました。\nProxyManagerApp のプライバシー履歴を確認してください。"
+        ],
+        "privacy_notification_unknown": [
+            .english: "Unavailable",
+            .simplifiedChinese: "不可用",
+            .traditionalChinese: "無法取得",
+            .japanese: "取得できません"
+        ],
         "privacy_remote_hint": [
             .english: "Remote alerts are sent when a DNS Leak or WebRTC check finishes with Failed or Error. Credentials are stored in the Keychain and never written to logs. Bark Server URL: use the server base (https://api.day.app or https://bark.example.com) or the full /push endpoint (https://bark.example.com/push).",
             .simplifiedChinese: "当 DNS 泄漏或 WebRTC 检查结果为失败或错误时发送远程通知。凭据保存在钥匙串中，不会写入日志。Bark 服务器 URL：填写服务器根地址（https://api.day.app 或 https://bark.example.com），或完整 /push 地址（https://bark.example.com/push）。",

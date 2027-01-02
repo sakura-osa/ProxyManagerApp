@@ -1233,6 +1233,15 @@
   <data name="Privacy_DnsLeakCheck" xml:space="preserve">
     <value>DNS 泄漏检查</value>
   </data>
+  <data name="Privacy_Notification_AbnormalFormat" xml:space="preserve">
+    <value>ProxyManagerApp 隐私警报&#xA;&#xA;检查：{0}&#xA;结果：{1}&#xA;时间：{2}&#xA;主机名：{3}&#xA;IP：{4}&#xA;&#xA;检测到异常结果。&#xA;请查看 ProxyManagerApp 中的隐私历史记录。</value>
+  </data>
+  <data name="Privacy_Notification_ErrorFormat" xml:space="preserve">
+    <value>ProxyManagerApp 隐私警报&#xA;&#xA;检查：{0}&#xA;结果：{1}&#xA;时间：{2}&#xA;主机名：{3}&#xA;IP：{4}&#xA;&#xA;检查过程中发生错误。&#xA;请查看 ProxyManagerApp 中的隐私历史记录。</value>
+  </data>
+  <data name="Privacy_Notification_Unknown" xml:space="preserve">
+    <value>不可用</value>
+  </data>
   <data name="Privacy_BarkInsecureTLS" xml:space="preserve">
     <value>允许不安全 TLS（自签名证书）</value>
   </data>

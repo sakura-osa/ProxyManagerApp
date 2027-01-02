@@ -1327,6 +1327,15 @@
   <data name="Privacy_DnsLeakCheck" xml:space="preserve">
     <value>DNS 洩漏檢查</value>
   </data>
+  <data name="Privacy_Notification_AbnormalFormat" xml:space="preserve">
+    <value>ProxyManagerApp 隱私警示&#xA;&#xA;檢查：{0}&#xA;結果：{1}&#xA;時間：{2}&#xA;主機名稱：{3}&#xA;IP：{4}&#xA;&#xA;偵測到異常結果。&#xA;請查看 ProxyManagerApp 中的隱私記錄。</value>
+  </data>
+  <data name="Privacy_Notification_ErrorFormat" xml:space="preserve">
+    <value>ProxyManagerApp 隱私警示&#xA;&#xA;檢查：{0}&#xA;結果：{1}&#xA;時間：{2}&#xA;主機名稱：{3}&#xA;IP：{4}&#xA;&#xA;檢查時發生錯誤。&#xA;請查看 ProxyManagerApp 中的隱私記錄。</value>
+  </data>
+  <data name="Privacy_Notification_Unknown" xml:space="preserve">
+    <value>無法取得</value>
+  </data>
   <data name="Privacy_BarkInsecureTLS" xml:space="preserve">
     <value>允許不安全 TLS（自簽名憑證）</value>
   </data>

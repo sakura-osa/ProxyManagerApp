@@ -1,7 +1,10 @@
 using System.Collections.Concurrent;
+using System.Net;
 using System.Net.Http.Headers;
+using System.Net.NetworkInformation;
 using System.Text;
 using System.Text.Json;
+using Shared.Lang;
 using Shared.Logging;
 using Shared.Settings;
 
@@ -15,29 +18,36 @@ public sealed class PrivacyNotification
     public required DateTime CompletedAtLocal { get; init; }
     public string Summary { get; init; } = "";
     public string StableId { get; init; } = "";      // dedup key
+    public string HostName { get; init; } = "";
+    public string IpAddress { get; init; } = "";
 
     public string CheckLabel => CheckType switch
     {
-        "dns_leak" => "DNS Leak",
-        "webrtc" => "WebRTC",
+        "dns_leak" => Localization.Get("Privacy_DnsLeakCheck"),
+        "webrtc" => Localization.Get("Privacy_WebRTCCheck"),
         _ => CheckType,
     };
 
-    public string ResultLabel => Result.ToUpperInvariant();
+    public string ResultLabel => Result switch
+    {
+        "failed" => Localization.Get("Privacy_Failed"),
+        "error" => Localization.Get("Privacy_Error"),
+        _ => Result,
+    };
 
     public string FormatMessage()
     {
         var time = CompletedAtLocal.ToString("yyyy-MM-dd HH:mm:ss");
-        var description = Result == "error"
-            ? $"The {CheckLabel} privacy check encountered an error."
-            : $"A {CheckLabel} check has detected an abnormal result.";
-        return
-            $"ProxyManagerApp Privacy Alert\n\n" +
-            $"Check: {CheckLabel}\n" +
-            $"Result: {ResultLabel}\n" +
-            $"Time: {time}\n\n" +
-            $"{description}\n" +
-            "Please review Privacy History in ProxyManagerApp.";
+        string template = Localization.Get(Result == "error"
+            ? "Privacy_Notification_ErrorFormat"
+            : "Privacy_Notification_AbnormalFormat");
+        return string.Format(
+            template,
+            CheckLabel,
+            ResultLabel,
+            time,
+            HostName,
+            IpAddress);
     }
 }
 
@@ -138,6 +148,8 @@ public static class PrivacyNotificationDispatcher
             CompletedAtLocal = DateTime.Now,
             Summary = summary ?? "",
             StableId = stableId ?? $"{checkType}|{result}|{DateTime.UtcNow:yyyyMMddHHmmss}",
+            HostName = Environment.MachineName,
+            IpAddress = GetCurrentIpAddresses(),
         };
 
         _ = Task.Run(async () =>
@@ -151,6 +163,40 @@ public static class PrivacyNotificationDispatcher
                 Logger.Warn($"Privacy remote notification dispatch error: {ex.Message}");
             }
         });
+    }
+
+    private static string GetCurrentIpAddresses()
+    {
+        var addresses = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            foreach (var adapter in NetworkInterface.GetAllNetworkInterfaces())
+            {
+                if (adapter.OperationalStatus != OperationalStatus.Up ||
+                    adapter.NetworkInterfaceType == NetworkInterfaceType.Loopback)
+                    continue;
+
+                try
+                {
+                    foreach (var address in adapter.GetIPProperties().UnicastAddresses
+                                 .Select(unicast => unicast.Address)
+                                 .Where(address => !IPAddress.IsLoopback(address) && !address.IsIPv6LinkLocal))
+                        addresses.Add(address.ToString());
+                }
+                catch (NetworkInformationException)
+                {
+                    // Skip an interface that became unavailable during enumeration.
+                }
+            }
+        }
+        catch (NetworkInformationException)
+        {
+            // Notifications should still be delivered if local interface details are unavailable.
+        }
+
+        return addresses.Count == 0
+            ? Localization.Get("Privacy_Notification_Unknown")
+            : string.Join(", ", addresses.OrderBy(address => address, StringComparer.OrdinalIgnoreCase));
     }
 
     public static async Task<IReadOnlyList<(string Provider, NotificationResult Result)>> DispatchAsync(
@@ -198,6 +244,8 @@ public static class PrivacyNotificationDispatcher
             CompletedAtLocal = DateTime.Now,
             Summary = "Test notification",
             StableId = $"test|{Guid.NewGuid():N}",
+            HostName = Environment.MachineName,
+            IpAddress = GetCurrentIpAddresses(),
         };
         var providers = BuildProviders(app, secrets);
         var results = new List<(string, NotificationResult)>();

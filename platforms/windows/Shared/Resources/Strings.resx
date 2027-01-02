@@ -1161,6 +1161,15 @@
   <data name="Privacy_DnsLeakCheck" xml:space="preserve">
     <value>DNS Leak Check</value>
   </data>
+  <data name="Privacy_Notification_AbnormalFormat" xml:space="preserve">
+    <value>ProxyManagerApp Privacy Alert&#xA;&#xA;Check: {0}&#xA;Result: {1}&#xA;Time: {2}&#xA;Hostname: {3}&#xA;IP: {4}&#xA;&#xA;An abnormal result was detected.&#xA;Please review Privacy History in ProxyManagerApp.</value>
+  </data>
+  <data name="Privacy_Notification_ErrorFormat" xml:space="preserve">
+    <value>ProxyManagerApp Privacy Alert&#xA;&#xA;Check: {0}&#xA;Result: {1}&#xA;Time: {2}&#xA;Hostname: {3}&#xA;IP: {4}&#xA;&#xA;The check encountered an error.&#xA;Please review Privacy History in ProxyManagerApp.</value>
+  </data>
+  <data name="Privacy_Notification_Unknown" xml:space="preserve">
+    <value>Unavailable</value>
+  </data>
   <data name="Privacy_BarkInsecureTLS" xml:space="preserve">
     <value>Allow insecure TLS (self-signed certificates)</value>
   </data>
