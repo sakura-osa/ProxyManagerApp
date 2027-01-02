@@ -1,5 +1,29 @@
 # Changelog
 
+## [v0.0.18] - 2027-01-02
+
+### Added
+- Added keyboard navigation support for window platform Settings, allowing Tab / Shift+Tab navigation between controls and automatically moving focus into the selected tab's content.
+- Added immediate cancellation of in-flight DNS leak network operations, including active HTTP sessions and WebSocket connections.
+
+### Changed
+- Improved DNS leak detection reliability:
+  - Use fresh network sessions to follow the current system proxy configuration.
+  - Route DNS test lookups through the active system proxy to better match browser traffic.
+  - Improve handling of incomplete DNS test results and network timeouts.
+  - Retry incomplete checks after proxy switches using failure-driven exponential backoff.
+  - Ensure checks target the latest proxy state when multiple proxy switches occur.
+- Improved DNS leak diagnostics with more detailed network error information and execution logging.
+- Improved Windows dialog ownership, activation, and foreground behavior across application dialogs.
+- Refined Windows proxy profile editing, Settings interactions, and tray/floating-window integration.
+
+### Fixed
+- Prevented cancelled or superseded DNS leak checks from continuing unnecessary network operations or reporting stale results.
+- Improved DNS leak check cancellation and cleanup of network resources.
+- Fixed window focus and activation issues affecting macOS Settings and Windows dialogs.
+- Improved synchronization of proxy and privacy status across tray and floating-window interfaces.
+
+
 ## [v0.0.17] - 2027-01-01
 
 ### Added
