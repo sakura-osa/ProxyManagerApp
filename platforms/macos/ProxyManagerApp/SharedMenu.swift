@@ -767,22 +767,28 @@ final class SharedProfileMenuItemView: NSView {
 
 /// Same layout contract as `SharedProfileMenuItemView`: name leading, check trailing.
 struct SharedProfileMenuRow: View {
+    let profileID: String
     let title: String
     let checked: Bool
     let action: () -> Void
     @State private var hovering = false
+    @FocusState.Binding var focusedProfileID: String?
+
+    private var isHighlighted: Bool {
+        hovering || focusedProfileID == profileID
+    }
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 0) {
                 Text(title)
-                    .foregroundStyle(hovering ? Color(nsColor: .selectedMenuItemTextColor) : Color.primary)
+                    .foregroundStyle(isHighlighted ? Color(nsColor: .selectedMenuItemTextColor) : Color.primary)
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: "checkmark")
                     .font(.body.weight(.medium))
                     .foregroundStyle(
-                        hovering
+                        isHighlighted
                             ? Color(nsColor: .selectedMenuItemTextColor)
                             : ProxyMenuChrome.checkmarkIdle
                     )
@@ -795,16 +801,19 @@ struct SharedProfileMenuRow: View {
             .contentShape(Rectangle())
             .background(
                 RoundedRectangle(cornerRadius: 4, style: .continuous)
-                    .fill(hovering ? Color(nsColor: .controlAccentColor) : Color.clear)
+                    .fill(isHighlighted ? Color(nsColor: .controlAccentColor) : Color.clear)
             )
         }
         .buttonStyle(.plain)
+        .focused($focusedProfileID, equals: profileID)
         .onHover { hovering = $0 }
     }
 }
 
 /// Tray cascading profile panel driven by `SharedMenuModel`.
 struct SharedProfileSubmenuPanel: View {
+    @Environment(\.dismiss) private var dismiss
+    @FocusState private var focusedProfileID: String?
     let model: SharedMenuModel
     let onSelect: (String) -> Void
     let onHoverChange: (Bool) -> Void
@@ -823,9 +832,11 @@ struct SharedProfileSubmenuPanel: View {
                     .padding(.bottom, 2)
                 ForEach(section.profiles) { profile in
                     SharedProfileMenuRow(
+                        profileID: profile.id,
                         title: profile.title,
                         checked: profile.checked,
-                        action: { onSelect(profile.id) }
+                        action: { onSelect(profile.id) },
+                        focusedProfileID: $focusedProfileID
                     )
                 }
             }
@@ -833,5 +844,9 @@ struct SharedProfileSubmenuPanel: View {
         .padding(.vertical, 4)
         .frame(width: model.profileSubmenuWidth, alignment: .leading)
         .onHover(perform: onHoverChange)
+        .onAppear {
+            focusedProfileID = model.profileSections.flatMap { $0.profiles }.first?.id
+        }
+        .onExitCommand { dismiss() }
     }
 }

@@ -294,11 +294,13 @@ struct ProxiesTab: View {
                     profileToDelete = selectedProfile
                 }
                 .disabled(selectedProfile == nil)
+                .keyboardShortcut(.delete, modifiers: [])
                 Button(L10n.t("edit")) {
                     pacTestMessage = ""
                     editingProfile = selectedProfile
                 }
                 .disabled(selectedProfile == nil)
+                .keyboardShortcut("e", modifiers: .command)
                 Button(L10n.t("move_up")) {
                     if let id = selectedID { manager.moveProfile(id: id, offset: -1) }
                 }
@@ -313,6 +315,7 @@ struct ProxiesTab: View {
                     }
                 }
                 .disabled(selectedProfile == nil)
+                .keyboardShortcut("d", modifiers: .command)
             }
 
             if !pacTestMessage.isEmpty {
@@ -414,7 +417,15 @@ struct ProxiesTab: View {
 }
 
 private struct ProxyProfileEditor: View {
+    private enum Field: Hashable {
+        case name
+        case endpoint
+        case dnsServer
+        case pacEvalURL
+    }
+
     @Environment(\.dismiss) private var dismiss
+    @FocusState private var focusedField: Field?
     @State var profile: ProxyProfile
     @State private var validationError: String?
     @State private var pacTestMessage = ""
@@ -432,6 +443,7 @@ private struct ProxyProfileEditor: View {
             Text(L10n.t("profile_editor_title")).font(.headline)
             Form {
                 TextField(L10n.t("profile_name"), text: $profile.name)
+                    .focused($focusedField, equals: .name)
                 Picker(L10n.t("column_type"), selection: $profile.kind) {
                     ForEach(ProxyProfile.Kind.allCases) { kind in Text(kind.title).tag(kind) }
                 }
@@ -441,6 +453,7 @@ private struct ProxyProfileEditor: View {
                     prompt: Text(profile.kind == .manual ? "host:port" : "https://server/proxy.pac")
                 )
                 .font(.system(.body, design: .monospaced))
+                .focused($focusedField, equals: .endpoint)
                 // Form leading label "DNS server"; all secondary controls sit in the trailing
                 // column under the text field (hint, Use proxy host as DNS, its help).
                 LabeledContent {
@@ -448,6 +461,7 @@ private struct ProxyProfileEditor: View {
                         TextField("", text: $profile.dnsServer)
                             .font(.system(.body, design: .monospaced))
                             .labelsHidden()
+                            .focused($focusedField, equals: .dnsServer)
                         Text(L10n.t("profile_dns_optional_hint"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
@@ -504,6 +518,8 @@ private struct ProxyProfileEditor: View {
                         .foregroundStyle(.secondary)
                     TextField(L10n.t("pac_eval_url_placeholder"), text: $evalURL)
                         .font(.system(.body, design: .monospaced))
+                        .focused($focusedField, equals: .pacEvalURL)
+                        .onSubmit { Task { await evaluateURL() } }
                     HStack(alignment: .top) {
                         if !evalResult.isEmpty {
                             Text(evalResult)
@@ -575,6 +591,7 @@ private struct ProxyProfileEditor: View {
             automaticDnsDefault = profile.useProxyHostAsDNS ? host : nil
         }
         .onAppear {
+            focusedField = .name
             updateDnsDefault()
             if profile.kind == .pac {
                 if evalURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {

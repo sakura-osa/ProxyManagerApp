@@ -155,6 +155,7 @@ struct DNSLeakTab: View {
                     text: $settings.webrtcTestURL,
                     prompt: Text("https://browserleaks.com/webrtc")
                 )
+                .onSubmit { settings.openWebRTCTest() }
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
                         Spacer(minLength: 0)
