@@ -55,7 +55,7 @@ enum L10n {
             .traditionalChinese: "代理詳情…",
             .japanese: "プロキシ詳細…"
         ],
-        
+
         "floating_menu_items": [
             .english: "Floating window menu",
             .simplifiedChinese: "浮动窗口菜单",
@@ -2258,7 +2258,7 @@ final class AppSettings: ObservableObject {
     @Published var showFloatingWindow: Bool {
         didSet { defaults.set(showFloatingWindow, forKey: "showFloatingWindow") }
     }
-    
+
     /// Floating context menu item ids (tray order). Empty / missing → floatingDefaults.
     @Published var floatingMenuItemIds: [String] {
         didSet { defaults.set(floatingMenuItemIds, forKey: "floatingMenuItemIds") }
@@ -3169,10 +3169,9 @@ enum KeyboardTabNavigation {
 
         // Prefer an explicit content anchor from SwiftUI.
         if let anchor = findView(in: contentRoot, accessibilityID: contentAccessibilityID) {
-            if let target = firstKeyView(in: anchor) ?? anchor {
-                window.makeFirstResponder(target)
-                return
-            }
+            let target = firstKeyView(in: anchor) ?? anchor
+            window.makeFirstResponder(target)
+            return
         }
 
         // Fallback: advance the key view a few times past the tab-strip buttons.
