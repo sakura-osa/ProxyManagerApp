@@ -2401,7 +2401,13 @@ final class AppSettings: ObservableObject {
 
     static let defaultWebRTCTestURL = "https://browserleaks.com/webrtc"
 
-    func recordDnsLeakCheck(result: String, source: String, summary: String = "", details: String = "") {
+    func recordDnsLeakCheck(
+        result: String,
+        source: String,
+        summary: String = "",
+        details: String = "",
+        sendNotification: Bool = true
+    ) {
         let at = Date()
         dnsLeakLastCheckAt = at
         dnsLeakLastResult = result
@@ -2420,7 +2426,10 @@ final class AppSettings: ObservableObject {
             type: "dns_leak", source: trigger, result: normalizedResult,
             summary: summary, details: details
         )
-        if normalizedResult == "failed" || normalizedResult == "error" {
+        // User cancel must never fire local/remote "abnormal" alerts.
+        let looksCancelled = summary == L10n.t("dns_test_cancelled")
+            || summary.localizedCaseInsensitiveContains("cancel")
+        if sendNotification && !looksCancelled && (normalizedResult == "failed" || normalizedResult == "error") {
             PrivacyRemoteNotificationDispatcher.notifyAbnormal(
                 checkType: "dns_leak", result: normalizedResult, summary: summary
             )
