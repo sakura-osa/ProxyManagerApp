@@ -3108,6 +3108,42 @@ enum WindowFocus {
 
     private static let systemSettingsBundleIdentifier = "com.apple.systempreferences"
 
+    static func raiseBackgroundWindowIfNeeded() -> Bool {
+        guard let window = NSApp.orderedWindows.first(where: isRaiseable) else {
+            return false
+        }
+        guard !NSApp.isActive || window !== NSApp.keyWindow else {
+            return false
+        }
+        raise(window)
+        return true
+    }
+
+    static func raiseWindow(identifier: String, title: String) {
+        guard let window = NSApp.windows.first(where: {
+            ($0.identifier?.rawValue == identifier || $0.title == title) && isRaiseable($0)
+        }) else {
+            return
+        }
+        raise(window)
+    }
+
+    private static func isRaiseable(_ window: NSWindow) -> Bool {
+        guard window.isVisible || window.isMiniaturized else { return false }
+        if let panel = window as? NSPanel, panel.styleMask.contains(.nonactivatingPanel) {
+            return false
+        }
+        return true
+    }
+
+    private static func raise(_ window: NSWindow) {
+        NSApp.activate(ignoringOtherApps: true)
+        if window.isMiniaturized {
+            window.deminiaturize(nil)
+        }
+        window.makeKeyAndOrderFront(nil)
+    }
+
     static func prepareForSystemSettings() {
         stopObservingSystemSettings()
         shouldRefreshAfterSystemSettings = true

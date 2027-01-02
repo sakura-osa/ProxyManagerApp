@@ -246,6 +246,7 @@ struct PrivacyCheckHistoryView: View {
                     .font(.caption)
                 Spacer()
                 Button(L10n.t("refresh")) { history.reload() }
+                    .keyboardShortcut("r", modifiers: .command)
                 Button(L10n.t("privacy_close")) { dismiss() }
                     .keyboardShortcut(.cancelAction)
             }
@@ -268,7 +269,11 @@ struct PrivacyCheckHistoryView: View {
                 if let duration = record.durationMs { LabeledContent(L10n.t("privacy_duration"), value: "\(duration) ms") }
                 Text(record.summary)
                 if !record.details.isEmpty { Text(record.details).textSelection(.enabled).font(.caption) }
-                HStack { Spacer(); Button(L10n.t("privacy_close")) { selectedRecord = nil } }
+                HStack {
+                    Spacer()
+                    Button(L10n.t("privacy_close")) { selectedRecord = nil }
+                        .keyboardShortcut(.cancelAction)
+                }
             }
             .padding(20)
             .frame(minWidth: 420, minHeight: 260)

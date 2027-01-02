@@ -132,6 +132,7 @@ struct DNSLeakTab: View {
                         DnsLeakChecker.runFromTray(proxyActive: proxyActive)
                     }
                     .buttonStyle(.borderedProminent)
+                    .keyboardShortcut("r", modifiers: .command)
                     Button(L10n.t("dns_open_test_page")) {
                         if let url = URL(string: settings.dnsLeakTestURL) {
                             NSWorkspace.shared.open(url)
@@ -810,6 +811,7 @@ struct DNSLeakCheckDialogView: View {
                     Button(L10n.t("run_check")) {
                         startTest()
                     }
+                    .keyboardShortcut("r", modifiers: .command)
                 }
                 Button(L10n.t("open_in_browser")) {
                     DnsLeakChecker.openInteractiveTest()

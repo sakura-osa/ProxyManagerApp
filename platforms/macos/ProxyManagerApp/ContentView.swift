@@ -34,10 +34,15 @@ struct ContentView: View {
         VStack(spacing: 0) {
             HStack(spacing: 2) {
                 settingsTab("proxies", title: L10n.t("tab_proxies"), icon: "network")
+                    .keyboardShortcut("1", modifiers: .command)
                 settingsTab("bypass", title: L10n.t("tab_bypass"), icon: "shield")
+                    .keyboardShortcut("2", modifiers: .command)
                 settingsTab("status", title: L10n.t("tab_status"), icon: "list.bullet.rectangle")
+                    .keyboardShortcut("3", modifiers: .command)
                 settingsTab("dnsleak", title: L10n.t("tab_dnsleak"), icon: "dot.radiowaves.left.and.right")
+                    .keyboardShortcut("4", modifiers: .command)
                 settingsTab("general", title: L10n.t("tab_general"), icon: "gearshape")
+                    .keyboardShortcut("5", modifiers: .command)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
@@ -129,6 +134,7 @@ struct UpdateControls: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                     HStack(spacing: 8) {
                         Button(L10n.t("check_update"), action: onCheckForUpdates)
+                            .keyboardShortcut("u", modifiers: [.command, .shift])
                             .disabled(settings.isCheckingUpdate)
                         if settings.isCheckingUpdate {
                             ProgressView().controlSize(.small)
@@ -273,6 +279,7 @@ struct ProxiesTab: View {
                     WindowFocus.retainSettingsWindow()
                 }
                 .buttonStyle(.borderedProminent)
+                .keyboardShortcut(.defaultAction)
                 .disabled(selectedProfile == nil || manager.isBusy)
                 Button(L10n.t("profile_test_pac")) {
                     Task { await testSelectedPac() }
@@ -282,9 +289,11 @@ struct ProxiesTab: View {
                     ProgressView().controlSize(.small)
                 }
                 Button(L10n.t("add")) { editingProfile = .make() }
+                    .keyboardShortcut("n", modifiers: .command)
                 Button(L10n.t("delete"), role: .destructive) {
                     profileToDelete = selectedProfile
-                }.disabled(selectedProfile == nil)
+                }
+                .disabled(selectedProfile == nil)
                 Button(L10n.t("edit")) {
                     pacTestMessage = ""
                     editingProfile = selectedProfile
@@ -374,6 +383,7 @@ struct ProxiesTab: View {
             Button(L10n.t("cancel"), role: .cancel) {
                 profileToDelete = nil
             }
+            .keyboardShortcut(.cancelAction)
         }
         .onAppear {
             if manager.activePreset != "none" { selectedID = manager.activePreset }
@@ -524,6 +534,7 @@ private struct ProxyProfileEditor: View {
             HStack {
                 Spacer()
                 Button(L10n.t("cancel")) { dismiss() }
+                    .keyboardShortcut(.cancelAction)
                 Button(L10n.t("save")) {
                     profile.name = profile.name.trimmingCharacters(in: .whitespacesAndNewlines)
                     profile.endpoint = profile.endpoint.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -537,6 +548,7 @@ private struct ProxyProfileEditor: View {
                     dismiss()
                 }
                 .buttonStyle(.borderedProminent)
+                .keyboardShortcut(.defaultAction)
                 .disabled(profile.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
                           profile.endpoint.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
@@ -682,12 +694,11 @@ struct BypassTab: View {
             HStack {
                 TextField(L10n.t("new_domain_cidr"), text: $newEntry)
                     .textFieldStyle(.roundedBorder)
+                    .onSubmit { addDomain() }
                 Button(L10n.t("add")) {
-                    let v = newEntry.trimmingCharacters(in: .whitespaces)
-                    guard !v.isEmpty else { return }
-                    manager.bypassDomains.append(v)
-                    newEntry = ""
+                    addDomain()
                 }
+                .keyboardShortcut("n", modifiers: .command)
             }
 
             HStack {
@@ -705,6 +716,13 @@ struct BypassTab: View {
         }
         .padding()
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private func addDomain() {
+        let value = newEntry.trimmingCharacters(in: .whitespaces)
+        guard !value.isEmpty else { return }
+        manager.bypassDomains.append(value)
+        newEntry = ""
     }
 }
 
@@ -756,6 +774,7 @@ struct StatusTab: View {
                 Button(L10n.t("refresh")) {
                     Task { await manager.refreshStatus() }
                 }
+                .keyboardShortcut("r", modifiers: .command)
             }
         }
         .padding()
@@ -958,6 +977,7 @@ struct GeneralTab: View {
                     Button(L10n.t("check_update")) {
                         Task { await settings.checkForUpdates(silent: false) }
                     }
+                    .keyboardShortcut("u", modifiers: [.command, .shift])
                     .disabled(settings.isCheckingUpdate)
                     if settings.isCheckingUpdate {
                         ProgressView().controlSize(.small)
@@ -1072,6 +1092,7 @@ struct GeneralTab: View {
                     Button(L10n.t("privacy_history_button")) {
                         NotificationCenter.default.post(name: .showPrivacyHistorySheet, object: nil)
                     }
+                    .keyboardShortcut("h", modifiers: [.command, .shift])
                 }
             } header: {
                 Text(L10n.t("support_section"))
@@ -1081,6 +1102,7 @@ struct GeneralTab: View {
         .scrollContentBackground(.automatic)
         .alert(openErrorTitle, isPresented: $isOpenErrorPresented) {
             Button(L10n.t("ok"), role: .cancel) {}
+                .keyboardShortcut(.defaultAction)
         } message: {
             Text(openErrorMessage)
         }

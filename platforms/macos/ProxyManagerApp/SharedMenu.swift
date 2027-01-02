@@ -418,9 +418,10 @@ enum SharedNSMenu {
 
         /// Standard AppKit check state. Custom NSMenuItem.view does not receive actions
         /// reliably when the menu is popped up from a nonactivating floating panel.
-        func addToggleRow(title: String, checked: Bool, action: Selector) {
-            let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
+        func addToggleRow(title: String, checked: Bool, action: Selector, keyEquivalent: String) {
+            let item = NSMenuItem(title: title, action: action, keyEquivalent: keyEquivalent)
             item.target = target
+            item.keyEquivalentModifierMask = [.command, .shift]
             item.state = checked ? .on : .off
             item.isEnabled = true
             menu.addItem(item)
@@ -431,7 +432,8 @@ enum SharedNSMenu {
             case .proxyDetails:
                 addSepIfNeeded(id)
                 add(menu, title: L10n.t("menu_proxy_details"),
-                    action: #selector(SharedNSMenuTarget.openProxyDetails(_:)), target: target)
+                    action: #selector(SharedNSMenuTarget.openProxyDetails(_:)), target: target,
+                    keyEquivalent: "i")
                 // Status caption under Proxy Details (same as tray).
                 let status = NSMenuItem(title: model.activeSummary, action: nil, keyEquivalent: "")
                 status.isEnabled = false
@@ -440,12 +442,15 @@ enum SharedNSMenu {
             case .privacy:
                 addSepIfNeeded(id)
                 add(menu, title: model.privacyTitle,
-                    action: #selector(SharedNSMenuTarget.openPrivacy(_:)), target: target)
+                    action: #selector(SharedNSMenuTarget.openPrivacy(_:)), target: target,
+                    keyEquivalent: "d")
 
             case .proxyProfiles:
                 guard !model.profileSections.isEmpty else { break }
                 addSepIfNeeded(id)
                 let root = NSMenuItem(title: L10n.t("proxy_profiles"), action: nil, keyEquivalent: "")
+                root.keyEquivalent = "g"
+                root.keyEquivalentModifierMask = [.command, .shift]
                 root.submenu = buildProfileSubmenu(model: model, target: target)
                 menu.addItem(root)
 
@@ -453,24 +458,28 @@ enum SharedNSMenu {
                 addSepIfNeeded(id)
                 add(menu,
                     title: L10n.t(model.proxyOn ? "turn_off_system_proxy" : "turn_on_system_proxy"),
-                    action: #selector(SharedNSMenuTarget.toggleProxy(_:)), target: target)
+                    action: #selector(SharedNSMenuTarget.toggleProxy(_:)), target: target,
+                    keyEquivalent: "p")
 
             case .dnsLeak:
                 addSepIfNeeded(id)
                 add(menu, title: L10n.t("run_dns_test"),
-                    action: #selector(SharedNSMenuTarget.runDnsCheck(_:)), target: target)
+                    action: #selector(SharedNSMenuTarget.runDnsCheck(_:)), target: target,
+                    keyEquivalent: "l")
 
             case .webrtc:
                 addSepIfNeeded(id)
                 add(menu, title: L10n.t("webrtc_menu"),
-                    action: #selector(SharedNSMenuTarget.openWebRTC(_:)), target: target)
+                    action: #selector(SharedNSMenuTarget.openWebRTC(_:)), target: target,
+                    keyEquivalent: "w")
 
             case .showFloating:
                 addSepIfNeeded(id)
                 addToggleRow(
                     title: L10n.t("menu_show_floating"),
                     checked: AppSettings.shared.showFloatingWindow,
-                    action: #selector(SharedNSMenuTarget.toggleShowFloating(_:))
+                    action: #selector(SharedNSMenuTarget.toggleShowFloating(_:)),
+                    keyEquivalent: "f"
                 )
 
             case .alwaysOnTop:
@@ -478,42 +487,52 @@ enum SharedNSMenu {
                 addToggleRow(
                     title: L10n.t("menu_always_on_top"),
                     checked: AppSettings.shared.floatingAlwaysOnTop,
-                    action: #selector(SharedNSMenuTarget.toggleAlwaysOnTop(_:))
+                    action: #selector(SharedNSMenuTarget.toggleAlwaysOnTop(_:)),
+                    keyEquivalent: "t"
                 )
 
             case .checkUpdate:
                 addSepIfNeeded(id)
                 add(menu, title: L10n.t("check_update"),
-                    action: #selector(SharedNSMenuTarget.checkUpdate(_:)), target: target)
+                    action: #selector(SharedNSMenuTarget.checkUpdate(_:)), target: target,
+                    keyEquivalent: "u")
 
             case .autoUpdate:
                 addSepIfNeeded(id)
                 addToggleRow(
                     title: L10n.t("auto_update"),
                     checked: AppSettings.shared.autoCheckUpdates,
-                    action: #selector(SharedNSMenuTarget.toggleAutoUpdate(_:))
+                    action: #selector(SharedNSMenuTarget.toggleAutoUpdate(_:)),
+                    keyEquivalent: "m"
                 )
 
             case .settings:
                 addSepIfNeeded(id)
                 add(menu, title: L10n.t("settings"),
-                    action: #selector(SharedNSMenuTarget.openSettings(_:)), target: target)
+                    action: #selector(SharedNSMenuTarget.openSettings(_:)), target: target,
+                    keyEquivalent: ",",
+                    modifiers: .command)
 
             case .about:
                 addSepIfNeeded(id)
                 add(menu, title: L10n.t("about"),
-                    action: #selector(SharedNSMenuTarget.openAbout(_:)), target: target)
+                    action: #selector(SharedNSMenuTarget.openAbout(_:)), target: target,
+                    keyEquivalent: "a")
 
             case .quit:
                 addSepIfNeeded(id)
                 add(menu, title: L10n.t("quit"),
-                    action: #selector(SharedNSMenuTarget.quitApp(_:)), target: target)
+                    action: #selector(SharedNSMenuTarget.quitApp(_:)), target: target,
+                    keyEquivalent: "q",
+                    modifiers: .command)
             }
         }
 
         if menu.items.isEmpty {
             add(menu, title: L10n.t("settings"),
-                action: #selector(SharedNSMenuTarget.openSettings(_:)), target: target)
+                action: #selector(SharedNSMenuTarget.openSettings(_:)), target: target,
+                keyEquivalent: ",",
+                modifiers: .command)
         }
         return menu
     }
@@ -550,10 +569,13 @@ enum SharedNSMenu {
         _ menu: NSMenu,
         title: String,
         action: Selector,
-        target: SharedNSMenuTarget
+        target: SharedNSMenuTarget,
+        keyEquivalent: String = "",
+        modifiers: NSEvent.ModifierFlags = [.command, .shift]
     ) {
-        let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
+        let item = NSMenuItem(title: title, action: action, keyEquivalent: keyEquivalent)
         item.target = target
+        item.keyEquivalentModifierMask = modifiers
         item.isEnabled = true
         menu.addItem(item)
     }

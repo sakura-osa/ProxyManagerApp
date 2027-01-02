@@ -98,6 +98,12 @@ struct ProxyManagerApp: App {
         .defaultSize(width: 560, height: 640)
         .commands {
             CommandGroup(replacing: .newItem) {}
+            CommandGroup(replacing: .appSettings) {
+                Button(L10n.t("settings")) {
+                    MainWindowBridge.open(tab: "general")
+                }
+                .keyboardShortcut(",", modifiers: .command)
+            }
         }
 
         Window("About", id: "about") {
@@ -169,6 +175,9 @@ private struct TrayLabelView: View {
                 object: nil,
                 userInfo: ["tab": tab]
             )
+            DispatchQueue.main.async {
+                WindowFocus.raiseWindow(identifier: "main", title: AppBrand.name)
+            }
         }
     }
 }
@@ -230,6 +239,7 @@ struct MenuBarView: View {
                 privacyMenuLabel
             }
             .buttonStyle(.plain)
+            .keyboardShortcut("d", modifiers: [.command, .shift])
             .help(privacyHistory.tooltipDetails)
 
             Divider()
@@ -237,17 +247,24 @@ struct MenuBarView: View {
             if !pacProfiles.isEmpty || !manualProfiles.isEmpty {
                 // Cascading panel (hover to show / leave to hide), not in-place collapsible Menu.
                 // Width is content-driven like a standard NSMenu / floating context submenu.
-                TrayHoverableRow(verticalPadding: 5) { hovering in
-                    HStack {
-                        Image(systemName: "network")
-                            .frame(width: 16)
-                        Text(L10n.t("proxy_profiles"))
-                        Spacer()
-                        Image(systemName: "chevron.right")
-                            .font(.caption2)
-                            .foregroundStyle(hovering ? TrayMenuSelection.foreground.opacity(0.85) : Color.secondary)
+                Button {
+                    profilesMenuPresented.toggle()
+                } label: {
+                    TrayHoverableRow(verticalPadding: 5) { hovering in
+                        HStack {
+                            Image(systemName: "network")
+                                .frame(width: 16)
+                            Text(L10n.t("proxy_profiles"))
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.caption2)
+                                .foregroundStyle(hovering ? TrayMenuSelection.foreground.opacity(0.85) : Color.secondary)
+                        }
                     }
                 }
+                .buttonStyle(.plain)
+                .accessibilityLabel(L10n.t("proxy_profiles"))
+                .keyboardShortcut("g", modifiers: [.command, .shift])
                 .onHover { hovering in
                     if hovering {
                         profilesMenuPresented = true
@@ -359,6 +376,9 @@ struct MenuBarView: View {
                     NSApp.activate(ignoringOtherApps: true)
                     if proxyActive {
                         openWindow(id: "dnsleakcheck")
+                        DispatchQueue.main.async {
+                            WindowFocus.raiseWindow(identifier: "dnsleakcheck", title: "DNS Leak Check")
+                        }
                     } else {
                         DnsLeakChecker.runFromTray(proxyActive: false)
                     }
@@ -379,6 +399,7 @@ struct MenuBarView: View {
                 menuRow(title: L10n.t("webrtc_menu"), systemImage: "globe", checked: false, shortcut: nil)
             }
             .buttonStyle(.plain)
+            .keyboardShortcut("w", modifiers: [.command, .shift])
 
 
             Divider().padding(.vertical, 4)
@@ -389,6 +410,7 @@ struct MenuBarView: View {
                 menuRow(title: L10n.t("menu_show_floating"), systemImage: nil, checked: settings.showFloatingWindow)
             }
             .buttonStyle(.plain)
+            .keyboardShortcut("f", modifiers: [.command, .shift])
 
             Button {
                 settings.floatingAlwaysOnTop.toggle()
@@ -396,6 +418,7 @@ struct MenuBarView: View {
                 menuRow(title: L10n.t("menu_always_on_top"), systemImage: nil, checked: settings.floatingAlwaysOnTop)
             }
             .buttonStyle(.plain)
+            .keyboardShortcut("t", modifiers: [.command, .shift])
 
             Divider().padding(.vertical, 4)
 
@@ -417,6 +440,7 @@ struct MenuBarView: View {
                 menuRow(title: L10n.t("auto_update"), systemImage: nil, checked: settings.autoCheckUpdates)
             }
             .buttonStyle(.plain)
+            .keyboardShortcut("m", modifiers: [.command, .shift])
 
             Divider().padding(.vertical, 4)
 
@@ -432,11 +456,15 @@ struct MenuBarView: View {
                 DispatchQueue.main.async {
                     NSApp.activate(ignoringOtherApps: true)
                     openWindow(id: "about")
+                    DispatchQueue.main.async {
+                        WindowFocus.raiseWindow(identifier: "about", title: "About")
+                    }
                 }
             } label: {
                 menuRow(title: L10n.t("about"), systemImage: "info.circle", checked: false)
             }
             .buttonStyle(.plain)
+            .keyboardShortcut("a", modifiers: [.command, .shift])
 
             Divider().padding(.vertical, 4)
 
@@ -735,9 +763,11 @@ struct AboutView: View {
         .fixedSize(horizontal: false, vertical: true)
         .alert(openErrorTitle, isPresented: $isOpenErrorPresented) {
             Button(L10n.t("ok"), role: .cancel) {}
+                .keyboardShortcut(.defaultAction)
         } message: {
             Text(openErrorMessage)
         }
+        .onExitCommand { closeAbout() }
     }
 
     private func closeAbout() {
