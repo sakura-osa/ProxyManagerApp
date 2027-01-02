@@ -1126,7 +1126,14 @@ final class DnsLeakInteractiveSession: ObservableObject {
         content.body = DnsLeakNotificationContext.body(with: body)
         content.sound = .default
         UNUserNotificationCenter.current().add(UNNotificationRequest(
-            identifier: "privacy-manual-\(UUID().ustruct DNSLeakCheckDialogView: View {
+            identifier: "privacy-manual-\(UUID().uuidString)",
+            content: content,
+            trigger: nil
+        ))
+    }
+}
+
+struct DNSLeakCheckDialogView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.standaloneWindowClose) private var standaloneWindowClose
     @ObservedObject private var settings = AppSettings.shared
