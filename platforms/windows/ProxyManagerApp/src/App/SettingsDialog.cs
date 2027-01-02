@@ -192,12 +192,22 @@ public partial class SettingsDialog : Form, ILanguageAware
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         root.Controls.Add(tabControl, 0, 0);
         root.Controls.Add(footer, 0, 1);
-
         Controls.Clear();
         Controls.Add(root);
+        AssignTabOrder(this);
 
         ResumeLayout(performLayout: true);
         UiFont.ApplyTo(this);
+    }
+
+    private static void AssignTabOrder(Control parent)
+    {
+        for (int i = 0; i < parent.Controls.Count; i++)
+        {
+            var child = parent.Controls[i];
+            child.TabIndex = i;
+            AssignTabOrder(child);
+        }
     }
 
     /// <summary>Outer inset from tab edge to the outermost GroupBox — same on every tab.</summary>

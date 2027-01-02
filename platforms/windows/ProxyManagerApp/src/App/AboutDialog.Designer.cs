@@ -83,14 +83,18 @@ partial class AboutDialog
 
         titleLayout.Controls.Add(txtProduct);
         titleLayout.Controls.Add(txtVersion);
+        picIconBox.TabIndex = 0;
+        titleLayout.TabIndex = 1;
         identityLayout.Controls.Add(picIconBox, 0, 0);
         identityLayout.Controls.Add(titleLayout, 1, 0);
+        identityLayout.TabIndex = 0;
         rootLayout.Controls.Add(identityLayout, 0, 0);
 
         txtDescription.AutoSize = true;
         txtDescription.Dock = DockStyle.Fill;
         txtDescription.Margin = new Padding(0, 0, 0, 8);
         txtDescription.MaximumSize = new Size(420, 0);
+        txtDescription.TabIndex = 1;
         rootLayout.Controls.Add(txtDescription, 0, 1);
 
         rtb.BackColor = SystemColors.Control;
@@ -102,6 +106,7 @@ partial class AboutDialog
         rtb.ReadOnly = true;
         rtb.ScrollBars = RichTextBoxScrollBars.None;
         rtb.TabStop = false;
+        rtb.TabIndex = 2;
         rtb.Height = 72;
         rootLayout.Controls.Add(rtb, 0, 2);
 
@@ -114,7 +119,9 @@ partial class AboutDialog
         lnkReleaseNotes.AutoSize = true;
         lnkReleaseNotes.Margin = new Padding(0, 0, 12, 0);
         lnkReleaseNotes.Name = "lnkReleaseNotes";
+        lnkReleaseNotes.TabIndex = 0;
         linksLayout.Controls.Add(lnkReleaseNotes);
+        linksLayout.TabIndex = 0;
 
         footerLayout.AutoSize = true;
         footerLayout.ColumnCount = 2;
@@ -135,6 +142,8 @@ partial class AboutDialog
         btnClose.UseVisualStyleBackColor = true;
         btnClose.DialogResult = DialogResult.OK;
         footerLayout.Controls.Add(btnClose, 1, 0);
+        btnClose.TabIndex = 1;
+        footerLayout.TabIndex = 3;
         rootLayout.Controls.Add(footerLayout, 0, 3);
 
         AcceptButton = btnClose;

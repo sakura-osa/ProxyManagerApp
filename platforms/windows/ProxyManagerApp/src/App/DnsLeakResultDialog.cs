@@ -43,6 +43,7 @@ internal sealed class DnsLeakResultDialog : Form
             Dock = DockStyle.Fill,
             BackColor = background,
             Padding = new Padding(14, 8, 12, 8),
+            TabIndex = 0,
         };
         var statusIcon = new Label
         {
@@ -71,6 +72,7 @@ internal sealed class DnsLeakResultDialog : Form
             Padding = new Padding(0, 14, 0, 12),
             ColumnCount = 1,
             RowCount = 3,
+            TabIndex = 1,
         };
         details.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         details.RowStyles.Add(new RowStyle(SizeType.AutoSize));
@@ -93,20 +95,24 @@ internal sealed class DnsLeakResultDialog : Form
         };
         details.Controls.Add(blacklist, 0, 1);
 
-        var detailText = new Label
+        var detailText = new TextBox
         {
-            AutoSize = true,
+            Dock = DockStyle.Fill,
             Text = result.Detail,
-            MaximumSize = new Size(680, 0),
-            Padding = new Padding(6),
-            UseMnemonic = false,
+            Multiline = true,
+            ReadOnly = true,
+            ScrollBars = ScrollBars.Vertical,
+            WordWrap = true,
+            BorderStyle = BorderStyle.None,
+            BackColor = SystemColors.Window,
+            TabIndex = 0,
         };
         var detailContainer = new Panel
         {
             Dock = DockStyle.Fill,
-            AutoScroll = true,
             BorderStyle = BorderStyle.FixedSingle,
             BackColor = SystemColors.Window,
+            TabIndex = 0,
         };
         detailContainer.Controls.Add(detailText);
         details.Controls.Add(detailContainer, 0, 2);
@@ -118,17 +124,20 @@ internal sealed class DnsLeakResultDialog : Form
             AutoSize = true,
             FlowDirection = FlowDirection.RightToLeft,
             WrapContents = false,
+            TabIndex = 2,
         };
         var close = new Button
         {
             AutoSize = true,
             Text = Localization.Get("DnsLeak_Close"),
             DialogResult = DialogResult.Cancel,
+            TabIndex = 1,
         };
         var openTest = new Button
         {
             AutoSize = true,
             Text = Localization.Get("DnsLeak_OpenInteractive"),
+            TabIndex = 0,
         };
         openTest.Click += (_, _) =>
         {

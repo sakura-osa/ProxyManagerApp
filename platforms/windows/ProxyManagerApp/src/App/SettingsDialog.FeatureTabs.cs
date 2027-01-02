@@ -33,6 +33,7 @@ public partial class SettingsDialog
         // so the Current version panel matches their full width.
         var section = _applicationSection = Section(Localization.Get("Settings_Section_Application"));
         section.Dock = DockStyle.Top;
+        section.TabIndex = 0;
 
         var content = new TableLayoutPanel
         {
@@ -42,6 +43,7 @@ public partial class SettingsDialog
             ColumnCount = 2,
             Margin = Padding.Empty,
             Padding = Padding.Empty,
+            TabIndex = 0,
         };
         content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         content.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
@@ -52,6 +54,7 @@ public partial class SettingsDialog
             Text = $"{Strings.About_Version} {VersionHelper.GetCurrentVersion()}",
             Anchor = AnchorStyles.Left,
             Margin = new Padding(0, Dp(5), Dp(10), Dp(2)),
+            TabIndex = 1,
         };
 
         _settingsUpdateButton = new Button
@@ -59,6 +62,7 @@ public partial class SettingsDialog
             AutoSize = true,
             Text = Strings.Menu_CheckForUpdates,
             Margin = new Padding(0, Dp(2), 0, Dp(2)),
+            TabIndex = 0,
         };
         _settingsUpdateButton.Click += async (_, _) => await CheckUpdatesFromSettingsAsync();
 
@@ -68,6 +72,7 @@ public partial class SettingsDialog
             ForeColor = SystemColors.GrayText,
             Anchor = AnchorStyles.Left,
             Margin = new Padding(0, 0, Dp(10), Dp(4)),
+            TabIndex = 2,
         };
         RefreshLastCheckedLabel();
 
@@ -82,6 +87,7 @@ public partial class SettingsDialog
             var control = host.Controls[i];
             int row = host.GetRow(control);
             host.SetRow(control, row + 1);
+            control.TabIndex++;
         }
 
         host.RowCount = Math.Max(host.RowCount + 1, host.Controls.Count + 1);

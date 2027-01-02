@@ -74,7 +74,7 @@ partial class DetailsDialog
         txtProxyRaw.Name = "txtProxyRaw";
         txtProxyRaw.ReadOnly = true;
         txtProxyRaw.Size = new Size(678, 32);
-        txtProxyRaw.TabIndex = 33;
+        txtProxyRaw.TabIndex = 3;
         // 
         // txtProxyURL
         // 
@@ -83,7 +83,7 @@ partial class DetailsDialog
         txtProxyURL.Name = "txtProxyURL";
         txtProxyURL.ReadOnly = true;
         txtProxyURL.Size = new Size(678, 32);
-        txtProxyURL.TabIndex = 32;
+        txtProxyURL.TabIndex = 2;
         // 
         // lblProxyRaw
         // 
@@ -129,7 +129,7 @@ partial class DetailsDialog
         okButton.Margin = new Padding(6, 7, 6, 7);
         okButton.Name = "okButton";
         okButton.Size = new Size(162, UiFont.StandardButtonHeight);
-        okButton.TabIndex = 24;
+        okButton.TabIndex = 5;
         okButton.Text = "&OK";
         // 
         // rtbDetails
@@ -139,7 +139,7 @@ partial class DetailsDialog
         rtbDetails.Name = "rtbDetails";
         rtbDetails.ReadOnly = true;
         rtbDetails.Dock = DockStyle.Fill;
-        rtbDetails.TabIndex = 30;
+        rtbDetails.TabIndex = 4;
         rtbDetails.Text = "";
         // 
         // txtProxyStatus
@@ -149,11 +149,12 @@ partial class DetailsDialog
         txtProxyStatus.Name = "txtProxyStatus";
         txtProxyStatus.ReadOnly = true;
         txtProxyStatus.Size = new Size(678, 32);
-        txtProxyStatus.TabIndex = 31;
+        txtProxyStatus.TabIndex = 1;
         // 
         // DetailsDialog
         // 
         AcceptButton = okButton;
+        CancelButton = okButton;
         AutoScaleDimensions = new SizeF(13F, 32F);
         AutoScaleMode = AutoScaleMode.Font;
         ClientSize = new Size(943, 697);
