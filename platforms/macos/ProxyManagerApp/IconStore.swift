@@ -50,7 +50,7 @@ enum ProxyIconState: String, Equatable {
 enum IconStore {
     /// Default menu-bar icon point size. Change this to switch the preferred asset suffix
     /// (`_20` for 20, `_18` for 18, etc.). Multi-representation images still include other sizes.
-    static var defaultTrayPointSize: CGFloat = 20
+    static var defaultTrayPointSize: CGFloat = 18
 
     private static let lock = NSLock()
     private static var cache: [String: NSImage] = [:]
