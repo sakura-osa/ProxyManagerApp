@@ -787,10 +787,9 @@ struct SharedProfileMenuRow: View {
     let checked: Bool
     let action: () -> Void
     @State private var hovering = false
-    @FocusState.Binding var focusedProfileID: String?
 
     private var isHighlighted: Bool {
-        hovering || focusedProfileID == profileID
+        hovering
     }
 
     var body: some View {
@@ -820,8 +819,6 @@ struct SharedProfileMenuRow: View {
             )
         }
         .buttonStyle(.plain)
-        .focused($focusedProfileID, equals: profileID)
-        .focusable()
         .onHover { hovering = $0 }
     }
 }
@@ -829,7 +826,6 @@ struct SharedProfileMenuRow: View {
 /// Tray cascading profile panel driven by `SharedMenuModel`.
 struct SharedProfileSubmenuPanel: View {
     @Environment(\.dismiss) private var dismiss
-    @FocusState private var focusedProfileID: String?
     let model: SharedMenuModel
     let onSelect: (String) -> Void
     let onHoverChange: (Bool) -> Void
@@ -851,8 +847,7 @@ struct SharedProfileSubmenuPanel: View {
                         profileID: profile.id,
                         title: profile.title,
                         checked: profile.checked,
-                        action: { onSelect(profile.id) },
-                        focusedProfileID: $focusedProfileID
+                        action: { onSelect(profile.id) }
                     )
                 }
             }
@@ -860,9 +855,6 @@ struct SharedProfileSubmenuPanel: View {
         .padding(.vertical, 4)
         .frame(width: model.profileSubmenuWidth, alignment: .leading)
         .onHover(perform: onHoverChange)
-        .onAppear {
-            focusedProfileID = model.profileSections.flatMap { $0.profiles }.first?.id
-        }
         .onExitCommand { dismiss() }
     }
 }

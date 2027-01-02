@@ -101,7 +101,6 @@ struct FloatingStatusView: View {
             .buttonStyle(.plain)
             .help(privacyTooltip)
             .accessibilityLabel(L10n.t("privacy_status"))
-            .focusable()
             Text(title)
                 .font(.system(size: 12))
                 .foregroundColor(.white)

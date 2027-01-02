@@ -7,9 +7,6 @@ extension Notification.Name {
     static let showAboutSheet = Notification.Name("ProxyManagerApp.showAboutSheet")
     static let showPrivacyHistorySheet = Notification.Name("ProxyManagerApp.showPrivacyHistorySheet")
     static let showDNSLeakCheckSheet = Notification.Name("ProxyManagerApp.showDNSLeakCheckSheet")
-    /// Posted when the Settings tab strip selects a different page so Tab key focus can
-    /// re-enter the new content's key-view loop.
-    static let settingsTabDidChange = Notification.Name("ProxyManagerApp.settingsTabDidChange")
 }
 
 /// System Settings scene and the main window share the same UI.
@@ -17,10 +14,6 @@ typealias SettingsView = ContentView
 
 @MainActor
 final class ProxyManagerAppDelegate: NSObject, NSApplicationDelegate {
-    func applicationDidFinishLaunching(_ notification: Notification) {
-        KeyboardTabNavigation.install()
-    }
-
     func applicationDidBecomeActive(_ notification: Notification) {
         AppSettings.shared.refreshLaunchAtLoginStatus()
         AppSettings.shared.refreshPrivilegedHelperStatus()
@@ -110,7 +103,6 @@ struct ProxyManagerApp: App {
                     MainWindowBridge.open(tab: "general")
                 }
                 .keyboardShortcut(",", modifiers: .command)
-                .focusable()
             }
         }
 
@@ -229,7 +221,6 @@ struct MenuBarView: View {
             }
             .buttonStyle(.plain)
             .keyboardShortcut("i", modifiers: [.command, .shift])
-            .focusable()
 
             // Status is a sub-item of Proxy Details (caption only, not a separate menu entry).
             // Indent past the leading icon column (12 pad + 16 icon + 8 spacing).
@@ -250,7 +241,6 @@ struct MenuBarView: View {
             .buttonStyle(.plain)
             .keyboardShortcut("d", modifiers: [.command, .shift])
             .help(privacyHistory.tooltipDetails)
-            .focusable()
 
             Divider()
 
@@ -275,7 +265,6 @@ struct MenuBarView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(L10n.t("proxy_profiles"))
                 .keyboardShortcut("g", modifiers: [.command, .shift])
-                .focusable()
                 .onHover { hovering in
                     if hovering {
                         profilesMenuPresented = true
@@ -347,7 +336,6 @@ struct MenuBarView: View {
                     )
                 }
                 .buttonStyle(.plain)
-                .focusable()
             }
 
             Divider().padding(.vertical, 4)
@@ -368,7 +356,6 @@ struct MenuBarView: View {
             .buttonStyle(.plain)
             .keyboardShortcut("p", modifiers: [.command, .shift])
             .help(manager.currentDnsHintLine)
-            .focusable()
 
             if manager.endpointReachable == false {
                 Text(manager.reachabilityDetail.isEmpty
@@ -405,7 +392,6 @@ struct MenuBarView: View {
             }
             .buttonStyle(.plain)
             .keyboardShortcut("l", modifiers: [.command, .shift])
-            .focusable()
 
             Button {
                 dismiss()
@@ -417,7 +403,6 @@ struct MenuBarView: View {
             }
             .buttonStyle(.plain)
             .keyboardShortcut("w", modifiers: [.command, .shift])
-            .focusable()
 
 
             Divider().padding(.vertical, 4)
@@ -429,7 +414,6 @@ struct MenuBarView: View {
             }
             .buttonStyle(.plain)
             .keyboardShortcut("f", modifiers: [.command, .shift])
-            .focusable()
 
             Button {
                 settings.floatingAlwaysOnTop.toggle()
@@ -438,7 +422,6 @@ struct MenuBarView: View {
             }
             .buttonStyle(.plain)
             .keyboardShortcut("t", modifiers: [.command, .shift])
-            .focusable()
 
             Divider().padding(.vertical, 4)
 
@@ -453,7 +436,6 @@ struct MenuBarView: View {
             }
             .buttonStyle(.plain)
             .keyboardShortcut("u", modifiers: [.command, .shift])
-            .focusable()
 
             Button {
                 settings.autoCheckUpdates.toggle()
@@ -462,7 +444,6 @@ struct MenuBarView: View {
             }
             .buttonStyle(.plain)
             .keyboardShortcut("m", modifiers: [.command, .shift])
-            .focusable()
 
             Divider().padding(.vertical, 4)
 
@@ -472,7 +453,6 @@ struct MenuBarView: View {
                 menuRow(title: L10n.t("settings"), systemImage: "gearshape", checked: false)
             }
             .buttonStyle(.plain)
-            .focusable()
 
             Button {
                 dismiss()
@@ -488,7 +468,6 @@ struct MenuBarView: View {
             }
             .buttonStyle(.plain)
             .keyboardShortcut("a", modifiers: [.command, .shift])
-            .focusable()
 
             Divider().padding(.vertical, 4)
 
@@ -499,7 +478,6 @@ struct MenuBarView: View {
             }
             .buttonStyle(.plain)
             .keyboardShortcut("q")
-            .focusable()
         }
         .padding(.vertical, 6)
         .frame(width: 260)
@@ -561,7 +539,6 @@ struct MenuBarView: View {
         }
         .buttonStyle(.plain)
         .help(manager.endpointDnsHint(for: profile))
-        .focusable()
     }
 
     private var privacyIsAbnormal: Bool {
@@ -766,7 +743,6 @@ struct AboutView: View {
             HStack(spacing: 16) {
                 Button(L10n.t("release_notes"), action: openReleaseNotes)
                     .buttonStyle(.link)
-                    .focusable()
             }
             .frame(maxWidth: .infinity, alignment: .center)
 
@@ -783,7 +759,6 @@ struct AboutView: View {
                 Spacer()
                 Button(L10n.t("ok")) { closeAbout() }
                     .keyboardShortcut(.defaultAction)
-                    .focusable()
             }
         }
         .padding(24)
@@ -792,7 +767,6 @@ struct AboutView: View {
         .alert(openErrorTitle, isPresented: $isOpenErrorPresented) {
             Button(L10n.t("ok"), role: .cancel) {}
                 .keyboardShortcut(.defaultAction)
-                .focusable()
         } message: {
             Text(openErrorMessage)
         }
