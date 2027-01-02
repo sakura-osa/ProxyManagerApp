@@ -393,6 +393,7 @@ struct MenuBarView: View {
                             WindowFocus.raiseWindow(identifier: "dnsleakcheck", title: "DNS Leak Check")
                             // Window reuse may skip onAppear; attach/start via shared session.
                             DnsLeakInteractiveSession.shared.onDialogAppear()
+                            DnsLeakInteractiveSession.shared.startNewCheckPublic()
                         }
                     } else {
                         DnsLeakChecker.runFromTray(proxyActive: false)

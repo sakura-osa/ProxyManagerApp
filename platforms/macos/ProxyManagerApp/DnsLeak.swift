@@ -755,6 +755,7 @@ enum DnsLeakChecker {
             return
         }
         DNSLeakCheckWindow.show()
+        DnsLeakInteractiveSession.shared.startNewCheckPublic()
     }
 
     @MainActor
@@ -985,6 +986,10 @@ final class DnsLeakInteractiveSession: ObservableObject {
     }
 
     func startNewCheckPublic() {
+        guard !isRunning else {
+            AppLog.debug("DNS interactive start ignored (check already running)")
+            return
+        }
         startNewCheck()
     }
 

@@ -207,6 +207,7 @@ enum SharedMenuActions {
             if proxyActive {
                 SharedMenuWindowPresenter.showDNSLeakCheck()
                 DnsLeakInteractiveSession.shared.onDialogAppear()
+                DnsLeakInteractiveSession.shared.startNewCheckPublic()
             } else {
                 DnsLeakChecker.runFromTray(proxyActive: false)
             }
