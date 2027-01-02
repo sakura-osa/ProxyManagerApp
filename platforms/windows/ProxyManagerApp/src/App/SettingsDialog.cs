@@ -197,6 +197,11 @@ public partial class SettingsDialog : Form, ILanguageAware
         Controls.Add(root);
         AssignTabOrder(this);
 
+        // When the selected tab changes (mouse or Ctrl+Tab), move keyboard focus into
+        // the new page's first focusable control so Tab order continues inside content
+        // rather than staying on the tab header or previous page.
+        tabControl.SelectedIndexChanged += (_, _) => FocusSelectedTabContent();
+
         ResumeLayout(performLayout: true);
         UiFont.ApplyTo(this);
     }
@@ -209,6 +214,63 @@ public partial class SettingsDialog : Form, ILanguageAware
             child.TabIndex = i;
             AssignTabOrder(child);
         }
+    }
+
+    /// <summary>
+    /// Moves focus into the currently selected tab page so keyboard navigation
+    /// (Tab / Shift+Tab) operates on that page's controls after a tab change.
+    /// </summary>
+    private void FocusSelectedTabContent()
+    {
+        if (tabControl?.SelectedTab is not { } page || !page.IsHandleCreated)
+            return;
+
+        // Prefer an explicit first focusable descendant; fall back to SelectNextControl.
+        var target = FindFirstFocusable(page);
+        if (target != null)
+        {
+            try
+            {
+                if (!target.CanFocus)
+                    return;
+                page.Select();
+                ActiveControl = target;
+                target.Focus();
+            }
+            catch
+            {
+                // Ignore focus failures during layout / dispose transitions.
+            }
+            return;
+        }
+
+        try
+        {
+            page.SelectNextControl(page, forward: true, tabStopOnly: true, nested: true, wrap: false);
+        }
+        catch
+        {
+            // Ignore focus failures during layout / dispose transitions.
+        }
+    }
+
+    private static Control? FindFirstFocusable(Control parent)
+    {
+        // Depth-first in control collection order (matches typical TabIndex assignment).
+        foreach (Control child in parent.Controls)
+        {
+            if (child.Visible && child.Enabled && child.TabStop && child.CanFocus
+                && child is not Label and not Panel and not GroupBox and not TableLayoutPanel
+                and not FlowLayoutPanel and not TabControl and not TabPage)
+            {
+                return child;
+            }
+
+            var nested = FindFirstFocusable(child);
+            if (nested != null)
+                return nested;
+        }
+        return null;
     }
 
     /// <summary>Outer inset from tab edge to the outermost GroupBox — same on every tab.</summary>
