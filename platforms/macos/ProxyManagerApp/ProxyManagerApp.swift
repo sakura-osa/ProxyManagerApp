@@ -14,6 +14,10 @@ typealias SettingsView = ContentView
 
 @MainActor
 final class ProxyManagerAppDelegate: NSObject, NSApplicationDelegate {
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        KeyboardTabNavigation.install()
+    }
+
     func applicationDidBecomeActive(_ notification: Notification) {
         AppSettings.shared.refreshLaunchAtLoginStatus()
         AppSettings.shared.refreshPrivilegedHelperStatus()

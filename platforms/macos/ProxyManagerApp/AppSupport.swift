@@ -3099,6 +3099,31 @@ final class AppSettings: ObservableObject {
 // MARK: - Settings window focus
 
 @MainActor
+enum KeyboardTabNavigation {
+    private static var eventMonitor: Any?
+
+    static func install() {
+        guard eventMonitor == nil else { return }
+        eventMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            guard !NSApp.isFullKeyboardAccessEnabled,
+                  event.keyCode == 48,
+                  event.modifierFlags.intersection([.command, .control, .option]).isEmpty,
+                  let window = event.window,
+                  window.isKeyWindow else {
+                return event
+            }
+
+            if event.modifierFlags.contains(.shift) {
+                window.selectPreviousKeyView(nil)
+            } else {
+                window.selectNextKeyView(nil)
+            }
+            return nil
+        }
+    }
+}
+
+@MainActor
 enum WindowFocus {
     private static var shouldRefreshAfterSystemSettings = false
     private static var shouldReturnToExistingSettingsWindow = false
