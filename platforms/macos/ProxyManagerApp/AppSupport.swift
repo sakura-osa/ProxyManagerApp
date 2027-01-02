@@ -3111,10 +3111,12 @@ final class AppSettings: ObservableObject {
 enum KeyboardTabNavigation {
     private static var eventMonitor: Any?
 
+    /// Accessibility identifier on the settings tab content container so we can
+    /// locate it in the AppKit view tree after a SwiftUI tab switch.
+    static let contentAccessibilityID = "ProxyManagerApp.settingsTabContent"
+
     static func install() {
         guard eventMonitor == nil else { return }
-        // Ensure every key window keeps an up-to-date key-view loop so Tab reaches
-        // controls inside swapped SwiftUI tab content (not only the tab bar buttons).
         NotificationCenter.default.addObserver(
             forName: NSWindow.didBecomeKeyNotification,
             object: nil,
@@ -3127,12 +3129,11 @@ enum KeyboardTabNavigation {
             object: nil,
             queue: .main
         ) { _ in
-            guard let window = NSApp.keyWindow else { return }
-            window.autorecalculatesKeyViewLoop = true
-            window.recalculateKeyViewLoop()
-            // Prefer moving focus into the content region rather than leaving it on a tab button.
+            // Wait two turns so SwiftUI has mounted the new tab's controls.
             DispatchQueue.main.async {
-                window.selectNextKeyView(nil)
+                DispatchQueue.main.async {
+                    focusSettingsTabContent()
+                }
             }
         }
         eventMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
@@ -3144,7 +3145,6 @@ enum KeyboardTabNavigation {
                 return event
             }
 
-            // Refresh the loop before each Tab press so newly mounted controls participate.
             window.recalculateKeyViewLoop()
             if event.modifierFlags.contains(.shift) {
                 window.selectPreviousKeyView(nil)
@@ -3153,6 +3153,80 @@ enum KeyboardTabNavigation {
             }
             return nil
         }
+    }
+
+    /// Move keyboard focus into the selected settings tab's content (not the tab strip).
+    static func focusSettingsTabContent() {
+        guard let window = NSApp.keyWindow ?? NSApp.windows.first(where: {
+            $0.identifier?.rawValue == "main" || $0.title == AppBrand.name
+        }) else {
+            return
+        }
+        window.autorecalculatesKeyViewLoop = true
+        window.recalculateKeyViewLoop()
+
+        guard let contentRoot = window.contentView else { return }
+
+        // Prefer an explicit content anchor from SwiftUI.
+        if let anchor = findView(in: contentRoot, accessibilityID: contentAccessibilityID) {
+            if let target = firstKeyView(in: anchor) ?? anchor {
+                window.makeFirstResponder(target)
+                return
+            }
+        }
+
+        // Fallback: advance the key view a few times past the tab-strip buttons.
+        if let current = window.firstResponder as? NSView {
+            var cursor: NSView? = current
+            for _ in 0..<8 {
+                window.selectNextKeyView(nil)
+                let next = window.firstResponder as? NSView
+                if next == nil || next === cursor { break }
+                cursor = next
+                // Stop once we land on a typical content control.
+                if next is NSTextField || next is NSButton || next is NSTableView
+                    || next is NSPopUpButton || next is NSTextView {
+                    // If still a tab-strip button (in the top bar), keep going when possible.
+                    let frame = next!.convert(next!.bounds, to: nil)
+                    if frame.minY < (window.frame.height - 80) {
+                        break
+                    }
+                }
+            }
+        } else {
+            window.selectNextKeyView(nil)
+        }
+    }
+
+    private static func findView(in root: NSView, accessibilityID: String) -> NSView? {
+        if root.accessibilityIdentifier() == accessibilityID {
+            return root
+        }
+        for child in root.subviews {
+            if let found = findView(in: child, accessibilityID: accessibilityID) {
+                return found
+            }
+        }
+        return nil
+    }
+
+    private static func firstKeyView(in root: NSView) -> NSView? {
+        if root.acceptsFirstResponder, root.isDescendant(of: root) {
+            // Prefer real controls over plain containers.
+            if root is NSTextField || root is NSButton || root is NSTableView
+                || root is NSPopUpButton || root is NSTextView || root is NSScrollView {
+                return root
+            }
+        }
+        for child in root.subviews {
+            if let found = firstKeyView(in: child) {
+                return found
+            }
+        }
+        if root.canBecomeKeyView {
+            return root
+        }
+        return nil
     }
 }
 

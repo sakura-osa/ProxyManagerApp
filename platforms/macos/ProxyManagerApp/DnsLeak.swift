@@ -904,13 +904,19 @@ final class DnsLeakInteractiveSession: ObservableObject {
     }
 
     /// Called when the dialog appears.
-    /// - If a check is still running, keep it and show progress.
-    /// - Otherwise clear any prior result and start a new check.
+    /// - If a check is still running (not cancelled / not timed out), keep it and show progress.
+    /// - Otherwise show the initial idle UI (no previous result page, no auto-start).
     func onDialogAppear() {
         if isRunning {
+            AppLog.debug("DNS interactive appear: attach to in-flight check testURL=\(testURL)")
             return
         }
-        startNewCheck()
+        if case .finished = phase {
+            phase = .idle
+        }
+        shouldLoad = false
+        stopID = UUID()
+        AppLog.debug("DNS interactive appear: idle initial UI")
     }
 
     /// Cancel the in-flight check and return to idle. Safe to call when already idle.
@@ -976,6 +982,10 @@ final class DnsLeakInteractiveSession: ObservableObject {
             }(),
             notify: leak == true || leak == nil
         )
+    }
+
+    func startNewCheckPublic() {
+        startNewCheck()
     }
 
     private func startNewCheck() {
@@ -1116,23 +1126,23 @@ final class DnsLeakInteractiveSession: ObservableObject {
         content.body = DnsLeakNotificationContext.body(with: body)
         content.sound = .default
         UNUserNotificationCenter.current().add(UNNotificationRequest(
-            identifier: "privacy-manual-\(UUID().uuidString)", content: content, trigger: nil
-        ))
-    }
-}
-
-struct DNSLeakCheckDialogView: View {
+            identifier: "privacy-manual-\(UUID().ustruct DNSLeakCheckDialogView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.standaloneWindowClose) private var standaloneWindowClose
     @ObservedObject private var settings = AppSettings.shared
     @ObservedObject private var session = DnsLeakInteractiveSession.shared
 
-    private var finished: Bool {
+    private var isRunning: Bool { session.isRunning }
+
+    private var isFinished: Bool {
         if case .finished = session.phase { return true }
         return false
     }
 
-    private var isRunning: Bool { session.isRunning }
+    private var isIdle: Bool {
+        if case .idle = session.phase { return true }
+        return false
+    }
 
     private var resultLeak: Bool? {
         if case .finished(let leak, _, _) = session.phase { return leak }
@@ -1151,9 +1161,10 @@ struct DNSLeakCheckDialogView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            if finished {
+            switch session.phase {
+            case .finished:
                 resultBanner
-            } else {
+            case .running:
                 ProgressView(L10n.t("dns_test_running"))
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Text(session.testURL.isEmpty ? settings.dnsLeakTestURL : session.testURL)
@@ -1164,8 +1175,18 @@ struct DNSLeakCheckDialogView: View {
                 Text(L10n.t("dns_test_explanation"))
                     .font(.callout)
                     .foregroundStyle(.secondary)
+            case .idle:
+                Text(L10n.t("dns_test_explanation"))
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                Text(settings.dnsLeakTestURL)
+                    .font(.caption.monospaced())
+                    .foregroundStyle(.secondary)
+                    .textSelection(.enabled)
+                    .focusable()
             }
 
+            // WebView only drives work while session.shouldLoad is true (running web path).
             DNSLeakWebView(
                 urlString: session.testURL.isEmpty ? settings.dnsLeakTestURL : session.testURL,
                 reloadID: session.reloadID,
@@ -1176,31 +1197,31 @@ struct DNSLeakCheckDialogView: View {
                     session.webViewFinished(leak: leak, matched: matched, message: message)
                 }
             )
-            .frame(maxWidth: .infinity, minHeight: finished ? 0 : 220)
-            .opacity(finished ? 0 : 1)
-            .frame(height: finished ? 0 : nil)
+            .frame(maxWidth: .infinity, minHeight: isRunning ? 220 : 0)
+            .opacity(isRunning && session.shouldLoad ? 1 : 0)
+            .frame(height: isRunning && session.shouldLoad ? nil : 0)
             .background(Color(nsColor: .controlBackgroundColor))
             .clipShape(RoundedRectangle(cornerRadius: 6))
             .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.secondary.opacity(0.25), lineWidth: 1))
-            .focusable(!finished)
-            .allowsHitTesting(!finished)
+            .allowsHitTesting(isRunning && session.shouldLoad)
 
             Spacer(minLength: 0)
 
             HStack {
                 Spacer()
-                if finished {
+                if isIdle || isFinished {
                     Button(L10n.t("run_check")) {
-                        session.onDialogAppear() // starts new when not running
+                        session.startNewCheckPublic()
                     }
                     .keyboardShortcut("r", modifiers: .command)
+                    .buttonStyle(.borderedProminent)
                     .focusable()
                 }
                 Button(L10n.t("open_in_browser")) {
                     DnsLeakChecker.openInteractiveTest()
                 }
                 .focusable()
-                if !finished {
+                if isRunning {
                     Button(L10n.t("cancel")) {
                         session.cancel(userInitiated: true)
                         closeDialog()
@@ -1215,7 +1236,7 @@ struct DNSLeakCheckDialogView: View {
                     closeDialog()
                 }
                 .keyboardShortcut(.defaultAction)
-                .disabled(!finished && isRunning)
+                .disabled(isRunning)
                 .focusable()
             }
         }

@@ -64,10 +64,9 @@ struct ContentView: View {
             // Identity keyed by tab so SwiftUI rebuilds content focus chain on switch.
             .id(selectedTab)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            // Allow the content region itself to accept focus so Tab can enter the page
-            // after a tab change instead of remaining on the tab bar buttons.
             .focusable()
             .focused($tabContentFocused)
+            .accessibilityIdentifier(KeyboardTabNavigation.contentAccessibilityID)
         }
         .id(settings.language)
         .frame(minWidth: 540, idealWidth: 620, minHeight: 520, idealHeight: 680)
@@ -91,12 +90,12 @@ struct ContentView: View {
             }
         }
         .onChange(of: selectedTab) { _ in
-            // Defer until the new tab's views are in the hierarchy, then rebuild the
-            // AppKit key-view loop so Tab cycles content controls (not only tab buttons).
             tabContentFocused = false
             DispatchQueue.main.async {
                 tabContentFocused = true
                 NotificationCenter.default.post(name: .settingsTabDidChange, object: selectedTab)
+                // Direct call as well as the notification path (notification may run earlier).
+                KeyboardTabNavigation.focusSettingsTabContent()
             }
         }
         .onChange(of: settings.language) { _ in
