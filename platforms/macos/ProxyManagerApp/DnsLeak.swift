@@ -79,7 +79,6 @@ struct DNSLeakTab: View {
                     }
                 }
                 .pickerStyle(.menu)
-                .focusable()
 
                 VStack(alignment: .leading, spacing: 4) {
                     TextField(
@@ -87,7 +86,6 @@ struct DNSLeakTab: View {
                         text: $settings.dnsLeakBlacklist,
                         prompt: Text(L10n.t("dns_blacklist_placeholder"))
                     )
-                    .focusable()
                     formHint(L10n.t("dns_test_explanation"))
                 }
 
@@ -99,7 +97,6 @@ struct DNSLeakTab: View {
                     .listRowSeparator(.hidden)
 
                 Toggle(L10n.t("dns_schedule_enabled"), isOn: $settings.dnsLeakScheduleEnabled)
-                    .focusable()
                 if settings.dnsLeakScheduleEnabled {
                     HStack(alignment: .center, spacing: 8) {
                         Text(L10n.t("dns_schedule_every"))
@@ -107,7 +104,6 @@ struct DNSLeakTab: View {
                         TextField("", value: $settings.dnsLeakScheduleValue, format: .number)
                             .frame(width: 56)
                             .multilineTextAlignment(.trailing)
-                            .focusable()
                         Picker("", selection: $settings.dnsLeakScheduleUnit) {
                             Text(L10n.t("dns_schedule_unit_hours")).tag("hours")
                             Text(L10n.t("dns_schedule_unit_days")).tag("days")
@@ -115,12 +111,10 @@ struct DNSLeakTab: View {
                         .labelsHidden()
                         .pickerStyle(.segmented)
                         .frame(width: 140)
-                        .focusable()
                     }
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     Toggle(L10n.t("dns_check_on_switch"), isOn: $settings.dnsLeakCheckOnSwitch)
-                        .focusable()
                     formHint(L10n.t("dns_schedule_hint") + " " + L10n.t("dns_check_on_switch_hint"))
                 }
 
@@ -139,13 +133,11 @@ struct DNSLeakTab: View {
                     }
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut("r", modifiers: .command)
-                    .focusable()
                     Button(L10n.t("dns_open_test_page")) {
                         if let url = URL(string: settings.dnsLeakTestURL) {
                             NSWorkspace.shared.open(url)
                         }
                     }
-                    .focusable()
                 }
                 // Status row (not a hint): own Form row → separator above.
                 Text(lastCheckLine)
@@ -164,26 +156,21 @@ struct DNSLeakTab: View {
                     prompt: Text("https://browserleaks.com/webrtc")
                 )
                 .onSubmit { settings.openWebRTCTest() }
-                .focusable()
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
                         Spacer(minLength: 0)
                         Button(L10n.t("webrtc_open_test")) {
                             settings.openWebRTCTest()
                         }
-                        .focusable()
                     }
                     HStack(spacing: 8) {
                         Spacer(minLength: 0)
                         Button(L10n.t("privacy_record_passed")) { recordWebRTCResult("passed") }
                             .disabled(webrtcRecordBusy)
-                            .focusable()
                         Button(L10n.t("privacy_record_failed")) { recordWebRTCResult("failed") }
                             .disabled(webrtcRecordBusy)
-                            .focusable()
                         Button(L10n.t("privacy_record_error")) { recordWebRTCResult("error") }
                             .disabled(webrtcRecordBusy)
-                            .focusable()
                     }
                     if !webrtcFeedback.isEmpty {
                         Text(webrtcFeedback)
@@ -219,7 +206,6 @@ struct DNSLeakTab: View {
                     .multilineTextAlignment(.trailing)
                     .frame(width: 56, alignment: .trailing)
                     .fixedSize(horizontal: true, vertical: false)
-                    .focusable()
                     Text(L10n.t("privacy_days"))
                         .fixedSize(horizontal: true, vertical: true)
                 }
@@ -227,33 +213,25 @@ struct DNSLeakTab: View {
 
             Section {
                 Toggle(L10n.t("privacy_remote_enable"), isOn: remoteEnabledBinding)
-                    .focusable()
 
                 Group {
                     Toggle(L10n.t("privacy_bark_enable"), isOn: barkEnabledBinding)
                         .disabled(!PrivacyRemoteNotificationDispatcher.remoteEnabled)
-                        .focusable()
                     TextField(L10n.t("privacy_bark_server"), text: barkServerBinding)
                         .disabled(!PrivacyRemoteNotificationDispatcher.remoteEnabled || !PrivacyRemoteNotificationDispatcher.barkEnabled)
-                        .focusable()
                     SecureField(L10n.t("privacy_bark_key"), text: barkKeyBinding)
                         .disabled(!PrivacyRemoteNotificationDispatcher.remoteEnabled || !PrivacyRemoteNotificationDispatcher.barkEnabled)
-                        .focusable()
                     Toggle(L10n.t("privacy_bark_insecure_tls"), isOn: barkInsecureTLSBinding)
                         .disabled(!PrivacyRemoteNotificationDispatcher.remoteEnabled || !PrivacyRemoteNotificationDispatcher.barkEnabled)
-                        .focusable()
                 }
 
                 Group {
                     Toggle(L10n.t("privacy_telegram_enable"), isOn: telegramEnabledBinding)
                         .disabled(!PrivacyRemoteNotificationDispatcher.remoteEnabled)
-                        .focusable()
                     SecureField(L10n.t("privacy_telegram_token"), text: telegramTokenBinding)
                         .disabled(!PrivacyRemoteNotificationDispatcher.remoteEnabled || !PrivacyRemoteNotificationDispatcher.telegramEnabled)
-                        .focusable()
                     TextField(L10n.t("privacy_telegram_chat"), text: telegramChatBinding)
                         .disabled(!PrivacyRemoteNotificationDispatcher.remoteEnabled || !PrivacyRemoteNotificationDispatcher.telegramEnabled)
-                        .focusable()
                 }
 
                 HStack {
@@ -267,7 +245,6 @@ struct DNSLeakTab: View {
                             && !PrivacyRemoteNotificationDispatcher.telegramEnabled)
                         || remoteTestBusy
                     )
-                    .focusable()
                     if remoteTestBusy {
                         ProgressView().controlSize(.small)
                     }
@@ -1183,7 +1160,6 @@ struct DNSLeakCheckDialogView: View {
                     .font(.caption.monospaced())
                     .foregroundStyle(.secondary)
                     .textSelection(.enabled)
-                    .focusable()
                 Text(L10n.t("dns_test_explanation"))
                     .font(.callout)
                     .foregroundStyle(.secondary)
@@ -1195,7 +1171,6 @@ struct DNSLeakCheckDialogView: View {
                     .font(.caption.monospaced())
                     .foregroundStyle(.secondary)
                     .textSelection(.enabled)
-                    .focusable()
             }
 
             // WebView only drives work while session.shouldLoad is true (running web path).
@@ -1227,19 +1202,16 @@ struct DNSLeakCheckDialogView: View {
                     }
                     .keyboardShortcut("r", modifiers: .command)
                     .buttonStyle(.borderedProminent)
-                    .focusable()
                 }
                 Button(L10n.t("open_in_browser")) {
                     DnsLeakChecker.openInteractiveTest()
                 }
-                .focusable()
                 if isRunning {
                     Button(L10n.t("cancel")) {
                         session.cancel(userInitiated: true)
                         closeDialog()
                     }
                     .keyboardShortcut(.cancelAction)
-                    .focusable()
                 }
                 Button(L10n.t("ok")) {
                     if isRunning {
@@ -1249,7 +1221,6 @@ struct DNSLeakCheckDialogView: View {
                 }
                 .keyboardShortcut(.defaultAction)
                 .disabled(isRunning)
-                .focusable()
             }
         }
         .padding(20)
@@ -1287,7 +1258,6 @@ struct DNSLeakCheckDialogView: View {
                 Text(resultMessage)
                     .font(.callout)
                     .textSelection(.enabled)
-                    .focusable()
                 Text(L10n.t("dns_blacklist_label") + settings.dnsLeakBlacklist)
                     .font(.caption)
                     .foregroundStyle(.secondary)
