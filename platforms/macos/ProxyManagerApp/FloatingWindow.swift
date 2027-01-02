@@ -100,6 +100,8 @@ struct FloatingStatusView: View {
             }
             .buttonStyle(.plain)
             .help(privacyTooltip)
+            .accessibilityLabel(L10n.t("privacy_status"))
+            .focusable()
             Text(title)
                 .font(.system(size: 12))
                 .foregroundColor(.white)
@@ -153,6 +155,7 @@ struct FloatingStatusView: View {
 /// Starts a window drag on mouse down (so the pill moves from anywhere) and reports double clicks.
 private final class PillHostingView<Content: View>: NSHostingView<Content> {
     var onDoubleClick: (() -> Void)?
+    var onSingleClick: (() -> Bool)?
     var menuBuilder: (() -> NSMenu)?
     /// Keeps the popup NSMenu (and its associated SharedNSMenuTarget) alive for the
     /// whole tracking/action cycle. Without this, ARC can release the target as soon
@@ -165,6 +168,9 @@ private final class PillHostingView<Content: View>: NSHostingView<Content> {
     override func mouseDown(with event: NSEvent) {
         if event.clickCount == 2 {
             onDoubleClick?()
+            return
+        }
+        if onSingleClick?() == true {
             return
         }
         let point = convert(event.locationInWindow, from: nil)
@@ -261,6 +267,7 @@ final class FloatingStatusController {
                             defer: false)
         let content = PillHostingView(rootView: FloatingStatusView(manager: manager))
         content.onDoubleClick = { [weak manager] in manager?.toggleProxy() }
+        content.onSingleClick = { WindowFocus.raiseBackgroundWindowIfNeeded() }
         // Strong capture: controller already owns manager for the panel lifetime.
         content.menuBuilder = {
             SharedNSMenu.buildFloating(manager: manager)

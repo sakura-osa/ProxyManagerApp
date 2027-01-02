@@ -105,13 +105,14 @@ public partial class TrayAppContext : ApplicationContext
             || ProxyInfo.DetectExternalProxy(snap) != null;
     }
 
-    private async void RunDnsLeakCheck()
+    private void RunDnsLeakCheck()
     {
         // Allow DNS leak checks while an external system proxy (manual/PAC/WPAD) is live —
         // the embedded WebView2 uses the system proxy, which is what we want to test.
         if (!IsSystemProxyActiveForDnsLeak())
         {
             var open = MessageBox.Show(
+                view.DialogOwner,
                 Localization.Get("DnsLeak_NoProxyPrompt") + "\n\n" + Localization.Get("DnsLeak_OpenInteractive"),
                 Localization.Get("DnsLeak_Title"),
                 MessageBoxButtons.YesNo,
@@ -121,18 +122,25 @@ public partial class TrayAppContext : ApplicationContext
             return;
         }
 
-        if (dnsLeakRunning) return;
+        if (dnsLeakRunning)
+        {
+            view.BringOpenDialogToFront();
+            return;
+        }
         dnsLeakRunning = true;
+        var web = new DnsLeakWebDialog();
+        web.FormClosed += (_, _) => dnsLeakRunning = false;
         try
         {
             // Same approach as macOS Settings / floating: load selected URL via embedded browser
             // (WebView2 uses the system proxy / PAC) and scrape the page.
-            using var web = new DnsLeakWebDialog();
-            web.ShowDialog();
+            view.ShowWindow(web);
         }
-        finally
+        catch
         {
             dnsLeakRunning = false;
+            web.Dispose();
+            throw;
         }
     }
 
@@ -479,6 +487,7 @@ public partial class TrayAppContext : ApplicationContext
                 _openDetailsDialog.WindowState = FormWindowState.Normal;
             _openDetailsDialog.Activate();
             _openDetailsDialog.BringToFront();
+            view.BringOpenDialogToFront();
             return;
         }
 
@@ -489,10 +498,7 @@ public partial class TrayAppContext : ApplicationContext
             if (ReferenceEquals(_openDetailsDialog, dlg))
                 _openDetailsDialog = null;
         };
-        // Floating bar is TopMost; without this the modal details form opens underneath it.
-        dlg.TopMost = true;
-        dlg.ShowDialog();
-        _openDetailsDialog = null;
+        view.ShowWindow(dlg);
     }
 
     private void ToggleAutoCheck()
@@ -581,7 +587,7 @@ public partial class TrayAppContext : ApplicationContext
     {
         var err = EnablePacCore();
         if (err != null)
-            MessageBox.Show(err, Strings.Title_Error, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(view.DialogOwner, err, Strings.Title_Error, MessageBoxButtons.OK, MessageBoxIcon.Error);
         RefreshStatusFromSystem();
         ApplyAllOptionsFromSettings();
     }
@@ -648,7 +654,7 @@ public partial class TrayAppContext : ApplicationContext
     {
         var err = DisablePacCore();
         if (err != null)
-            MessageBox.Show(err, Strings.Title_Error, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(view.DialogOwner, err, Strings.Title_Error, MessageBoxButtons.OK, MessageBoxIcon.Error);
         RefreshStatusFromSystem();
         ApplyAllOptionsFromSettings();
     }

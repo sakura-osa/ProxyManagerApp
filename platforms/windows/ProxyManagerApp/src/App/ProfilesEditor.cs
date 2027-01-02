@@ -83,6 +83,7 @@ internal sealed class ProfilesEditor : UserControl
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        table.TabIndex = 0;
         root.Controls.Add(table, 0, 0);
 
         var actions = new FlowLayoutPanel
@@ -92,12 +93,15 @@ internal sealed class ProfilesEditor : UserControl
             FlowDirection = FlowDirection.LeftToRight,
             WrapContents = true,
             Margin = new Padding(0, Dp(8), 0, 0),
+            TabIndex = 1,
         };
         // Match macOS: Apply | Test PAC | Add | Delete | Edit | Up | Down | Duplicate | Disable
+        int actionTabIndex = 0;
         foreach (var button in new[] { btnApply, btnTestPac, btnAdd, btnDelete, btnEdit, btnMoveUp, btnMoveDown, btnDuplicate, btnDisable })
         {
             button.MinimumSize = new Size(Dp(72), 0);
             button.Margin = new Padding(0, 0, Dp(6), 0);
+            button.TabIndex = actionTabIndex++;
             actions.Controls.Add(button);
         }
         root.Controls.Add(actions, 0, 1);
@@ -111,6 +115,27 @@ internal sealed class ProfilesEditor : UserControl
         RefreshTable(items.FirstOrDefault()?.Id);
 
         table.SelectionChanged += (_, _) => UpdateActionState();
+        table.KeyDown += (_, e) =>
+        {
+            if (e.Control && e.KeyCode == Keys.N)
+            {
+                e.Handled = true;
+                e.SuppressKeyPress = true;
+                AddProfile();
+            }
+            else if (e.KeyCode == Keys.Delete)
+            {
+                e.Handled = true;
+                e.SuppressKeyPress = true;
+                DeleteProfile();
+            }
+            else if (e.KeyCode == Keys.Enter && table.CurrentCell?.ColumnIndex != enabledColumn.Index)
+            {
+                e.Handled = true;
+                e.SuppressKeyPress = true;
+                EditProfile();
+            }
+        };
         table.CellDoubleClick += (_, e) =>
         {
             // Ignore double-click on the Enabled checkbox column.
@@ -269,15 +294,15 @@ internal sealed class ProfilesEditor : UserControl
             PacUrl = "",
         };
 
-        using var dialog = new ProfileEditDialog(id, profile, isNew: true, id => ValidateId(id, null));
-        if (dialog.ShowDialog(FindForm()) != DialogResult.OK)
-            return;
-
-        var item = FromProfile(dialog.ProfileId, dialog.Profile);
-        items.Add(item);
-        IsDirty = true;
-        RefreshTable(item.Id);
-        ProfilesChanged?.Invoke();
+        var dialog = new ProfileEditDialog(id, profile, isNew: true, id => ValidateId(id, null));
+        ShowProfileEditor(dialog, () =>
+        {
+            var item = FromProfile(dialog.ProfileId, dialog.Profile);
+            items.Add(item);
+            IsDirty = true;
+            RefreshTable(item.Id);
+            ProfilesChanged?.Invoke();
+        });
     }
 
     private void EditProfile()
@@ -285,19 +310,49 @@ internal sealed class ProfilesEditor : UserControl
         if (Selected is not { } item)
             return;
 
-        using var dialog = new ProfileEditDialog(
+        var dialog = new ProfileEditDialog(
             item.Id,
             item.Profile,
             isNew: false,
             id => ValidateId(id, item));
-        if (dialog.ShowDialog(FindForm()) != DialogResult.OK)
-            return;
+        ShowProfileEditor(dialog, () =>
+        {
+            item.Id = dialog.ProfileId;
+            item.Profile = Clone(dialog.Profile);
+            IsDirty = true;
+            RefreshTable(item.Id);
+            ProfilesChanged?.Invoke();
+        });
+    }
 
-        item.Id = dialog.ProfileId;
-        item.Profile = Clone(dialog.Profile);
-        IsDirty = true;
-        RefreshTable(item.Id);
-        ProfilesChanged?.Invoke();
+    private void ShowProfileEditor(ProfileEditDialog dialog, Action onSaved)
+    {
+        Form? owner = FindForm();
+        if (owner != null)
+            owner.Enabled = false;
+
+        dialog.FormClosed += (_, _) =>
+        {
+            if (owner != null && !owner.IsDisposed)
+                owner.Enabled = true;
+            if (dialog.DialogResult == DialogResult.OK)
+                onSaved();
+        };
+
+        try
+        {
+            if (owner != null)
+                dialog.Show(owner);
+            else
+                dialog.Show();
+        }
+        catch
+        {
+            if (owner != null && !owner.IsDisposed)
+                owner.Enabled = true;
+            dialog.Dispose();
+            throw;
+        }
     }
 
     private void DuplicateProfile()
@@ -346,7 +401,8 @@ internal sealed class ProfilesEditor : UserControl
             string.Format(Strings.Profile_DeleteConfirm, item),
             Strings.Profile_DeleteTitle,
             MessageBoxButtons.YesNo,
-            MessageBoxIcon.Question);
+            MessageBoxIcon.Question,
+            MessageBoxDefaultButton.Button2);
         if (answer != DialogResult.Yes)
             return;
 

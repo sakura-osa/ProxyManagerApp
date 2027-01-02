@@ -92,6 +92,62 @@ enum DnsLeakError: LocalizedError {
 /// is active (browser-equivalent path via `resolveViaProxy`). ipleak.net always uses a direct path and must
 /// not be used for an automated verdict while a system proxy is active.
 enum DnsLeakEngines {
+    // MARK: - Hard cancel (URLSession / WebSocket)
+
+    /// Sessions and sockets created by in-flight detects. `Task.cancel()` alone is cooperative and
+    /// often leaves `URLSession.data` / WebSocket receives running until their own timeouts;
+    /// `invalidateAndCancel()` tears the connections down immediately when the user hits Cancel.
+    private static let inFlightLock = NSLock()
+    private static var inFlightSessions: [URLSession] = []
+    private static var inFlightSockets: [URLSessionWebSocketTask] = []
+
+    /// Call from the interactive session (and scheduler cancel paths) to stop network work now.
+    static func abortInFlightWork(reason: String = "cancel") {
+        inFlightLock.lock()
+        let sessions = inFlightSessions
+        let sockets = inFlightSockets
+        inFlightSessions.removeAll(keepingCapacity: false)
+        inFlightSockets.removeAll(keepingCapacity: false)
+        inFlightLock.unlock()
+
+        for socket in sockets {
+            socket.cancel(with: .goingAway, reason: reason.data(using: .utf8))
+        }
+        for session in sessions {
+            session.invalidateAndCancel()
+        }
+        if !sessions.isEmpty || !sockets.isEmpty {
+            AppLog.debug(
+                "DNS engines abortInFlightWork reason=\(reason) "
+                + "sessions=\(sessions.count) sockets=\(sockets.count)"
+            )
+        }
+    }
+
+    private static func track(session: URLSession) {
+        inFlightLock.lock()
+        inFlightSessions.append(session)
+        inFlightLock.unlock()
+    }
+
+    private static func untrack(session: URLSession) {
+        inFlightLock.lock()
+        inFlightSessions.removeAll { $0 === session }
+        inFlightLock.unlock()
+    }
+
+    private static func track(socket: URLSessionWebSocketTask) {
+        inFlightLock.lock()
+        inFlightSockets.append(socket)
+        inFlightLock.unlock()
+    }
+
+    private static func untrack(socket: URLSessionWebSocketTask) {
+        inFlightLock.lock()
+        inFlightSockets.removeAll { $0 === socket }
+        inFlightLock.unlock()
+    }
+
     /// Fresh session that follows the *current* system proxy (unlike a long-lived shared
     /// session which can keep stale connections after a proxy switch).
     private static func makeSystemProxySession() -> URLSession {
@@ -99,16 +155,38 @@ enum DnsLeakEngines {
         config.timeoutIntervalForRequest = 20
         config.waitsForConnectivity = false
         // Leave connectionProxyDictionary nil so CFNetwork uses the live system proxy/PAC.
-        return URLSession(configuration: config)
+        let session = URLSession(configuration: config)
+        track(session: session)
+        return session
     }
 
     static func detect(site: DnsLeakSite) async throws -> [DnsResolver] {
-        try await withTimeout(15) { () async throws -> [DnsResolver] in
-            switch site.engine {
-            case .dnsCheckTools: return try await dnsCheckTools()
-            case .ipLeak: return try await ipLeak()
-            case .bashWs, .none: return try await bashWs()
+        let t0 = Date()
+        AppLog.debug("DNS engine detect START site=\(site.name) engine=\(site.engine) url=\(site.url)")
+        try Task.checkCancellation()
+        do {
+            let resolvers = try await withTimeout(15) { () async throws -> [DnsResolver] in
+                switch site.engine {
+                case .dnsCheckTools: return try await dnsCheckTools()
+                case .ipLeak: return try await ipLeak()
+                case .bashWs, .none: return try await bashWs()
+                }
             }
+            AppLog.debug(
+                "DNS engine detect OK site=\(site.name) engine=\(site.engine) "
+                + "resolvers=\(resolvers.count) "
+                + "ips=\(resolvers.map(\.ip).joined(separator: ",")) "
+                + "elapsed=\(String(format: "%.2f", Date().timeIntervalSince(t0)))s"
+            )
+            return resolvers
+        } catch {
+            AppLog.debug(
+                "DNS engine detect ERROR site=\(site.name) engine=\(site.engine) url=\(site.url) "
+                + "elapsed=\(String(format: "%.2f", Date().timeIntervalSince(t0)))s "
+                + "Task.isCancelled=\(Task.isCancelled) "
+                + "error=\(AppLog.describeError(error))"
+            )
+            throw error
         }
     }
 
@@ -162,15 +240,31 @@ enum DnsLeakEngines {
 
         let session = makeSystemProxySession()
         let socket = session.webSocketTask(with: url)
+        track(socket: socket)
         socket.resume()
-        defer { socket.cancel(with: .goingAway, reason: nil) }
+        defer {
+            untrack(socket: socket)
+            socket.cancel(with: .goingAway, reason: nil)
+        }
 
         // The pong proves the socket is open, so no query can be missed.
-        try await withCheckedThrowingContinuation { (c: CheckedContinuation<Void, Error>) in
-            socket.sendPing { error in
-                if let error { c.resume(throwing: error) } else { c.resume() }
+        // Cancellation-aware: aborting the parent task must not hang forever on ping.
+        try await withThrowingTaskGroup(of: Void.self) { group in
+            group.addTask {
+                try await withCheckedThrowingContinuation { (c: CheckedContinuation<Void, Error>) in
+                    socket.sendPing { error in
+                        if let error { c.resume(throwing: error) } else { c.resume() }
+                    }
+                }
             }
+            group.addTask {
+                try await Task.sleep(nanoseconds: 10_000_000_000)
+                throw DnsLeakError.message("dnscheck.tools WebSocket ping timed out")
+            }
+            defer { group.cancelAll() }
+            try await group.next()!
         }
+        try Task.checkCancellation()
 
         let collector = AddressCollector()
         let reader = Task {
@@ -207,6 +301,7 @@ enum DnsLeakEngines {
         config.connectionProxyDictionary = [:]   // empty = no proxy
         config.timeoutIntervalForRequest = 15
         let direct = URLSession(configuration: config)
+        track(session: direct)
 
         var ips: [String] = []
         try await withThrowingTaskGroup(of: String?.self) { group in
@@ -333,15 +428,38 @@ enum DnsLeakEngines {
     }
 
     private static func fetchData(_ urlString: String, session: URLSession) async throws -> Data {
-        guard let url = URL(string: urlString) else { throw DnsLeakError.message("Invalid URL: \(urlString)") }
+        guard let url = URL(string: urlString) else {
+            let err = DnsLeakError.message("Invalid URL: \(urlString)")
+            AppLog.debug("DNS engine fetch invalid URL error=\(AppLog.describeError(err))")
+            throw err
+        }
         var request = URLRequest(url: url)
         request.setValue(AppBrand.name, forHTTPHeaderField: "User-Agent")
         request.timeoutInterval = 20
-        let (data, response) = try await session.data(for: request)
-        if let status = (response as? HTTPURLResponse)?.statusCode, status != 200 {
-            throw DnsLeakError.message(L10n.t("dns_http_error") + "\(status)")
+        let t0 = Date()
+        AppLog.debug("DNS engine HTTP GET \(urlString)")
+        do {
+            let (data, response) = try await session.data(for: request)
+            let status = (response as? HTTPURLResponse)?.statusCode ?? -1
+            let elapsed = String(format: "%.2f", Date().timeIntervalSince(t0))
+            if status != 200 {
+                let err = DnsLeakError.message(L10n.t("dns_http_error") + "\(status)")
+                AppLog.debug(
+                    "DNS engine HTTP non-200 url=\(urlString) status=\(status) bytes=\(data.count) elapsed=\(elapsed)s "
+                    + "error=\(AppLog.describeError(err))"
+                )
+                throw err
+            }
+            AppLog.debug("DNS engine HTTP OK url=\(urlString) status=\(status) bytes=\(data.count) elapsed=\(elapsed)s")
+            return data
+        } catch {
+            AppLog.debug(
+                "DNS engine HTTP FAIL url=\(urlString) elapsed=\(String(format: "%.2f", Date().timeIntervalSince(t0)))s "
+                + "Task.isCancelled=\(Task.isCancelled) "
+                + "error=\(AppLog.describeError(error))"
+            )
+            throw error
         }
-        return data
     }
 
     private static func fetchText(_ urlString: String, session: URLSession) async throws -> String {
@@ -350,13 +468,25 @@ enum DnsLeakEngines {
 
     private static func withTimeout<T>(_ seconds: Double, _ operation: @escaping () async throws -> T) async throws -> T {
         try await withThrowingTaskGroup(of: T.self) { group in
-            group.addTask { try await operation() }
+            group.addTask {
+                try Task.checkCancellation()
+                return try await operation()
+            }
             group.addTask {
                 try await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
-                throw DnsLeakError.message("Timed out after \(Int(seconds)) s")
+                let err = DnsLeakError.message("Timed out after \(Int(seconds)) s")
+                AppLog.debug("DNS engine withTimeout fired after \(Int(seconds))s (operation still running; cancelling)")
+                throw err
             }
+            // Parent cancel (dialog Cancel / overall timeout) must tear down both the
+            // site operation and the timer instead of waiting out the full per-site budget.
             defer { group.cancelAll() }
-            return try await group.next()!
+            do {
+                return try await group.next()!
+            } catch is CancellationError {
+                group.cancelAll()
+                throw CancellationError()
+            }
         }
     }
 }

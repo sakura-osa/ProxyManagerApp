@@ -34,12 +34,12 @@ final class DnsLeakScheduler {
         scheduleTimer = nil
         let settings = AppSettings.shared
         guard settings.dnsLeakScheduleEnabled else {
-            AppLog.info("DNS leak schedule timer stopped (schedule disabled).")
+            AppLog.debug("DNS leak schedule timer stopped (schedule disabled).")
             return
         }
 
         let interval = settings.dnsLeakScheduleIntervalSeconds
-        AppLog.info("DNS leak schedule timer armed (every \(Int(interval))s / unit=\(settings.dnsLeakScheduleUnit) value=\(settings.dnsLeakScheduleValue)).")
+        AppLog.debug("DNS leak schedule timer armed (every \(Int(interval))s / unit=\(settings.dnsLeakScheduleUnit) value=\(settings.dnsLeakScheduleValue)).")
 
         // Poll every minute; decide whether an interval has elapsed.
         let timer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
@@ -61,7 +61,7 @@ final class DnsLeakScheduler {
         guard settings.dnsLeakCheckOnSwitch else { return }
 
         if let existing = inFlightTask, !existing.isCancelled {
-            AppLog.info("DNS leak check on switch: cancelling in-flight check to restart against latest proxy state")
+            AppLog.debug("DNS leak check on switch: cancelling in-flight check to restart against latest proxy state")
             existing.cancel()
             inFlightTask = nil
             inFlightTaskGeneration = nil
@@ -71,7 +71,7 @@ final class DnsLeakScheduler {
         }
 
         if let last = lastSwitchRun, Date().timeIntervalSince(last) < switchCooldown {
-            AppLog.info("DNS leak check on switch skipped (cooldown)")
+            AppLog.debug("DNS leak check on switch skipped (cooldown)")
             return
         }
         lastSwitchRun = Date()
@@ -121,7 +121,7 @@ final class DnsLeakScheduler {
         }
         lastScheduledRun = now
         UserDefaults.standard.set(now, forKey: "lastDnsLeakScheduleCheck")
-        AppLog.info("DNS leak schedule interval elapsed; starting background check.")
+        AppLog.debug("DNS leak schedule interval elapsed; starting background check.")
         startBackgroundCheck(reason: .schedule, source: .automatic)
     }
 
@@ -129,11 +129,11 @@ final class DnsLeakScheduler {
         // One in-flight check at a time; scheduled checks still drop when busy.
         // Switch path may cancel+replace via onProxySwitched before calling here.
         if let existing = inFlightTask, !existing.isCancelled {
-            AppLog.info("DNS leak background check already running; skip (\(reason.logLabel))")
+            AppLog.debug("DNS leak background check already running; skip (\(reason.logLabel))")
             return
         }
 
-        AppLog.info("DNS leak background check starting (\(reason.logLabel))")
+        AppLog.debug("DNS leak background check starting (\(reason.logLabel))")
         let generation = UUID()
         // Store generation on the task via a side map would be heavy; use object identity:
         // assign inFlightTask only after creating the Task, and compare identity on completion.
@@ -149,13 +149,13 @@ final class DnsLeakScheduler {
                 guard let self else { return }
                 // Ignore completion if a newer switch already replaced this task.
                 guard self.inFlightTaskGeneration == generation else {
-                    AppLog.info("DNS leak background check finished after replace (\(reason.logLabel)); ignoring")
+                    AppLog.debug("DNS leak background check finished after replace (\(reason.logLabel)); ignoring")
                     return
                 }
                 self.inFlightTask = nil
                 self.inFlightTaskGeneration = nil
                 if Task.isCancelled {
-                    AppLog.info("DNS leak background check cancelled (\(reason.logLabel))")
+                    AppLog.debug("DNS leak background check cancelled (\(reason.logLabel))")
                     return
                 }
                 self.handle(result: result, reason: reason, source: source)
@@ -192,7 +192,7 @@ final class DnsLeakScheduler {
             if Task.isCancelled { return last }
             let shift = UInt64(attempt - 2)
             let backoff = switchBaseBackoffNs << min(shift, 3) // 0.5, 1, 2 s
-            AppLog.info(
+            AppLog.debug(
                 "DNS leak check after proxy switch incomplete (attempt \(attempt - 1)); " +
                 "retrying after failure-driven backoff (\(backoff / 1_000_000)ms)…"
             )
@@ -200,7 +200,7 @@ final class DnsLeakScheduler {
             if Task.isCancelled { return last }
             last = await DnsLeakChecker.run(preferProxyCompatible: true)
             if last.completed {
-                AppLog.info("DNS leak check after proxy switch succeeded on attempt \(attempt)/\(switchMaxAttempts)")
+                AppLog.debug("DNS leak check after proxy switch succeeded on attempt \(attempt)/\(switchMaxAttempts)")
                 return last
             }
         }
@@ -209,19 +209,31 @@ final class DnsLeakScheduler {
 
     private func handle(result: DnsLeakChecker.Result, reason: Reason, source: TriggerSource) {
         guard result.completed else {
-            AppLog.warning("DNS leak background check did not complete (\(reason.logLabel)): \(result.summary)")
-            AppSettings.shared.recordDnsLeakCheck(result: "failed", source: source.rawValue, summary: result.summary, details: result.detail)
-            notifyError(result: result)
+            let cancelled = result.summary == L10n.t("dns_test_cancelled")
+                || result.summary.localizedCaseInsensitiveContains("cancel")
+            AppLog.info(
+                "DNS leak check RESULT incomplete (\(reason.logLabel)): \(result.summary) cancelled=\(cancelled)"
+            )
+            AppSettings.shared.recordDnsLeakCheck(
+                result: "failed",
+                source: source.rawValue,
+                summary: result.summary,
+                details: result.detail,
+                sendNotification: !cancelled
+            )
+            if !cancelled {
+                notifyError(result: result)
+            }
             return
         }
 
         if result.possibleLeak {
-            AppLog.warning("DNS leak detected (\(reason.logLabel)): \(result.summary)\n\(result.detail)")
+            AppLog.info("DNS leak check RESULT leak (\(reason.logLabel)): \(result.summary)\n\(result.detail)")
             AppSettings.shared.recordDnsLeakCheck(result: "leak", source: source.rawValue, summary: result.summary, details: result.detail)
             notifyLeak(result: result, reason: reason)
             presentLeakAlert(result: result)
         } else {
-            AppLog.info("DNS leak check clear (\(reason.logLabel)): \(result.summary)")
+            AppLog.info("DNS leak check RESULT clear (\(reason.logLabel)): \(result.summary)")
             AppSettings.shared.recordDnsLeakCheck(result: "clear", source: source.rawValue, summary: result.summary, details: result.detail)
             // Quiet on success for scheduled/switch — no popup.
         }
@@ -230,7 +242,7 @@ final class DnsLeakScheduler {
     private func notifyError(result: DnsLeakChecker.Result) {
         let content = UNMutableNotificationContent()
         content.title = "DNS Leak Check Error"
-        content.body = result.summary
+        content.body = DnsLeakNotificationContext.body(with: result.summary)
         content.sound = .default
         let request = UNNotificationRequest(identifier: "privacy-error-\(UUID().uuidString)", content: content, trigger: nil)
         UNUserNotificationCenter.current().add(request)
@@ -246,7 +258,7 @@ final class DnsLeakScheduler {
         case .proxySwitch:
             prefix = L10n.t("dns_switch_leak_prefix")
         }
-        content.body = prefix + "\n" + result.summary
+        content.body = DnsLeakNotificationContext.body(with: prefix + "\n" + result.summary)
         content.sound = .default
         let req = UNNotificationRequest(
             identifier: "dns-leak-\(UUID().uuidString)",

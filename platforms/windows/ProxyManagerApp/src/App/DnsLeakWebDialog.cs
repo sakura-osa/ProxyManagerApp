@@ -55,6 +55,7 @@ internal sealed class DnsLeakWebDialog : Form
             ColumnCount = 1,
             RowCount = 3,
             Padding = new Padding(Dp(12)),
+            TabIndex = 0,
         };
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
@@ -71,8 +72,11 @@ internal sealed class DnsLeakWebDialog : Form
         header.Controls.Add(_resultBanner);
         header.Controls.Add(_runningPanel);
 
+        header.TabIndex = 0;
         root.Controls.Add(header, 0, 0);
+        _webHost.TabIndex = 1;
         root.Controls.Add(_webHost, 0, 1);
+        _buttons.TabIndex = 2;
         root.Controls.Add(_buttons, 0, 2);
         Controls.Add(root);
 
@@ -169,6 +173,7 @@ internal sealed class DnsLeakWebDialog : Form
 
         _close.Text = Localization.Get("DnsLeak_Close");
         _close.AutoSize = true;
+        _close.TabIndex = 3;
         _close.MinimumSize = new Size(Dp(88), 0);
         _close.Margin = new Padding(Dp(6), 0, 0, 0);
         _close.Enabled = false;
@@ -176,18 +181,21 @@ internal sealed class DnsLeakWebDialog : Form
 
         _cancel.Text = Localization.Get("Button_Cancel");
         _cancel.AutoSize = true;
+        _cancel.TabIndex = 2;
         _cancel.MinimumSize = new Size(Dp(88), 0);
         _cancel.Margin = new Padding(Dp(6), 0, 0, 0);
         _cancel.Click += (_, _) => { CancelCheck(); Close(); };
 
         _openBrowser.Text = Localization.Get("DnsLeak_OpenInteractive");
         _openBrowser.AutoSize = true;
+        _openBrowser.TabIndex = 0;
         _openBrowser.MinimumSize = new Size(Dp(140), 0);
         _openBrowser.Margin = new Padding(Dp(6), 0, 0, 0);
         _openBrowser.Click += (_, _) => DnsLeakChecker.OpenInteractiveTest();
 
         _rerun.Text = Localization.Get("DnsLeak_RunAgain");
         _rerun.AutoSize = true;
+        _rerun.TabIndex = 1;
         _rerun.Margin = new Padding(Dp(6), 0, 0, 0);
         _rerun.Visible = false;
         _rerun.Click += async (_, _) => await RerunAsync();

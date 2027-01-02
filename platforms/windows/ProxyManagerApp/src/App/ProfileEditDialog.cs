@@ -25,6 +25,7 @@ internal sealed class ProfileEditDialog : Form
     private readonly Button btnSave = new() { AutoSize = true };
     private readonly Button btnCancel = new() { AutoSize = true, DialogResult = DialogResult.Cancel };
     private readonly Label lblStatus = new() { AutoSize = true, UseMnemonic = false };
+    private int nextFieldTabIndex;
     private string? automaticWinHttp;
     private string? automaticDns;
     private bool testingPac;
@@ -80,6 +81,7 @@ internal sealed class ProfileEditDialog : Form
         fields.Dock = DockStyle.Top;
         fields.AutoSize = true;
         fields.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        fields.TabIndex = 0;
         fields.ColumnCount = 2;
         fields.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Dp(140)));
         fields.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
@@ -106,6 +108,8 @@ internal sealed class ProfileEditDialog : Form
         };
         btnTest.Text = Strings.Profile_TestPac;
         btnEval.Text = Localization.Get("Pac_Eval_Button");
+        btnTest.TabIndex = 0;
+        btnEval.TabIndex = 1;
         btnTest.MinimumSize = new Size(Dp(96), Dp(UiFont.StandardButtonHeight));
         btnEval.MinimumSize = new Size(Dp(96), Dp(UiFont.StandardButtonHeight));
         btnTest.Margin = new Padding(0, 0, Dp(8), 0);
@@ -125,6 +129,7 @@ internal sealed class ProfileEditDialog : Form
             AutoScroll = true,
             Padding = Padding.Empty,
             Margin = Padding.Empty,
+            TabIndex = 0,
         };
         scroll.Controls.Add(fields);
         scroll.SizeChanged += (_, _) =>
@@ -140,6 +145,7 @@ internal sealed class ProfileEditDialog : Form
         btnSave.Size = new Size(Dp(96), Dp(UiFont.StandardButtonHeight));
         btnCancel.Size = new Size(Dp(96), Dp(UiFont.StandardButtonHeight));
         btnSave.Click += (_, _) => SaveProfile();
+        btnCancel.Click += (_, _) => Close();
         btnTest.Click += async (_, _) => await TestPacAsync();
         btnEval.Click += async (_, _) => await EvaluateUrlAsync();
         txtPacUrl.TextChanged += (_, _) =>
@@ -170,7 +176,10 @@ internal sealed class ProfileEditDialog : Form
             WrapContents = false,
             Margin = Padding.Empty,
             Padding = new Padding(0, Dp(8), 0, 0),
+            TabIndex = 1,
         };
+        btnSave.TabIndex = 0;
+        btnCancel.TabIndex = 1;
         btnSave.Margin = new Padding(Dp(8), 0, 0, 0);
         btnCancel.Margin = Padding.Empty;
         footer.Controls.Add(btnSave);
@@ -205,12 +214,14 @@ internal sealed class ProfileEditDialog : Form
             Text = labelText,
             AutoSize = false,
             UseMnemonic = false,
+            TabIndex = nextFieldTabIndex++,
             TextAlign = ContentAlignment.MiddleLeft,
             Dock = DockStyle.Fill,
             Margin = new Padding(0, Dp(4), Dp(8), Dp(4)),
             Height = Dp(24),
         };
         input.Dock = DockStyle.Fill;
+        input.TabIndex = nextFieldTabIndex++;
         input.Margin = new Padding(0, Dp(4), 0, Dp(4));
         int row = AddRow();
         fields.Controls.Add(label, 0, row);
@@ -227,6 +238,7 @@ internal sealed class ProfileEditDialog : Form
             Text = labelText,
             AutoSize = false,
             UseMnemonic = false,
+            TabIndex = nextFieldTabIndex++,
             TextAlign = ContentAlignment.MiddleLeft,
             Dock = DockStyle.Fill,
             Margin = new Padding(0, Dp(4), Dp(8), Dp(4)),
@@ -240,11 +252,14 @@ internal sealed class ProfileEditDialog : Form
             ColumnCount = 2,
             Margin = new Padding(0, Dp(4), 0, Dp(4)),
             Padding = Padding.Empty,
+            TabIndex = nextFieldTabIndex++,
         };
         rowHost.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         rowHost.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         input.Dock = DockStyle.Fill;
+        input.TabIndex = 0;
         input.Margin = new Padding(0, 0, Dp(8), 0);
+        trailing.TabIndex = 1;
         trailing.Margin = new Padding(0, Dp(2), 0, 0);
         trailing.Anchor = AnchorStyles.Left;
         rowHost.Controls.Add(input, 0, 0);
@@ -257,8 +272,9 @@ internal sealed class ProfileEditDialog : Form
     private void AddControlRow(Control control)
     {
         int row = AddRow();
+        control.TabIndex = nextFieldTabIndex++;
         control.Margin = new Padding(0, Dp(4), 0, Dp(4));
-        fields.Controls.Add(new Panel { Margin = Padding.Empty }, 0, row);
+        fields.Controls.Add(new Panel { Margin = Padding.Empty, TabIndex = nextFieldTabIndex++ }, 0, row);
         fields.Controls.Add(control, 1, row);
     }
 

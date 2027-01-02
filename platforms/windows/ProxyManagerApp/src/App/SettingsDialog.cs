@@ -71,6 +71,7 @@ public partial class SettingsDialog : Form, ILanguageAware
     private Label? _dnsPageTitleLabel;
     private bool _dnsPageExpanded;
     private bool _dnsTestRunning;
+    private DnsLeakWebDialog? _openDnsLeakWebDialog;
     private bool _dnsWebReady;
     private int _dnsScrapeGeneration;
     private CancellationTokenSource? _dnsTimeoutCts;
@@ -192,12 +193,84 @@ public partial class SettingsDialog : Form, ILanguageAware
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         root.Controls.Add(tabControl, 0, 0);
         root.Controls.Add(footer, 0, 1);
-
         Controls.Clear();
         Controls.Add(root);
+        AssignTabOrder(this);
+
+        // When the selected tab changes (mouse or Ctrl+Tab), move keyboard focus into
+        // the new page's first focusable control so Tab order continues inside content
+        // rather than staying on the tab header or previous page.
+        tabControl.SelectedIndexChanged += (_, _) => FocusSelectedTabContent();
 
         ResumeLayout(performLayout: true);
         UiFont.ApplyTo(this);
+    }
+
+    private static void AssignTabOrder(Control parent)
+    {
+        for (int i = 0; i < parent.Controls.Count; i++)
+        {
+            var child = parent.Controls[i];
+            child.TabIndex = i;
+            AssignTabOrder(child);
+        }
+    }
+
+    /// <summary>
+    /// Moves focus into the currently selected tab page so keyboard navigation
+    /// (Tab / Shift+Tab) operates on that page's controls after a tab change.
+    /// </summary>
+    private void FocusSelectedTabContent()
+    {
+        if (tabControl?.SelectedTab is not { } page || !page.IsHandleCreated)
+            return;
+
+        // Prefer an explicit first focusable descendant; fall back to SelectNextControl.
+        var target = FindFirstFocusable(page);
+        if (target != null)
+        {
+            try
+            {
+                if (!target.CanFocus)
+                    return;
+                page.Select();
+                ActiveControl = target;
+                target.Focus();
+            }
+            catch
+            {
+                // Ignore focus failures during layout / dispose transitions.
+            }
+            return;
+        }
+
+        try
+        {
+            page.SelectNextControl(page, forward: true, tabStopOnly: true, nested: true, wrap: false);
+        }
+        catch
+        {
+            // Ignore focus failures during layout / dispose transitions.
+        }
+    }
+
+    private static Control? FindFirstFocusable(Control parent)
+    {
+        // Depth-first in control collection order (matches typical TabIndex assignment).
+        foreach (Control child in parent.Controls)
+        {
+            if (child.Visible && child.Enabled && child.TabStop && child.CanFocus
+                && child is not Label and not Panel and not GroupBox and not TableLayoutPanel
+                and not FlowLayoutPanel and not TabControl and not TabPage)
+            {
+                return child;
+            }
+
+            var nested = FindFirstFocusable(child);
+            if (nested != null)
+                return nested;
+        }
+        return null;
     }
 
     /// <summary>Outer inset from tab edge to the outermost GroupBox — same on every tab.</summary>
@@ -1047,9 +1120,7 @@ public partial class SettingsDialog : Form, ILanguageAware
             string url = DnsLeakSites.UrlForText(cmbDnsTestUrl.Text).Trim();
             if (url.Length > 0) AppSettings.DnsLeakTestUrl = url;
             AppSettings.DnsLeakBlacklist = txtDnsBlacklist.Text.Trim();
-            using var web = new DnsLeakWebDialog();
-            web.ShowDialog(this);
-            RefreshPrivacyStatusLabels();
+            OpenDnsLeakWebDialog();
         };
         _dnsOpenBrowserButton.Click += (_, _) =>
         {
@@ -1130,8 +1201,29 @@ public partial class SettingsDialog : Form, ILanguageAware
             if (ReferenceEquals(_openPrivacyHistoryDialog, dlg))
                 _openPrivacyHistoryDialog = null;
         };
-        dlg.ShowDialog(this);
-        _openPrivacyHistoryDialog = null;
+        dlg.Show(this);
+    }
+
+    private void OpenDnsLeakWebDialog()
+    {
+        if (_openDnsLeakWebDialog != null && !_openDnsLeakWebDialog.IsDisposed)
+        {
+            if (_openDnsLeakWebDialog.WindowState == FormWindowState.Minimized)
+                _openDnsLeakWebDialog.WindowState = FormWindowState.Normal;
+            _openDnsLeakWebDialog.Activate();
+            _openDnsLeakWebDialog.BringToFront();
+            return;
+        }
+
+        var web = new DnsLeakWebDialog();
+        _openDnsLeakWebDialog = web;
+        web.FormClosed += (_, _) =>
+        {
+            if (ReferenceEquals(_openDnsLeakWebDialog, web))
+                _openDnsLeakWebDialog = null;
+            RefreshPrivacyStatusLabels();
+        };
+        web.Show(this);
     }
 
     private DateTime _webrtcLastRecordClick = DateTime.MinValue;

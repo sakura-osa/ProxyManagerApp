@@ -51,6 +51,7 @@ public class FloatingForm : Form, ILanguageAware
     public event Action? ShowDetailsRequested;
     public event Action<Point>? MenuRequested;
     public event Action? PrivacySettingsRequested;
+    public event Func<bool>? BringOpenDialogToFrontRequested;
 
     // Clicking the bar must never steal focus from the window the user is working in,
     // and it should not appear in Alt+Tab.
@@ -82,7 +83,11 @@ public class FloatingForm : Form, ILanguageAware
         MouseUp += EndDrag;
         MouseUp += HandleRightMouseUp;
         MouseClick += HandleClick;
-        MouseDoubleClick += (_, _) => ShowDetailsRequested?.Invoke();
+        MouseDoubleClick += (_, _) =>
+        {
+            if (BringOpenDialogToFrontRequested?.Invoke() != true)
+                ShowDetailsRequested?.Invoke();
+        };
 
         ApplyLayout();
 
@@ -242,6 +247,12 @@ public class FloatingForm : Form, ILanguageAware
 
     private void StartDrag(object? s, MouseEventArgs e)
     {
+        if (e.Button == MouseButtons.Left && BringOpenDialogToFrontRequested?.Invoke() == true)
+        {
+            suppressNextClick = _privacyIconRect.Contains(e.Location);
+            return;
+        }
+
         if (e.Button != MouseButtons.Left)
             return;
         dragging = true;

@@ -16,6 +16,8 @@ struct ContentView: View {
     /// (proxy details → status, privacy → dnsleak) with no intermediate default-tab flash.
     @State private var selectedTab: String = ContentView.resolveInitialTab()
     @State private var activeChildSheet: SettingsChildSheet?
+    /// Drives keyboard focus into the newly selected tab content after a tab change.
+    @FocusState private var tabContentFocused: Bool
 
     private static let tabOrder = ["proxies", "bypass", "status", "dnsleak", "general"]
 
@@ -34,10 +36,15 @@ struct ContentView: View {
         VStack(spacing: 0) {
             HStack(spacing: 2) {
                 settingsTab("proxies", title: L10n.t("tab_proxies"), icon: "network")
+                    .keyboardShortcut("1", modifiers: .command)
                 settingsTab("bypass", title: L10n.t("tab_bypass"), icon: "shield")
+                    .keyboardShortcut("2", modifiers: .command)
                 settingsTab("status", title: L10n.t("tab_status"), icon: "list.bullet.rectangle")
+                    .keyboardShortcut("3", modifiers: .command)
                 settingsTab("dnsleak", title: L10n.t("tab_dnsleak"), icon: "dot.radiowaves.left.and.right")
+                    .keyboardShortcut("4", modifiers: .command)
                 settingsTab("general", title: L10n.t("tab_general"), icon: "gearshape")
+                    .keyboardShortcut("5", modifiers: .command)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
@@ -54,7 +61,12 @@ struct ContentView: View {
                 default: ProxiesTab()
                 }
             }
+            // Identity keyed by tab so SwiftUI rebuilds content focus chain on switch.
+            .id(selectedTab)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .focusable()
+            .focused($tabContentFocused)
+            .accessibilityIdentifier(KeyboardTabNavigation.contentAccessibilityID)
         }
         .id(settings.language)
         .frame(minWidth: 540, idealWidth: 620, minHeight: 520, idealHeight: 680)
@@ -66,11 +78,24 @@ struct ContentView: View {
                 selectedTab = requested
                 MainWindowBridge.pendingTab = nil
             }
+            // Initial focus into content once the window is ready.
+            DispatchQueue.main.async {
+                tabContentFocused = true
+            }
         }
         .onReceive(NotificationCenter.default.publisher(for: .openSettingsTab)) { note in
             if let tab = note.userInfo?["tab"] as? String, Self.tabOrder.contains(tab) {
                 selectedTab = tab
                 MainWindowBridge.pendingTab = nil
+            }
+        }
+        .onChange(of: selectedTab) { _ in
+            tabContentFocused = false
+            DispatchQueue.main.async {
+                tabContentFocused = true
+                NotificationCenter.default.post(name: .settingsTabDidChange, object: selectedTab)
+                // Direct call as well as the notification path (notification may run earlier).
+                KeyboardTabNavigation.focusSettingsTabContent()
             }
         }
         .onChange(of: settings.language) { _ in
@@ -112,6 +137,7 @@ struct ContentView: View {
         }
         .buttonStyle(.plain)
         .foregroundStyle(selectedTab == id ? Color.accentColor : Color.primary)
+        .focusable()
     }
 }
 
@@ -129,7 +155,9 @@ struct UpdateControls: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                     HStack(spacing: 8) {
                         Button(L10n.t("check_update"), action: onCheckForUpdates)
+                            .keyboardShortcut("u", modifiers: [.command, .shift])
                             .disabled(settings.isCheckingUpdate)
+                            .focusable()
                         if settings.isCheckingUpdate {
                             ProgressView().controlSize(.small)
                         }
@@ -147,11 +175,13 @@ struct UpdateControls: View {
                     }
                     .buttonStyle(.borderedProminent)
                     .disabled(settings.isInstallingUpdate)
+                    .focusable()
 
                     Button(L10n.t("update_skip")) {
                         settings.skipCurrentUpdate()
                     }
                     .disabled(settings.isInstallingUpdate)
+                    .focusable()
                 }
 
                 if settings.isInstallingUpdate {
@@ -161,6 +191,7 @@ struct UpdateControls: View {
 
                 if let url = settings.updateURL {
                     Link(L10n.t("open_release_page"), destination: url)
+                        .focusable()
                 }
             }
 
@@ -170,10 +201,12 @@ struct UpdateControls: View {
                         Text(settings.releaseNotes)
                             .font(.caption)
                             .textSelection(.enabled)
+                            .focusable()
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .frame(maxHeight: 160)
                 }
+                .focusable()
             }
         }
     }
@@ -184,6 +217,7 @@ struct UpdateControls: View {
                 Text(settings.updateMessage)
                     .font(.callout)
                     .textSelection(.enabled)
+                    .focusable()
             }
 
             Text("\(L10n.t("update_last_checked")) \(settings.lastCheckedAt?.formatted(date: .abbreviated, time: .shortened) ?? L10n.t("update_never_checked"))")
@@ -198,6 +232,7 @@ struct UpdateControls: View {
                         settings.clearSkippedVersion()
                     }
                     .controlSize(.small)
+                    .focusable()
                 }
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -246,6 +281,7 @@ struct ProxiesTab: View {
                     ))
                     .labelsHidden()
                     .toggleStyle(.checkbox)
+                    .focusable()
                 }.width(70)
                 TableColumn(L10n.t("column_name")) { (profile: ProxyProfile) in Text(manager.localizedName(for: profile)) }
                     .width(min: 90, ideal: 120)
@@ -258,6 +294,7 @@ struct ProxiesTab: View {
                 }
             }
             .tableStyle(.inset(alternatesRowBackgrounds: true))
+            .focusable()
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(TableDoubleClickInstaller {
                 if let selectedProfile {
@@ -273,37 +310,51 @@ struct ProxiesTab: View {
                     WindowFocus.retainSettingsWindow()
                 }
                 .buttonStyle(.borderedProminent)
+                .keyboardShortcut(.defaultAction)
                 .disabled(selectedProfile == nil || manager.isBusy)
+                .focusable()
                 Button(L10n.t("profile_test_pac")) {
                     Task { await testSelectedPac() }
                 }
                 .disabled(selectedProfile?.kind != .pac || manager.isBusy || isTestingPac)
+                .focusable()
                 if isTestingPac {
                     ProgressView().controlSize(.small)
                 }
                 Button(L10n.t("add")) { editingProfile = .make() }
+                    .keyboardShortcut("n", modifiers: .command)
+                    .focusable()
                 Button(L10n.t("delete"), role: .destructive) {
                     profileToDelete = selectedProfile
-                }.disabled(selectedProfile == nil)
+                }
+                .disabled(selectedProfile == nil)
+                .keyboardShortcut(.delete, modifiers: [])
+                .focusable()
                 Button(L10n.t("edit")) {
                     pacTestMessage = ""
                     editingProfile = selectedProfile
                 }
                 .disabled(selectedProfile == nil)
+                .keyboardShortcut("e", modifiers: .command)
+                .focusable()
                 Button(L10n.t("move_up")) {
                     if let id = selectedID { manager.moveProfile(id: id, offset: -1) }
                 }
                 .disabled(selectedProfile == nil || manager.profiles.first?.id == selectedID)
+                .focusable()
                 Button(L10n.t("move_down")) {
                     if let id = selectedID { manager.moveProfile(id: id, offset: 1) }
                 }
                 .disabled(selectedProfile == nil || manager.profiles.last?.id == selectedID)
+                .focusable()
                 Button(L10n.t("duplicate")) {
                     if let id = selectedID, let copy = manager.duplicateProfile(id: id) {
                         selectedID = copy.id
                     }
                 }
                 .disabled(selectedProfile == nil)
+                .keyboardShortcut("d", modifiers: .command)
+                .focusable()
             }
 
             if !pacTestMessage.isEmpty {
@@ -335,6 +386,7 @@ struct ProxiesTab: View {
                 .buttonStyle(.borderedProminent)
                 .disabled(manager.isBusy ||
                           (manager.activePreset == "none" && selectedProfile == nil && manager.lastAppliedProfile == nil))
+                .focusable()
             }
 
             if !manager.proxyChangeMessage.isEmpty {
@@ -342,6 +394,7 @@ struct ProxiesTab: View {
                     .font(.caption)
                     .foregroundStyle(manager.proxyChangeFailed ? Color.red : Color.secondary)
                     .textSelection(.enabled)
+                    .focusable()
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
@@ -371,9 +424,12 @@ struct ProxiesTab: View {
                 if selectedID == profileToDelete.id { selectedID = nil }
                 self.profileToDelete = nil
             }
+            .focusable()
             Button(L10n.t("cancel"), role: .cancel) {
                 profileToDelete = nil
             }
+            .keyboardShortcut(.cancelAction)
+            .focusable()
         }
         .onAppear {
             if manager.activePreset != "none" { selectedID = manager.activePreset }
@@ -404,7 +460,15 @@ struct ProxiesTab: View {
 }
 
 private struct ProxyProfileEditor: View {
+    private enum Field: Hashable {
+        case name
+        case endpoint
+        case dnsServer
+        case pacEvalURL
+    }
+
     @Environment(\.dismiss) private var dismiss
+    @FocusState private var focusedField: Field?
     @State var profile: ProxyProfile
     @State private var validationError: String?
     @State private var pacTestMessage = ""
@@ -422,15 +486,20 @@ private struct ProxyProfileEditor: View {
             Text(L10n.t("profile_editor_title")).font(.headline)
             Form {
                 TextField(L10n.t("profile_name"), text: $profile.name)
+                    .focused($focusedField, equals: .name)
+                    .focusable()
                 Picker(L10n.t("column_type"), selection: $profile.kind) {
                     ForEach(ProxyProfile.Kind.allCases) { kind in Text(kind.title).tag(kind) }
                 }
+                .focusable()
                 TextField(
                     profile.kind == .manual ? L10n.t("profile_field_manual_endpoint") : L10n.t("profile_field_pac_url"),
                     text: $profile.endpoint,
                     prompt: Text(profile.kind == .manual ? "host:port" : "https://server/proxy.pac")
                 )
                 .font(.system(.body, design: .monospaced))
+                .focused($focusedField, equals: .endpoint)
+                .focusable()
                 // Form leading label "DNS server"; all secondary controls sit in the trailing
                 // column under the text field (hint, Use proxy host as DNS, its help).
                 LabeledContent {
@@ -438,6 +507,8 @@ private struct ProxyProfileEditor: View {
                         TextField("", text: $profile.dnsServer)
                             .font(.system(.body, design: .monospaced))
                             .labelsHidden()
+                            .focused($focusedField, equals: .dnsServer)
+                            .focusable()
                         Text(L10n.t("profile_dns_optional_hint"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
@@ -459,6 +530,7 @@ private struct ProxyProfileEditor: View {
                                     }
                                 }
                             ))
+                            .focusable()
                             Text(L10n.t("profile_use_proxy_host_as_dns_help"))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
@@ -482,6 +554,7 @@ private struct ProxyProfileEditor: View {
                         Task { await testPac() }
                     }
                     .disabled(isTestingPac)
+                    .focusable()
                     if isTestingPac {
                         ProgressView().controlSize(.small)
                     }
@@ -494,12 +567,16 @@ private struct ProxyProfileEditor: View {
                         .foregroundStyle(.secondary)
                     TextField(L10n.t("pac_eval_url_placeholder"), text: $evalURL)
                         .font(.system(.body, design: .monospaced))
+                        .focused($focusedField, equals: .pacEvalURL)
+                        .onSubmit { Task { await evaluateURL() } }
+                        .focusable()
                     HStack(alignment: .top) {
                         if !evalResult.isEmpty {
                             Text(evalResult)
                                 .font(.caption)
                                 .foregroundStyle(evalColor)
                                 .textSelection(.enabled)
+                                .focusable()
                                 .fixedSize(horizontal: false, vertical: true)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
@@ -507,6 +584,7 @@ private struct ProxyProfileEditor: View {
                             Task { await evaluateURL() }
                         }
                         .disabled(isEvaluating || profile.endpoint.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        .focusable()
                         if isEvaluating {
                             ProgressView().controlSize(.small)
                         }
@@ -524,6 +602,8 @@ private struct ProxyProfileEditor: View {
             HStack {
                 Spacer()
                 Button(L10n.t("cancel")) { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+                    .focusable()
                 Button(L10n.t("save")) {
                     profile.name = profile.name.trimmingCharacters(in: .whitespacesAndNewlines)
                     profile.endpoint = profile.endpoint.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -537,8 +617,10 @@ private struct ProxyProfileEditor: View {
                     dismiss()
                 }
                 .buttonStyle(.borderedProminent)
+                .keyboardShortcut(.defaultAction)
                 .disabled(profile.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
                           profile.endpoint.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .focusable()
             }
         }
         .padding(20)
@@ -563,6 +645,7 @@ private struct ProxyProfileEditor: View {
             automaticDnsDefault = profile.useProxyHostAsDNS ? host : nil
         }
         .onAppear {
+            focusedField = .name
             updateDnsDefault()
             if profile.kind == .pac {
                 if evalURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -673,21 +756,24 @@ struct BypassTab: View {
                     }
                     .buttonStyle(.borderless)
                     .accessibilityLabel(L10n.t("delete"))
+                    .focusable()
                 }
                 .width(40)
             }
             .tableStyle(.inset(alternatesRowBackgrounds: true))
+            .focusable()
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
             HStack {
                 TextField(L10n.t("new_domain_cidr"), text: $newEntry)
                     .textFieldStyle(.roundedBorder)
+                    .onSubmit { addDomain() }
+                    .focusable()
                 Button(L10n.t("add")) {
-                    let v = newEntry.trimmingCharacters(in: .whitespaces)
-                    guard !v.isEmpty else { return }
-                    manager.bypassDomains.append(v)
-                    newEntry = ""
+                    addDomain()
                 }
+                .keyboardShortcut("n", modifiers: .command)
+                .focusable()
             }
 
             HStack {
@@ -698,13 +784,22 @@ struct BypassTab: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .disabled(manager.isBusy)
+                .focusable()
                 Button(L10n.t("reset_defaults")) {
                     manager.bypassDomains = ProxyManager.defaultBypassDomains
                 }
+                .focusable()
             }
         }
         .padding()
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private func addDomain() {
+        let value = newEntry.trimmingCharacters(in: .whitespaces)
+        guard !value.isEmpty else { return }
+        manager.bypassDomains.append(value)
+        newEntry = ""
     }
 }
 
@@ -756,6 +851,8 @@ struct StatusTab: View {
                 Button(L10n.t("refresh")) {
                     Task { await manager.refreshStatus() }
                 }
+                .keyboardShortcut("r", modifiers: .command)
+                .focusable()
             }
         }
         .padding()
@@ -789,6 +886,7 @@ struct StatusTab: View {
                     Text(line)
                         .font(.system(.caption, design: .monospaced))
                         .textSelection(.enabled)
+                        .focusable()
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
@@ -832,6 +930,7 @@ struct GeneralTab: View {
                     }
                 }
                 .pickerStyle(.menu)
+                .focusable()
 
                 Picker(L10n.t("default_tab"), selection: $settings.defaultTab) {
                     Text(L10n.t("tab_proxies")).tag("proxies")
@@ -841,6 +940,7 @@ struct GeneralTab: View {
                     Text(L10n.t("tab_general")).tag("general")
                 }
                 .pickerStyle(.menu)
+                .focusable()
 
                 // Floating context menu = configurable subset of tray items (tray order fixed).
                 LabeledContent(L10n.t("floating_menu_items")) {
@@ -856,22 +956,26 @@ struct GeneralTab: View {
                     }
                     .buttonStyle(.bordered)
                     .frame(maxWidth: 220, alignment: .trailing)
+                    .focusable()
                     .popover(isPresented: $showFloatingMenuPicker, arrowEdge: .bottom) {
                         VStack(alignment: .leading, spacing: 8) {
                             Button(L10n.t("floating_menu_default")) {
                                 settings.restoreFloatingMenuItemDefaults()
                             }
+                            .focusable()
                             Divider()
                             ForEach(SharedMenuItemId.allCases) { item in
                                 Toggle(item.settingsLabel, isOn: Binding(
                                     get: { settings.floatingMenuItemIdSet.contains(item) },
                                     set: { _ in settings.toggleFloatingMenuItem(item) }
                                 ))
+                                .focusable()
                             }
                             Divider()
                             Button(L10n.t("floating_menu_all")) {
                                 settings.floatingMenuItemIds = SharedMenuItemId.allCases.map(\.rawValue)
                             }
+                            .focusable()
                         }
                         .padding(12)
                         .frame(minWidth: 240)
@@ -885,11 +989,13 @@ struct GeneralTab: View {
                     get: { settings.launchAtLogin },
                     set: { settings.launchAtLogin = $0 }
                 ))
+                .focusable()
                 if !settings.launchAtLoginMessage.isEmpty {
                     Text(settings.launchAtLoginMessage)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .textSelection(.enabled)
+                        .focusable()
                 }
             }
 
@@ -909,6 +1015,7 @@ struct GeneralTab: View {
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .textSelection(.enabled)
+                            .focusable()
                             .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
@@ -919,6 +1026,7 @@ struct GeneralTab: View {
                         Button(L10n.t("privileged_helper_open_settings")) {
                             PrivilegedHelperClient.openApprovalSettings()
                         }
+                        .focusable()
                     } else {
                         Button(L10n.t(isRegisteringHelper ? "privileged_helper_registering" : "privileged_helper_register")) {
                             registerPrivilegedHelper()
@@ -926,6 +1034,7 @@ struct GeneralTab: View {
                         .disabled(isRegisteringHelper || settings.privilegedHelperStatus == .enabled ||
                                   settings.privilegedHelperStatus == .unavailable ||
                                   helperInstallationProblem != nil)
+                        .focusable()
                     }
                     if isRegisteringHelper {
                         ProgressView().controlSize(.small)
@@ -936,6 +1045,7 @@ struct GeneralTab: View {
                         .font(.caption)
                         .foregroundStyle(.red)
                         .textSelection(.enabled)
+                        .focusable()
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
             } header: {
@@ -944,8 +1054,10 @@ struct GeneralTab: View {
 
             Section {
                 Toggle(L10n.t("menu_show_floating"), isOn: $settings.showFloatingWindow)
+                    .focusable()
                 Toggle(L10n.t("menu_always_on_top"), isOn: $settings.floatingAlwaysOnTop)
                     .disabled(!settings.showFloatingWindow)
+                    .focusable()
             } header: {
                 Text(L10n.t("window_section"))
             }
@@ -958,7 +1070,9 @@ struct GeneralTab: View {
                     Button(L10n.t("check_update")) {
                         Task { await settings.checkForUpdates(silent: false) }
                     }
+                    .keyboardShortcut("u", modifiers: [.command, .shift])
                     .disabled(settings.isCheckingUpdate)
+                    .focusable()
                     if settings.isCheckingUpdate {
                         ProgressView().controlSize(.small)
                     }
@@ -970,9 +1084,11 @@ struct GeneralTab: View {
 
             Section {
                 Toggle(L10n.t("auto_update"), isOn: $settings.autoCheckUpdates)
+                    .focusable()
                 VStack(alignment: .leading, spacing: 4) {
                     Toggle(L10n.t("auto_install_updates"), isOn: $settings.autoInstallUpdates)
                         .disabled(!settings.autoCheckUpdates)
+                        .focusable()
                     Text(L10n.t("auto_install_updates_help"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -991,6 +1107,7 @@ struct GeneralTab: View {
                         }
                         .labelsHidden()
                         .frame(minWidth: 110)
+                        .focusable()
                         DatePicker(
                             "",
                             selection: Binding(
@@ -1012,6 +1129,7 @@ struct GeneralTab: View {
                         )
                         .labelsHidden()
                         .frame(width: 90)
+                        .focusable()
                     }
                 }
                 VStack(alignment: .leading, spacing: 4) {
@@ -1021,6 +1139,7 @@ struct GeneralTab: View {
                                 .trimmingCharacters(in: CharacterSet(charactersIn: "/"))
                             Task { await checkRepoPrivacy() }
                         }
+                        .focusable()
                     Text("\(L10n.t("default_repository"))\(ReleaseContract.defaultRepository)")
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -1030,6 +1149,7 @@ struct GeneralTab: View {
                 if repoIsPrivate != false {
                     VStack(alignment: .leading, spacing: 4) {
                         SecureField(L10n.t("github_token"), text: $settings.githubToken)
+                            .focusable()
                         Text(L10n.t("github_token_help"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
@@ -1051,6 +1171,7 @@ struct GeneralTab: View {
                         }
                         Text(verbatim: LogLevel.off.displayName).tag(LogLevel.off)
                     }
+                    .focusable()
                     Text(L10n.t("log_level_help"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -1066,12 +1187,16 @@ struct GeneralTab: View {
                     Button(L10n.t("open_log_file")) {
                         openLogFile()
                     }
+                    .focusable()
                     Button(L10n.t("open_config_folder")) {
                         openConfigFolder()
                     }
+                    .focusable()
                     Button(L10n.t("privacy_history_button")) {
                         NotificationCenter.default.post(name: .showPrivacyHistorySheet, object: nil)
                     }
+                    .keyboardShortcut("h", modifiers: [.command, .shift])
+                    .focusable()
                 }
             } header: {
                 Text(L10n.t("support_section"))
@@ -1081,6 +1206,8 @@ struct GeneralTab: View {
         .scrollContentBackground(.automatic)
         .alert(openErrorTitle, isPresented: $isOpenErrorPresented) {
             Button(L10n.t("ok"), role: .cancel) {}
+                .keyboardShortcut(.defaultAction)
+                .focusable()
         } message: {
             Text(openErrorMessage)
         }

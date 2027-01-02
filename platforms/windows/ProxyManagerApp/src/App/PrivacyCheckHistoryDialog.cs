@@ -56,15 +56,19 @@ internal sealed class PrivacyCheckHistoryDialog : Form
             WrapContents = true,
             Padding = new Padding(0, 0, 0, LogicalToDeviceUnits(8)),
             Margin = Padding.Empty,
+            TabIndex = 0,
         };
         AddFilter(filters, Localization.Get("Privacy_CheckType"), typeFilter);
         AddFilter(filters, Localization.Get("Privacy_Source"), sourceFilter);
         AddFilter(filters, Localization.Get("Privacy_Result"), resultFilter);
         AddFilter(filters, Localization.Get("Privacy_DateTime"), dateFilter);
         dateRangePanel.Controls.Add(new Label { Text = Localization.Get("Privacy_From"), AutoSize = true, Margin = new Padding(0, 7, 4, 0) });
+        fromDate.TabIndex = 0;
         dateRangePanel.Controls.Add(fromDate);
         dateRangePanel.Controls.Add(new Label { Text = Localization.Get("Privacy_To"), AutoSize = true, Margin = new Padding(8, 7, 4, 0) });
+        toDate.TabIndex = 1;
         dateRangePanel.Controls.Add(toDate);
+        dateRangePanel.TabIndex = filters.Controls.Count;
         filters.Controls.Add(dateRangePanel);
         dateFilter.SelectedIndexChanged += (_, _) =>
         {
@@ -72,6 +76,7 @@ internal sealed class PrivacyCheckHistoryDialog : Form
         };
 
         grid.Dock = DockStyle.Fill;
+        grid.TabIndex = 1;
         grid.Margin = new Padding(0, 0, 0, LogicalToDeviceUnits(8));
         grid.ReadOnly = true;
         grid.AllowUserToAddRows = false;
@@ -108,6 +113,7 @@ internal sealed class PrivacyCheckHistoryDialog : Form
         footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
         footer.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         footer.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        footer.TabIndex = 2;
 
         var close = new Button
         {
@@ -117,6 +123,7 @@ internal sealed class PrivacyCheckHistoryDialog : Form
             MinimumSize = new Size(LogicalToDeviceUnits(88), LogicalToDeviceUnits(28)),
             Margin = new Padding(LogicalToDeviceUnits(8), 0, 0, 0),
         };
+        close.Click += (_, _) => Close();
         var actions = new FlowLayoutPanel
         {
             AutoSize = true,
@@ -127,11 +134,15 @@ internal sealed class PrivacyCheckHistoryDialog : Form
             Anchor = AnchorStyles.Right,
         };
         refreshButton.Margin = new Padding(0, 0, LogicalToDeviceUnits(8), 0);
+        refreshButton.TabIndex = 0;
         refreshButton.Click += (_, _) => PrivacyCheckHistory.Reload();
         actions.Controls.Add(refreshButton);
         clearFilters.Margin = new Padding(0, 0, LogicalToDeviceUnits(8), 0);
+        clearFilters.TabIndex = 1;
         actions.Controls.Add(clearFilters);
+        close.TabIndex = 2;
         actions.Controls.Add(close);
+        actions.TabIndex = 0;
         footer.Controls.Add(countLabel, 0, 0);
         footer.Controls.Add(actions, 1, 0);
 
@@ -147,6 +158,7 @@ internal sealed class PrivacyCheckHistoryDialog : Form
         root.Controls.Add(grid, 0, 1);
         root.Controls.Add(footer, 0, 2);
         Controls.Add(root);
+        AcceptButton = close;
         CancelButton = close;
 
         foreach (var combo in new[] { typeFilter, sourceFilter, resultFilter, dateFilter })
@@ -166,7 +178,9 @@ internal sealed class PrivacyCheckHistoryDialog : Form
             AutoSize = true,
             WrapContents = false,
             Margin = new Padding(0, 0, 12, 4),
+            TabIndex = parent.Controls.Count,
         };
+        combo.TabIndex = 0;
         panel.Controls.Add(new Label
         {
             Text = label,
@@ -237,6 +251,17 @@ internal sealed class PrivacyCheckHistoryDialog : Form
             + $"{Localization.Get("Privacy_Duration")}: {(record.DurationMs.HasValue ? record.DurationMs + " ms" : "—")}\n\n"
             + record.Summary + (string.IsNullOrWhiteSpace(record.Details) ? "" : "\n\n" + record.Details);
         MessageBox.Show(this, text, Localization.Get("Privacy_DetailsTitle"), MessageBoxButtons.OK, MessageBoxIcon.Information);
+    }
+
+    protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+    {
+        if (keyData == Keys.Enter && grid.Focused && grid.CurrentRow != null)
+        {
+            ShowDetails(grid.CurrentRow.Index);
+            return true;
+        }
+
+        return base.ProcessCmdKey(ref msg, keyData);
     }
 
     private sealed class HistoryRow

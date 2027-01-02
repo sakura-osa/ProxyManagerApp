@@ -19,6 +19,7 @@ partial class AboutDialog : Form, ILanguageAware
         this.info = info;
         this.appIcon = appIcon;
         InitializeComponent();
+        btnClose.Click += (_, _) => Close();
         UiFont.ApplyTo(this);
         txtProduct.Font = new Font(Font.FontFamily, 16F, FontStyle.Bold);
         LanguageManager.Register(this);
@@ -116,7 +117,11 @@ partial class AboutDialog : Form, ILanguageAware
     private static AboutDialog? _openInstance;
 
     /// <summary>Show the About dialog; activates the existing instance if one is already open.</summary>
-    public static void Show(AssemblyVersionInfo info, Icon? icon = null)
+    public static void Show(
+        AssemblyVersionInfo info,
+        Icon? icon,
+        Action<Form> showWindow,
+        Action bringOpenDialogToFront)
     {
         if (_openInstance != null && !_openInstance.IsDisposed)
         {
@@ -124,6 +129,7 @@ partial class AboutDialog : Form, ILanguageAware
                 _openInstance.WindowState = FormWindowState.Normal;
             _openInstance.Activate();
             _openInstance.BringToFront();
+            bringOpenDialogToFront();
             return;
         }
 
@@ -134,9 +140,7 @@ partial class AboutDialog : Form, ILanguageAware
             if (ReferenceEquals(_openInstance, dialog))
                 _openInstance = null;
         };
-        dialog.ShowDialog();
-        _openInstance = null;
-        dialog.Dispose();
+        showWindow(dialog);
     }
 
     protected override void OnFormClosed(FormClosedEventArgs e)

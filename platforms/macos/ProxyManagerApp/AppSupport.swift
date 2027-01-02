@@ -55,7 +55,7 @@ enum L10n {
             .traditionalChinese: "代理詳情…",
             .japanese: "プロキシ詳細…"
         ],
-        
+
         "floating_menu_items": [
             .english: "Floating window menu",
             .simplifiedChinese: "浮动窗口菜单",
@@ -2258,7 +2258,7 @@ final class AppSettings: ObservableObject {
     @Published var showFloatingWindow: Bool {
         didSet { defaults.set(showFloatingWindow, forKey: "showFloatingWindow") }
     }
-    
+
     /// Floating context menu item ids (tray order). Empty / missing → floatingDefaults.
     @Published var floatingMenuItemIds: [String] {
         didSet { defaults.set(floatingMenuItemIds, forKey: "floatingMenuItemIds") }
@@ -2401,7 +2401,13 @@ final class AppSettings: ObservableObject {
 
     static let defaultWebRTCTestURL = "https://browserleaks.com/webrtc"
 
-    func recordDnsLeakCheck(result: String, source: String, summary: String = "", details: String = "") {
+    func recordDnsLeakCheck(
+        result: String,
+        source: String,
+        summary: String = "",
+        details: String = "",
+        sendNotification: Bool = true
+    ) {
         let at = Date()
         dnsLeakLastCheckAt = at
         dnsLeakLastResult = result
@@ -2420,7 +2426,10 @@ final class AppSettings: ObservableObject {
             type: "dns_leak", source: trigger, result: normalizedResult,
             summary: summary, details: details
         )
-        if normalizedResult == "failed" || normalizedResult == "error" {
+        // User cancel must never fire local/remote "abnormal" alerts.
+        let looksCancelled = summary == L10n.t("dns_test_cancelled")
+            || summary.localizedCaseInsensitiveContains("cancel")
+        if sendNotification && !looksCancelled && (normalizedResult == "failed" || normalizedResult == "error") {
             PrivacyRemoteNotificationDispatcher.notifyAbnormal(
                 checkType: "dns_leak", result: normalizedResult, summary: summary
             )
@@ -3099,6 +3108,128 @@ final class AppSettings: ObservableObject {
 // MARK: - Settings window focus
 
 @MainActor
+enum KeyboardTabNavigation {
+    private static var eventMonitor: Any?
+
+    /// Accessibility identifier on the settings tab content container so we can
+    /// locate it in the AppKit view tree after a SwiftUI tab switch.
+    static let contentAccessibilityID = "ProxyManagerApp.settingsTabContent"
+
+    static func install() {
+        guard eventMonitor == nil else { return }
+        NotificationCenter.default.addObserver(
+            forName: NSWindow.didBecomeKeyNotification,
+            object: nil,
+            queue: .main
+        ) { note in
+            (note.object as? NSWindow)?.recalculateKeyViewLoop()
+        }
+        NotificationCenter.default.addObserver(
+            forName: .settingsTabDidChange,
+            object: nil,
+            queue: .main
+        ) { _ in
+            // Wait two turns so SwiftUI has mounted the new tab's controls.
+            DispatchQueue.main.async {
+                DispatchQueue.main.async {
+                    focusSettingsTabContent()
+                }
+            }
+        }
+        eventMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            guard !NSApp.isFullKeyboardAccessEnabled,
+                  event.keyCode == 48,
+                  event.modifierFlags.intersection([.command, .control, .option]).isEmpty,
+                  let window = event.window,
+                  window.isKeyWindow else {
+                return event
+            }
+
+            window.recalculateKeyViewLoop()
+            if event.modifierFlags.contains(.shift) {
+                window.selectPreviousKeyView(nil)
+            } else {
+                window.selectNextKeyView(nil)
+            }
+            return nil
+        }
+    }
+
+    /// Move keyboard focus into the selected settings tab's content (not the tab strip).
+    static func focusSettingsTabContent() {
+        guard let window = NSApp.keyWindow ?? NSApp.windows.first(where: {
+            $0.identifier?.rawValue == "main" || $0.title == AppBrand.name
+        }) else {
+            return
+        }
+        window.autorecalculatesKeyViewLoop = true
+        window.recalculateKeyViewLoop()
+
+        guard let contentRoot = window.contentView else { return }
+
+        // Prefer an explicit content anchor from SwiftUI.
+        if let anchor = findView(in: contentRoot, accessibilityID: contentAccessibilityID) {
+            let target = firstKeyView(in: anchor) ?? anchor
+            window.makeFirstResponder(target)
+            return
+        }
+
+        // Fallback: advance the key view a few times past the tab-strip buttons.
+        if let current = window.firstResponder as? NSView {
+            var cursor: NSView? = current
+            for _ in 0..<8 {
+                window.selectNextKeyView(nil)
+                let next = window.firstResponder as? NSView
+                if next == nil || next === cursor { break }
+                cursor = next
+                // Stop once we land on a typical content control.
+                if next is NSTextField || next is NSButton || next is NSTableView
+                    || next is NSPopUpButton || next is NSTextView {
+                    // If still a tab-strip button (in the top bar), keep going when possible.
+                    let frame = next!.convert(next!.bounds, to: nil)
+                    if frame.minY < (window.frame.height - 80) {
+                        break
+                    }
+                }
+            }
+        } else {
+            window.selectNextKeyView(nil)
+        }
+    }
+
+    private static func findView(in root: NSView, accessibilityID: String) -> NSView? {
+        if root.accessibilityIdentifier() == accessibilityID {
+            return root
+        }
+        for child in root.subviews {
+            if let found = findView(in: child, accessibilityID: accessibilityID) {
+                return found
+            }
+        }
+        return nil
+    }
+
+    private static func firstKeyView(in root: NSView) -> NSView? {
+        if root.acceptsFirstResponder, root.isDescendant(of: root) {
+            // Prefer real controls over plain containers.
+            if root is NSTextField || root is NSButton || root is NSTableView
+                || root is NSPopUpButton || root is NSTextView || root is NSScrollView {
+                return root
+            }
+        }
+        for child in root.subviews {
+            if let found = firstKeyView(in: child) {
+                return found
+            }
+        }
+        if root.canBecomeKeyView {
+            return root
+        }
+        return nil
+    }
+}
+
+@MainActor
 enum WindowFocus {
     private static var shouldRefreshAfterSystemSettings = false
     private static var shouldReturnToExistingSettingsWindow = false
@@ -3107,6 +3238,42 @@ enum WindowFocus {
     private static var systemSettingsObserver: NSObjectProtocol?
 
     private static let systemSettingsBundleIdentifier = "com.apple.systempreferences"
+
+    static func raiseBackgroundWindowIfNeeded() -> Bool {
+        guard let window = NSApp.orderedWindows.first(where: isRaiseable) else {
+            return false
+        }
+        guard !NSApp.isActive || window !== NSApp.keyWindow else {
+            return false
+        }
+        raise(window)
+        return true
+    }
+
+    static func raiseWindow(identifier: String, title: String) {
+        guard let window = NSApp.windows.first(where: {
+            ($0.identifier?.rawValue == identifier || $0.title == title) && isRaiseable($0)
+        }) else {
+            return
+        }
+        raise(window)
+    }
+
+    private static func isRaiseable(_ window: NSWindow) -> Bool {
+        guard window.isVisible || window.isMiniaturized else { return false }
+        if let panel = window as? NSPanel, panel.styleMask.contains(.nonactivatingPanel) {
+            return false
+        }
+        return true
+    }
+
+    private static func raise(_ window: NSWindow) {
+        NSApp.activate(ignoringOtherApps: true)
+        if window.isMiniaturized {
+            window.deminiaturize(nil)
+        }
+        window.makeKeyAndOrderFront(nil)
+    }
 
     static func prepareForSystemSettings() {
         stopObservingSystemSettings()
